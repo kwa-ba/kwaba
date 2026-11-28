@@ -9,6 +9,8 @@ from shared.language.api import current_language
 from .models import GammeVehiculeModel
 
 ALIAS = {'confort': 'suv', 'van': 'minibus'}
+# Version of the consent text to the processing of the personal data of the partners (law 2019-014, T-H22)
+CONSENTEMENT_VERSION = '2026-11'
 
 
 def normaliser(code: str | None) -> str:
@@ -108,3 +110,42 @@ def codes(*, transfert: bool | None = None, location: bool | None = None) -> lis
 
 def existe(code: str | None, *, transfert: bool | None = None, location: bool | None = None) -> bool:
     return normaliser(code) in codes(transfert=transfert, location=location)
+
+
+# --- Records of the partners (lot 2: T-H4, T-H5, T-H6) --------------------------------------------------------------
+
+def objet_existe(objet_type: str, objet_id) -> bool:
+    from apps.locations import api as locations  # local imports: the partners are in their modules
+    from apps.transferts import api as transferts
+
+    lire = {'chauffeur': transferts.fiche_chauffeur, 'vehicule': locations.vehicule,
+            'proprietaire': locations.proprietaire}.get(objet_type)
+    return bool(lire and lire(objet_id))
+
+
+def dossier_partenaire(objet_type: str, objet_id) -> dict:
+    """What a partner's record holds and lacks: the documents, plus the profile photo validated (driver) or the 8
+    photos by angle (vehicle). `complet`: everything is there and checked."""
+    from apps.locations import api as locations  # local imports: the partners are in their modules
+    from apps.transferts import api as transferts
+
+    from . import documents
+
+    autres, entreprise = {}, False
+    if objet_type == 'chauffeur':
+        fiche = transferts.fiche_chauffeur(objet_id) or {}
+        autres['Photo de profil validée'] = bool(fiche.get('photo_validee'))
+        autres['18 ans au moins'] = documents.majeur(fiche.get('date_naissance'))
+    elif objet_type == 'vehicule':
+        v = locations.vehicule(objet_id) or {}
+        autres[f'{documents.ANGLES_PHOTOS} photos (un angle chacune)'] = len(v.get('angles', [])) >= documents.ANGLES_PHOTOS
+    elif objet_type == 'proprietaire':
+        entreprise = (locations.proprietaire(objet_id) or {}).get('type_partenaire') == 'entreprise'
+    return documents.dossier(objet_type, int(objet_id), entreprise=entreprise, autres=autres)
+
+
+def majeur(naissance) -> bool:
+    """A driver is 18 at least (T-H4 / T-H21)."""
+    from . import documents
+
+    return documents.majeur(naissance)

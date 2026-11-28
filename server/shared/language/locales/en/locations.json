@@ -8,6 +8,7 @@
   "max_days": "A rental is limited to {days} days.",
   "not_available_yet": "Car rental is not available yet.",
   "vehicle_no_longer_offered": "This vehicle is no longer offered.",
+  "vehicle_unavailable": "This vehicle is not available on these dates: choose other dates or another vehicle.",
   "max_seats": "This vehicle seats {count} people at most.",
   "place_no_longer_offered": "This handover place is no longer offered.",
   "address_for_place": "Enter the address for “{place}”.",

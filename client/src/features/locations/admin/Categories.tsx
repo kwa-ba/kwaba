@@ -11,7 +11,8 @@ import { formatDate, formatPrice, isoDate } from "@/lib/utils";
 import { Pill } from "@/components/backoffice/AdminTable";
 import Panneau, { Champ, Interrupteur, Liste, Saisie, Zone, erreursApi } from "@/components/backoffice/Panneau";
 import PhotosVehicule, { envoyerPhotoVehicule, liberer, type FichierEnAttente } from "./PhotosVehicule";
-import { useGammes } from "@/features/mobilite";
+import { DossierPartenaire, useGammes } from "@/features/mobilite";
+import Indisponibilites from "./Indisponibilites";
 import type { CategorieVehicule, PhotoVehicule } from "@/types/api/admin";
 
 const BOITES = [["manuelle", "Manuelle"], ["automatique", "Automatique"]];
@@ -20,17 +21,25 @@ const CAUTIONS = [["0", "Sans caution (badge « Sans caution »)"], ["1", "Une j
 const opts = (l: string[][]) => l.map(([value, label]) => ({ value, label }));
 const CAUTION_MAX = 100000;
 
-type Texte = "prix_jour" | "places" | "bagages" | "ordre" | "annee" | "proprietaire" | "caution_jours" | "assurance_fin" | "visite_technique_fin";
-type Formulaire = Omit<CategorieVehicule, "id" | "photos" | "caution" | "gamme_libelle" | "proprietaire_nom" | "chauffeurs" | Texte> & Record<Texte, string>;
+type Texte = "prix_jour" | "places" | "bagages" | "ordre" | "annee" | "proprietaire" | "caution_jours" | "assurance_fin" | "visite_technique_fin"
+  | "kilometrage" | "km_inclus_jour" | "premiere_circulation";
+type Formulaire = Omit<CategorieVehicule, "id" | "photos" | "caution" | "gamme_libelle" | "proprietaire_nom" | "chauffeurs" | "dossier" | Texte> & Record<Texte, string>;
+// Safety equipment of record C4 (T-H20)
+const EQUIPEMENTS: [string, string][] = [["ceintures_arriere", "Ceintures arrière"], ["airbags", "Airbags"], ["siege_enfant", "Siège enfant"],
+  ["trousse", "Trousse de secours"], ["extincteur", "Extincteur"], ["triangle", "Triangle"], ["roue", "Roue de secours"]];
 const VIDE: Formulaire = {
   nom: "", gamme: "berline", exemple_modele: "", description: "", places: "5", bagages: "2", boite: "manuelle", carburant: "essence",
   climatisation: true, proprietaire: "", prix_jour: "", sans_chauffeur: true, avec_chauffeur: true, caution_jours: "0",
   immatriculation: "", annee: "", assurance_fin: "", visite_technique_fin: "", actif: false, ordre: "0",
+  numero_chassis: "", premiere_circulation: "", couleur: "", kilometrage: "", equipements_securite: [], km_inclus_jour: "",
+  sortie_territoire: false, zone_prise_en_charge: "", fumeur: false, animaux: false,
 };
-const versFormulaire = ({ gamme_libelle: _g, proprietaire_nom: _p, chauffeurs: _c, ...c }: CategorieVehicule): Formulaire => ({
+const versFormulaire = ({ gamme_libelle: _g, proprietaire_nom: _p, chauffeurs: _c, dossier: _d, ...c }: CategorieVehicule): Formulaire => ({
   ...c, places: String(c.places), bagages: String(c.bagages), ordre: String(c.ordre), caution_jours: String(c.caution_jours),
   prix_jour: c.prix_jour ? String(c.prix_jour) : "", proprietaire: c.proprietaire ? String(c.proprietaire) : "",
   annee: c.annee ? String(c.annee) : "", assurance_fin: c.assurance_fin ?? "", visite_technique_fin: c.visite_technique_fin ?? "",
+  kilometrage: c.kilometrage != null ? String(c.kilometrage) : "", km_inclus_jour: c.km_inclus_jour != null ? String(c.km_inclus_jour) : "",
+  premiere_circulation: c.premiere_circulation ?? "",
 });
 
 /** An expired document removes the vehicle from the site (owner contract, art. 1). */
@@ -89,6 +98,8 @@ export default function Categories() {
       ...champs, prix_jour: form.prix_jour || null, proprietaire: form.proprietaire ? Number(form.proprietaire) : null,
       caution_jours: Number(form.caution_jours), annee: form.annee ? Number(form.annee) : null,
       assurance_fin: form.assurance_fin || null, visite_technique_fin: form.visite_technique_fin || null,
+      kilometrage: form.kilometrage ? Number(form.kilometrage) : null, km_inclus_jour: form.km_inclus_jour ? Number(form.km_inclus_jour) : null,
+      premiere_circulation: form.premiere_circulation || null,
     };
     try {
       if (edition === "nouvelle") {
@@ -158,6 +169,7 @@ export default function Categories() {
                     </div>
                     <p className="text-xs text-muted mt-0.5">{c.gamme_libelle ?? c.gamme} · {c.exemple_modele || "-"} · {c.places} places · {nomProprietaire(c.proprietaire) ?? "sans propriétaire"}{c.immatriculation && ` · ${c.immatriculation}`}</p>
                     {!!c.chauffeurs?.length && <p className="text-xs text-muted">Conduit par {c.chauffeurs.join(", ")}</p>}
+                    {c.dossier && !c.dossier.complet && <p className="text-xs text-orange-700">Dossier : {c.dossier.manquants.length} à compléter</p>}
                     <p className="text-sm text-dark mt-2 tabular-nums">
                       {c.prix_jour ? `${formatPrice(c.prix_jour)} / jour` : "Prix à renseigner"} · {c.caution ? `caution ${formatPrice(c.caution)}` : "sans caution"}
                     </p>
@@ -186,6 +198,33 @@ export default function Categories() {
           <Champ label="Boîte"><Liste value={form.boite} onChange={(e) => champ("boite")(e.target.value as Formulaire["boite"])} options={opts(BOITES)} /></Champ>
           <Champ label="Carburant"><Liste value={form.carburant} onChange={(e) => champ("carburant")(e.target.value as Formulaire["carburant"])} options={opts(CARBURANTS)} /></Champ>
         </div>
+        <p className="text-xs font-bold text-dark uppercase tracking-wide pt-2">Fiche véhicule (C4)</p>
+        <div className="grid grid-cols-2 gap-3">
+          <Champ label="Numéro de châssis (VIN)" erreur={erreurs.numero_chassis}><Saisie value={form.numero_chassis ?? ""} onChange={(e) => champ("numero_chassis")(e.target.value)} /></Champ>
+          <Champ label="1re mise en circulation" erreur={erreurs.premiere_circulation}><Saisie type="date" value={form.premiere_circulation} onChange={(e) => champ("premiere_circulation")(e.target.value)} /></Champ>
+          <Champ label="Couleur"><Saisie value={form.couleur ?? ""} onChange={(e) => champ("couleur")(e.target.value)} /></Champ>
+          <Champ label="Kilométrage" erreur={erreurs.kilometrage}><Saisie type="number" min={0} value={form.kilometrage} onChange={(e) => champ("kilometrage")(e.target.value)} /></Champ>
+          <Champ label="Km inclus par jour" aide="Vide : illimité" erreur={erreurs.km_inclus_jour}><Saisie type="number" min={0} value={form.km_inclus_jour} onChange={(e) => champ("km_inclus_jour")(e.target.value)} /></Champ>
+          <Champ label="Zone de prise en charge"><Saisie value={form.zone_prise_en_charge ?? ""} onChange={(e) => champ("zone_prise_en_charge")(e.target.value)} placeholder="Lomé et environs" /></Champ>
+        </div>
+        <fieldset>
+          <legend className="block text-xs font-bold text-dark uppercase tracking-wide mb-1.5">Équipements de sécurité</legend>
+          <div className="flex flex-wrap gap-2">
+            {EQUIPEMENTS.map(([code, libelle]) => {
+              const actif = (form.equipements_securite ?? []).includes(code);
+              return (
+                <button key={code} type="button" aria-pressed={actif}
+                  onClick={() => champ("equipements_securite")(actif ? (form.equipements_securite ?? []).filter((x) => x !== code) : [...(form.equipements_securite ?? []), code])}
+                  className={actif ? "px-3 py-1.5 rounded-full text-sm border bg-primary text-white border-primary" : "px-3 py-1.5 rounded-full text-sm border bg-surface text-dark border-gray-200"}>
+                  {libelle}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+        <Interrupteur label="Peut sortir du territoire (assurance des pays traversés)" checked={!!form.sortie_territoire} onChange={champ("sortie_territoire")} />
+        <Interrupteur label="Fumeur accepté" checked={!!form.fumeur} onChange={champ("fumeur")} />
+        <Interrupteur label="Animaux acceptés" checked={!!form.animaux} onChange={champ("animaux")} />
         <Champ label="Description"><Zone value={form.description} onChange={(e) => champ("description")(e.target.value)} /></Champ>
         <div className="grid grid-cols-2 gap-3">
           <Champ label="Prix par jour (FCFA)" aide="Fixé par le propriétaire, sans le chauffeur" erreur={erreurs.prix_jour}>
@@ -202,7 +241,7 @@ export default function Categories() {
           </Champ>
           <Champ label="Ordre d'affichage"><Saisie type="number" min={0} value={form.ordre} onChange={(e) => champ("ordre")(e.target.value)} /></Champ>
         </div>
-        <Champ label="Photos du véhicule" aide="JPEG, PNG ou WebP, 400 px minimum. La première est la photo principale.">
+        <Champ label="Photos du véhicule" aide="JPEG, PNG ou WebP, 400 px minimum. La première est la photo principale. Indiquez l'angle de chaque photo : les 8 angles sont exigés.">
           <PhotosVehicule categorieId={edition && edition !== "nouvelle" ? edition.id : null} photos={photos} onPhotos={surPhotos}
             enAttente={enAttente} onEnAttente={setEnAttente} />
         </Champ>
@@ -210,6 +249,12 @@ export default function Categories() {
         <Interrupteur label="Proposé avec chauffeur" checked={form.avec_chauffeur} onChange={champ("avec_chauffeur")} />
         <Interrupteur label="Climatisation" checked={form.climatisation} onChange={champ("climatisation")} />
         <Interrupteur label="Proposé aux voyageurs" checked={form.actif} onChange={champ("actif")} />
+        {edition && edition !== "nouvelle" && (
+          <>
+            <DossierPartenaire objet="vehicule" id={edition.id} />
+            <Indisponibilites categorieId={edition.id} />
+          </>
+        )}
         {erreurs.actif && <p role="alert" className="text-xs text-red-600">{erreurs.actif}</p>}
       </Panneau>
     </div>

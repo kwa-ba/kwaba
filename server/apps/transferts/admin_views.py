@@ -1,5 +1,6 @@
 """Back-office: airport transfers (airports and fares, partner drivers, transfer follow-up)."""
 from django.db import transaction
+from django.utils import timezone
 from django.db.models import Q
 from rest_framework import serializers, status
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
@@ -98,16 +99,23 @@ class ChauffeurSerializer(serializers.ModelSerializer):
     compte = serializers.SerializerMethodField()
     compte_email = serializers.CharField(write_only=True, required=False, allow_blank=True)
     vehicule_fiche = serializers.SerializerMethodField()
+    # Record C4 part 2 (T-H4 / T-H18): the documents and requirements still missing
+    dossier = serializers.SerializerMethodField()
+    # Consent to the processing of the personal data (T-H22), given by the driver: recorded with its date and text
+    consentement = serializers.BooleanField(write_only=True, required=False)
 
     class Meta:
         model = ChauffeurModel
         fields = ['id', 'prenom', 'nom', 'telephone', 'email', 'aeroports', 'categorie', 'categorie_libelle',
                   'vehicule', 'immatriculation', 'vehicule_id', 'vehicule_fiche', 'compte', 'compte_email',
-                  'actif', 'excellence', 'niveau', 'niveau_libelle', 'niveau_depuis', 'fondateur_debut', 'fondateur_fin',
+                  'date_naissance', 'langues', 'types_missions', 'disponibilites', 'contact_urgence_nom',
+                  'contact_urgence_telephone', 'titulaire_mobile_money', 'consentement', 'consentement_donnees_le',
+                  'consentement_donnees_version', 'dossier', 'actif', 'excellence', 'niveau', 'niveau_libelle', 'niveau_depuis', 'fondateur_debut', 'fondateur_fin',
                   'photo', 'photo_validee', 'pays_versement', 'operateur_versement', 'numero_versement',
                   'nb_transferts']
         # The level (and the Excellence pay that follows it) changes through the quarterly review only
-        read_only_fields = ['excellence', 'niveau', 'niveau_depuis', 'photo_validee']
+        read_only_fields = ['excellence', 'niveau', 'niveau_depuis', 'photo_validee', 'consentement_donnees_le',
+                            'consentement_donnees_version']
         extra_kwargs = {'vehicule': {'required': False}, 'immatriculation': {'required': False},
                         'categorie': {'required': False}}
 
@@ -116,6 +124,26 @@ class ChauffeurSerializer(serializers.ModelSerializer):
 
     def get_categorie_libelle(self, obj):
         return mobilite.nom(obj.categorie)
+
+    def get_dossier(self, obj):
+        d = mobilite.dossier_partenaire('chauffeur', obj.pk)
+        return {'complet': d['complet'], 'manquants': d['manquants']}
+
+    def validate_date_naissance(self, valeur):
+        if valeur and not mobilite.majeur(valeur):
+            raise serializers.ValidationError('Le chauffeur doit avoir 18 ans au moins.')
+        return valeur
+
+    def validate_types_missions(self, valeur):
+        permis = dict(ChauffeurModel.TYPES_MISSIONS)
+        if not isinstance(valeur, list) or any(v not in permis for v in valeur):
+            raise serializers.ValidationError(f"Types de missions possibles : {', '.join(permis)}.")
+        return sorted(set(valeur), key=list(permis).index)
+
+    def validate_langues(self, valeur):
+        if not isinstance(valeur, list) or any(not isinstance(v, str) or not 2 <= len(v.strip()) <= 20 for v in valeur):
+            raise serializers.ValidationError('Liste de langues attendue, par ex. ["fr", "ee"].')
+        return list(dict.fromkeys(v.strip().lower() for v in valeur))
 
     def get_compte(self, obj):
         return mobilite.compte_affiche(obj.compte_id) if obj.compte_id else None
@@ -160,6 +188,8 @@ class ChauffeurSerializer(serializers.ModelSerializer):
     def validate(self, data):
         self._lier_compte(data)
         self._suivre_vehicule(data)
+        if data.pop('consentement', False):
+            data['consentement_donnees_le'], data['consentement_donnees_version'] = timezone.now(), mobilite.CONSENTEMENT_VERSION
         pays = data.get('pays_versement', getattr(self.instance, 'pays_versement', ''))
         operateur = data.get('operateur_versement', getattr(self.instance, 'operateur_versement', ''))
         if operateur not in operateurs_du_pays(pays):

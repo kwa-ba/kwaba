@@ -1,5 +1,5 @@
 import api from "@/lib/api";
-import type { Gamme, GammeAdmin } from "./types";
+import type { DecisionDocument, DocumentAControler, Dossier, Gamme, GammeAdmin, ObjetDossier } from "./types";
 
 const MOBILITE = "/v1/mobilite";
 const ADMIN = "/v1/admin/mobilite";
@@ -19,4 +19,29 @@ export async function creerGamme(gamme: Partial<GammeAdmin>) {
 
 export async function modifierGamme(code: string, gamme: Partial<GammeAdmin>) {
   return (await api.patch<GammeAdmin>(`${ADMIN}/gammes/${code}/`, gamme)).data;
+}
+
+// --- Records of the partners (lot 2: documents and requirements) ------------------------------------------------
+
+export async function lireDossier(objet: ObjetDossier, id: number) {
+  return (await api.get<Dossier>(`${ADMIN}/dossiers/${objet}/${id}/`)).data;
+}
+
+/** A new document (multipart: type, numero, delivre_le, valide_jusqu_au, meta as JSON, fichier), to check. */
+export async function deposerDocument(objet: ObjetDossier, id: number, document: FormData) {
+  return (await api.post<Dossier>(`${ADMIN}/dossiers/${objet}/${id}/`, document,
+    { headers: { "Content-Type": "multipart/form-data" } })).data;
+}
+
+export async function deciderDocument(documentId: string, decision: DecisionDocument, motif = "") {
+  return (await api.post<Dossier>(`${ADMIN}/documents/${documentId}/decision/`, { decision, motif })).data;
+}
+
+/** The file of a document waiting for the check, read with the agent's token (never a public URL); logged. */
+export async function lireFichierDocument(documentId: string) {
+  return (await api.get<Blob>(`${ADMIN}/documents/${documentId}/fichier/`, { responseType: "blob" })).data;
+}
+
+export async function listerDocumentsAControler() {
+  return (await api.get<DocumentAControler[]>(`${ADMIN}/documents/a-controler/`)).data;
 }

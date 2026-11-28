@@ -27,4 +27,19 @@ describe("mobilite", () => {
     await mobilite.modifierGamme("suv", { actif: false });
     expect(api.patch).toHaveBeenLastCalledWith("/v1/admin/mobilite/gammes/suv/", { actif: false });
   });
+
+  it("lit et complète le dossier d'un partenaire", async () => {
+    await mobilite.lireDossier("chauffeur", 12);
+    expect(api.get).toHaveBeenLastCalledWith("/v1/admin/mobilite/dossiers/chauffeur/12/");
+    const piece = new FormData();
+    await mobilite.deposerDocument("vehicule", 3, piece);
+    expect(api.post).toHaveBeenLastCalledWith("/v1/admin/mobilite/dossiers/vehicule/3/", piece,
+      { headers: { "Content-Type": "multipart/form-data" } });
+    await mobilite.deciderDocument("d1", "refuse", "Photo floue");
+    expect(api.post).toHaveBeenLastCalledWith("/v1/admin/mobilite/documents/d1/decision/", { decision: "refuse", motif: "Photo floue" });
+    await mobilite.lireFichierDocument("d1");
+    expect(api.get).toHaveBeenLastCalledWith("/v1/admin/mobilite/documents/d1/fichier/", { responseType: "blob" });
+    await mobilite.listerDocumentsAControler();
+    expect(api.get).toHaveBeenLastCalledWith("/v1/admin/mobilite/documents/a-controler/");
+  });
 });

@@ -3,7 +3,8 @@ from django.urls import path
 from .admin_views import (
     CategorieView, CategoriesView, LieuView, LieuxView, LocationAnnulerView, LocationAttribuerView,
     LocationCautionView, LocationPartenairesView, LocationsView, ParametresView, PartenaireView, PartenairesView,
-    PhotoCategorieView, PhotosCategorieView, TarifsMobiliteView,
+    PhotoCategorieView, PhotosCategorieView, TarifsMobiliteView, IndisponibilitesView, IndisponibiliteView,
+    EtatsDesLieuxView,
 )
 
 urlpatterns = [
@@ -14,6 +15,10 @@ urlpatterns = [
     path('location/categories/<int:pk>/photos/', PhotosCategorieView.as_view(), name='admin-location-categorie-photos'),
     path('location/categories/<int:pk>/photos/<int:photo_id>/', PhotoCategorieView.as_view(),
          name='admin-location-categorie-photo'),
+    path('location/categories/<int:pk>/indisponibilites/', IndisponibilitesView.as_view(),
+         name='admin-location-categorie-indisponibilites'),
+    path('location/categories/<int:pk>/indisponibilites/<int:periode_id>/', IndisponibiliteView.as_view(),
+         name='admin-location-categorie-indisponibilite'),
     path('location/lieux/', LieuxView.as_view(), name='admin-location-lieux'),
     path('location/lieux/<int:pk>/', LieuView.as_view(), name='admin-location-lieu'),
     path('location/loueurs/', PartenairesView.as_view(), name='admin-location-loueurs'),
@@ -23,4 +28,6 @@ urlpatterns = [
     path('location/locations/<uuid:pk>/attribuer/', LocationAttribuerView.as_view(), name='admin-location-attribuer'),
     path('location/locations/<uuid:pk>/annuler/', LocationAnnulerView.as_view(), name='admin-location-annuler'),
     path('location/locations/<uuid:pk>/caution/', LocationCautionView.as_view(), name='admin-location-caution'),
+    path('location/locations/<uuid:pk>/etats-des-lieux/', EtatsDesLieuxView.as_view(),
+         name='admin-location-etats-des-lieux'),
 ]

@@ -33,3 +33,29 @@ Les tables restent dans leur module ; le back-office les regroupe dans la sectio
 - **Section d'accès `mobilite`** (`shared/securite/permissions.py`) : `mobilite/`, `transferts/chauffeurs`, `location/categories`, `location/loueurs`, `location/tarifs-mobilite`. `users 0017` l'accorde aux admins limités à « Location » ou « Transferts ».
 
 Les anciens liens (`/backoffice/location?onglet=categories|loueurs`, `/backoffice/transferts?onglet=chauffeurs`) redirigent vers Mobilité.
+
+## Dossiers des partenaires (lot 2 : T-H4, T-H5, T-H6, T-H18 à T-H22)
+
+**Pièces** : `DocumentPartenaireModel` (`mobilite_document_partenaire`), une pièce en vigueur par type et par partenaire (les remplacées restent dans l'historique), service `apps/mobilite/documents.py`.
+
+| Partenaire | Pièces exigées | Autres exigences |
+|---|---|---|
+| Chauffeur (fiche C4 partie 2, contrat B5) | pièce d'identité, permis, casier judiciaire, attestation de formation Kwa-Ba | photo de profil validée, 18 ans au moins |
+| Véhicule (fiche C4, contrat B4) | carte grise, attestation d'assurance, visite technique | 8 photos, une par angle |
+| Propriétaire (EX-06) | pièce d'identité ; + registre du commerce (RCCM) pour une entreprise | — |
+
+- **Contrôles automatiques (T-H21)** : pièce d'identité, permis, assurance et visite technique en cours de validité ; permis de 3 ans au moins, avec ses catégories ; casier de moins de 3 mois ; numéro de permis et de carte grise uniques entre partenaires ; titulaire de la carte grise ; pays couverts par l'assurance (`meta.pays`). Âge du chauffeur ≥ 18 ans à la saisie de la date de naissance. Numéro de châssis et immatriculation uniques.
+- **Fichiers** : PDF gardé tel quel s'il en est un, image ré-encodée en JPEG sans métadonnées ; stockage privé (`prive`), jamais d'URL publique ; lus par l'API (`GET /api/v1/admin/mobilite/documents/<id>/fichier/`), **chaque consultation est journalisée** (`document_partenaire_consulte`, T-H22). **Le fichier est supprimé dès la décision** de l'équipe (vérifiée ou refusée, décision du 28 novembre 2026) : restent le numéro, les dates, les détails et le résultat (qui, quand).
+- Une assurance ou une visite technique vérifiée recopie sa fin de validité sur le véhicule (`assurance_fin`, `visite_technique_fin`), que le catalogue lit déjà.
+- API back-office (section `mobilite`) : `GET|POST dossiers/<chauffeur|vehicule|proprietaire>/<id>/` (dossier, historique ; dépôt multipart), `POST documents/<id>/decision/` (`verifie` ou `refuse` + motif), `GET documents/a-controler/` (file commune, onglet « Pièces à contrôler »).
+- Les listes du back-office montrent le résumé du dossier (`dossier.complet`, `dossier.manquants`). Le **blocage de la publication** sans dossier complet et contrat signé vient au lot 3 (T-H7), avec le délai de grâce de 30 jours pour les fiches déjà en ligne.
+
+**Champs ajoutés aux fiches**
+- Chauffeur (`transferts`) : date de naissance, langues, types de missions (`transfert`, `avec_chauffeur`, `chauffeur_seul`), disponibilités, contact d'urgence, titulaire du compte Mobile Money, consentement au traitement des données (date et version du texte, `mobilite.api.CONSENTEMENT_VERSION`).
+- Propriétaire (`locations`) : particulier ou entreprise (RCCM, NIF, représentant légal exigés pour une entreprise), titulaire Mobile Money, consentement.
+- Véhicule (`locations`) : numéro de châssis, 1re mise en circulation, couleur, kilométrage, équipements de sécurité, km inclus par jour, sortie du territoire, zone de prise en charge, fumeur, animaux ; **photos par angle** (avant, arrière, côtés, intérieur avant et arrière, tableau de bord, coffre : une nouvelle photo d'un angle remplace l'ancienne, 12 photos au plus).
+
+**Calendrier et état des lieux (T-H5)**
+- `IndisponibiliteVehiculeModel` : jours gardés par le propriétaire. Une réservation est refusée sur ces jours et sur ceux d'une autre location du même véhicule (payée, attribuée, ou en attente de paiement non expirée), contrôle fait sous verrou (`services.disponible`).
+- `EtatDesLieuxModel` (fiche C1) : départ puis retour, kilométrage (le retour ≥ le départ), carburant en huitièmes, remarques, 2 photos horodatées au moins ; back-office : Location → Suivi → « États des lieux ».
+- La politique d'annulation par annonce n'est pas encore faite : les règles d'annulation restent celles des CGV (point à trancher).

@@ -57,6 +57,41 @@ export async function rendrePrincipale(categorieId: number, photoId: number) {
   return (await api.patch<PhotoVehicule[]>(`${photos(categorieId)}${photoId}/`, { principale: true })).data;
 }
 
+/** The angle a photo shows (one of the 8 of record C4; an angle is held by one photo only). */
+export async function definirAngle(categorieId: number, photoId: number, angle: string) {
+  return (await api.patch<PhotoVehicule[]>(`${photos(categorieId)}${photoId}/`, { angle })).data;
+}
+
+// --- Availability calendar (T-H5) and check-in / check-out report (record C1) ------------------------------------
+
+export interface Indisponibilite { id: number; debut: string; fin: string; motif: string }
+
+export async function listerIndisponibilites(categorieId: number) {
+  return (await api.get<Indisponibilite[]>(`${ADMIN}/categories/${categorieId}/indisponibilites/`)).data;
+}
+
+export async function ajouterIndisponibilite(categorieId: number, periode: Omit<Indisponibilite, "id">) {
+  return (await api.post<Indisponibilite>(`${ADMIN}/categories/${categorieId}/indisponibilites/`, periode)).data;
+}
+
+export async function retirerIndisponibilite(categorieId: number, periodeId: number) {
+  await api.delete(`${ADMIN}/categories/${categorieId}/indisponibilites/${periodeId}/`);
+}
+
+export interface EtatDesLieux {
+  id: string; moment: "depart" | "retour"; kilometrage: number; carburant_huitiemes: number; commentaire: string; le: string;
+  photos: { url: string; prise_le: string }[];
+}
+
+export async function listerEtatsDesLieux(locationId: string) {
+  return (await api.get<EtatDesLieux[]>(`${ADMIN}/locations/${locationId}/etats-des-lieux/`)).data;
+}
+
+export async function enregistrerEtatDesLieux(locationId: string, etat: FormData) {
+  return (await api.post<EtatDesLieux>(`${ADMIN}/locations/${locationId}/etats-des-lieux/`, etat,
+    { headers: { "Content-Type": "multipart/form-data" } })).data;
+}
+
 export async function retirerPhoto(categorieId: number, photoId: number) {
   return (await api.delete<PhotoVehicule[]>(`${photos(categorieId)}${photoId}/`)).data;
 }

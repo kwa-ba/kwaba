@@ -53,7 +53,7 @@ def _fiche(c: ChauffeurModel) -> dict:
             'excellence': c.excellence, 'actif': c.actif, 'pays_versement': c.pays_versement,
             'operateur_versement': c.operateur_versement, 'numero_versement': c.numero_versement,
             'niveau': c.niveau, 'niveau_libelle': c.get_niveau_display(), 'photo_validee': c.photo_validee,
-            'photo': c.photo.url if c.photo and c.photo_validee else None}
+            'photo': c.photo.url if c.photo and c.photo_validee else None, 'date_naissance': c.date_naissance}
 
 
 def fiche_chauffeur(chauffeur_id) -> dict | None:

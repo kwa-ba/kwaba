@@ -16,12 +16,15 @@ import Panneau, { Champ, Interrupteur, LIBELLE_ADMIN, Liste, Saisie, erreursApi 
 import PhoneInput, { useErreurTelephone } from "@/components/ui/PhoneInput";
 import { PAYS_PAR_DEFAUT } from "@/lib/telephone/countries";
 import { composerTelephone, decomposerTelephone, estCodePays } from "@/lib/telephone/telephone";
-import { useGammes } from "@/features/mobilite";
+import { DossierPartenaire, useGammes } from "@/features/mobilite";
 import { useCategoriesAdmin } from "@/features/locations";
 import type { ChauffeurAdmin } from "@/types/api/admin";
 
 type Formulaire = Omit<ChauffeurAdmin, "id" | "nb_transferts" | "niveau" | "niveau_libelle" | "niveau_depuis" | "photo" | "photo_validee"
-  | "compte" | "vehicule_fiche" | "categorie_libelle" | "compte_email" | "vehicule_id"> & { compte_email: string; vehicule_id: number | null };
+  | "compte" | "vehicule_fiche" | "categorie_libelle" | "compte_email" | "vehicule_id" | "dossier" | "consentement_donnees_le"
+  | "consentement_donnees_version"> & { compte_email: string; vehicule_id: number | null };
+const MISSIONS: [NonNullable<ChauffeurAdmin["types_missions"]>[number], string][] = [
+  ["transfert", "Transferts aéroport"], ["avec_chauffeur", "Voiture avec chauffeur"], ["chauffeur_seul", "Chauffeur pour le véhicule du client"]];
 // Levels of the project book (charter B6): Standard and Excellence
 const NIVEAUX: Record<"standard" | "excellence", { libelle: string; ton: "gris" | "vert" }> = {
   standard: { libelle: "Standard", ton: "gris" }, excellence: { libelle: "Excellence", ton: "vert" },
@@ -34,7 +37,8 @@ const INCIDENTS: Record<TypeIncident, string> = {
 };
 const VIDE: Formulaire = { prenom: "", nom: "", telephone: "", email: "", aeroports: [], categorie: "berline", vehicule: "", immatriculation: "",
   actif: true, excellence: false, fondateur_debut: null, fondateur_fin: null, pays_versement: "TG", operateur_versement: "", numero_versement: "",
-  compte_email: "", vehicule_id: null };
+  compte_email: "", vehicule_id: null, date_naissance: null, langues: ["fr"], types_missions: ["transfert"], disponibilites: "",
+  contact_urgence_nom: "", contact_urgence_telephone: "", titulaire_mobile_money: "", consentement: false };
 
 export default function Chauffeurs() {
   const queryClient = useQueryClient();
@@ -59,9 +63,13 @@ export default function Chauffeurs() {
     if (c === "nouveau") setForm(VIDE);
     else {
       const { prenom, nom, telephone, email, aeroports, categorie, vehicule, immatriculation, actif, excellence, pays_versement,
-        operateur_versement, numero_versement, fondateur_debut = null, fondateur_fin = null, compte, vehicule_id = null } = c;
+        operateur_versement, numero_versement, fondateur_debut = null, fondateur_fin = null, compte, vehicule_id = null,
+        date_naissance = null, langues = [], types_missions = [], disponibilites = "", contact_urgence_nom = "",
+        contact_urgence_telephone = "", titulaire_mobile_money = "" } = c;
       setForm({ prenom, nom, telephone, email, aeroports, categorie, vehicule, immatriculation, actif, excellence, pays_versement,
-        operateur_versement, numero_versement, fondateur_debut, fondateur_fin, compte_email: compte?.email ?? "", vehicule_id });
+        operateur_versement, numero_versement, fondateur_debut, fondateur_fin, compte_email: compte?.email ?? "", vehicule_id,
+        date_naissance, langues, types_missions, disponibilites, contact_urgence_nom, contact_urgence_telephone,
+        titulaire_mobile_money, consentement: false });
     }
     setErreurs({});
   };
@@ -106,6 +114,7 @@ export default function Chauffeurs() {
     { titre: "Aéroports", cellule: (c) => <span className="text-xs">{c.aeroports.join(", ") || "-"}</span> },
     { titre: "Courses", cellule: (c) => <span className="tabular-nums">{c.nb_transferts}</span> },
     { titre: "Niveau", cellule: (c) => <Pill ton={NIVEAUX[c.niveau ?? "standard"].ton}>{NIVEAUX[c.niveau ?? "standard"].libelle}</Pill> },
+    { titre: "Dossier", cellule: (c) => c.dossier && <Pill ton={c.dossier.complet ? "vert" : "orange"}>{c.dossier.complet ? "Complet" : `${c.dossier.manquants.length} à compléter`}</Pill> },
     { titre: "Photo", cellule: (c) => c.photo_validee ? <Pill ton="vert">Validée</Pill>
       : <Pill ton={c.photo ? "orange" : "rouge"}>{c.photo ? "À valider" : "Manquante"}</Pill> },
     { titre: "Statut", cellule: (c) => <Pill ton={c.actif ? "vert" : "gris"}>{c.actif ? "Actif" : "Désactivé"}</Pill> },
@@ -183,7 +192,50 @@ export default function Chauffeurs() {
           <Champ label="Opérateur" erreur={erreurs.operateur_versement}><Liste value={form.operateur_versement} required
             onChange={(e) => setForm({ ...form, operateur_versement: e.target.value })}
             options={[{ value: "", label: "Choisir" }, ...operateurs.map((o) => ({ value: o.code, label: o.nom }))]} /></Champ>
+          <Champ label="Titulaire du compte Mobile Money" erreur={erreurs.titulaire_mobile_money} className="col-span-2">
+            <Saisie value={form.titulaire_mobile_money ?? ""} onChange={(e) => setForm({ ...form, titulaire_mobile_money: e.target.value })} />
+          </Champ>
         </div>
+        <p className="text-xs font-bold text-dark uppercase tracking-wide pt-2">Fiche chauffeur (C4, partie 2)</p>
+        <div className="grid grid-cols-2 gap-3">
+          <Champ label="Date de naissance (18 ans au moins)" erreur={erreurs.date_naissance}>
+            <Saisie type="date" value={form.date_naissance ?? ""} onChange={(e) => setForm({ ...form, date_naissance: e.target.value || null })} />
+          </Champ>
+          <Champ label="Langues parlées (fr, ee, en…)" erreur={erreurs.langues}>
+            <Saisie value={(form.langues ?? []).join(", ")} onChange={(e) => setForm({ ...form, langues: e.target.value.split(/[,\s;]+/).filter(Boolean) })} />
+          </Champ>
+          <Champ label="Contact d'urgence" erreur={erreurs.contact_urgence_nom}>
+            <Saisie value={form.contact_urgence_nom ?? ""} onChange={(e) => setForm({ ...form, contact_urgence_nom: e.target.value })} />
+          </Champ>
+          <Champ label="Téléphone du contact" erreur={erreurs.contact_urgence_telephone}>
+            <Saisie value={form.contact_urgence_telephone ?? ""} onChange={(e) => setForm({ ...form, contact_urgence_telephone: e.target.value })} />
+          </Champ>
+          <Champ label="Disponibilités" erreur={erreurs.disponibilites} className="col-span-2">
+            <Saisie value={form.disponibilites ?? ""} onChange={(e) => setForm({ ...form, disponibilites: e.target.value })} placeholder="Tous les jours, 6 h – 22 h" />
+          </Champ>
+        </div>
+        <fieldset>
+          <legend className="block text-xs font-bold text-dark uppercase tracking-wide mb-1.5">Types de missions</legend>
+          <div className="flex flex-wrap gap-2">
+            {MISSIONS.map(([code, libelle]) => {
+              const actif = (form.types_missions ?? []).includes(code);
+              return (
+                <button key={code} type="button" aria-pressed={actif}
+                  onClick={() => setForm({ ...form, types_missions: actif ? (form.types_missions ?? []).filter((x) => x !== code) : [...(form.types_missions ?? []), code] })}
+                  className={cn("relative zone-tactile px-3 py-1.5 rounded-full text-sm border", actif ? "bg-primary text-white border-primary" : "bg-surface text-dark border-gray-200")}>
+                  {libelle}
+                </button>
+              );
+            })}
+          </div>
+          {erreurs.types_missions && <p role="alert" className="text-xs text-red-600 mt-1">{erreurs.types_missions}</p>}
+        </fieldset>
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" className="accent-primary w-4 h-4 mt-0.5" checked={!!form.consentement} onChange={(e) => setForm({ ...form, consentement: e.target.checked })} />
+          <span>Le chauffeur consent au traitement de ses données personnelles (loi 2019-014)
+            {edition && edition !== "nouveau" && edition.consentement_donnees_le && <span className="text-muted"> · déjà donné le {edition.consentement_donnees_le.slice(0, 10)}</span>}</span>
+        </label>
+        {edition && edition !== "nouveau" && <DossierPartenaire objet="chauffeur" id={edition.id} />}
         <p className="text-xs font-bold text-dark uppercase tracking-wide pt-2">Programme Fondateurs</p>
         <div className="grid grid-cols-2 gap-3">
           <Champ label="Premier jour" erreur={erreurs.fondateur_debut}><Saisie type="date" value={form.fondateur_debut ?? ""}
