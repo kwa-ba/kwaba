@@ -1,5 +1,8 @@
 """Back-office: car hire (rules, owners' vehicles, handover places, owners, follow-up)."""
+from datetime import datetime, time
+
 from django.db import transaction
+from django.utils import timezone
 from django.db.models import Max, Q
 from django.shortcuts import get_object_or_404
 from rest_framework import serializers, status
@@ -19,8 +22,8 @@ from shared.backoffice_kit.views import motif as _motif, nom as _nom, paginer as
 
 from . import services
 from .models import (
-    CategorieVehiculeModel, LieuRemiseModel, LocationModel, ParametresLocationModel, PartenaireLocationModel,
-    PhotoVehiculeModel,
+    CategorieVehiculeModel, EtatDesLieuxModel, IndisponibiliteVehiculeModel, LieuRemiseModel, LocationModel,
+    ParametresLocationModel, PartenaireLocationModel, PhotoEtatDesLieuxModel, PhotoVehiculeModel,
 )
 
 
@@ -81,7 +84,7 @@ class PhotoVehiculeSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = PhotoVehiculeModel
-        fields = ['id', 'url']
+        fields = ['id', 'url', 'angle']
 
 
 class CategorieSerializer(serializers.ModelSerializer):
@@ -92,13 +95,17 @@ class CategorieSerializer(serializers.ModelSerializer):
     proprietaire_nom = serializers.CharField(source='proprietaire.nom', read_only=True, default='')
     # Drivers who drive this vehicle for the transfers (shared registry, T-H2)
     chauffeurs = serializers.SerializerMethodField()
+    # Record C4 (T-H5 / T-H20): the documents and photos still missing
+    dossier = serializers.SerializerMethodField()
 
     class Meta:
         model = CategorieVehiculeModel
         fields = ['id', 'nom', 'gamme', 'gamme_libelle', 'exemple_modele', 'description', 'places', 'bagages', 'boite',
                   'carburant', 'climatisation', 'photos', 'proprietaire', 'proprietaire_nom', 'chauffeurs', 'prix_jour',
                   'sans_chauffeur', 'avec_chauffeur', 'caution_jours', 'caution', 'immatriculation', 'annee',
-                  'assurance_fin', 'visite_technique_fin', 'actif', 'ordre']
+                  'assurance_fin', 'visite_technique_fin', 'numero_chassis', 'premiere_circulation', 'couleur',
+                  'kilometrage', 'equipements_securite', 'km_inclus_jour', 'sortie_territoire', 'zone_prise_en_charge',
+                  'fumeur', 'animaux', 'dossier', 'actif', 'ordre']
         read_only_fields = ['caution']
 
     def get_gamme_libelle(self, obj):
@@ -106,6 +113,28 @@ class CategorieSerializer(serializers.ModelSerializer):
 
     def get_chauffeurs(self, obj):
         return [c['nom'] for c in transferts.chauffeurs_du_vehicule(obj.pk)]
+
+    def get_dossier(self, obj):
+        d = mobilite.dossier_partenaire('vehicule', obj.pk)
+        return {'complet': d['complet'], 'manquants': d['manquants']}
+
+    def validate_numero_chassis(self, valeur):
+        valeur = ''.join((valeur or '').upper().split())
+        if valeur and CategorieVehiculeModel.objects.exclude(pk=getattr(self.instance, 'pk', None)).filter(
+                numero_chassis__iexact=valeur).exists():
+            raise serializers.ValidationError('Un véhicule a déjà ce numéro de châssis.')
+        return valeur
+
+    def validate_equipements_securite(self, valeur):
+        permis = dict(CategorieVehiculeModel.EQUIPEMENTS)
+        if not isinstance(valeur, list) or any(v not in permis for v in valeur):
+            raise serializers.ValidationError(f"Équipements possibles : {', '.join(permis)}.")
+        return sorted(set(valeur), key=list(permis).index)
+
+    def validate_premiere_circulation(self, valeur):
+        if valeur and valeur > timezone.localdate():
+            raise serializers.ValidationError('Date à venir.')
+        return valeur
 
     def validate_gamme(self, valeur):
         code = mobilite.normaliser(valeur)
@@ -166,6 +195,8 @@ class CategorieView(FicheAdmin):
 
 class AjoutPhotoSerializer(serializers.Serializer):
     image = ChampPhoto()
+    # One of the 8 angles of record C4 (T-H5); a new photo of an angle replaces the previous one
+    angle = serializers.ChoiceField(choices=PhotoVehiculeModel.ANGLES, required=False, allow_blank=True)
 
 
 def _photos(request, categorie):
@@ -178,26 +209,37 @@ def _journal_photos(request, categorie, **details):
 
 
 class PhotosCategorieView(APIView):
-    """POST {image} (multipart): adds a photo at the end (MAX_PAR_CATEGORIE at most). Returns all the photos."""
+    """POST {image, angle?} (multipart): adds a photo at the end (MAX_PAR_CATEGORIE at most); with an angle, it replaces
+    the photo of that angle and takes its place. Returns all the photos."""
     permission_classes = [EstAdministrateur]
     parser_classes = [MultiPartParser, FormParser]
 
     def post(self, request, pk):
         categorie = get_object_or_404(CategorieVehiculeModel, pk=pk)
-        if categorie.photos.count() >= PhotoVehiculeModel.MAX_PAR_CATEGORIE:
-            return Response({'detail': f"{PhotoVehiculeModel.MAX_PAR_CATEGORIE} photos au maximum par catégorie."},
-                            status=status.HTTP_400_BAD_REQUEST)
         donnees = AjoutPhotoSerializer(data=request.data)
         donnees.is_valid(raise_exception=True)
-        dernier = categorie.photos.aggregate(m=Max('ordre'))['m']
-        photo = PhotoVehiculeModel.objects.create(categorie=categorie, image=donnees.validated_data['image'],
-                                                  ordre=0 if dernier is None else dernier + 1)
-        _journal_photos(request, categorie, photo_ajoutee=photo.pk)
+        angle = donnees.validated_data.get('angle') or ''
+        ancienne = categorie.photos.filter(angle=angle).first() if angle else None
+        if ancienne is None and categorie.photos.count() >= PhotoVehiculeModel.MAX_PAR_CATEGORIE:
+            return Response({'detail': f"{PhotoVehiculeModel.MAX_PAR_CATEGORIE} photos au maximum par véhicule."},
+                            status=status.HTTP_400_BAD_REQUEST)
+        with transaction.atomic():
+            if ancienne:
+                ordre, fichier = ancienne.ordre, ancienne.image
+                ancienne.delete()
+                fichier.delete(save=False)
+            else:
+                dernier = categorie.photos.aggregate(m=Max('ordre'))['m']
+                ordre = 0 if dernier is None else dernier + 1
+            photo = PhotoVehiculeModel.objects.create(categorie=categorie, image=donnees.validated_data['image'],
+                                                      angle=angle, ordre=ordre)
+        _journal_photos(request, categorie, photo_ajoutee=photo.pk, angle=angle)
         return Response(_photos(request, categorie), status=status.HTTP_201_CREATED)
 
 
 class PhotoCategorieView(APIView):
-    """PATCH {principale: true}: the photo moves to the first position. DELETE: removes it. Returns all the photos."""
+    """PATCH {principale: true}: the photo moves to the first position; {angle}: the angle it shows (an angle is held by
+    one photo only). DELETE: removes it. Returns all the photos."""
     permission_classes = [EstAdministrateur]
 
     def _photo(self, pk, photo_id):
@@ -205,6 +247,16 @@ class PhotoCategorieView(APIView):
 
     def patch(self, request, pk, photo_id):
         photo = self._photo(pk, photo_id)
+        if 'angle' in request.data:
+            angle = request.data.get('angle') or ''
+            if angle and angle not in dict(PhotoVehiculeModel.ANGLES):
+                return Response({'angle': ['Angle inconnu.']}, status=status.HTTP_400_BAD_REQUEST)
+            with transaction.atomic():
+                if angle:
+                    photo.categorie.photos.filter(angle=angle).exclude(pk=photo.pk).update(angle='')
+                photo.angle = angle
+                photo.save(update_fields=['angle'])
+            _journal_photos(request, photo.categorie, photo_angle=photo.pk, angle=angle)
         if request.data.get('principale') is True:
             with transaction.atomic():
                 autres = [p for p in photo.categorie.photos.select_for_update() if p.pk != photo.pk]
@@ -252,12 +304,18 @@ class PartenaireSerializer(serializers.ModelSerializer):
     compte = serializers.SerializerMethodField()
     compte_email = serializers.CharField(write_only=True, required=False, allow_blank=True)
     aussi_chauffeur = serializers.SerializerMethodField()
+    # Owner record (T-H6 / T-H19): the documents still missing; the consent to the processing of the data (T-H22)
+    dossier = serializers.SerializerMethodField()
+    consentement = serializers.BooleanField(write_only=True, required=False)
 
     class Meta:
         model = PartenaireLocationModel
         fields = ['id', 'nom', 'contact', 'telephone', 'email', 'compte', 'compte_email', 'aussi_chauffeur', 'categories',
                   'lieux', 'actif', 'fondateur_debut', 'fondateur_fin', 'pays_versement', 'operateur_versement',
-                  'numero_versement', 'nb_locations', 'nb_vehicules', 'commission_pourcent']
+                  'numero_versement', 'titulaire_mobile_money', 'type_partenaire', 'rccm', 'nif', 'representant',
+                  'consentement', 'consentement_donnees_le', 'consentement_donnees_version', 'dossier', 'nb_locations',
+                  'nb_vehicules', 'commission_pourcent']
+        read_only_fields = ['consentement_donnees_le', 'consentement_donnees_version']
 
     def get_commission_pourcent(self, obj):
         return float(services.taux_commission(obj))
@@ -268,7 +326,18 @@ class PartenaireSerializer(serializers.ModelSerializer):
     def get_aussi_chauffeur(self, obj):
         return bool(obj.compte_id and transferts.chauffeur_du_compte(obj.compte_id))
 
+    def get_dossier(self, obj):
+        d = mobilite.dossier_partenaire('proprietaire', obj.pk)
+        return {'complet': d['complet'], 'manquants': d['manquants']}
+
     def validate(self, data):
+        if data.pop('consentement', False):
+            data['consentement_donnees_le'], data['consentement_donnees_version'] = timezone.now(), mobilite.CONSENTEMENT_VERSION
+        if data.get('type_partenaire', getattr(self.instance, 'type_partenaire', 'particulier')) == 'entreprise':
+            manquants = {c: ['Indiquez-le pour une entreprise.'] for c in ('rccm', 'nif', 'representant')
+                         if not (data.get(c, getattr(self.instance, c, '')) or '').strip()}
+            if manquants:
+                raise serializers.ValidationError(manquants)
         if 'compte_email' in data:
             try:
                 compte = mobilite.compte_par_email(data.pop('compte_email'))
@@ -460,3 +529,116 @@ class LocationAnnulerView(APIView):
         activity.record("backoffice_modification", request, actor=request.user, objet="location", id=str(loc.pk),
                         libelle=loc.reference, operation="annulation", rembourse=rembourse, motif=motif)
         return Response(_location(_locations().get(pk=pk)))
+
+
+# --- Availability calendar of a vehicle (T-H5) ---------------------------------------------------------------------
+
+class IndisponibiliteSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = IndisponibiliteVehiculeModel
+        fields = ['id', 'debut', 'fin', 'motif']
+
+    def validate(self, data):
+        if data['fin'] < data['debut']:
+            raise serializers.ValidationError({'fin': ['Le dernier jour est après le premier.']})
+        return data
+
+
+class IndisponibilitesView(APIView):
+    """GET: the days the owner keeps the vehicle, to come. POST {debut, fin, motif}: a new period (refused over a
+    rental already holding the vehicle)."""
+    permission_classes = [EstAdministrateur]
+
+    def get(self, request, pk):
+        categorie = get_object_or_404(CategorieVehiculeModel, pk=pk)
+        qs = categorie.indisponibilites.filter(fin__gte=timezone.localdate())
+        return Response(IndisponibiliteSerializer(qs, many=True).data)
+
+    def post(self, request, pk):
+        categorie = get_object_or_404(CategorieVehiculeModel, pk=pk)
+        donnees = IndisponibiliteSerializer(data=request.data)
+        donnees.is_valid(raise_exception=True)
+        debut, fin = donnees.validated_data['debut'], donnees.validated_data['fin']
+        tz = timezone.get_current_timezone()
+        de = timezone.make_aware(datetime.combine(debut, time.min), tz)
+        a = timezone.make_aware(datetime.combine(fin, time.max), tz)
+        if not services.disponible(categorie, de, a) and LocationModel.objects.filter(
+                categorie=categorie, debut__lt=a, fin__gt=de, statut__in=('confirmee', 'partenaire_assigne')).exists():
+            return Response({'detail': 'Une location payée occupe déjà le véhicule sur ces jours.'},
+                            status=status.HTTP_400_BAD_REQUEST)
+        periode = donnees.save(categorie=categorie)
+        _journal_photos(request, categorie, indisponibilite=f'{debut} → {fin}')
+        return Response(IndisponibiliteSerializer(periode).data, status=status.HTTP_201_CREATED)
+
+
+class IndisponibiliteView(APIView):
+    permission_classes = [EstAdministrateur]
+
+    def delete(self, request, pk, periode_id):
+        periode = get_object_or_404(IndisponibiliteVehiculeModel, pk=periode_id, categorie_id=pk)
+        periode.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+# --- Check-in / check-out report of a rental (record C1, T-H5) ------------------------------------------------------
+
+def _etat(e: EtatDesLieuxModel, request) -> dict:
+    return {'id': str(e.id), 'moment': e.moment, 'kilometrage': e.kilometrage,
+            'carburant_huitiemes': e.carburant_huitiemes, 'commentaire': e.commentaire, 'le': e.le,
+            'photos': [{'url': request.build_absolute_uri(p.image.url), 'prise_le': p.prise_le} for p in e.photos.all()]}
+
+
+class EtatDesLieuxSerializer(serializers.Serializer):
+    moment = serializers.ChoiceField(choices=EtatDesLieuxModel.MOMENTS)
+    kilometrage = serializers.IntegerField(min_value=0)
+    carburant_huitiemes = serializers.IntegerField(min_value=0, max_value=8)
+    commentaire = serializers.CharField(max_length=2000, required=False, allow_blank=True)
+
+
+class EtatsDesLieuxView(APIView):
+    """GET: the departure and return reports of a rental. POST (multipart: moment, kilometrage, carburant_huitiemes,
+    commentaire, photos[]): one report, with its time-stamped photos (2 at least)."""
+    permission_classes = [EstAdministrateur]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+    def get(self, request, pk):
+        loc = get_object_or_404(LocationModel, pk=pk)
+        return Response([_etat(e, request) for e in loc.etats_des_lieux.prefetch_related('photos')])
+
+    def post(self, request, pk):
+        loc = get_object_or_404(LocationModel, pk=pk)
+        if loc.formule == 'chauffeur_seul':
+            return Response({'detail': "Pas d'état des lieux : le véhicule est celui du client."},
+                            status=status.HTTP_400_BAD_REQUEST)
+        donnees = EtatDesLieuxSerializer(data=request.data)
+        donnees.is_valid(raise_exception=True)
+        v = donnees.validated_data
+        photos = request.FILES.getlist('photos')
+        if len(photos) < 2:
+            return Response({'photos': ['Deux photos au moins (avant et arrière du véhicule).']},
+                            status=status.HTTP_400_BAD_REQUEST)
+        if loc.etats_des_lieux.filter(moment=v['moment']).exists():
+            return Response({'detail': 'Cet état des lieux est déjà enregistré.'}, status=status.HTTP_400_BAD_REQUEST)
+        depart = loc.etats_des_lieux.filter(moment='depart').first()
+        if v['moment'] == 'retour' and depart is None:
+            return Response({'detail': "Enregistrez d'abord l'état des lieux de départ."},
+                            status=status.HTTP_400_BAD_REQUEST)
+        if depart and v['kilometrage'] < depart.kilometrage:
+            return Response({'kilometrage': [f'Au moins {depart.kilometrage} km (départ).']},
+                            status=status.HTTP_400_BAD_REQUEST)
+        images = []
+        for f in photos[:12]:
+            champ = ChampPhoto()
+            try:
+                images.append(champ.to_internal_value(f))
+            except serializers.ValidationError as exc:
+                return Response({'photos': exc.detail}, status=status.HTTP_400_BAD_REQUEST)
+        with transaction.atomic():
+            etat = EtatDesLieuxModel.objects.create(location=loc, moment=v['moment'], kilometrage=v['kilometrage'],
+                                                    carburant_huitiemes=v['carburant_huitiemes'],
+                                                    commentaire=v.get('commentaire', ''), par_id=request.user.pk)
+            for image in images:
+                PhotoEtatDesLieuxModel.objects.create(etat=etat, image=image)
+        activity.record("backoffice_modification", request, actor=request.user, objet="location", id=str(loc.pk),
+                        libelle=loc.reference, operation=f"etat_des_lieux_{v['moment']}")
+        return Response(_etat(etat, request), status=status.HTTP_201_CREATED)

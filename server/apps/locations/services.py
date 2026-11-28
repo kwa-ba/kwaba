@@ -266,18 +266,40 @@ def creer(*, voyageur, categorie: CategorieVehiculeModel | None, formule: str, l
     devis = chiffrer(params, categorie, formule, lieu_prise, lieu_retour, debut, fin, voyageur=voyageur,
                      jours_hors_lome=jours_hors_lome, jours_hors_pays=jours_hors_pays)
     en_ligne = paiements.paiement_actif()
-    return LocationModel.objects.create(
-        voyageur_id=voyageur.pk, categorie=categorie, formule=formule, lieu_prise=lieu_prise, lieu_retour=lieu_retour,
-        debut=debut, fin=fin, passagers=passagers, jours=devis.jours, prix_jour=devis.prix_jour,
-        frais_lieux=devis.frais_lieux, prix_chauffeur=devis.prix_chauffeur, primes=devis.primes, prix=devis.prix,
-        commission=devis.commission, part_kwaba_chauffeur=devis.part_kwaba_chauffeur, caution=devis.caution,
-        caution_reduite=devis.caution_reduite, caution_en_ligne=params.caution_en_ligne and devis.caution > 0,
-        jours_hors_lome=jours_hors_lome if devis.prix_chauffeur else 0,
-        jours_hors_pays=jours_hors_pays if devis.prix_chauffeur else 0, chauffeur_demande_id=chauffeur_demande_id,
-        statut='en_attente_paiement' if en_ligne else 'confirmee',
-        expire_le=timezone.now() + paiements.delai_paiement() if en_ligne else None,
-        **champs,
-    )
+    with transaction.atomic():
+        if categorie is not None:
+            # One real vehicle (T-H3): its calendar is read under a lock, two travellers cannot book the same days
+            CategorieVehiculeModel.objects.select_for_update().filter(pk=categorie.pk).first()
+            if not disponible(categorie, debut, fin):
+                raise LocationErreur(t('locations.vehicle_unavailable'))
+        return LocationModel.objects.create(
+            voyageur_id=voyageur.pk, categorie=categorie, formule=formule, lieu_prise=lieu_prise, lieu_retour=lieu_retour,
+            debut=debut, fin=fin, passagers=passagers, jours=devis.jours, prix_jour=devis.prix_jour,
+            frais_lieux=devis.frais_lieux, prix_chauffeur=devis.prix_chauffeur, primes=devis.primes, prix=devis.prix,
+            commission=devis.commission, part_kwaba_chauffeur=devis.part_kwaba_chauffeur, caution=devis.caution,
+            caution_reduite=devis.caution_reduite, caution_en_ligne=params.caution_en_ligne and devis.caution > 0,
+            jours_hors_lome=jours_hors_lome if devis.prix_chauffeur else 0,
+            jours_hors_pays=jours_hors_pays if devis.prix_chauffeur else 0, chauffeur_demande_id=chauffeur_demande_id,
+            statut='en_attente_paiement' if en_ligne else 'confirmee',
+            expire_le=timezone.now() + paiements.delai_paiement() if en_ligne else None,
+            **champs,
+        )
+
+
+# Rentals that hold their vehicle: waiting for a payment not expired yet, paid, assigned
+def disponible(categorie: CategorieVehiculeModel, debut: datetime, fin: datetime, *, sauf=None) -> bool:
+    """The vehicle is free from `debut` to `fin` (T-H5): no day kept by the owner, no other rental holding it."""
+    from .models import IndisponibiliteVehiculeModel
+
+    if IndisponibiliteVehiculeModel.objects.filter(categorie=categorie, debut__lte=timezone.localtime(fin).date(),
+                                                   fin__gte=timezone.localtime(debut).date()).exists():
+        return False
+    autres = (LocationModel.objects.filter(categorie=categorie, debut__lt=fin, fin__gt=debut)
+              .filter(Q(statut__in=('confirmee', 'partenaire_assigne'))
+                      | Q(statut='en_attente_paiement', expire_le__gt=timezone.now())))
+    if sauf is not None:
+        autres = autres.exclude(pk=sauf)
+    return not autres.exists()
 
 
 def demarrer_paiement(location: LocationModel, moyen: str, *, to_app: bool = False) -> str:

@@ -8,6 +8,7 @@
   "max_days": "La location est limitée à {days} jours.",
   "not_available_yet": "La location de voitures n'est pas encore disponible.",
   "vehicle_no_longer_offered": "Ce véhicule n'est plus proposé.",
+  "vehicle_unavailable": "Ce véhicule n'est pas disponible à ces dates : choisissez d'autres dates ou un autre véhicule.",
   "max_seats": "Ce véhicule accueille {count} personnes au plus.",
   "place_no_longer_offered": "Ce lieu de remise n'est plus proposé.",
   "address_for_place": "Indiquez l'adresse pour « {place} ».",

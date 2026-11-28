@@ -13,6 +13,7 @@ import { BoutonFacture } from "@/features/documents";
 import Panneau, { Champ, Liste, Saisie, erreursApi } from "@/components/backoffice/Panneau";
 import Select from "@/components/ui/Select";
 import type { AdminLocation } from "@/types/api/admin";
+import EtatsDesLieux from "./EtatsDesLieux";
 
 const STATUTS = [
   { value: "", label: "Tous les statuts" },
@@ -39,6 +40,8 @@ export default function Suivi() {
   const [envoi, setEnvoi] = useState(false);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [retenue, setRetenue] = useState<AdminLocation | null>(null);
+  // Check-in / check-out report (record C1): the vehicle handed over, then returned
+  const [etat, setEtat] = useState<AdminLocation | null>(null);
   const [formRetenue, setFormRetenue] = useState({ montant: "", motif: "" });
   const [pieces, setPieces] = useState<File[]>([]);
 
@@ -124,6 +127,9 @@ export default function Suivi() {
       {(l.statut === "confirmee" || l.statut === "partenaire_assigne") && (
         <ActionButton onClick={() => ouvrir(l)}>{l.statut === "partenaire_assigne" ? "Modifier l'attribution" : "Attribuer"}</ActionButton>
       )}
+      {l.formule !== "chauffeur_seul" && ["partenaire_assigne", "terminee"].includes(l.statut) && (
+        <ActionButton onClick={() => setEtat(l)}>États des lieux</ActionButton>
+      )}
       {l.caution_en_ligne && !l.caution_restituee_le && l.statut === "partenaire_assigne" && new Date(l.debut) <= new Date() && (
         <ActionButton onClick={() => ouvrirRetenue(l)}>{l.caution_retenue ? "Modifier la retenue" : "Retenue sur la caution"}</ActionButton>
       )}
@@ -192,6 +198,9 @@ export default function Suivi() {
               }))]} />
           </Champ>
         )}
+      </Panneau>
+      <Panneau ouvert={!!etat} titre={`États des lieux${etat ? ` · ${etat.reference}` : ""}`} onFermer={() => setEtat(null)}>
+        {etat && <EtatsDesLieux locationId={etat.id} />}
       </Panneau>
       <Panneau ouvert={!!retenue} titre="Retenue sur la caution" onFermer={() => setRetenue(null)} onValider={retenir} envoi={envoi} libelle="Enregistrer">
         {retenue && (

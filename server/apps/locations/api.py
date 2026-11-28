@@ -57,7 +57,8 @@ def _vehicule(v) -> dict:
     return {'id': v.pk, 'nom': v.nom, 'gamme': v.gamme, 'immatriculation': v.immatriculation, 'places': v.places,
             'bagages': v.bagages, 'actif': v.actif, 'proprietaire_id': v.proprietaire_id,
             'proprietaire_nom': p.nom if p else '', 'proprietaire_compte_id': p.compte_id if p else None,
-            'assurance_fin': v.assurance_fin, 'visite_technique_fin': v.visite_technique_fin}
+            'assurance_fin': v.assurance_fin, 'visite_technique_fin': v.visite_technique_fin,
+            'angles': sorted({p.angle for p in v.photos.all() if p.angle})}
 
 
 def vehicule(vehicule_id) -> dict | None:
@@ -106,3 +107,25 @@ def creer_vehicule_de_chauffeur(*, compte_id, nom_proprietaire: str, telephone: 
                 places=places, bagages=bagages, boite='manuelle', immatriculation=immatriculation, proprietaire=proprietaire,
                 sans_chauffeur=False, avec_chauffeur=False, actif=False)
     return vehicule(existant.pk)
+
+
+ECHEANCES = {'assurance': 'assurance_fin', 'visite_technique': 'visite_technique_fin'}
+
+
+def suivre_echeance(vehicule_id, type_document: str, valide_jusqu_au) -> None:
+    """A checked insurance or roadworthiness test gives the vehicle its validity date (the catalogue withdraws a vehicle
+    whose papers have expired)."""
+    from .models import CategorieVehiculeModel
+
+    champ = ECHEANCES.get(type_document)
+    if champ:
+        CategorieVehiculeModel.objects.filter(pk=vehicule_id).update(**{champ: valide_jusqu_au})
+
+
+def proprietaire(proprietaire_id) -> dict | None:
+    """An owner record for the mobility records (its kind: an individual or a company)."""
+    try:
+        p = PartenaireLocationModel.objects.filter(pk=int(proprietaire_id)).first()
+    except (TypeError, ValueError):
+        return None
+    return {**_partie(p), 'type_partenaire': p.type_partenaire, 'compte_id': p.compte_id} if p else None

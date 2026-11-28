@@ -103,6 +103,7 @@ def _rights(details: dict, target: str) -> str:
 OBJECT_NAMES = {
     'projet': 'Projet Give', 'reversements': 'Reversements Give', 'reversement': 'Reversement Give',
     'lancement': 'Lancement', 'societe': 'Société', 'contrats_hotes': 'Contrats des hôtes', 'facture': 'Facture', 'avoir': 'Avoir', 'regularisation': 'Régularisation', 'depense': 'Dépense', 'sinistre': 'Sinistre', 'virement': 'Virement',
+    'chauffeur': 'Chauffeur', 'vehicule': 'Véhicule', 'proprietaire': 'Propriétaire',
     'regles_location': 'Règles de location', 'categorie_vehicule': 'Catégorie de véhicule', 'location': 'Location',
     'tarifs_transfert': 'Tarifs de transfert', 'transfert': 'Transfert', 'alerte_fraude': 'Alerte anti-fraude',
     'experience': 'Expérience', 'ong': 'Association',
@@ -298,6 +299,15 @@ ACTIONS: dict[str, ActionSpec] = {
     'backoffice_creation': ActionSpec('Objet créé', OBJECTS, IMPORTANT, (('id', 'object', 'libelle'),), _object),
     'backoffice_modification': ActionSpec('Objet modifié', OBJECTS, IMPORTANT, (('id', 'object', 'libelle'),), _object),
     'backoffice_suppression': ActionSpec('Objet supprimé', OBJECTS, SENSITIVE, (('id', 'object', 'libelle'),), _object),
+    # Documents of the mobility partners (lot 2 of the harmonisation; law 2019-014: every viewing is logged, T-H22)
+    'document_partenaire_depose': ActionSpec('Pièce de partenaire déposée', OBJECTS, IMPORTANT,
+                                             (('id', 'object', 'libelle'),), _object),
+    'document_partenaire_verifie': ActionSpec('Pièce de partenaire vérifiée', OBJECTS, IMPORTANT,
+                                              (('id', 'object', 'libelle'),), _object),
+    'document_partenaire_refuse': ActionSpec('Pièce de partenaire refusée', OBJECTS, IMPORTANT,
+                                             (('id', 'object', 'libelle'),), _reason),
+    'document_partenaire_consulte': ActionSpec('Pièce de partenaire consultée', OBJECTS, SENSITIVE,
+                                               (('id', 'object', 'libelle'),), _object),
 
     'module_toggled': ActionSpec('Module activé ou désactivé', MODULES, SENSITIVE,
                                  summary=lambda d, t: _join(d.get('module', ''),

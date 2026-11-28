@@ -8,6 +8,7 @@ import Categories from "@/features/locations/admin/Categories";
 import Loueurs from "@/features/locations/admin/Loueurs";
 import { TarifsMobilite } from "@/features/locations/admin/Regles";
 import Gammes from "@/features/mobilite/admin/Gammes";
+import AControler from "@/features/mobilite/admin/AControler";
 
 // The shared base of the two mobility products (harmonisation of 26 November 2026): one registry of drivers, of
 // vehicles and of owners, one referential of ranges and of rates, for the transfers and the car hire alike
@@ -15,6 +16,7 @@ const ONGLETS = [
   { id: "chauffeurs", label: "Chauffeurs", Composant: Chauffeurs },
   { id: "vehicules", label: "Véhicules", Composant: Categories },
   { id: "proprietaires", label: "Propriétaires", Composant: Loueurs },
+  { id: "a-controler", label: "Pièces à contrôler", Composant: AControler },
   { id: "gammes", label: "Gammes", Composant: Gammes },
   { id: "tarifs", label: "Tarifs & règles", Composant: TarifsMobilite },
 ];

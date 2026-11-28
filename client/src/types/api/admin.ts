@@ -229,6 +229,8 @@ export interface ExperienceAdmin {
 export interface PhotoVehicule {
   id: number;
   url: string;
+  /** One of the 8 angles of record C4 (empty: another photo) */
+  angle?: string;
 }
 
 /** Vehicle of a partner owner (historical technical name: category). */
@@ -263,6 +265,18 @@ export interface CategorieVehicule {
   annee: number | null;
   assurance_fin: string | null;
   visite_technique_fin: string | null;
+  /** Record C4 (T-H5 / T-H20) */
+  numero_chassis?: string;
+  premiere_circulation?: string | null;
+  couleur?: string;
+  kilometrage?: number | null;
+  equipements_securite?: string[];
+  km_inclus_jour?: number | null;
+  sortie_territoire?: boolean;
+  zone_prise_en_charge?: string;
+  fumeur?: boolean;
+  animaux?: boolean;
+  dossier?: import("@/features/mobilite").ResumeDossier;
   actif: boolean;
   ordre: number;
 }
@@ -288,6 +302,15 @@ export interface Loueur {
   compte?: import("@/features/mobilite").CompteLie | null;
   compte_email?: string;
   aussi_chauffeur?: boolean;
+  type_partenaire?: "particulier" | "entreprise";
+  rccm?: string;
+  nif?: string;
+  representant?: string;
+  titulaire_mobile_money?: string;
+  consentement?: boolean;
+  consentement_donnees_le?: string | null;
+  consentement_donnees_version?: string;
+  dossier?: import("@/features/mobilite").ResumeDossier;
   categories: number[];
   lieux: number[];
   actif: boolean;
@@ -382,6 +405,19 @@ export interface ChauffeurAdmin {
   /** Their Kwa-Ba account: the same account may be an owner (decision 3). Written through `compte_email`. */
   compte?: import("@/features/mobilite").CompteLie | null;
   compte_email?: string;
+  /** Record C4 part 2 (T-H4 / T-H18); the documents are in the record (module mobilite) */
+  date_naissance?: string | null;
+  langues?: string[];
+  types_missions?: ("transfert" | "avec_chauffeur" | "chauffeur_seul")[];
+  disponibilites?: string;
+  contact_urgence_nom?: string;
+  contact_urgence_telephone?: string;
+  titulaire_mobile_money?: string;
+  /** Consent to the processing of the personal data (T-H22): written with `consentement: true` */
+  consentement?: boolean;
+  consentement_donnees_le?: string | null;
+  consentement_donnees_version?: string;
+  dossier?: import("@/features/mobilite").ResumeDossier;
   actif: boolean;
   /** "Excellence Driver" status: 6,500 FCFA per day instead of 6,000; follows the level, set by the quarterly review. */
   excellence: boolean;

@@ -109,8 +109,25 @@ class CategorieVehiculeModel(models.Model):
     annee = models.PositiveSmallIntegerField(null=True, blank=True)
     assurance_fin = models.DateField(null=True, blank=True, help_text="Fin de validité de l'assurance : véhicule retiré après")
     visite_technique_fin = models.DateField(null=True, blank=True, help_text='Fin de validité de la visite technique : véhicule retiré après')
+    # Vehicle record C4 / owner contract B4 (harmonisation of 26 November 2026, T-H5 / T-H20); the documents (registration
+    # card, insurance, roadworthiness test) are in the module mobilite, their validity copied in the two dates above
+    numero_chassis = models.CharField(max_length=30, blank=True, default='', db_default='', help_text='Numéro VIN')
+    premiere_circulation = models.DateField(null=True, blank=True, help_text='Première mise en circulation')
+    couleur = models.CharField(max_length=40, blank=True, default='', db_default='')
+    kilometrage = models.PositiveIntegerField(null=True, blank=True)
+    equipements_securite = models.JSONField(default=list, blank=True,
+                                            help_text='Par ex. ["ceintures_arriere", "airbags", "siege_enfant", "trousse", "extincteur"]')
+    km_inclus_jour = models.PositiveIntegerField(null=True, blank=True, help_text='Kilomètres inclus par jour (vide : illimité)')
+    sortie_territoire = models.BooleanField(default=False, db_default=False, help_text='Peut sortir du Togo (assurance des pays traversés)')
+    zone_prise_en_charge = models.CharField(max_length=160, blank=True, default='', db_default='')
+    fumeur = models.BooleanField(default=False, db_default=False, help_text='Fumer est permis dans le véhicule')
+    animaux = models.BooleanField(default=False, db_default=False, help_text='Animaux acceptés')
     actif = models.BooleanField(default=False, help_text='Proposé aux voyageurs (avec un prix)')
     ordre = models.PositiveSmallIntegerField(default=0)
+
+    EQUIPEMENTS = [('ceintures_arriere', 'Ceintures à l\'arrière'), ('airbags', 'Airbags'),
+                   ('siege_enfant', 'Siège enfant disponible'), ('trousse', 'Trousse de secours'),
+                   ('extincteur', 'Extincteur'), ('triangle', 'Triangle de signalisation'), ('roue', 'Roue de secours')]
 
     class Meta:
         ordering = ['ordre', 'places', 'nom']
@@ -129,11 +146,16 @@ class CategorieVehiculeModel(models.Model):
 
 
 class PhotoVehiculeModel(models.Model):
-    """Photos of a vehicle; the first one (lowest order) is the main photo."""
-    MAX_PAR_CATEGORIE = 10
+    """Photos of a vehicle; the first one (lowest order) is the main photo. The 8 angles of record C4 (T-H5) are each
+    required once before the vehicle is published; other photos have no angle."""
+    MAX_PAR_CATEGORIE = 12
+    ANGLES = [('avant', 'Avant'), ('arriere', 'Arrière'), ('gauche', 'Côté gauche'), ('droite', 'Côté droit'),
+              ('interieur_avant', 'Intérieur avant'), ('interieur_arriere', 'Intérieur arrière'),
+              ('tableau_de_bord', 'Tableau de bord (compteur)'), ('coffre', 'Coffre')]
 
     categorie = models.ForeignKey(CategorieVehiculeModel, on_delete=models.CASCADE, related_name='photos')
     image = models.ImageField(upload_to='locations/')
+    angle = models.CharField(max_length=20, choices=ANGLES, blank=True, default='', db_default='')
     ordre = models.PositiveSmallIntegerField(default=0)
     cree_le = models.DateTimeField(auto_now_add=True)
 
@@ -184,6 +206,19 @@ class PartenaireLocationModel(models.Model):
     pays_versement = models.CharField(max_length=2, choices=PAYS_CHOICES)
     operateur_versement = models.CharField(max_length=30, choices=OPERATEUR_CHOICES)
     numero_versement = models.CharField(max_length=15, help_text="Sans l'indicatif")
+    titulaire_mobile_money = models.CharField(max_length=120, blank=True, default='', db_default='',
+                                              help_text='Nom du titulaire du compte Mobile Money')
+    # Owner record (EX-06, harmonisation of 26 November 2026, T-H6 / T-H19): an individual or a company; the identity
+    # document (and the trade register of a company) are in the module mobilite
+    TYPES = [('particulier', 'Particulier'), ('entreprise', 'Entreprise (agence de location)')]
+    type_partenaire = models.CharField(max_length=12, choices=TYPES, default='particulier', db_default='particulier')
+    rccm = models.CharField(max_length=40, blank=True, default='', db_default='', help_text='Entreprise : RCCM')
+    nif = models.CharField(max_length=40, blank=True, default='', db_default='', help_text='Entreprise : NIF')
+    representant = models.CharField(max_length=120, blank=True, default='', db_default='',
+                                    help_text='Entreprise : représentant légal')
+    # Consent to the processing of the personal data (law 2019-014, T-H22): when and which text
+    consentement_donnees_le = models.DateTimeField(null=True, blank=True)
+    consentement_donnees_version = models.CharField(max_length=20, blank=True, default='', db_default='')
     cree_le = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -388,3 +423,57 @@ class VersementChauffeurLocationModel(_VersementMixin):
 
     def __str__(self):
         return f"{self.montant} FCFA → chauffeur {self.chauffeur_id} ({self.get_statut_display()})"
+
+
+class IndisponibiliteVehiculeModel(models.Model):
+    """Availability calendar of a vehicle (T-H5): days the owner keeps it (own use, repair…). A rental is refused on
+    these days, as on the days of another rental of the same vehicle."""
+    categorie = models.ForeignKey(CategorieVehiculeModel, on_delete=models.CASCADE, related_name='indisponibilites')
+    debut = models.DateField()
+    fin = models.DateField(help_text='Dernier jour indisponible (inclus)')
+    motif = models.CharField(max_length=120, blank=True, default='')
+    cree_le = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['debut']
+        verbose_name = 'Indisponibilité de véhicule'
+        constraints = [models.CheckConstraint(condition=models.Q(fin__gte=models.F('debut')),
+                                              name='indisponibilite_fin_apres_debut')]
+
+    def __str__(self):
+        return f"{self.categorie_id} indisponible du {self.debut} au {self.fin}"
+
+
+class EtatDesLieuxModel(models.Model):
+    """Check-in / check-out report of a rental (record C1, T-H5): mileage, fuel in eighths, time-stamped photos. The
+    reference when the owner reports damage on the deposit."""
+    MOMENTS = [('depart', 'Départ'), ('retour', 'Retour')]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    location = models.ForeignKey(LocationModel, on_delete=models.PROTECT, related_name='etats_des_lieux')
+    moment = models.CharField(max_length=10, choices=MOMENTS)
+    kilometrage = models.PositiveIntegerField()
+    carburant_huitiemes = models.PositiveSmallIntegerField(validators=[MaxValueValidator(8)],
+                                                           help_text='Niveau de carburant, de 0 (vide) à 8 (plein)')
+    commentaire = models.TextField(blank=True, default='')
+    par_id = models.UUIDField(null=True, blank=True)
+    le = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['le']
+        verbose_name = 'État des lieux'
+        verbose_name_plural = 'États des lieux'
+        constraints = [models.UniqueConstraint(fields=['location', 'moment'], name='un_etat_des_lieux_par_moment')]
+
+    def __str__(self):
+        return f"{self.location_id} · {self.get_moment_display()}"
+
+
+class PhotoEtatDesLieuxModel(models.Model):
+    etat = models.ForeignKey(EtatDesLieuxModel, on_delete=models.CASCADE, related_name='photos')
+    image = models.ImageField(upload_to='locations/etats/')
+    prise_le = models.DateTimeField(auto_now_add=True, help_text='Horodatage')
+
+    class Meta:
+        ordering = ['prise_le', 'id']
+        verbose_name = "Photo d'état des lieux"

@@ -1,6 +1,6 @@
 "use client";
 
-import { ajouterPhoto, rendrePrincipale, retirerPhoto } from "../api";
+import { ajouterPhoto, definirAngle, rendrePrincipale, retirerPhoto } from "../api";
 import { useEffect, useRef, useState } from "react";
 import { ImagePlus, Loader2, Star, Trash2, TriangleAlert, X } from "lucide-react";
 import { apiErrorMessage } from "@/lib/api";
@@ -8,7 +8,10 @@ import { compressImage } from "@/lib/compressImage";
 import { cn } from "@/lib/utils";
 import type { PhotoVehicule } from "@/types/api/admin";
 
-export const MAX_PHOTOS_VEHICULE = 10;
+export const MAX_PHOTOS_VEHICULE = 12;
+// The 8 angles of record C4 (T-H5): each one required before the vehicle is published
+export const ANGLES: [string, string][] = [["avant", "Avant"], ["arriere", "Arrière"], ["gauche", "Côté gauche"], ["droite", "Côté droit"],
+  ["interieur_avant", "Intérieur avant"], ["interieur_arriere", "Intérieur arrière"], ["tableau_de_bord", "Tableau de bord"], ["coffre", "Coffre"]];
 const FORMATS = ["image/jpeg", "image/png", "image/webp"];
 
 /** Sends one photo (one request per photo: several at once would exceed the size accepted by the server).
@@ -90,6 +93,8 @@ export default function PhotosVehicule({ categorieId, photos, onPhotos, enAttent
     }
   };
   const principale = (p: PhotoVehicule) => modifier(p, () => rendrePrincipale(categorieId as number, p.id));
+  const angle = (p: PhotoVehicule, valeur: string) => modifier(p, () => definirAngle(categorieId as number, p.id, valeur));
+  const angles = new Set(photos.map((p) => p.angle).filter(Boolean));
   const retirer = (p: PhotoVehicule) => {
     if (window.confirm("Retirer cette photo ?")) modifier(p, () => retirerPhoto(categorieId as number, p.id));
   };
@@ -120,7 +125,7 @@ export default function PhotosVehicule({ categorieId, photos, onPhotos, enAttent
           survol ? "border-primary bg-primary/5" : erreur ? "border-red-300 bg-red-50/40" : "border-gray-200 bg-gray-50/60")}>
         <ImagePlus size={24} className="mx-auto text-brand mb-1" aria-hidden />
         <p className="text-sm font-medium text-dark">Glissez vos photos ici ou <span className="text-brand font-bold">parcourez</span></p>
-        <p className="text-xs text-muted mt-0.5">{total}/{MAX_PHOTOS_VEHICULE} · plusieurs à la fois possible</p>
+        <p className="text-xs text-muted mt-0.5">{total}/{MAX_PHOTOS_VEHICULE} · plusieurs à la fois possible · angles {angles.size}/{ANGLES.length}</p>
         <input ref={champ} type="file" accept={FORMATS.join(",")} multiple className="hidden" onClick={(e) => e.stopPropagation()}
           onChange={(e) => { if (e.target.files) ajouter(e.target.files); e.target.value = ""; }} />
       </div>
@@ -145,6 +150,14 @@ export default function PhotosVehicule({ categorieId, photos, onPhotos, enAttent
                 <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-red-900/70 dark:bg-red-950/70 text-white p-1.5 text-center">
                   <TriangleAlert size={16} aria-hidden /><span className="text-[10px] leading-tight">{v.erreur}</span>
                 </span>
+              )}
+              {v.photo && (
+                <select aria-label="Angle de la photo" value={v.photo.angle ?? ""} disabled={action !== null}
+                  onChange={(e) => angle(v.photo!, e.target.value)}
+                  className="absolute top-1.5 right-1.5 max-w-[60%] text-[10px] rounded-full bg-surface/90 px-1.5 py-0.5">
+                  <option value="">Angle ?</option>
+                  {ANGLES.map(([code, nom]) => <option key={code} value={code}>{nom}{angles.has(code) && v.photo!.angle !== code ? " (pris)" : ""}</option>)}
+                </select>
               )}
               {!v.envoi && (
                 <span className="absolute bottom-0 inset-x-0 flex justify-end gap-1 p-1 bg-linear-to-t from-black/60 to-transparent">

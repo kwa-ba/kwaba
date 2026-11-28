@@ -1,0 +1,184 @@
+"use client";
+
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { apiErrorMessage, firstErrorMessage } from "@/lib/api";
+import { formatDate } from "@/lib/utils";
+import { Pill } from "@/components/backoffice/AdminTable";
+import { Champ, Saisie, erreursApi } from "@/components/backoffice/Panneau";
+import { deciderDocument, deposerDocument, lireDossier, lireFichierDocument } from "../api";
+import { clesMobilite } from "../hooks";
+import type { DocumentPartenaire, EtatPiece, ObjetDossier, TypeDocument } from "../types";
+
+const ETATS: Record<EtatPiece, { libelle: string; ton: "gris" | "orange" | "vert" | "rouge" }> = {
+  manquant: { libelle: "Manquante", ton: "gris" }, soumis: { libelle: "À contrôler", ton: "orange" },
+  verifie: { libelle: "Vérifiée", ton: "vert" }, refuse: { libelle: "Refusée", ton: "rouge" },
+  expire: { libelle: "Expirée", ton: "rouge" },
+};
+// What each document asks for (the server checks the rules: licence 3 years old, record of less than 3 months…)
+const CHAMPS: Record<TypeDocument, { numero?: string; delivre?: string; validite?: boolean }> = {
+  identite: { numero: "Numéro (facultatif)", validite: true },
+  permis: { numero: "Numéro du permis", delivre: "Obtenu le (3 ans au moins)", validite: true },
+  casier: { delivre: "Délivré le (moins de 3 mois)" },
+  formation: { delivre: "Date de la formation Kwa-Ba" },
+  carte_grise: { numero: "Numéro de la carte grise" },
+  assurance: { numero: "Numéro de police (facultatif)", validite: true },
+  visite_technique: { numero: "Numéro (facultatif)", validite: true },
+  rccm: { numero: "Numéro RCCM" },
+};
+
+type Formulaire = { numero: string; delivre_le: string; valide_jusqu_au: string; categories: string; pays: string; type: string; titulaire: string; fichier: File | null };
+const VIDE: Formulaire = { numero: "", delivre_le: "", valide_jusqu_au: "", categories: "B", pays: "TG", type: "", titulaire: "", fichier: null };
+const liste = (texte: string) => texte.split(/[,\s;]+/).map((x) => x.trim()).filter(Boolean);
+
+/** Opens the file of a document in a new tab, read with the agent's token (never a public URL); the API logs it. */
+export async function ouvrirDocument(d: DocumentPartenaire) {
+  const onglet = window.open("", "_blank");
+  try {
+    const url = URL.createObjectURL(await lireFichierDocument(d.id));
+    if (onglet) onglet.location.href = url;
+    else window.location.href = url;
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  } catch (err) {
+    onglet?.close();
+    const donnees = (err as { response?: { data?: unknown } }).response?.data;
+    const message = donnees instanceof Blob ? firstErrorMessage(await donnees.text().then(JSON.parse).catch(() => null)) : undefined;
+    toast.error(message ?? apiErrorMessage(err, "Fichier introuvable."));
+  }
+}
+
+function details(d: DocumentPartenaire) {
+  const morceaux = [
+    d.numero && `n° ${d.numero}`,
+    d.delivre_le && `du ${formatDate(d.delivre_le)}`,
+    d.valide_jusqu_au && `valide jusqu'au ${formatDate(d.valide_jusqu_au)}`,
+    d.meta.categories?.length && `catégories ${d.meta.categories.join(", ")}`,
+    d.meta.pays?.length && `pays ${d.meta.pays.join(", ")}`,
+    d.meta.titulaire && `titulaire ${d.meta.titulaire}`,
+  ];
+  return morceaux.filter(Boolean).join(" · ");
+}
+
+/** The record of a mobility partner (driver, vehicle, owner): each required document with its state, the other
+ * requirements, and the team's actions (deposit or replace, view the file, check or refuse). */
+export default function Dossier({ objet, id }: { objet: ObjetDossier; id: number }) {
+  const queryClient = useQueryClient();
+  const cle = [...clesMobilite.admin, "dossier", objet, id];
+  const { data, isLoading } = useQuery({ queryKey: cle, queryFn: () => lireDossier(objet, id) });
+  const [depot, setDepot] = useState<TypeDocument | null>(null);
+  const [form, setForm] = useState<Formulaire>(VIDE);
+  const [erreurs, setErreurs] = useState<Record<string, string>>({});
+  const [envoi, setEnvoi] = useState(false);
+
+  const rafraichir = () => {
+    queryClient.invalidateQueries({ queryKey: cle });
+    queryClient.invalidateQueries({ queryKey: [...clesMobilite.admin, "a-controler"] });
+    // The partner lists show the summary of the record
+    queryClient.invalidateQueries({ queryKey: ["admin", "transferts"] });
+    queryClient.invalidateQueries({ queryKey: ["admin", "location"] });
+  };
+
+  const deposer = async (type: TypeDocument) => {
+    setEnvoi(true);
+    setErreurs({});
+    const corps = new FormData();
+    corps.append("type", type);
+    for (const champ of ["numero", "delivre_le", "valide_jusqu_au"] as const) if (form[champ]) corps.append(champ, form[champ]);
+    const meta = type === "permis" ? { categories: liste(form.categories) }
+      : type === "assurance" ? { pays: liste(form.pays), type: form.type, passagers: true }
+        : type === "carte_grise" ? { titulaire: form.titulaire } : {};
+    corps.append("meta", JSON.stringify(meta));
+    if (form.fichier) corps.append("fichier", form.fichier);
+    try {
+      await deposerDocument(objet, id, corps);
+      toast.success("Pièce déposée : à contrôler.");
+      setDepot(null);
+      rafraichir();
+    } catch (err) {
+      setErreurs(erreursApi(err));
+    } finally {
+      setEnvoi(false);
+    }
+  };
+
+  const decider = async (d: DocumentPartenaire, decision: "verifie" | "refuse") => {
+    let motif = "";
+    if (decision === "refuse") {
+      motif = window.prompt(`Pourquoi refuser « ${d.libelle} » ? Le partenaire lira ce motif.`) ?? "";
+      if (!motif) return;
+    }
+    try {
+      await deciderDocument(d.id, decision, motif);
+      toast.success(decision === "verifie" ? "Pièce vérifiée : le fichier est supprimé, le résultat est gardé." : "Pièce refusée.");
+      rafraichir();
+    } catch (err) {
+      toast.error(apiErrorMessage(err, "Décision refusée."));
+    }
+  };
+
+  if (isLoading || !data) return <div className="h-24 skeleton rounded-2xl" />;
+  return (
+    <section className="rounded-2xl border border-gray-100 p-3 space-y-3" aria-label="Dossier du partenaire">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs font-bold text-dark uppercase tracking-wide">Dossier</p>
+        <Pill ton={data.complet ? "vert" : "orange"}>{data.complet ? "Complet" : `${data.manquants.length} à compléter`}</Pill>
+      </div>
+      <ul className="divide-y divide-gray-50 text-sm">
+        {data.pieces.map((p) => (
+          <li key={p.type} className="py-2 space-y-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-semibold text-dark">{p.libelle}</span>
+              <Pill ton={ETATS[p.etat].ton}>{ETATS[p.etat].libelle}</Pill>
+            </div>
+            {p.document && <p className="text-xs text-muted">{details(p.document)}</p>}
+            {p.document?.statut === "refuse" && <p className="text-xs text-red-700">Refusée : {p.document.motif_refus}</p>}
+            <div className="flex flex-wrap gap-2">
+              {p.document?.fichier && <button type="button" onClick={() => ouvrirDocument(p.document!)} className="text-xs font-semibold text-brand">Voir le fichier</button>}
+              {p.document?.statut === "soumis" && p.etat !== "expire" && (
+                <>
+                  <button type="button" onClick={() => decider(p.document!, "verifie")} className="text-xs font-semibold text-green-700">Vérifier (conforme à l&apos;original)</button>
+                  <button type="button" onClick={() => decider(p.document!, "refuse")} className="text-xs font-semibold text-red-700">Refuser</button>
+                </>
+              )}
+              <button type="button" onClick={() => { setDepot(depot === p.type ? null : p.type); setForm(VIDE); setErreurs({}); }} className="text-xs font-semibold text-gray-700">
+                {p.document ? "Remplacer" : "Déposer"}
+              </button>
+            </div>
+            {depot === p.type && (
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                {erreurs.detail && <p role="alert" className="col-span-2 text-xs text-red-700">{erreurs.detail}</p>}
+                {CHAMPS[p.type].numero && <Champ label={CHAMPS[p.type].numero!} erreur={erreurs.numero}><Saisie value={form.numero} onChange={(e) => setForm({ ...form, numero: e.target.value })} /></Champ>}
+                {CHAMPS[p.type].delivre && <Champ label={CHAMPS[p.type].delivre!} erreur={erreurs.delivre_le}><Saisie type="date" value={form.delivre_le} onChange={(e) => setForm({ ...form, delivre_le: e.target.value })} /></Champ>}
+                {CHAMPS[p.type].validite && <Champ label="Valide jusqu'au" erreur={erreurs.valide_jusqu_au}><Saisie type="date" value={form.valide_jusqu_au} onChange={(e) => setForm({ ...form, valide_jusqu_au: e.target.value })} /></Champ>}
+                {p.type === "permis" && <Champ label="Catégories (B, D…)" erreur={erreurs.meta}><Saisie value={form.categories} onChange={(e) => setForm({ ...form, categories: e.target.value })} /></Champ>}
+                {p.type === "assurance" && (
+                  <>
+                    <Champ label="Type de couverture"><Saisie value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} placeholder="Tous risques" /></Champ>
+                    <Champ label="Pays couverts (TG, BJ…)" erreur={erreurs.meta}><Saisie value={form.pays} onChange={(e) => setForm({ ...form, pays: e.target.value })} /></Champ>
+                  </>
+                )}
+                {p.type === "carte_grise" && <Champ label="Titulaire" erreur={erreurs.meta}><Saisie value={form.titulaire} onChange={(e) => setForm({ ...form, titulaire: e.target.value })} /></Champ>}
+                <Champ label="Fichier (PDF ou photo)" erreur={erreurs.fichier} className="col-span-2">
+                  <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="text-sm"
+                    onChange={(e) => setForm({ ...form, fichier: e.target.files?.[0] ?? null })} />
+                </Champ>
+                <button type="button" disabled={envoi} onClick={() => deposer(p.type)} className="col-span-2 px-3 py-2 rounded-xl bg-primary text-white text-xs font-bold disabled:opacity-50">
+                  {envoi ? "Envoi…" : "Déposer la pièce"}
+                </button>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+      {Object.keys(data.autres).length > 0 && (
+        <ul className="text-xs space-y-1">
+          {Object.entries(data.autres).map(([libelle, ok]) => (
+            <li key={libelle} className={ok ? "text-green-700" : "text-orange-700"}>{ok ? "✓" : "✗"} {libelle}</li>
+          ))}
+        </ul>
+      )}
+      <p className="text-xs text-muted">Le fichier est supprimé dès la vérification ou le refus : seuls le numéro, les dates et le résultat sont gardés. Chaque consultation est journalisée.</p>
+    </section>
+  );
+}

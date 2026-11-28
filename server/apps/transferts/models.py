@@ -84,7 +84,24 @@ class ChauffeurModel(models.Model):
     pays_versement = models.CharField(max_length=2, choices=PAYS_CHOICES)
     operateur_versement = models.CharField(max_length=30, choices=OPERATEUR_CHOICES)
     numero_versement = models.CharField(max_length=15, help_text='Sans l\'indicatif')
+    titulaire_mobile_money = models.CharField(max_length=120, blank=True, default='', db_default='',
+                                              help_text='Nom du titulaire du compte Mobile Money')
+    # Driver record C4 part 2 (harmonisation of 26 November 2026, T-H4 / T-H18); the documents (identity, licence,
+    # criminal record, training) are in the module mobilite
+    date_naissance = models.DateField(null=True, blank=True, help_text='18 ans au moins')
+    langues = models.JSONField(default=list, blank=True, help_text='Langues parlées, par ex. ["fr", "ee", "en"]')
+    types_missions = models.JSONField(default=list, blank=True,
+                                      help_text='transfert, avec_chauffeur (voiture avec chauffeur), chauffeur_seul')
+    disponibilites = models.TextField(blank=True, default='', db_default='', help_text='Jours et horaires habituels')
+    contact_urgence_nom = models.CharField(max_length=120, blank=True, default='', db_default='')
+    contact_urgence_telephone = models.CharField(max_length=20, blank=True, default='', db_default='')
+    # Consent to the processing of the personal data (law 2019-014, T-H22): when and which text
+    consentement_donnees_le = models.DateTimeField(null=True, blank=True)
+    consentement_donnees_version = models.CharField(max_length=20, blank=True, default='', db_default='')
     cree_le = models.DateTimeField(auto_now_add=True)
+
+    TYPES_MISSIONS = [('transfert', 'Transferts aéroport'), ('avec_chauffeur', 'Voiture avec chauffeur'),
+                      ('chauffeur_seul', 'Chauffeur pour le véhicule du client')]
 
     class Meta:
         app_label = 'transferts'
