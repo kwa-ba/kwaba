@@ -1,11 +1,12 @@
 import api from "@/lib/api";
 import type { Gamme, GammeAdmin } from "./types";
 
-const ADMIN = "/admin/mobilite";
+const MOBILITE = "/v1/mobilite";
+const ADMIN = "/v1/admin/mobilite";
 
 /** The active ranges (all, or those offered in transfer / in rental). */
 export async function listerGammes(usage?: "transfert" | "location") {
-  return (await api.get<Gamme[]>("/mobilite/gammes/", { params: usage ? { usage } : {} })).data;
+  return (await api.get<Gamme[]>(`${MOBILITE}/gammes/`, { params: usage ? { usage } : {} })).data;
 }
 
 export async function listerGammesAdmin() {
