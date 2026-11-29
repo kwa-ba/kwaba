@@ -21,6 +21,7 @@ import { EQUIPEMENTS_PRINCIPAUX, IDS_EQUIPEMENTS, estRegle, useEquipements } fro
 import { CarteResultats } from "@/features/carte";
 import { useFormat } from "@/lib/format";
 import { ICONES_TYPES, TYPES_LOGEMENT } from "@/components/hebergement/TypeLogement";
+import { SEASIDE_FILTER_KEYS, SeasideCardBadge, SeasideFilters, useEvasionOffers } from "@/features/evasion";
 
 const SORTS = [
   { id: "", label: "pertinence" },
@@ -35,7 +36,7 @@ const REGLES_RECHERCHEES = ["animaux_acceptes", "non_fumeur", "fumeur_autorise",
 const AUTRES_EQUIPEMENTS = IDS_EQUIPEMENTS.filter((id) => !EQUIPEMENTS_PRINCIPAUX.includes(id)
   && (!estRegle(id) || REGLES_RECHERCHEES.includes(id)));
 
-const FILTER_KEYS = ["city", "check_in", "check_out", "guests", "type", "sort", "price_min", "price_max", "petit_dejeuner", "equipements", "disponibles"] as const;
+const FILTER_KEYS = ["city", "check_in", "check_out", "guests", "type", "sort", "price_min", "price_max", "petit_dejeuner", "equipements", "disponibles", ...SEASIDE_FILTER_KEYS] as const;
 
 function RechercheContent() {
   const { AMENITIES } = useEquipements();
@@ -116,7 +117,8 @@ function RechercheContent() {
     const suivants = equipements.includes(id) ? equipements.filter((e) => e !== id) : [...equipements, id];
     pushParams({ equipements: suivants.join(",") });
   };
-  const activeCount = [params.type, params.sort, params.price_min, params.price_max, params.petit_dejeuner].filter(Boolean).length + equipements.length;
+  const activeCount = [params.type, params.sort, params.price_min, params.price_max, params.petit_dejeuner, params.collection].filter(Boolean).length + equipements.length;
+  const { data: offresBordDeMer } = useEvasionOffers(results.map((h) => h.id));
   const grille = cn("grid grid-cols-1 sm:grid-cols-2 gap-5", !carte && "xl:grid-cols-3");
 
   const typesChips = (
@@ -174,6 +176,8 @@ function RechercheContent() {
         />
       </div>
 
+      <SeasideFilters values={params} onChange={pushParams} />
+
       <label className="flex items-center gap-3 cursor-pointer">
         <input type="checkbox" className="accent-primary w-5 h-5" checked={params.petit_dejeuner === "inclus"}
           onChange={(e) => pushParams({ petit_dejeuner: e.target.checked ? "inclus" : "" })} />
@@ -194,7 +198,7 @@ function RechercheContent() {
 
       {activeCount > 0 && (
         <button
-          onClick={() => { setPriceMin(""); setPriceMax(""); pushParams({ type: "", sort: "", price_min: "", price_max: "", petit_dejeuner: "", equipements: "" }); }}
+          onClick={() => { setPriceMin(""); setPriceMax(""); pushParams({ type: "", sort: "", price_min: "", price_max: "", petit_dejeuner: "", equipements: "", collection: "", coastal_zone: "", view: "", board_type: "" }); }}
           className="w-full text-sm font-semibold text-gray-500 hover:text-brand"
         >
           {t("effacerFiltres")}
@@ -313,8 +317,9 @@ function RechercheContent() {
                 <section aria-labelledby="liste-resultats" className={grille}>
                   <h2 id="liste-resultats" className="sr-only">{t("listeResultats")}</h2>
                   {results.map((h) => (
-                    <div key={h.id} onMouseEnter={carte ? () => setSurvol(h.id) : undefined} onMouseLeave={carte ? () => setSurvol(null) : undefined}>
+                    <div key={h.id} className="relative" onMouseEnter={carte ? () => setSurvol(h.id) : undefined} onMouseLeave={carte ? () => setSurvol(null) : undefined}>
                       <PropertyCard property={h} query={stayQuery} />
+                      <SeasideCardBadge offer={offresBordDeMer?.[h.id]} />
                     </div>
                   ))}
                 </section>

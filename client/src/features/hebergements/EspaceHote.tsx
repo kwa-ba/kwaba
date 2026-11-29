@@ -27,6 +27,7 @@ import { contacterVoyageur as conversationAvecVoyageur } from "@/features/messag
 import { useTranslations } from "next-intl";
 import { useFormat } from "@/lib/format";
 import { useReglagesSite } from "@/lib/site";
+import { HostOfferLink } from "@/features/evasion";
 
 type Tab = "annonces" | "reservations" | "revenus";
 
@@ -307,6 +308,7 @@ function EspaceHoteContent() {
                     <button onClick={() => setEditing(h)} className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-gray-100 text-dark text-sm font-medium hover:bg-gray-200"><Pencil size={14} /> {t("modifierCourt")}</button>
                     <Link href={`/hote/espace/calendrier/${h.id}`} className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-gray-100 text-dark text-sm font-medium hover:bg-gray-200"><CalendarDays size={14} /> {t("calendrier")}</Link>
                     <Link href={`/hote/espace/types/${h.id}`} className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-gray-100 text-dark text-sm font-medium hover:bg-gray-200"><BedDouble size={14} /> {t("typesLogement")}</Link>
+                    <HostOfferLink listingId={h.id} listingType={h.type} className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-gray-100 text-dark text-sm font-medium hover:bg-gray-200" />
                     <button onClick={() => toggleAvailability(h)} className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-gray-100 text-dark text-sm font-medium hover:bg-gray-200">
                       {h.is_available ? <><EyeOff size={14} /> {t("masquer")}</> : <><Eye size={14} /> {t("publier")}</>}
                     </button>

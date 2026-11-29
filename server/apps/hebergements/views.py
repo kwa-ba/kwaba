@@ -15,7 +15,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from .alertes import signaler_liberation
 from .archivage import ArchivageImpossible, archiver
 from .deposit import settings as deposit_settings
-from . import stock
+from . import collections, stock
 from .disponibilites import a_des_reservations, periodes_indisponibles, verrouiller, verrouiller_types
 from .models import BlocageModel, BrouillonAnnonceModel, HebergementModel, HebergementPhotoModel, TypeLogementModel
 from .occupations import reservations
@@ -121,7 +121,7 @@ class HebergementListView(APIView):
             return Response(recherche.errors, status=status.HTTP_400_BAD_REQUEST)
         filtres = recherche.validated_data
 
-        qs = HebergementModel.objects.publiees()
+        qs = collections.restrict(HebergementModel.objects.publiees(), request.query_params)
 
         city = request.query_params.get('city')
         if city:

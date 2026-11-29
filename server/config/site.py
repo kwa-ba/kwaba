@@ -1,4 +1,4 @@
-"""Public site settings: module switches, legal numbers and audience measurement (settings.MODULES,
+"""Public site settings: module switches (and the seaside zones open with Evasion), legal numbers and audience measurement (settings.MODULES,
 settings.MENTIONS_LEGALES, settings.SOCIETE_EN_FORMATION and settings.GOOGLE_ANALYTICS_ID).
 
 They come from the API environment, so a restart of the API is enough to change them: the website reads them from
@@ -60,8 +60,11 @@ def mesure_audience() -> str:
 
 
 def site(request):
+    from apps.evasion import api as evasion
+
     return JsonResponse({
         'modules': {nom: bool(actif) for nom, actif in settings.MODULES.items()},
+        'evasion_zones': evasion.open_zones(),
         'mentions': mentions_legales(),
         'societe': identite_societe(),
         'en_formation': settings.SOCIETE_EN_FORMATION,

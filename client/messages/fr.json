@@ -2807,5 +2807,126 @@
       "retirer": "Retirer",
       "indispoEnregistree": "Jours bloqués."
     }
+  },
+  "evasion": {
+    "collection": "Bord de mer",
+    "badge": "Tout compris",
+    "zones": {
+      "lome_beach": "Lomé-plage",
+      "baguida": "Baguida",
+      "avepozo": "Avépozo",
+      "agbodrafo": "Agbodrafo / lac Togo",
+      "aneho": "Aného"
+    },
+    "views": {
+      "sea": "Vue mer",
+      "lagoon": "Vue lagune",
+      "garden": "Vue jardin"
+    },
+    "boards": {
+      "room_only": {
+        "name": "Nuitée sèche",
+        "description": "Hébergement seul"
+      },
+      "breakfast": {
+        "name": "Petit-déjeuner",
+        "description": "Nuits et petit-déjeuner"
+      },
+      "half_board": {
+        "name": "Demi-pension",
+        "description": "Nuits, petit-déjeuner et dîner"
+      },
+      "full_board": {
+        "name": "Pension complète",
+        "description": "Nuits et trois repas"
+      },
+      "all_inclusive": {
+        "name": "Tout compris",
+        "description": "Nuits, repas et activités de l'établissement"
+      }
+    },
+    "groups": {
+      "activities": "Activités",
+      "comfort": "Confort",
+      "food": "Restauration"
+    },
+    "inclusions": {
+      "pool_access": "Accès piscine",
+      "sun_loungers": "Transats",
+      "kayak": "Kayak",
+      "paddle": "Paddle",
+      "pedal_boat": "Pédalo",
+      "beach_volleyball": "Beach-volley",
+      "water_sports_initiation": "Initiation nautique",
+      "beach_gear": "Prêt de matériel de plage",
+      "dj_night": "Soirée DJ",
+      "bonfire": "Feu de camp",
+      "kids_club": "Mini-club",
+      "spa": "Spa",
+      "airport_transfer": "Transfert aéroport",
+      "beach_shuttle": "Navette plage",
+      "air_conditioning": "Climatisation",
+      "daily_housekeeping": "Ménage quotidien",
+      "wifi": "Wi-Fi",
+      "wristband": "Bracelet tout compris",
+      "seafood_table": "Table d'hôte fruits de mer",
+      "beach_barbecue": "Barbecue de plage",
+      "sunset_cocktail": "Cocktail au coucher du soleil",
+      "private_dinner": "Dîner privatif",
+      "drinks": "Boissons"
+    },
+    "included": {
+      "title": "Ce qui est inclus",
+      "byEstablishment": "Tout ce qui est inclus est assuré par l'établissement et compris dans son prix."
+    },
+    "safety": {
+      "title": "Sécurité baignade",
+      "supervisedBeach": "Plage surveillée",
+      "pool": "Piscine",
+      "rules": "Consignes de baignade",
+      "answers": {
+        "yes": "Oui",
+        "no": "Non",
+        "unknown": "Non précisé"
+      },
+      "warning": "La mer peut être dangereuse sur le littoral togolais : baignez-vous seulement aux endroits et heures indiqués par l'établissement."
+    },
+    "price": {
+      "allIncluded": "Prix tout compris",
+      "details": "voir le détail"
+    },
+    "filters": {
+      "zone": "Zone",
+      "allZones": "Toutes les zones",
+      "view": "Vue",
+      "allViews": "Toutes les vues",
+      "board": "Formule",
+      "allBoards": "Toutes les formules"
+    },
+    "host": {
+      "link": "Bord de mer",
+      "title": "Formule & inclus",
+      "subtitle": "Collection « Bord de mer »",
+      "unavailable": "La collection « Bord de mer » n'est pas encore ouverte.",
+      "zone": "Zone du littoral",
+      "view": "Vue",
+      "noView": "Non précisée",
+      "board": "Formule",
+      "breakfastHint": "Une formule avec petit-déjeuner demande que l'annonce indique le petit-déjeuner « inclus ».",
+      "inclusions": "Ce qui est inclus",
+      "inclusionsHint": "Seulement ce que votre établissement assure lui-même et comprend dans son prix.",
+      "poolHint": "La piscine se coche dans les équipements de l'annonce.",
+      "rulesPlaceholder": "Ex. : baignade surveillée de 9 h à 18 h, drapeau rouge : baignade interdite.",
+      "priceHint": "Le prix reste celui de l'annonce : saisissez-y le prix de la formule.",
+      "save": "Enregistrer",
+      "remove": "Retirer du « Bord de mer »",
+      "removeQuestion": "Retirer cette annonce de la collection « Bord de mer » ?",
+      "saved": "Formule enregistrée",
+      "removed": "Annonce retirée du « Bord de mer »"
+    },
+    "terms": {
+      "title": "Kwa-Ba Évasion : responsabilité et assurance de l'établissement",
+      "toBeCompleted": "À compléter : relecture juriste en cours."
+    }
   }
 }

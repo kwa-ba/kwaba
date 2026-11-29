@@ -13,6 +13,7 @@ modules =
     apps.concierge
     apps.contrats
     apps.documents
+    apps.evasion
     apps.experiences
     apps.favoris
     apps.finance
@@ -32,7 +33,7 @@ ignore_imports =
     apps.** -> apps.*.api
 
 [importlinter:contract:noyau-partage]
-name = Le noyau partagé (shared : securite, notifications, export, activity, language) ne dépend d'aucun module métier
+name = Le noyau partagé (shared : securite, notifications, export, activity, language, coastal_zones) ne dépend d'aucun module métier
 type = forbidden
 source_modules =
     shared
@@ -43,6 +44,7 @@ forbidden_modules =
     apps.concierge
     apps.contrats
     apps.documents
+    apps.evasion
     apps.experiences
     apps.favoris
     apps.finance
@@ -69,6 +71,7 @@ source_modules =
     apps.concierge
     apps.contrats
     apps.documents
+    apps.evasion
     apps.experiences
     apps.favoris
     apps.finance

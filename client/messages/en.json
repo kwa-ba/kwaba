@@ -2807,5 +2807,126 @@
       "retirer": "Remove",
       "indispoEnregistree": "Days blocked."
     }
+  },
+  "evasion": {
+    "collection": "Seaside",
+    "badge": "All inclusive",
+    "zones": {
+      "lome_beach": "Lomé beach",
+      "baguida": "Baguida",
+      "avepozo": "Avépozo",
+      "agbodrafo": "Agbodrafo / Lake Togo",
+      "aneho": "Aného"
+    },
+    "views": {
+      "sea": "Sea view",
+      "lagoon": "Lagoon view",
+      "garden": "Garden view"
+    },
+    "boards": {
+      "room_only": {
+        "name": "Room only",
+        "description": "Accommodation only"
+      },
+      "breakfast": {
+        "name": "Bed and breakfast",
+        "description": "Nights and breakfast"
+      },
+      "half_board": {
+        "name": "Half board",
+        "description": "Nights, breakfast and dinner"
+      },
+      "full_board": {
+        "name": "Full board",
+        "description": "Nights and three meals"
+      },
+      "all_inclusive": {
+        "name": "All inclusive",
+        "description": "Nights, meals and the establishment's activities"
+      }
+    },
+    "groups": {
+      "activities": "Activities",
+      "comfort": "Comfort",
+      "food": "Food and drinks"
+    },
+    "inclusions": {
+      "pool_access": "Pool access",
+      "sun_loungers": "Sun loungers",
+      "kayak": "Kayak",
+      "paddle": "Paddle board",
+      "pedal_boat": "Pedal boat",
+      "beach_volleyball": "Beach volleyball",
+      "water_sports_initiation": "Water sports introduction",
+      "beach_gear": "Beach gear on loan",
+      "dj_night": "DJ night",
+      "bonfire": "Bonfire",
+      "kids_club": "Kids club",
+      "spa": "Spa",
+      "airport_transfer": "Airport transfer",
+      "beach_shuttle": "Beach shuttle",
+      "air_conditioning": "Air conditioning",
+      "daily_housekeeping": "Daily housekeeping",
+      "wifi": "Wi-Fi",
+      "wristband": "All-inclusive wristband",
+      "seafood_table": "Seafood table d'hôte",
+      "beach_barbecue": "Beach barbecue",
+      "sunset_cocktail": "Sunset cocktail",
+      "private_dinner": "Private dinner",
+      "drinks": "Drinks"
+    },
+    "included": {
+      "title": "What is included",
+      "byEstablishment": "Everything included is provided by the establishment and part of its price."
+    },
+    "safety": {
+      "title": "Swimming safety",
+      "supervisedBeach": "Supervised beach",
+      "pool": "Pool",
+      "rules": "Swimming rules",
+      "answers": {
+        "yes": "Yes",
+        "no": "No",
+        "unknown": "Not stated"
+      },
+      "warning": "The sea can be dangerous on the Togolese coast: only swim where and when the establishment says you can."
+    },
+    "price": {
+      "allIncluded": "All-inclusive price",
+      "details": "see the details"
+    },
+    "filters": {
+      "zone": "Area",
+      "allZones": "All areas",
+      "view": "View",
+      "allViews": "All views",
+      "board": "Board",
+      "allBoards": "All boards"
+    },
+    "host": {
+      "link": "Seaside",
+      "title": "Board & inclusions",
+      "subtitle": "\"Seaside\" collection",
+      "unavailable": "The \"Seaside\" collection is not open yet.",
+      "zone": "Coastal area",
+      "view": "View",
+      "noView": "Not stated",
+      "board": "Board",
+      "breakfastHint": "A board with breakfast requires the listing to say breakfast is \"included\".",
+      "inclusions": "What is included",
+      "inclusionsHint": "Only what your establishment provides itself and includes in its price.",
+      "poolHint": "The pool is ticked in the listing's amenities.",
+      "rulesPlaceholder": "E.g.: lifeguards from 9 am to 6 pm, red flag: no swimming.",
+      "priceHint": "The price stays the listing's: enter the price of the board there.",
+      "save": "Save",
+      "remove": "Remove from \"Seaside\"",
+      "removeQuestion": "Remove this listing from the \"Seaside\" collection?",
+      "saved": "Board saved",
+      "removed": "Listing removed from \"Seaside\""
+    },
+    "terms": {
+      "title": "Kwa-Ba Évasion: liability and insurance of the establishment",
+      "toBeCompleted": "To be completed: under review by our lawyer."
+    }
   }
 }
