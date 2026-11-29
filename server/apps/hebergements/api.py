@@ -5,7 +5,8 @@ from datetime import date
 from django.db.models import Count, Q
 from django.utils import timezone
 
-from . import disponibilites
+from . import collections, disponibilites
+from .collections import Collection as Collection
 from .deposit import settings as deposit_settings
 from . import occupations
 from .occupations import FournisseurReservations as FournisseurReservations
@@ -129,6 +130,11 @@ def enregistrer_verification(hebergement_id: uuid.UUID, verifiee: bool, motif: s
     else:
         HebergementModel.objects.filter(pk=hebergement_id).update(
             statut_verification='refusee', motif_refus=motif, updated_at=maintenant)
+
+
+def register_collection(name: str, collection: Collection) -> None:
+    """A collection of the listing search (?collection=<name>, ADR-049)."""
+    collections.register(name, collection)
 
 
 def enregistrer_reservations(fournisseur: FournisseurReservations) -> None:
