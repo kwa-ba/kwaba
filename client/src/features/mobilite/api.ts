@@ -1,7 +1,7 @@
 import api from "@/lib/api";
 import type {
-  ActionVerification, ATraiter, DecisionDocument, DocumentAControler, Dossier, Gamme, GammeAdmin, Habilitation, ObjetDossier,
-  Verification,
+  ActionVerification, ATraiter, DecisionDocument, DocumentAControler, Dossier, Gamme, GammeAdmin, Habilitation, Lieu, ObjetDossier,
+  ReservationMobilite, Verification,
 } from "./types";
 
 const MOBILITE = "/v1/mobilite";
@@ -70,4 +70,15 @@ export async function lireHabilitation(chauffeurId: number) {
 
 export async function enregistrerHabilitation(chauffeurId: number, habilitation: { pays: string[]; valide_jusqu_au: string; autorisation: string; actif: boolean }) {
   return (await api.put<Habilitation>(`${ADMIN}/habilitations/${chauffeurId}/`, habilitation)).data;
+}
+
+// --- Single list of the bookings (T-H11) and of the places (T-H8) ------------------------------------------------
+
+export async function listerReservations(filtres: { produit?: string; statut?: string; q?: string } = {}) {
+  const params = Object.fromEntries(Object.entries(filtres).filter(([, v]) => v));
+  return (await api.get<{ cycle: { code: string; libelle: string }[]; reservations: ReservationMobilite[] }>(`${ADMIN}/reservations/`, { params })).data;
+}
+
+export async function listerLieux() {
+  return (await api.get<Lieu[]>(`${ADMIN}/lieux/`)).data;
 }

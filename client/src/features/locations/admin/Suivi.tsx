@@ -155,7 +155,7 @@ export default function Suivi() {
   return (
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row gap-3">
-        <SearchInput value={q} onChange={setQ} placeholder="Référence, email, téléphone ou conducteur" />
+        <SearchInput value={q} onChange={setQ} placeholder="Référence, email, téléphone ou voyageur au volant" />
         <Select label="Statut" value={statut} onChange={setStatut} options={STATUTS} className="sm:w-64" />
       </div>
       <AdminTable colonnes={colonnes} lignes={data?.results} cle={(l) => l.id} titreMobile={(l) => colonnes[0].cellule(l)} actions={actions}
@@ -169,7 +169,7 @@ export default function Suivi() {
             <p className="text-gray-600">{dateHeure(attribution.debut)} → {dateHeure(attribution.fin)}</p>
             <p className="text-gray-600">{attribution.lieu_prise}{attribution.adresse_prise ? ` · ${attribution.adresse_prise}` : ""}</p>
             {attribution.precisions && <p className="text-gray-600 italic">« {attribution.precisions} »</p>}
-            {attribution.conducteur && <p className="text-gray-600">Conducteur : {attribution.conducteur} · permis {attribution.permis_numero} ({attribution.permis_pays})</p>}
+            {attribution.conducteur && <p className="text-gray-600">Voyageur au volant : {attribution.conducteur} · permis {attribution.permis_numero} ({attribution.permis_pays})</p>}
             {(attribution.jours_hors_lome > 0 || attribution.jours_hors_pays > 0) && (
               <p className="text-gray-600">Déplacements : {attribution.jours_hors_lome} j hors de Lomé, {attribution.jours_hors_pays} j hors du pays</p>
             )}

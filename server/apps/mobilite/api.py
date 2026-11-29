@@ -224,3 +224,94 @@ def passe_quotidienne() -> dict:
     if not cache.add(f'mobilite:passe:{timezone.localdate():%Y-%m-%d}', 1, 2 * 86400):
         return {}
     return echeances.passe()
+
+
+# --- Single booking cycle of the two products (lot 4: T-H11) ----------------------------------------------------------
+
+CYCLE = [('en_attente_paiement', 'En attente de paiement'), ('a_attribuer', 'À attribuer'), ('attribuee', 'Attribuée'),
+         ('en_cours', 'En cours'), ('terminee', 'Terminée'), ('annulee', 'Annulée')]
+LIBELLES_CYCLE = dict(CYCLE)
+_STATUTS = {
+    'en_attente_paiement': 'en_attente_paiement', 'confirme': 'a_attribuer', 'confirmee': 'a_attribuer',
+    'chauffeur_assigne': 'attribuee', 'partenaire_assigne': 'attribuee', 'termine': 'terminee', 'terminee': 'terminee',
+    'annule': 'annulee', 'annulee': 'annulee',
+}
+
+
+def statut_unifie(statut: str, debut, fin=None) -> str:
+    """The stored status of a transfer or a rental read in the single cycle (the stored values do not change, decision
+    of 28 November 2026): « En cours » once an assigned booking has started (arrival of the plane, pick-up)."""
+    from django.utils import timezone
+
+    unifie = _STATUTS.get(statut, statut)
+    if unifie == 'attribuee' and debut and debut <= timezone.now():
+        return 'en_cours'
+    return unifie
+
+
+def reservations(*, produit: str = '', statut: str = '', q: str = '', limite: int = 200) -> list[dict]:
+    """Transfers and rentals in one list, with the same status labels, the next first (T-H11)."""
+    from apps.locations import api as locations  # local imports: the bookings are in their modules
+    from apps.transferts import api as transferts
+
+    lignes = []
+    if produit in ('', 'transfert'):
+        lignes += transferts.reservations_mobilite(q=q, limite=limite)
+    if produit in ('', 'location'):
+        lignes += locations.reservations_mobilite(q=q, limite=limite)
+    for ligne in lignes:
+        ligne['statut'] = statut_unifie(ligne.pop('statut_stocke'), ligne['debut'], ligne.get('fin'))
+        ligne['statut_libelle'] = LIBELLES_CYCLE.get(ligne['statut'], ligne['statut'])
+    if statut:
+        lignes = [x for x in lignes if x['statut'] == statut]
+    return sorted(lignes, key=lambda x: x['debut'], reverse=True)[:limite]
+
+
+# --- Single referential of the places (lot 4: T-H8) -------------------------------------------------------------------
+
+def lieux() -> list[dict]:
+    """Airports and handover places in one list: an airport used by the rentals is one place with both uses."""
+    from apps.locations import api as locations  # local imports: the places are in their modules
+    from apps.transferts import api as transferts
+
+    remises = locations.lieux_de_remise()
+    lignes = []
+    for a in transferts.aeroports():
+        lies = [r for r in remises if r['aeroport_code'] == a['code']]
+        lignes.append({'type': 'aeroport', 'code': a['code'], 'libelle': a['nom'], 'ville': a['ville'],
+                       'pays': a['pays'], 'fuseau': a['fuseau'], 'transfert': a['actif'] and a['reservation_ouverte'],
+                       'location': any(r['actif'] for r in lies), 'lieu_remise_ids': [r['id'] for r in lies],
+                       'frais_location': next((r['frais'] for r in lies), None)})
+    for r in remises:
+        if not r['aeroport_code']:
+            lignes.append({'type': 'remise', 'code': '', 'libelle': r['nom'], 'ville': r['ville'], 'pays': '',
+                           'fuseau': r['fuseau'], 'transfert': False, 'location': r['actif'],
+                           'lieu_remise_ids': [r['id']], 'frais_location': r['frais']})
+    return sorted(lignes, key=lambda x: (x['ville'], x['type'] != 'aeroport', x['libelle']))
+
+
+# --- Partners' spaces (lot 5: T-H12) ----------------------------------------------------------------------------------
+
+def verification_partenaire(objet_type: str, objet_id) -> dict:
+    """Where the partner stands in the workflow, for their space (the team's ids are not shown)."""
+    from . import verification
+
+    v = verification.etat(objet_type, int(objet_id))
+    fiche = verification.fiche(v)
+    fiche['etapes'] = [{**e, 'par_id': None} for e in fiche['etapes']]
+    return fiche
+
+
+def possede(compte_id, objet_type: str, objet_id) -> bool:
+    """The partner record belongs to this account: the driver or owner record itself, or a vehicle of the owner."""
+    from apps.locations import api as locations  # local imports: the partners are in their modules
+    from apps.transferts import api as transferts
+
+    if not compte_id:
+        return False
+    if objet_type == 'chauffeur':
+        return transferts.chauffeur_du_compte(compte_id) == int(objet_id)
+    if objet_type == 'proprietaire':
+        return locations.proprietaire_du_compte(compte_id) == int(objet_id)
+    v = locations.vehicule(objet_id)
+    return bool(v) and v['proprietaire_compte_id'] == compte_id

@@ -247,3 +247,25 @@ class HabilitationView(APIView):
                         id=f'chauffeur:{chauffeur_id}', libelle='Habilitation transfrontalière',
                         pays=donnees.validated_data['pays'])
         return self.get(request, chauffeur_id)
+
+
+class ReservationsView(APIView):
+    """GET ?produit=transfert|location&statut=<cycle>&q=: transfers and rentals in one list, with the same status
+    labels (T-H11): En attente de paiement, À attribuer, Attribuée, En cours, Terminée, Annulée."""
+    permission_classes = [EstAdministrateur]
+
+    def get(self, request):
+        p = request.query_params
+        produit = p.get('produit', '') if p.get('produit') in ('transfert', 'location') else ''
+        statut = p.get('statut', '') if p.get('statut') in api.LIBELLES_CYCLE else ''
+        return Response({'cycle': [{'code': c, 'libelle': libelle} for c, libelle in api.CYCLE],
+                         'reservations': api.reservations(produit=produit, statut=statut, q=p.get('q', '').strip())})
+
+
+class LieuxView(APIView):
+    """GET: the single referential of the places (T-H8): airports and handover places, an airport used by the rentals
+    being one place with both uses."""
+    permission_classes = [EstAdministrateur]
+
+    def get(self, request):
+        return Response(api.lieux())

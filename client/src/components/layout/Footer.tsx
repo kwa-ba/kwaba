@@ -32,6 +32,7 @@ const COLUMNS: { title: string; links: { href: string; label?: string; nom?: str
     links: [
       { href: "/hote", label: "devenirHote" },
       { href: "/hote/espace", label: "espaceHote" },
+      { href: "/partenaire", label: "devenirPartenaire" },
     ],
   },
   {

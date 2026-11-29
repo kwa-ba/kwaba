@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Car, CheckCircle, Home, MessageCircle, Wallet } from "lucide-react";
-import { useConfigPublique } from "@/providers/PublicConfigProvider";
 import { useReglagesSite } from "@/lib/site";
 import { toast } from "sonner";
 import { apiErrorMessage } from "@/lib/api";
@@ -24,7 +23,6 @@ const STEPS = [
 
 export default function DevenirHotePage() {
   const t = useTranslations("devenirHote");
-  const { contactEmail: CONTACT_EMAIL } = useConfigPublique();
   // Rates set in the back-office
   const { texte: texteTaux } = useTaux();
   const router = useRouter();
@@ -129,7 +127,8 @@ export default function DevenirHotePage() {
               <p className="font-heading font-bold text-dark">{t("tarifs.mobilite.titre")}</p>
               <p className="text-sm text-gray-600 mt-1 leading-relaxed">{t("tarifs.mobilite.texte")}</p>
             </div>
-            <a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(t("tarifs.mobilite.sujet"))}`} className="text-sm font-bold text-brand hover:underline whitespace-nowrap">{t("tarifs.mobilite.cta")}</a>
+            {/* « Devenir partenaire » (T-H12): the owner's and the driver's spaces, instead of an email */}
+            <Link href="/partenaire" className="text-sm font-bold text-brand hover:underline whitespace-nowrap">{t("tarifs.mobilite.cta")}</Link>
           </div>
         </div>
 

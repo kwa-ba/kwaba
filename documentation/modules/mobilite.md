@@ -84,3 +84,36 @@ Les anciens liens (`/backoffice/location?onglet=categories|loueurs`, `/backoffic
 **Habilitation transfrontalière (T-H15)** : `HabilitationTransfrontaliereModel` (pays, fin de validité, autorisation de sortie), saisie sur la fiche chauffeur ; valable avec une **pièce de voyage** vérifiée et en cours (`passeport`, pièce facultative du dossier). Un transfert depuis un aéroport hors du Togo n'est attribuable qu'à un chauffeur habilité pour ce pays dont le véhicule (fiche Véhicule) est assuré dans ce pays (`meta.pays` de l'assurance vérifiée). Une pièce expirée retire l'habilitation.
 
 **Aéroports à l'étranger (T-H9)** : `AeroportModel.reservation_ouverte`, fermée par `transferts 0011` pour Cotonou, Ouagadougou, Bamako et Niamey tant que leurs prix réels ne sont pas validés et le cadre juridique vérifié ; l'équipe l'ouvre dans Transferts → Aéroports et tarifs.
+
+## Transfert ↔ véhicule, cycle et lieux (lot 4 : T-H14, T-H25, T-H11, T-H8)
+
+**Répartition du prix d'un transfert (T-H14)**, figée à l'attribution sur `TransfertModel` (`vehicule_id`, `proprietaire_id`, `prix_vehicule`, `part_chauffeur`, `part_proprietaire`, `commission` = part de Kwa-Ba, `jours_mission`, `nuitees`), règles dans `transferts/tarifs.repartir` :
+
+| Cas | Kwa-Ba | Chauffeur | Propriétaire |
+|---|---|---|---|
+| Chauffeur sans fiche Véhicule (inscrit avant l'harmonisation) | 15 % | 85 % (une ligne) | — |
+| Chauffeur partenaire sur le véhicule d'un propriétaire, Grand Lomé | 15 % | `transfert_part_chauffeur` (3 000 F) | le reste des 85 % |
+| Le propriétaire conduit son véhicule | 15 % | 3 000 F (ligne « chauffeur ») | le reste (ligne « propriétaire ») : 85 % au total, deux lignes pour la comptabilité |
+| Transfrontalier (aéroport hors du Togo) | le reste | (`chauffeur_part_jour` 6 000 F, ou `chauffeur_part_excellence` 6 500 F, + `chauffeur_prime_hors_pays` 2 000 F) × jours + `transfert_nuitee_chauffeur` × nuitées | le reste des 85 % |
+
+Exemple (plan de tests B17/B18) : 15 000 F → Kwa-Ba 2 250, chauffeur 3 000, propriétaire 9 750. Le versement du propriétaire est une ligne à part (`VersementProprietaireTransfertModel`), envoyée sur son compte Mobile Money par la passe du worker, listée avec les versements (« Propriétaire (transfert) ») et annulée avec le transfert. L'attribution est refusée si la part du chauffeur dépasse 85 % du prix du véhicule ou si les parts dépassent le prix payé. Le montant de la nuitée est un paramètre à valider (0 en attendant, `finance 0029`).
+
+**Prix du propriétaire (T-H25)** : `PrixVehiculeTransfertModel` (véhicule × aéroport), dans la fourchette barème × (1 ± `transfert_marge_proprio`, 20 %), lue à chaque saisie (changer la marge ne demande aucun déploiement) ; fiche Véhicule → « Prix en transfert » (`GET|PUT /api/v1/admin/transferts/vehicules/<id>/prix/`, section Mobilité). Le voyageur paie le barème de la gamme ; la part du propriétaire se calcule sur son prix (décision du 28 novembre) ; à l'attribution, les chauffeurs sont proposés le moins cher d'abord, avec les parts, et un véhicule dont les parts dépasseraient le prix payé n'est pas attribuable.
+
+**Cycle de réservation unique (T-H11)** : les valeurs stockées ne changent pas (décision du 28 novembre) ; leurs libellés deviennent les mêmes pour les deux produits (À attribuer, Attribuée, Terminée, Annulée) et `mobilite.api.statut_unifie` lit « En cours » d'après les dates (avion atterri, véhicule remis). Liste unique : Mobilité → Réservations (`GET /api/v1/admin/mobilite/reservations/?produit=&statut=&q=`). Vocabulaire des écrans : véhicule, propriétaire, chauffeur ; « voyageur au volant » pour la location sans chauffeur.
+
+**Référentiel unique des lieux (T-H8)** : un lieu de remise peut être un aéroport des transferts (`LieuRemiseModel.aeroport_code`) : son nom, sa ville et son fuseau suivent alors l'aéroport (aussi quand l'aéroport est renommé). `locations 0016` relie les lieux évidents (« Aéroport de … » dans la ville d'un seul aéroport). Mobilité → Lieux montre un seul lieu par aéroport, avec ses usages (transferts, location). Les zones ne sont pas encore un type de lieu.
+
+## Espaces partenaires (lot 5 : T-H12)
+
+Les propriétaires et les chauffeurs s'inscrivent eux-mêmes depuis leur compte Kwa-Ba, mais rien n'est en ligne avant la vérification de l'équipe et la signature du contrat (T-H7) : l'agent garde la main (décision du 29 novembre). Un même compte peut être hôte, propriétaire et chauffeur (`compte_id`, décision 3).
+
+| Page | Rôle | API |
+|---|---|---|
+| `/partenaire` (publique, pied de page, page « Devenir hôte ») | choisir : logement, voiture ou volant | — |
+| `/chauffeur/espace` | inscription (fiche, aéroports, missions, Mobile Money, consentement loi 2019-014), puis vérification, pièces, missions, revenus, niveau | `GET\|POST\|PATCH /api/v1/transferts/espace-chauffeur/` |
+| `/auto/espace` | inscription (particulier ou entreprise : RCCM, NIF, représentant), puis vérification, pièces, véhicules, locations, revenus (location et transfert), statut Propriétaire Fidèle X/20 | `GET\|POST\|PATCH /api/v1/locations/espace-proprietaire/` |
+| fiche véhicule de l'espace | champs de la fiche C4, 8 photos par angle, pièces, vérification, prix en transfert, calendrier | `…/espace-proprietaire/vehicules/[<id>/[photos/[<photo_id>/] \| indisponibilites/[<id>/]]]`, `GET\|PUT /api/v1/transferts/espace-proprietaire/vehicules/<id>/prix/` |
+| pièces et soumission (les trois) | dépôt d'un fichier (supprimé après vérification), « Soumettre mon dossier » (Inscrit → Visite planifiée) | `GET\|POST /api/v1/mobilite/espace/dossier/<type>/<id>/`, `POST /api/v1/mobilite/espace/verification/<type>/<id>/soumettre/`, `GET /api/v1/mobilite/espace/` (profils du compte) |
+
+Ce qui est créé depuis l'espace naît « Inscrit » et hors ligne (`actif=False`). Une fois le véhicule vérifié, ce qui l'identifie (gamme, immatriculation, châssis, 1re mise en circulation) ne change que par l'équipe. Les prix en transfert suivent les règles du back-office (fourchette ± `transfert_marge_proprio`). Les deux espaces sont privés (`middleware.ts`, `CHEMINS_PRIVES`, noindex).

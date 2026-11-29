@@ -123,3 +123,45 @@ def chauffeurs_du_vehicule(vehicule_id) -> list[dict]:
 def activer_chauffeur(chauffeur_id, actif: bool) -> None:
     """Published or suspended by the mobility workflow (T-H7)."""
     ChauffeurModel.objects.filter(pk=chauffeur_id).update(actif=actif)
+
+
+def reservations_mobilite(*, q: str = '', limite: int = 200) -> list[dict]:
+    """The transfers for the single list of the mobility bookings (T-H11)."""
+    from apps.users import api as users  # local import: users is read at the call only
+
+    qs = TransfertModel.objects.select_related('aeroport', 'chauffeur').order_by('-arrivee')
+    if q:
+        filtre = Q(voyageur_id__in=users.ids_par_recherche(q)) | Q(telephone__icontains=q) | Q(numero_vol__icontains=q)
+        if len(q.split('-')[-1]) >= 4:
+            filtre |= Q(id__istartswith=q.split('-')[-1])
+        qs = qs.filter(filtre)
+    lignes = []
+    for t in users.attacher(qs[:limite], 'voyageur'):
+        c = t.chauffeur
+        lignes.append({
+            'produit': 'transfert', 'id': str(t.id), 'reference': t.reference, 'statut_stocke': t.statut,
+            'debut': t.arrivee, 'fin': None, 'lieu': f'Aéroport de {t.aeroport.ville}', 'quoi': tarifs.nom(t.categorie),
+            'voyageur': t.voyageur.get_full_name() if t.voyageur else '', 'montant': t.prix,
+            'chauffeur': f'{c.prenom} {c.nom}' if c else '', 'proprietaire_id': t.proprietaire_id,
+        })
+    return lignes
+
+
+def aeroport(code: str) -> dict | None:
+    a = AeroportModel.objects.filter(pk=(code or '').upper()).first()
+    return {'code': a.code, 'nom': a.nom, 'ville': a.ville, 'pays': a.pays, 'fuseau': a.fuseau, 'actif': a.actif,
+            'reservation_ouverte': a.reservation_ouverte} if a else None
+
+
+def aeroports() -> list[dict]:
+    return [aeroport(code) for code in AeroportModel.objects.order_by('ville').values_list('code', flat=True)]
+
+
+def versements_du_proprietaire(proprietaire_id) -> list[dict]:
+    """The owner's parts of the transfers driven with their vehicles (T-H14), for their space (T-H12)."""
+    from .models import VersementProprietaireTransfertModel
+
+    return [{'objet': v.transfert.reference, 'montant': v.montant, 'statut': v.get_statut_display(),
+             'date': v.envoye_le or v.date_prevue}
+            for v in VersementProprietaireTransfertModel.objects.filter(proprietaire_id=proprietaire_id)
+            .exclude(statut='annule').select_related('transfert').order_by('-date_prevue')[:50]]

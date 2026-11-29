@@ -13,6 +13,7 @@ import Panneau, { Champ, Interrupteur, Liste, Saisie, Zone, erreursApi } from "@
 import PhotosVehicule, { envoyerPhotoVehicule, liberer, type FichierEnAttente } from "./PhotosVehicule";
 import { DossierPartenaire, useGammes } from "@/features/mobilite";
 import Indisponibilites from "./Indisponibilites";
+import { PrixVehiculeTransfert } from "@/features/transferts";
 import type { CategorieVehicule, PhotoVehicule } from "@/types/api/admin";
 
 const BOITES = [["manuelle", "Manuelle"], ["automatique", "Automatique"]];
@@ -252,6 +253,7 @@ export default function Categories() {
         {edition && edition !== "nouvelle" && (
           <>
             <DossierPartenaire objet="vehicule" id={edition.id} />
+            <PrixVehiculeTransfert vehiculeId={edition.id} />
             <Indisponibilites categorieId={edition.id} />
           </>
         )}

@@ -290,6 +290,8 @@ export interface LieuRemise {
   frais: number;
   actif: boolean;
   ordre: number;
+  /** Single referential of the places (T-H8): this place is the airport of this IATA code */
+  aeroport_code?: string;
 }
 
 export interface Loueur {
@@ -463,6 +465,9 @@ export interface AdminTransfert {
   prix: number;
   majoration_nuit: boolean;
   chauffeur: { id: number; nom: string; telephone: string; vehicule: string } | null;
+  /** Split of the price by role, frozen at the assignment (T-H14) */
+  repartition?: { kwaba: number; chauffeur: number; proprietaire: number; prix_vehicule: number | null; jours_mission: number; nuitees: number } | null;
+  transfrontalier?: boolean;
   cree_le: string;
 }
 

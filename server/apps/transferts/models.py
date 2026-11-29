@@ -126,10 +126,10 @@ class ChauffeurModel(models.Model):
 class TransfertModel(models.Model):
     STATUTS = [
         ('en_attente_paiement', 'En attente de paiement'),
-        ('confirme', 'Payé, chauffeur à attribuer'),
-        ('chauffeur_assigne', 'Chauffeur attribué'),
-        ('termine', 'Effectué'),
-        ('annule', 'Annulé'),
+        ('confirme', 'À attribuer'),
+        ('chauffeur_assigne', 'Attribuée'),
+        ('termine', 'Terminée'),
+        ('annule', 'Annulée'),
     ]
     ANNULE_PAR = [
         ('voyageur', 'Voyageur'),
@@ -163,6 +163,17 @@ class TransfertModel(models.Model):
     annule_par = models.CharField(max_length=20, choices=ANNULE_PAR, blank=True)
     annule_le = models.DateTimeField(null=True, blank=True)
     chauffeur = models.ForeignKey(ChauffeurModel, on_delete=models.PROTECT, null=True, blank=True, related_name='transferts')
+    # Split of the price by role, frozen at the assignment (T-H14, T-H25): the vehicle record driven and its owner,
+    # the owner's price for this airport (the fare by default), the driver's part (fixed in Grand Lomé, day rate plus
+    # allowance abroad) and the owner's part (85 % of their price, minus the driver's part). Kwa-Ba keeps the rest
+    # (`commission`). Without a vehicle record (drivers registered before), the driver receives the whole 85 %.
+    vehicule_id = models.BigIntegerField(null=True, blank=True, db_index=True)
+    proprietaire_id = models.BigIntegerField(null=True, blank=True, db_index=True)
+    prix_vehicule = models.PositiveIntegerField(null=True, blank=True)
+    part_chauffeur = models.PositiveIntegerField(default=0, db_default=0)
+    part_proprietaire = models.PositiveIntegerField(default=0, db_default=0)
+    jours_mission = models.PositiveSmallIntegerField(default=1, db_default=1, help_text='Transfert transfrontalier')
+    nuitees = models.PositiveSmallIntegerField(default=0, db_default=0, help_text='Transfert transfrontalier')
     # Emails sent by the worker (one flag per email: a failed sending is retried, never doubled)
     confirmation_notifiee = models.BooleanField(default=False, help_text='Paiement confirmé au voyageur')
     avis_chauffeur_demande = models.BooleanField(default=False, db_default=False,
@@ -193,7 +204,8 @@ class TransfertModel(models.Model):
 
     @property
     def montant_chauffeur(self):
-        return self.prix - self.commission
+        """What the driver receives: their part frozen at the assignment (T-H14), else 85 % of the price."""
+        return self.part_chauffeur or (self.prix - self.commission)
 
 
 class VersementChauffeurModel(models.Model):
@@ -232,6 +244,57 @@ class VersementChauffeurModel(models.Model):
 
     def __str__(self):
         return f"{self.montant} FCFA → {self.chauffeur} ({self.get_statut_display()})"
+
+
+class VersementProprietaireTransfertModel(models.Model):
+    """The owner's part of a transfer driven with their vehicle (T-H14): a payout line of its own, also when the owner
+    drove (their driver's pay is the other line), so that the books keep driver's pay and owner's income apart. Same
+    rules as the drivers' payouts."""
+    STATUTS = VersementChauffeurModel.STATUTS
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    transfert = models.OneToOneField(TransfertModel, on_delete=models.PROTECT, related_name='versement_proprietaire')
+    proprietaire_id = models.BigIntegerField(db_index=True, help_text='Fiche propriétaire (module locations)')
+    montant_brut = models.PositiveIntegerField()
+    commission = models.PositiveIntegerField()
+    montant = models.PositiveIntegerField()
+    date_prevue = models.DateTimeField()
+    statut = models.CharField(max_length=20, choices=STATUTS, default='planifie')
+    payout_id = models.CharField(max_length=64, blank=True)
+    mode = models.CharField(max_length=30, blank=True)
+    numero = models.CharField(max_length=20, blank=True)
+    tentatives = models.PositiveSmallIntegerField(default=0)
+    derniere_erreur = models.TextField(blank=True)
+    envoye_le = models.DateTimeField(null=True, blank=True)
+    notifie = models.BooleanField(default=False)
+    cree_le = models.DateTimeField(auto_now_add=True)
+    mis_a_jour_le = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        app_label = 'transferts'
+        db_table = 'transferts_versement_proprietaire'
+        ordering = ['date_prevue']
+        verbose_name = "Versement à un propriétaire (transfert)"
+        verbose_name_plural = 'Versements aux propriétaires (transferts)'
+
+    def __str__(self):
+        return f"{self.montant} FCFA → propriétaire {self.proprietaire_id} ({self.get_statut_display()})"
+
+
+class PrixVehiculeTransfertModel(models.Model):
+    """The owner's price of a vehicle for transfers from an airport (T-H25), within the band of the Kwa-Ba fare of
+    its range: fare × (1 − margin) to fare × (1 + margin), margin `transfert_marge_proprio` (20 %). The traveller pays
+    the fare of the range; the owner's part is computed on their price."""
+    vehicule_id = models.BigIntegerField(db_index=True, help_text='Fiche Véhicule (module locations)')
+    aeroport = models.ForeignKey(AeroportModel, on_delete=models.CASCADE, related_name='prix_vehicules')
+    prix = models.PositiveIntegerField()
+    maj_le = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        app_label = 'transferts'
+        db_table = 'transferts_prix_vehicule'
+        verbose_name = 'Prix de transfert d\'un véhicule'
+        constraints = [models.UniqueConstraint(fields=['vehicule_id', 'aeroport'], name='un_prix_par_vehicule_et_aeroport')]
 
 
 class AvisChauffeurModel(models.Model):

@@ -34,6 +34,9 @@ class TransfertAdmin(admin.ModelAdmin):
         'voyageur_id', 'reservation_id', 'aeroport', 'arrivee', 'numero_vol', 'passagers', 'bagages', 'categorie',
         'destination', 'telephone', 'message', 'prix', 'commission', 'majoration_nuit', 'moyen', 'statut',
         'expire_le', 'annule_par', 'annule_le', 'cree_le',
+        # Split of the price by role, computed at the assignment (T-H14)
+        'vehicule_id', 'proprietaire_id', 'prix_vehicule', 'part_chauffeur', 'part_proprietaire',
+        'jours_mission', 'nuitees',
     ]
     exclude = ['confirmation_notifiee', 'admins_notifies', 'alerte_sans_chauffeur', 'chauffeur_notifie',
                'course_envoyee_chauffeur', 'avis_chauffeur_demande']

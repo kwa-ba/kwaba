@@ -45,7 +45,7 @@ export interface VehiculeFiche {
 // --- Records of the partners (lot 2) -----------------------------------------------------------------------------
 
 export type ObjetDossier = "chauffeur" | "vehicule" | "proprietaire";
-export type TypeDocument = "identite" | "permis" | "casier" | "formation" | "carte_grise" | "assurance" | "visite_technique" | "rccm";
+export type TypeDocument = "identite" | "permis" | "casier" | "formation" | "carte_grise" | "assurance" | "visite_technique" | "rccm" | "passeport";
 export type EtatPiece = "manquant" | "soumis" | "verifie" | "refuse" | "expire";
 export type DecisionDocument = "verifie" | "refuse";
 
@@ -142,4 +142,34 @@ export interface Habilitation {
   actif?: boolean;
   /** Valid today for each country (travel document checked and valid) */
   valide_pour: Record<string, boolean>;
+}
+
+// --- Single booking cycle (T-H11) and referential of the places (T-H8) -------------------------------------------
+
+export interface ReservationMobilite {
+  produit: "transfert" | "location";
+  id: string;
+  reference: string;
+  statut: string;
+  statut_libelle: string;
+  debut: string;
+  fin: string | null;
+  lieu: string;
+  quoi: string;
+  voyageur: string;
+  montant: number;
+  chauffeur: string;
+}
+
+export interface Lieu {
+  type: "aeroport" | "remise";
+  code: string;
+  libelle: string;
+  ville: string;
+  pays: string;
+  fuseau: string;
+  transfert: boolean;
+  location: boolean;
+  lieu_remise_ids: number[];
+  frais_location: number | null;
 }
