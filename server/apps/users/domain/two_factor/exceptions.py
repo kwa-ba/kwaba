@@ -16,3 +16,7 @@ class NoPendingSetup(TwoFactorError):
 
 class InvalidTwoFactorCode(TwoFactorError):
     """Wrong code, code of an already used step, or backup code already used."""
+
+
+class UnreadableTwoFactorSecret(TwoFactorError):
+    """The stored secret cannot be decrypted: the encryption key changed since it was saved. Only a reset helps."""
