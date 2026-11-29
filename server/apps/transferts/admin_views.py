@@ -1,5 +1,6 @@
 """Back-office: airport transfers (airports and fares, partner drivers, transfer follow-up)."""
 from django.db import transaction
+from django.http import Http404
 from django.utils import timezone
 from django.db.models import Q
 from rest_framework import serializers, status
@@ -18,7 +19,9 @@ from apps.users import api as users
 from shared.backoffice_kit.views import motif as _motif, nom as _nom, paginer as _paginer
 
 from . import services, tarifs
-from .models import AeroportModel, ChauffeurModel, TarifTransfertModel, TransfertModel
+from .models import (
+    AeroportModel, ChauffeurModel, PrixVehiculeTransfertModel, TarifTransfertModel, TransfertModel,
+)
 
 
 # --- Airports and fares -------------------------------------------------------------------------
@@ -60,6 +63,12 @@ class AeroportView(FicheAdmin):
     nom_objet = "aeroport"
     serializer_class = AeroportSerializer
     queryset = AeroportModel.objects.prefetch_related('tarifs')
+
+    def perform_update(self, serializer):
+        super().perform_update(serializer)
+        a = serializer.instance
+        # Single referential of the places (T-H8): the handover place of this airport follows it
+        locations.suivre_aeroport(a.code, nom=a.nom, ville=a.ville, fuseau=a.fuseau)
 
     def get_serializer(self, *args, **kwargs):
         # The IATA code identifies the airport: it cannot be changed
@@ -259,12 +268,18 @@ class ChauffeurVehiculeView(APIView):
 def _transfert(t: TransfertModel) -> dict:
     c = t.chauffeur
     return {
-        'id': str(t.id), 'reference': t.reference, 'statut': t.statut, 'statut_libelle': t.get_statut_display(),
+        'id': str(t.id), 'reference': t.reference, 'statut': t.statut,
+        # Single cycle of the mobility bookings (T-H11): « En cours » once the plane has landed
+        'statut_libelle': mobilite.LIBELLES_CYCLE[mobilite.statut_unifie(t.statut, t.arrivee)],
         'voyageur': {'nom': _nom(t.voyageur), 'email': t.voyageur.email}, 'telephone': t.telephone,
         'aeroport': {'code': t.aeroport_id, 'ville': t.aeroport.ville}, 'arrivee': t.arrivee, 'numero_vol': t.numero_vol,
         'passagers': t.passagers, 'bagages': t.bagages, 'categorie': t.categorie, 'categorie_libelle': tarifs.nom(t.categorie),
         'destination': t.destination, 'message': t.message, 'prix': t.prix, 'majoration_nuit': t.majoration_nuit,
         'chauffeur': {'id': c.id, 'nom': f"{c.prenom} {c.nom}", 'telephone': c.telephone, 'vehicule': c.vehicule} if c else None,
+        # Split of the price by role, frozen at the assignment (T-H14)
+        'repartition': {'kwaba': t.commission, 'chauffeur': t.part_chauffeur, 'proprietaire': t.part_proprietaire,
+                        'prix_vehicule': t.prix_vehicule, 'jours_mission': t.jours_mission, 'nuitees': t.nuitees}
+        if c else None, 'transfrontalier': services.transfrontalier(t),
         'cree_le': t.cree_le,
     }
 
@@ -290,15 +305,28 @@ class TransfertsView(APIView):
 
 
 class TransfertChauffeursView(APIView):
-    """Active drivers of this airport whose vehicle fits."""
+    """Active drivers of this airport whose vehicle fits, with the split of the price if they drove (T-H14) and the
+    owner's price of their vehicle (T-H25), the cheapest first; a vehicle whose parts exceed the price paid is shown
+    but cannot be assigned."""
     permission_classes = [EstAdministrateur]
 
     def get(self, request, pk):
         t = _transferts().filter(pk=pk).first()
         if not t:
             return Response({'detail': 'Transfert introuvable.'}, status=status.HTTP_404_NOT_FOUND)
-        return Response([{'id': c.id, 'nom': f"{c.prenom} {c.nom}", 'telephone': c.telephone, 'vehicule': c.vehicule}
-                         for c in services.chauffeurs_disponibles(t)])
+        lignes = []
+        for c in services.chauffeurs_disponibles(t):
+            ligne = {'id': c.id, 'nom': f"{c.prenom} {c.nom}", 'telephone': c.telephone, 'vehicule': c.vehicule,
+                     'prix_vehicule': services.prix_vehicule(c.vehicule_id, t.aeroport) or t.prix}
+            try:
+                r = services.repartition(t, c, jours=t.jours_mission, nuitees=t.nuitees)
+                ligne.update(attribuable=True, part_chauffeur=r.part_chauffeur, part_proprietaire=r.part_proprietaire,
+                             part_kwaba=r.commission, motif='')
+            except tarifs.RepartitionImpossible as exc:
+                ligne.update(attribuable=False, part_chauffeur=None, part_proprietaire=None, part_kwaba=None,
+                             motif=str(exc))
+            lignes.append(ligne)
+        return Response(sorted(lignes, key=lambda x: (not x['attribuable'], x['prix_vehicule'])))
 
 
 class TransfertAttribuerView(APIView):
@@ -313,8 +341,10 @@ class TransfertAttribuerView(APIView):
             return Response({'chauffeur': ["Choisissez un chauffeur de cet aéroport dont le véhicule convient."]},
                             status=status.HTTP_400_BAD_REQUEST)
         try:
-            services.assigner_chauffeur(t, chauffeur)
-        except services.TransfertErreur as exc:
+            # Abroad (T-H14): the days of mission and the nights, which the driver's part pays
+            services.assigner_chauffeur(t, chauffeur, jours=request.data.get('jours_mission'),
+                                        nuitees=request.data.get('nuitees'))
+        except (services.TransfertErreur, TypeError, ValueError) as exc:
             return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         activity.record("backoffice_modification", request, actor=request.user, objet="transfert", id=str(t.pk),
                         libelle=t.reference, chauffeur=f"{chauffeur.prenom} {chauffeur.nom}")
@@ -425,3 +455,69 @@ class SuiviChauffeurView(APIView):
         activity.record("backoffice_modification", request, actor=request.user, objet="chauffeur", id=str(pk),
                         libelle=i.get_type_display(), operation='incident')
         return Response(niveaux.incidents_de(pk), status=status.HTTP_201_CREATED)
+
+
+# --- Owner's price of a vehicle for transfers (T-H25) ----------------------------------------------------------------
+
+class PrixVehiculeView(APIView):
+    """GET: for each airport offering the range of the vehicle record, the Kwa-Ba fare, the band (± the margin
+    `transfert_marge_proprio`) and the owner's price. PUT [{aeroport, prix}]: the owner's prices, refused outside
+    the band; an empty price goes back to the fare."""
+    permission_classes = [EstAdministrateur]
+
+    def _lignes(self, vehicule):
+        prix = dict(PrixVehiculeTransfertModel.objects.filter(vehicule_id=vehicule['id']).values_list('aeroport_id', 'prix'))
+        lignes = []
+        for tarif in TarifTransfertModel.objects.filter(categorie=vehicule['gamme'], actif=True).select_related('aeroport'):
+            bas, haut = tarifs.fourchette(tarif.prix)
+            lignes.append({'aeroport': tarif.aeroport_id, 'ville': tarif.aeroport.ville, 'bareme': tarif.prix,
+                           'minimum': bas, 'maximum': haut, 'prix': prix.get(tarif.aeroport_id)})
+        return lignes
+
+    def _vehicule(self, vehicule_id):
+        v = locations.vehicule(vehicule_id)
+        if v is None:
+            raise Http404
+        return v
+
+    def get(self, request, vehicule_id):
+        v = self._vehicule(vehicule_id)
+        return Response({'marge': float(tarifs.marge_proprio()), 'lignes': self._lignes(v)})
+
+    def put(self, request, vehicule_id):
+        v = self._vehicule(vehicule_id)
+        bornes = {ligne['aeroport']: ligne for ligne in self._lignes(v)}
+        if not isinstance(request.data, list):
+            return Response({'detail': 'Liste [{aeroport, prix}] attendue.'}, status=status.HTTP_400_BAD_REQUEST)
+        erreurs, a_faire = {}, []
+        for d in request.data:
+            code, prix = str(d.get('aeroport', '')).upper(), d.get('prix')
+            if code not in bornes:
+                erreurs[code or '?'] = "Pas de barème de cette gamme dans cet aéroport."
+                continue
+            if prix in (None, ''):
+                a_faire.append((code, None))
+                continue
+            try:
+                prix = int(prix)
+            except (TypeError, ValueError):
+                erreurs[code] = 'Prix en FCFA attendu.'
+                continue
+            b = bornes[code]
+            if not b['minimum'] <= prix <= b['maximum']:
+                erreurs[code] = f"Entre {b['minimum']} et {b['maximum']} FCFA (barème {b['bareme']} ± {tarifs.marge_proprio()} %)."
+                continue
+            a_faire.append((code, prix))
+        if erreurs:
+            return Response(erreurs, status=status.HTTP_400_BAD_REQUEST)
+        with transaction.atomic():
+            for code, prix in a_faire:
+                if prix is None:
+                    PrixVehiculeTransfertModel.objects.filter(vehicule_id=v['id'], aeroport_id=code).delete()
+                else:
+                    PrixVehiculeTransfertModel.objects.update_or_create(vehicule_id=v['id'], aeroport_id=code,
+                                                                        defaults={'prix': prix})
+        activity.record("backoffice_modification", request, actor=request.user, objet="vehicule",
+                        id=f"vehicule:{v['id']}", libelle=v['nom'], operation='prix_transfert',
+                        prix={code: prix for code, prix in a_faire})
+        return self.get(request, vehicule_id)

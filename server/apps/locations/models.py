@@ -175,6 +175,9 @@ class LieuRemiseModel(models.Model):
     fuseau = models.CharField(max_length=40, choices=FUSEAUX, help_text='Heure locale des réservations')
     adresse_requise = models.BooleanField(default=False, help_text='Le voyageur indique une adresse (livraison)')
     frais = models.PositiveIntegerField(default=0, help_text='FCFA ajoutés à la location, à la remise et au retour')
+    # Single referential of the places (T-H8): this handover place is an airport of the transfers (IATA code). Its
+    # name, town and time zone then follow the airport: « Aéroport de Lomé » exists once, used by both products.
+    aeroport_code = models.CharField(max_length=3, blank=True, default='', db_default='', db_index=True)
     actif = models.BooleanField(default=True)
     ordre = models.PositiveSmallIntegerField(default=0)
 
@@ -233,7 +236,7 @@ class PartenaireLocationModel(models.Model):
 class LocationModel(models.Model):
     STATUTS = [
         ('en_attente_paiement', 'En attente de paiement'),
-        ('confirmee', 'Payée, à attribuer'),
+        ('confirmee', 'À attribuer'),
         ('partenaire_assigne', 'Attribuée'),
         ('terminee', 'Terminée'),
         ('annulee', 'Annulée'),

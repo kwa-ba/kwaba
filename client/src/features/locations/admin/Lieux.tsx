@@ -1,5 +1,6 @@
 "use client";
 
+import { useAeroportsAdmin } from "@/features/transferts";
 import { creerLieu, modifierLieu } from "../api";
 import { clesLocations, useLieuxAdmin } from "../hooks";
 import { useState } from "react";
@@ -14,9 +15,11 @@ const FUSEAUX = [
   { value: "Africa/Lome", label: "Togo, Ghana, Côte d'Ivoire, Sénégal… (UTC)" },
   { value: "Africa/Porto-Novo", label: "Bénin, Niger, Nigeria (UTC+1)" },
 ];
-const VIDE = { nom: "", ville: "", fuseau: "Africa/Lome" as LieuRemise["fuseau"], adresse_requise: false, frais: "0", actif: true, ordre: "0" };
+const VIDE = { nom: "", ville: "", fuseau: "Africa/Lome" as LieuRemise["fuseau"], adresse_requise: false, frais: "0", actif: true, ordre: "0",
+  aeroport_code: "" };
 
 export default function Lieux() {
+  const { data: aeroports = [] } = useAeroportsAdmin();
   const queryClient = useQueryClient();
   const { data, isLoading, isError, refetch } = useLieuxAdmin();
   const [edition, setEdition] = useState<LieuRemise | "nouveau" | null>(null);
@@ -26,7 +29,7 @@ export default function Lieux() {
 
   const ouvrir = (l: LieuRemise | "nouveau") => {
     setEdition(l);
-    setForm(l === "nouveau" ? VIDE : { ...l, frais: String(l.frais), ordre: String(l.ordre) });
+    setForm(l === "nouveau" ? VIDE : { ...l, frais: String(l.frais), ordre: String(l.ordre), aeroport_code: l.aeroport_code ?? "" });
     setErreurs({});
   };
 
@@ -56,7 +59,7 @@ export default function Lieux() {
   return (
     <div className="space-y-4">
       <div className="flex justify-between items-center gap-3">
-        <p className="text-sm text-muted">Où les loueurs remettent et récupèrent les véhicules.</p>
+        <p className="text-sm text-muted">Où les propriétaires remettent et récupèrent les véhicules. Un lieu qui est un aéroport en reprend le nom (référentiel unique des lieux).</p>
         <button onClick={() => ouvrir("nouveau")} className="shrink-0 px-4 py-2.5 rounded-xl bg-primary text-white text-sm font-bold">Nouveau lieu</button>
       </div>
       <AdminTable colonnes={colonnes} lignes={data} cle={(l) => String(l.id)} titreMobile={(l) => colonnes[0].cellule(l)}
@@ -65,6 +68,10 @@ export default function Lieux() {
 
       <Panneau ouvert={!!edition} titre={edition === "nouveau" ? "Nouveau lieu de remise" : "Modifier le lieu"} onFermer={() => setEdition(null)} onValider={enregistrer} envoi={envoi}>
         {erreurs.detail && <p role="alert" className="text-sm text-red-700 bg-red-50 rounded-xl p-3">{erreurs.detail}</p>}
+        <Champ label="C'est un aéroport des transferts" erreur={erreurs.aeroport_code} aide="Un seul lieu pour les deux produits : son nom, sa ville et son fuseau suivent l'aéroport">
+          <Liste value={form.aeroport_code} onChange={(e) => setForm({ ...form, aeroport_code: e.target.value })}
+            options={[{ value: "", label: "Non, un autre lieu" }, ...aeroports.map((a) => ({ value: a.code, label: `${a.ville} (${a.code})` }))]} />
+        </Champ>
         <Champ label="Nom" erreur={erreurs.nom} aide="Par ex. « Aéroport de Lomé » ou « Livraison à votre adresse, Lomé »">
           <Saisie value={form.nom} onChange={(e) => setForm({ ...form, nom: e.target.value })} required maxLength={120} />
         </Champ>

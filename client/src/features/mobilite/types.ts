@@ -143,3 +143,33 @@ export interface Habilitation {
   /** Valid today for each country (travel document checked and valid) */
   valide_pour: Record<string, boolean>;
 }
+
+// --- Single booking cycle (T-H11) and referential of the places (T-H8) -------------------------------------------
+
+export interface ReservationMobilite {
+  produit: "transfert" | "location";
+  id: string;
+  reference: string;
+  statut: string;
+  statut_libelle: string;
+  debut: string;
+  fin: string | null;
+  lieu: string;
+  quoi: string;
+  voyageur: string;
+  montant: number;
+  chauffeur: string;
+}
+
+export interface Lieu {
+  type: "aeroport" | "remise";
+  code: string;
+  libelle: string;
+  ville: string;
+  pays: string;
+  fuseau: string;
+  transfert: boolean;
+  location: boolean;
+  lieu_remise_ids: number[];
+  frais_location: number | null;
+}

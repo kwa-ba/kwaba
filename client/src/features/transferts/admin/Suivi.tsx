@@ -10,17 +10,18 @@ import { PAGE_SIZE, useAdminList, useDebounced } from "@/lib/useAdminList";
 import AdminTable, { ActionButton, Pagination, Pill, SearchInput, type Colonne } from "@/components/backoffice/AdminTable";
 import ConfirmDialog, { type Confirmation } from "@/components/backoffice/ConfirmDialog";
 import { BoutonFacture } from "@/features/documents";
-import Panneau, { Champ, Liste, erreursApi } from "@/components/backoffice/Panneau";
+import Panneau, { Champ, Liste, Saisie, erreursApi } from "@/components/backoffice/Panneau";
 import Select from "@/components/ui/Select";
 import type { AdminTransfert } from "@/types/api/admin";
 
+// Single booking cycle of the mobility (T-H11): the same words for the transfers and the rentals
 const STATUTS = [
   { value: "", label: "Tous les statuts" },
-  { value: "confirme", label: "Payés, chauffeur à attribuer" },
-  { value: "chauffeur_assigne", label: "Chauffeur attribué" },
+  { value: "confirme", label: "À attribuer" },
+  { value: "chauffeur_assigne", label: "Attribuées (et en cours)" },
   { value: "en_attente_paiement", label: "En attente de paiement" },
-  { value: "termine", label: "Effectués" },
-  { value: "annule", label: "Annulés" },
+  { value: "termine", label: "Terminées" },
+  { value: "annule", label: "Annulées" },
 ];
 const TON: Record<AdminTransfert["statut"], "vert" | "orange" | "gris" | "rouge" | "bleu"> = {
   confirme: "orange", chauffeur_assigne: "vert", en_attente_paiement: "gris", termine: "bleu", annule: "rouge",
@@ -35,6 +36,7 @@ export default function Suivi() {
   const { data, isLoading, isFetching, isError, refetch, page, setPage } = useAdminList<AdminTransfert>("transferts/transferts", { q: recherche, statut });
   const [attribution, setAttribution] = useState<AdminTransfert | null>(null);
   const [chauffeur, setChauffeur] = useState("");
+  const [mission, setMission] = useState({ jours_mission: "1", nuitees: "0" });
   const [erreurs, setErreurs] = useState<Record<string, string>>({});
   const [envoi, setEnvoi] = useState(false);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
@@ -49,7 +51,8 @@ export default function Suivi() {
     if (!attribution) return;
     setEnvoi(true);
     try {
-      await attribuerChauffeur(attribution.id, Number(chauffeur));
+      await attribuerChauffeur(attribution.id, Number(chauffeur), attribution.transfrontalier
+        ? { jours_mission: Number(mission.jours_mission) || 1, nuitees: Number(mission.nuitees) || 0 } : {});
       toast.success("Chauffeur attribué : le voyageur reçoit ses coordonnées");
       setAttribution(null);
       queryClient.invalidateQueries({ queryKey: ["admin"] });
@@ -69,7 +72,8 @@ export default function Suivi() {
     { titre: "Véhicule", cellule: (t) => <span className="text-xs">{t.categorie_libelle} · {t.passagers} pers. · {t.bagages} val.</span> },
     { titre: "Montant", cellule: (t) => <span className="tabular-nums whitespace-nowrap">{formatPrice(t.prix)}</span> },
     { titre: "Statut", cellule: (t) => <div className="flex flex-col items-start gap-1"><Pill ton={TON[t.statut]}>{t.statut_libelle}</Pill>
-      {t.chauffeur && <span className="text-xs text-muted">{t.chauffeur.nom}</span>}</div> },
+      {t.chauffeur && <span className="text-xs text-muted">{t.chauffeur.nom}</span>}
+      {t.repartition && <span className="text-[11px] text-muted">Kwa-Ba {formatPrice(t.repartition.kwaba)} · chauffeur {formatPrice(t.repartition.chauffeur)}{t.repartition.proprietaire ? ` · propriétaire ${formatPrice(t.repartition.proprietaire)}` : ""}</span>}</div> },
   ];
 
   const actions = (t: AdminTransfert) => (
@@ -119,9 +123,18 @@ export default function Suivi() {
           </div>
         )}
         {erreurs.detail && <p role="alert" className="text-sm text-red-700 bg-red-50 rounded-xl p-3">{erreurs.detail}</p>}
-        <Champ label="Chauffeur" erreur={erreurs.chauffeur} aide={chauffeurs.length ? "Chauffeurs de cet aéroport dont le véhicule convient" : "Aucun chauffeur actif de cet aéroport n'a un véhicule assez grand."}>
+        {attribution?.transfrontalier && (
+          <div className="grid grid-cols-2 gap-3">
+            <Champ label="Jours de mission" aide="Tarif journée et prime hors pays du chauffeur"><Saisie type="number" min={1} value={mission.jours_mission} onChange={(e) => setMission({ ...mission, jours_mission: e.target.value })} /></Champ>
+            <Champ label="Nuitées" aide="Logement et repas du chauffeur"><Saisie type="number" min={0} value={mission.nuitees} onChange={(e) => setMission({ ...mission, nuitees: e.target.value })} /></Champ>
+          </div>
+        )}
+        <Champ label="Chauffeur" erreur={erreurs.chauffeur} aide={chauffeurs.length ? "Chauffeurs publiés de cet aéroport dont le véhicule convient, le moins cher d'abord (habilités pour le pays à l'étranger)" : "Aucun chauffeur publié de cet aéroport n'a un véhicule qui convient."}>
           <Liste value={chauffeur} onChange={(e) => setChauffeur(e.target.value)} required
-            options={[{ value: "", label: "Choisir" }, ...chauffeurs.map((c) => ({ value: String(c.id), label: `${c.nom} · ${c.vehicule} · ${c.telephone}` }))]} />
+            options={[{ value: "", label: "Choisir" }, ...chauffeurs.map((c) => ({ value: String(c.id), disabled: !c.attribuable,
+              label: c.attribuable
+                ? `${c.nom} · ${c.vehicule} · chauffeur ${formatPrice(c.part_chauffeur ?? 0)}${c.part_proprietaire ? `, propriétaire ${formatPrice(c.part_proprietaire)}` : ""}, Kwa-Ba ${formatPrice(c.part_kwaba ?? 0)}`
+                : `${c.nom} · ${c.vehicule} · non attribuable : ${c.motif}` }))]} />
         </Champ>
       </Panneau>
       <ConfirmDialog confirmation={confirmation} onClose={() => setConfirmation(null)} />

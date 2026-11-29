@@ -153,3 +153,59 @@ def vehicules_du_proprietaire(proprietaire_id) -> list[int]:
     from .models import CategorieVehiculeModel
 
     return list(CategorieVehiculeModel.objects.filter(proprietaire_id=proprietaire_id).values_list('pk', flat=True))
+
+
+def versement_proprietaire(proprietaire_id) -> dict | None:
+    """The Mobile Money account an owner is paid on (their part of a transfer driven with their vehicle, T-H14)."""
+    p = PartenaireLocationModel.objects.filter(pk=proprietaire_id).first()
+    if p is None:
+        return None
+    return {'pays': p.pays_versement, 'operateur': p.operateur_versement, 'numero': p.numero_versement,
+            'email': p.email, 'titulaire': p.titulaire_mobile_money or p.nom}
+
+
+def reservations_mobilite(*, q: str = '', limite: int = 200) -> list[dict]:
+    """The rentals for the single list of the mobility bookings (T-H11)."""
+    from django.db.models import Q
+
+    from apps.transferts import api as transferts
+    from apps.users import api as users  # local import: users is read at the call only
+
+    from .models import LocationModel
+
+    qs = LocationModel.objects.select_related('categorie', 'lieu_prise', 'partenaire').order_by('-debut')
+    if q:
+        filtre = (Q(voyageur_id__in=users.ids_par_recherche(q)) | Q(telephone__icontains=q)
+                  | Q(conducteur__icontains=q))
+        if len(q.split('-')[-1]) >= 4:
+            filtre |= Q(id__istartswith=q.split('-')[-1])
+        qs = qs.filter(filtre)
+    locations = users.attacher(qs[:limite], 'voyageur')
+    chauffeurs = transferts.fiches_chauffeurs({x.chauffeur_partenaire_id for x in locations if x.chauffeur_partenaire_id})
+    lignes = []
+    for x in locations:
+        c = chauffeurs.get(x.chauffeur_partenaire_id)
+        lignes.append({
+            'produit': 'location', 'id': str(x.id), 'reference': x.reference, 'statut_stocke': x.statut,
+            'debut': x.debut, 'fin': x.fin, 'lieu': x.lieu_prise.nom, 'quoi': x.libelle,
+            'voyageur': x.voyageur.get_full_name() if x.voyageur else '', 'montant': x.prix,
+            'chauffeur': f"{c['prenom']} {c['nom']}" if c else '', 'proprietaire_id': x.partenaire_id,
+        })
+    return lignes
+
+
+def suivre_aeroport(code: str, *, nom: str, ville: str, fuseau: str) -> None:
+    """The airport was renamed or moved: its handover place follows (single referential of the places, T-H8)."""
+    from .models import FUSEAUX, LieuRemiseModel
+
+    champs = {'nom': nom, 'ville': ville}
+    if fuseau in dict(FUSEAUX):
+        champs['fuseau'] = fuseau
+    LieuRemiseModel.objects.filter(aeroport_code=code).update(**champs)
+
+
+def lieux_de_remise() -> list[dict]:
+    from .models import LieuRemiseModel
+
+    return [{'id': x.pk, 'nom': x.nom, 'ville': x.ville, 'fuseau': x.fuseau, 'frais': x.frais, 'actif': x.actif,
+             'aeroport_code': x.aeroport_code} for x in LieuRemiseModel.objects.order_by('ville', 'ordre', 'nom')]

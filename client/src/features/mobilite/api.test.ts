@@ -55,4 +55,11 @@ describe("mobilite", () => {
     await mobilite.enregistrerHabilitation(7, h);
     expect(api.put).toHaveBeenLastCalledWith("/v1/admin/mobilite/habilitations/7/", h);
   });
+
+  it("lit la liste unique des réservations et le référentiel des lieux", async () => {
+    await mobilite.listerReservations({ produit: "location", statut: "", q: "LOC" });
+    expect(api.get).toHaveBeenLastCalledWith("/v1/admin/mobilite/reservations/", { params: { produit: "location", q: "LOC" } });
+    await mobilite.listerLieux();
+    expect(api.get).toHaveBeenLastCalledWith("/v1/admin/mobilite/lieux/");
+  });
 });
