@@ -24,6 +24,8 @@ case "${1:-}" in
     [ -f .deploy.env ] || { log "Pas encore déployé"; exit 1; }
     kwaba_compose run --rm --no-deps api python manage.py seed_demo
     kwaba_compose run --rm --no-deps api python manage.py seed_give_demo
+    # Seaside boards of the coastal demo establishments (Kwa-Ba Evasion): after seed_demo, which creates them
+    kwaba_compose run --rm --no-deps api python manage.py seed_evasion_demo
     log "Données de démonstration prêtes"
     ;;
   seed-finance)
