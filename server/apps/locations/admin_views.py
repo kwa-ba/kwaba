@@ -295,7 +295,21 @@ class PhotoCategorieView(APIView):
 class LieuSerializer(serializers.ModelSerializer):
     class Meta:
         model = LieuRemiseModel
-        fields = ['id', 'nom', 'ville', 'fuseau', 'adresse_requise', 'frais', 'actif', 'ordre']
+        fields = ['id', 'nom', 'ville', 'fuseau', 'adresse_requise', 'frais', 'aeroport_code', 'actif', 'ordre']
+
+    def validate(self, data):
+        # Single referential of the places (T-H8): an airport place takes the name, town and time zone of the airport
+        code = (data.get('aeroport_code', getattr(self.instance, 'aeroport_code', '')) or '').strip().upper()
+        if code:
+            a = transferts.aeroport(code)
+            if a is None:
+                raise serializers.ValidationError({'aeroport_code': ['Aéroport inconnu.']})
+            data.update(aeroport_code=code, nom=a['nom'], ville=a['ville'])
+            if a['fuseau'] in dict(LieuRemiseModel._meta.get_field('fuseau').choices):
+                data['fuseau'] = a['fuseau']
+        else:
+            data['aeroport_code'] = ''
+        return data
 
 
 class LieuxView(ListeAdmin):
@@ -402,7 +416,9 @@ def _chauffeur(chauffeur_id) -> dict | None:
 
 def _location(loc: LocationModel) -> dict:
     return {
-        'id': str(loc.id), 'reference': loc.reference, 'statut': loc.statut, 'statut_libelle': loc.get_statut_display(),
+        'id': str(loc.id), 'reference': loc.reference, 'statut': loc.statut,
+        # Single cycle of the mobility bookings (T-H11): « En cours » once the vehicle is handed over
+        'statut_libelle': mobilite.LIBELLES_CYCLE[mobilite.statut_unifie(loc.statut, loc.debut, loc.fin)],
         'voyageur': {'nom': _nom(loc.voyageur), 'email': loc.voyageur.email}, 'telephone': loc.telephone,
         'categorie': loc.libelle, 'formule': loc.formule, 'formule_libelle': loc.get_formule_display(),
         'proprietaire_vehicule': loc.categorie.proprietaire_id if loc.categorie_id else None,

@@ -9,15 +9,19 @@ import Loueurs from "@/features/locations/admin/Loueurs";
 import { TarifsMobilite } from "@/features/locations/admin/Regles";
 import Gammes from "@/features/mobilite/admin/Gammes";
 import ATraiter from "@/features/mobilite/admin/ATraiter";
+import Reservations from "@/features/mobilite/admin/Reservations";
+import LieuxMobilite from "@/features/mobilite/admin/Lieux";
 
 // The shared base of the two mobility products (harmonisation of 26 November 2026): one registry of drivers, of
 // vehicles and of owners, one referential of ranges and of rates, for the transfers and the car hire alike
 const ONGLETS = [
   { id: "a-traiter", label: "À traiter", Composant: ATraiter },
+  { id: "reservations", label: "Réservations", Composant: Reservations },
   { id: "chauffeurs", label: "Chauffeurs", Composant: Chauffeurs },
   { id: "vehicules", label: "Véhicules", Composant: Categories },
   { id: "proprietaires", label: "Propriétaires", Composant: Loueurs },
   { id: "gammes", label: "Gammes", Composant: Gammes },
+  { id: "lieux", label: "Lieux", Composant: LieuxMobilite },
   { id: "tarifs", label: "Tarifs & règles", Composant: TarifsMobilite },
 ];
 

@@ -65,12 +65,35 @@ export async function creerVehiculeChauffeur(id: ChauffeurAdmin["id"]) {
   return (await api.post<ChauffeurAdmin>(`${ADMIN}/chauffeurs/${id}/vehicule/`, {})).data;
 }
 
-export async function listerChauffeursDisponibles(transfertId: string) {
-  return (await api.get<{ id: number; nom: string; telephone: string; vehicule: string }[]>(`${ADMIN}/transferts/${transfertId}/chauffeurs/`)).data;
+/** A driver who can take the transfer, with the split of the price if they drove (T-H14) and the owner's price of
+ * their vehicle (T-H25); not assignable when the parts exceed the price paid. */
+export interface ChauffeurDisponible {
+  id: number; nom: string; telephone: string; vehicule: string; prix_vehicule: number;
+  attribuable: boolean; part_chauffeur: number | null; part_proprietaire: number | null; part_kwaba: number | null; motif: string;
 }
 
-export async function attribuerChauffeur(transfertId: string, chauffeur: number) {
-  await api.post(`${ADMIN}/transferts/${transfertId}/attribuer/`, { chauffeur });
+export async function listerChauffeursDisponibles(transfertId: string) {
+  return (await api.get<ChauffeurDisponible[]>(`${ADMIN}/transferts/${transfertId}/chauffeurs/`)).data;
+}
+
+/** Abroad, the days of mission and the nights pay the driver (T-H14). */
+export async function attribuerChauffeur(transfertId: string, chauffeur: number, mission: { jours_mission?: number; nuitees?: number } = {}) {
+  await api.post(`${ADMIN}/transferts/${transfertId}/attribuer/`, { chauffeur, ...mission });
+}
+
+// --- Owner's price of a vehicle for the transfers (T-H25) --------------------------------------------------------
+
+export interface PrixVehicule {
+  marge: number;
+  lignes: { aeroport: string; ville: string; bareme: number; minimum: number; maximum: number; prix: number | null }[];
+}
+
+export async function lirePrixVehicule(vehiculeId: number) {
+  return (await api.get<PrixVehicule>(`${ADMIN}/vehicules/${vehiculeId}/prix/`)).data;
+}
+
+export async function enregistrerPrixVehicule(vehiculeId: number, prix: { aeroport: string; prix: number | null }[]) {
+  return (await api.put<PrixVehicule>(`${ADMIN}/vehicules/${vehiculeId}/prix/`, prix)).data;
 }
 
 export async function annulerTransfertAdmin(transfertId: string, motif: string) {

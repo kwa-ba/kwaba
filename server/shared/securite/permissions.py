@@ -44,6 +44,7 @@ _ROUTES_SECTIONS = {
     # The shared mobility registers (harmonisation of 26 November 2026, T-H2): before 'transferts/' and 'location/'
     'mobilite/': 'mobilite',
     'transferts/chauffeurs': 'mobilite',
+    'transferts/vehicules': 'mobilite',
     'location/categories': 'mobilite',
     'location/loueurs': 'mobilite',
     'location/tarifs-mobilite': 'mobilite',

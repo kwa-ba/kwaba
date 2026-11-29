@@ -69,6 +69,82 @@ def calculer(prix_base: int) -> Prix:
     return Prix(prix=prix, commission=commission)
 
 
+# --- Split of the price by role (T-H14) and owner's price within a band (T-H25) ------------------------------------
+# Defaults, only if a steered parameter cannot be read (finance referential, GL-20)
+PART_CHAUFFEUR_GRAND_LOME = 3000  # transfert_part_chauffeur (decision 6 of 26 November 2026)
+PART_JOUR, PART_JOUR_EXCELLENCE, PRIME_HORS_PAYS = 6000, 6500, 2000  # chauffeur_part_jour / _excellence / prime_hors_pays
+MARGE_PROPRIO = Decimal('20')  # transfert_marge_proprio, in % (decision 5 of 26 November 2026)
+
+
+def _parametre(cle: str, defaut):
+    from apps.finance import api as finance  # local import: finance is read at the call only
+
+    try:
+        return type(defaut)(finance.parametre(cle))
+    except ValueError:
+        return defaut
+
+
+def _arrondi(montant) -> int:
+    return int(Decimal(montant).quantize(Decimal('1'), rounding=ROUND_HALF_UP))
+
+
+def marge_proprio() -> Decimal:
+    return _parametre('transfert_marge_proprio', MARGE_PROPRIO)
+
+
+def fourchette(bareme: int) -> tuple[int, int]:
+    """The owner's price band around the Kwa-Ba fare (T-H25): fare × (1 ± margin), read at each call (changing the
+    margin needs no deployment)."""
+    marge = marge_proprio() / 100
+    return _arrondi(Decimal(bareme) * (1 - marge)), _arrondi(Decimal(bareme) * (1 + marge))
+
+
+@dataclass(frozen=True)
+class Repartition:
+    commission: int        # kept by Kwa-Ba
+    part_chauffeur: int
+    part_proprietaire: int
+
+
+class RepartitionImpossible(ValueError):
+    """The price paid does not cover the parts of the driver and the owner (in French)."""
+
+
+def part_chauffeur(*, transfrontalier: bool, excellence: bool, jours: int = 1, nuitees: int = 0) -> int:
+    """The partner driver's part of a transfer: fixed in Grand Lomé (3,000 F, decision 6); abroad, the day rate
+    (6,000 F, 6,500 F at Excellence) and the out-of-country allowance (2,000 F) per day, plus board and lodging per
+    night (decision 7)."""
+    if not transfrontalier:
+        return _parametre('transfert_part_chauffeur', PART_CHAUFFEUR_GRAND_LOME)
+    jour = (_parametre('chauffeur_part_excellence', PART_JOUR_EXCELLENCE) if excellence
+            else _parametre('chauffeur_part_jour', PART_JOUR))
+    prime = _parametre('chauffeur_prime_hors_pays', PRIME_HORS_PAYS)
+    nuitee = _parametre('transfert_nuitee_chauffeur', 0)
+    return (jour + prime) * max(1, jours) + nuitee * max(0, nuitees)
+
+
+def repartir(prix_paye: int, *, prix_vehicule: int | None = None, vehicule_lie: bool, transfrontalier: bool = False,
+             excellence: bool = False, jours: int = 1, nuitees: int = 0) -> Repartition:
+    """Kwa-Ba keeps its rate of the price; the partners share the rest (T-H14). With a vehicle record, the driver gets
+    their part and the owner the rest of 85 % of their own price (T-H25: the fare by default) — when the owner drove,
+    the two lines are theirs and make 85 %. Without a vehicle record (drivers registered before), the driver gets the
+    whole 85 %. Refused when the partners' parts exceed the price paid."""
+    base = calculer(prix_paye)
+    if not vehicule_lie:
+        return Repartition(commission=base.commission, part_chauffeur=base.montant_chauffeur, part_proprietaire=0)
+    partenaires = calculer(prix_vehicule or prix_paye).montant_chauffeur
+    chauffeur = part_chauffeur(transfrontalier=transfrontalier, excellence=excellence, jours=jours, nuitees=nuitees)
+    proprietaire = partenaires - chauffeur
+    if proprietaire < 0:
+        raise RepartitionImpossible(f"Le prix ne couvre pas la part du chauffeur ({chauffeur} FCFA) : ajustez le barème "
+                                    "ou le prix du véhicule.")
+    if chauffeur + proprietaire > prix_paye:
+        raise RepartitionImpossible("Le prix de ce véhicule dépasse le prix payé par le voyageur : choisissez-en un autre.")
+    return Repartition(commission=prix_paye - chauffeur - proprietaire, part_chauffeur=chauffeur,
+                       part_proprietaire=proprietaire)
+
+
 def capacite_suffisante(categorie: str, passagers: int, bagages: int) -> str | None:
     """Explains why the vehicle does not fit, or None."""
     c = vehicle(categorie)

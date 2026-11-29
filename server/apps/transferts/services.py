@@ -20,7 +20,10 @@ from apps.mobilite import api as mobilite
 from apps.paiements import api as paiements
 
 from . import tarifs
-from .models import AeroportModel, ChauffeurModel, TarifTransfertModel, TransfertModel, VersementChauffeurModel
+from .models import (
+    AeroportModel, ChauffeurModel, PrixVehiculeTransfertModel, TarifTransfertModel, TransfertModel,
+    VersementChauffeurModel, VersementProprietaireTransfertModel,
+)
 from shared.language.api import t
 
 PAYS_KWABA = 'TG'  # transfers abroad need a cleared driver (T-H15)
@@ -124,28 +127,76 @@ def chauffeurs_disponibles(transfert: TransfertModel):
     return qs
 
 
-def assigner_chauffeur(transfert: TransfertModel, chauffeur: ChauffeurModel):
-    """Assigns (or changes) the driver, and schedules their payout."""
+def transfrontalier(transfert: TransfertModel) -> bool:
+    pays = transfert.aeroport.pays
+    return bool(pays) and pays.upper() != PAYS_KWABA
+
+
+def prix_vehicule(vehicule_id, aeroport) -> int | None:
+    """The owner's price of this vehicle for this airport (T-H25), or None: the fare of the booked range."""
+    if not vehicule_id:
+        return None
+    return PrixVehiculeTransfertModel.objects.filter(vehicule_id=vehicule_id, aeroport=aeroport).values_list(
+        'prix', flat=True).first()
+
+
+def repartition(transfert: TransfertModel, chauffeur: ChauffeurModel, *, jours: int = 1,
+                nuitees: int = 0) -> tarifs.Repartition:
+    """How the price of this transfer would be split if this driver (and their vehicle) drove it (T-H14)."""
+    return tarifs.repartir(transfert.prix, prix_vehicule=prix_vehicule(chauffeur.vehicule_id, transfert.aeroport),
+                           vehicule_lie=bool(chauffeur.vehicule_id), transfrontalier=transfrontalier(transfert),
+                           excellence=chauffeur.excellence, jours=jours, nuitees=nuitees)
+
+
+def assigner_chauffeur(transfert: TransfertModel, chauffeur: ChauffeurModel, *, jours: int | None = None,
+                       nuitees: int | None = None):
+    """Assigns (or changes) the driver, freezes the split of the price by role (T-H14) and schedules the payouts: the
+    driver's pay, and the owner's income on a line of its own when the driver drives a vehicle record."""
+    from apps.locations import api as locations  # local import: the vehicles are in the module locations
+
     with transaction.atomic():
         transfert = TransfertModel.objects.select_for_update().get(pk=transfert.pk)
         if transfert.statut not in ('confirme', 'chauffeur_assigne'):
             raise TransfertErreur("Un chauffeur ne peut être attribué qu'à un transfert payé et non annulé.")
         if not chauffeur.photo_validee:
             raise TransfertErreur("Ce chauffeur n'a pas de photo validée : il ne peut pas recevoir de course.")
+        jours = transfert.jours_mission if jours is None else max(1, int(jours))
+        nuitees = transfert.nuitees if nuitees is None else max(0, int(nuitees))
+        try:
+            r = repartition(transfert, chauffeur, jours=jours, nuitees=nuitees)
+        except tarifs.RepartitionImpossible as exc:
+            raise TransfertErreur(str(exc)) from exc
+        vehicule = locations.vehicule(chauffeur.vehicule_id) if chauffeur.vehicule_id else None
         changement = transfert.chauffeur_id not in (None, chauffeur.pk)
         transfert.chauffeur, transfert.statut = chauffeur, 'chauffeur_assigne'
+        transfert.vehicule_id = chauffeur.vehicule_id
+        transfert.proprietaire_id = vehicule['proprietaire_id'] if vehicule else None
+        transfert.prix_vehicule = prix_vehicule(chauffeur.vehicule_id, transfert.aeroport)
+        transfert.commission, transfert.part_chauffeur = r.commission, r.part_chauffeur
+        transfert.part_proprietaire, transfert.jours_mission, transfert.nuitees = r.part_proprietaire, jours, nuitees
         if changement:
             # The traveller receives the new driver's contact details, and the driver the ride details
             transfert.chauffeur_notifie = transfert.course_envoyee_chauffeur = False
-        transfert.save(update_fields=['chauffeur', 'statut', 'chauffeur_notifie', 'course_envoyee_chauffeur'])
+        transfert.save(update_fields=['chauffeur', 'statut', 'chauffeur_notifie', 'course_envoyee_chauffeur',
+                                      'vehicule_id', 'proprietaire_id', 'prix_vehicule', 'commission', 'part_chauffeur',
+                                      'part_proprietaire', 'jours_mission', 'nuitees'])
+        date_prevue = transfert.arrivee + tarifs.DELAI_VERSEMENT
         VersementChauffeurModel.objects.update_or_create(
             transfert=transfert,
             defaults={
-                'chauffeur': chauffeur, 'montant_brut': transfert.prix, 'commission': transfert.commission,
-                'montant': transfert.montant_chauffeur, 'date_prevue': transfert.arrivee + tarifs.DELAI_VERSEMENT,
-                'statut': 'planifie',
+                'chauffeur': chauffeur, 'montant_brut': transfert.prix, 'commission': transfert.prix - r.part_chauffeur,
+                'montant': r.part_chauffeur, 'date_prevue': date_prevue, 'statut': 'planifie',
             },
         )
+        if r.part_proprietaire and transfert.proprietaire_id:
+            VersementProprietaireTransfertModel.objects.update_or_create(
+                transfert=transfert,
+                defaults={'proprietaire_id': transfert.proprietaire_id, 'montant_brut': transfert.prix,
+                          'commission': transfert.prix - r.part_proprietaire, 'montant': r.part_proprietaire,
+                          'date_prevue': date_prevue, 'statut': 'planifie'},
+            )
+        else:
+            VersementProprietaireTransfertModel.objects.filter(transfert=transfert, statut__in=('planifie', 'echoue')).delete()
     logger.info("Chauffeur %s attribué au transfert %s", chauffeur.pk, transfert.reference)
 
 
@@ -166,6 +217,8 @@ def annuler(transfert: TransfertModel, par: str) -> int:
                 VersementChauffeurModel.objects.filter(transfert=transfert, statut__in=('planifie', 'echoue')).update(
                     statut='annule',
                 )
+                VersementProprietaireTransfertModel.objects.filter(
+                    transfert=transfert, statut__in=('planifie', 'echoue')).update(statut='annule')
             # Less than 24 h before arrival: the driver is already on the way, they are still paid
             motif = "Annulation par le voyageur" if par == 'voyageur' else "Annulation par Kwa-Ba"
             paiements.rembourser_en_partie('transfert', transfert.pk, rembourse, motif)
@@ -203,8 +256,28 @@ def envoyer_versements_chauffeurs() -> int:
         )
     for v in VersementChauffeurModel.objects.filter(statut='en_cours').exclude(payout_id='')[:50]:
         paiements.synchroniser_payout(v)
+    envoyes += envoyer_versements_proprietaires()
     # Driver paid: the ride is finished
     TransfertModel.objects.filter(statut='chauffeur_assigne', versement__statut='envoye').update(statut='termine')
+    return envoyes
+
+
+def envoyer_versements_proprietaires() -> int:
+    """The owners' parts of the transfers driven with their vehicle (T-H14), to their Mobile Money account."""
+    from apps.locations import api as locations  # local import: the owners are in the module locations
+
+    envoyes = 0
+    dus = VersementProprietaireTransfertModel.objects.filter(
+        statut='planifie', date_prevue__lte=timezone.now(), transfert__statut__in=('chauffeur_assigne', 'termine'))[:50]
+    for v in dus:
+        compte = locations.versement_proprietaire(v.proprietaire_id)
+        if not compte:
+            continue
+        envoyes += paiements.envoyer_payout(v, mode=compte['operateur'], numero=compte['numero'], pays=compte['pays'],
+                                            email=compte['email'] or settings.DEFAULT_FROM_EMAIL,
+                                            titulaire=compte['titulaire'])
+    for v in VersementProprietaireTransfertModel.objects.filter(statut='en_cours').exclude(payout_id='')[:50]:
+        paiements.synchroniser_payout(v)
     return envoyes
 
 
