@@ -25,7 +25,7 @@ PIECES_REQUISES = {
 }
 PIECES_ENTREPRISE = ['rccm']
 PIECES_POSSIBLES = {
-    'chauffeur': {'identite', 'permis', 'casier', 'formation'},
+    'chauffeur': {'identite', 'permis', 'casier', 'formation', 'passeport'},
     'vehicule': {'carte_grise', 'assurance', 'visite_technique'},
     'proprietaire': {'identite', 'rccm'},
 }
@@ -74,7 +74,7 @@ def _verifier(objet_type: str, objet_id: int, type_: str, *, numero: str, delivr
     erreurs = {}
     if type_ not in PIECES_POSSIBLES.get(objet_type, set()):
         raise DocumentErreur({'type': 'Cette pièce ne concerne pas ce partenaire.'})
-    if type_ in ('identite', 'permis', 'assurance', 'visite_technique'):
+    if type_ in ('identite', 'permis', 'assurance', 'visite_technique', 'passeport'):
         if valide_jusqu_au is None:
             erreurs['valide_jusqu_au'] = 'Indiquez la date de fin de validité.'
         elif valide_jusqu_au < aujourd_hui:

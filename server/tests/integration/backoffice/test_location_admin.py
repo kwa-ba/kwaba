@@ -17,6 +17,11 @@ from apps.transferts.models import ChauffeurModel
 B = '/api/v1/admin/location/'
 
 
+
+@pytest.fixture(autouse=True)
+def _publies(partenaires_publies):
+    """Not about the verification workflow: the seeded vehicles count as published (see test_workflow_mobilite)."""
+
 @pytest.fixture
 def admin(make_user, client_for):
     return client_for(make_user(role='admin'))

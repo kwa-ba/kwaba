@@ -88,7 +88,7 @@ class TransfertSerializer(serializers.ModelSerializer):
 
 
 class TransfertCreationSerializer(serializers.Serializer):
-    aeroport = serializers.PrimaryKeyRelatedField(queryset=AeroportModel.objects.filter(actif=True))
+    aeroport = serializers.PrimaryKeyRelatedField(queryset=AeroportModel.objects.filter(actif=True, reservation_ouverte=True))
     arrivee = serializers.DateTimeField(help_text="Heure locale d'atterrissage, sans fuseau (ex. 2026-11-02T14:30)")
     numero_vol = serializers.RegexField(r'^[A-Za-z0-9]{2}\s?\d{1,4}[A-Za-z]?$', max_length=10, error_messages={
         'invalid': "Numéro de vol invalide (par exemple AF 520 ou ET935).",
@@ -137,7 +137,7 @@ class AeroportsView(APIView):
     authentication_classes = []
 
     def get(self, request):
-        aeroports = AeroportModel.objects.filter(actif=True, tarifs__actif=True).distinct().prefetch_related('tarifs')
+        aeroports = AeroportModel.objects.filter(actif=True, reservation_ouverte=True, tarifs__actif=True).distinct().prefetch_related('tarifs')
         return Response(AeroportSerializer(aeroports, many=True).data)
 
 
@@ -148,7 +148,7 @@ class DevisView(APIView):
 
     def get(self, request):
         q = request.query_params
-        aeroport = AeroportModel.objects.filter(pk=q.get('aeroport', '').upper(), actif=True).first()
+        aeroport = AeroportModel.objects.filter(pk=q.get('aeroport', '').upper(), actif=True, reservation_ouverte=True).first()
         if not aeroport:
             return Response({'detail': t('transferts.airport_unknown')}, status=status.HTTP_400_BAD_REQUEST)
         arrivee = _arrivee(aeroport, q.get('arrivee', ''))

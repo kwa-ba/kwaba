@@ -16,12 +16,14 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
+from apps.mobilite import api as mobilite
 from apps.paiements import api as paiements
 
 from . import tarifs
 from .models import AeroportModel, ChauffeurModel, TarifTransfertModel, TransfertModel, VersementChauffeurModel
 from shared.language.api import t
 
+PAYS_KWABA = 'TG'  # transfers abroad need a cleared driver (T-H15)
 logger = logging.getLogger('apps.transferts')
 
 
@@ -106,11 +108,20 @@ def paiement_recu(paiement):
 
 
 def chauffeurs_disponibles(transfert: TransfertModel):
-    """Active drivers of this airport, with a large enough vehicle."""
+    """Active drivers of this airport, published by the mobility workflow (record checked, contract B5 signed: T-H7),
+    with a large enough vehicle. From an airport abroad (T-H15): only a driver cleared for that country, whose vehicle
+    record is insured there."""
     adaptees = tarifs.gammes_assez_grandes(transfert.categorie)
     # Without a profile photo validated by the team, a driver receives no ride (decision of 19 November 2026)
-    return ChauffeurModel.objects.filter(actif=True, photo_validee=True, aeroports=transfert.aeroport,
-                                         categorie__in=adaptees)
+    qs = (ChauffeurModel.objects.filter(actif=True, photo_validee=True, aeroports=transfert.aeroport,
+                                        categorie__in=adaptees)
+          .exclude(pk__in=mobilite.hors_ligne('chauffeur')))
+    pays = transfert.aeroport.pays
+    if pays and pays.upper() != PAYS_KWABA:
+        habilites = [c.pk for c in qs.filter(pk__in=mobilite.habilites(pays))
+                     if mobilite.assurance_couvre(c.vehicule_id, pays)]
+        qs = qs.filter(pk__in=habilites)
+    return qs
 
 
 def assigner_chauffeur(transfert: TransfertModel, chauffeur: ChauffeurModel):
@@ -211,4 +222,9 @@ def passe() -> dict:
         stats['rappel_niveaux_chauffeurs'] = niveaux.rappel_trimestriel()
     except Exception:
         logger.exception('Rappel de la revue des niveaux des chauffeurs en échec')
+    try:
+        # Mobility partners, once a day: expiry alerts and suspensions, grace period, re-verification (T-H17, T-H23)
+        stats.update(mobilite.passe_quotidienne())
+    except Exception:
+        logger.exception('Passe quotidienne de la mobilité en échec')
     return stats

@@ -385,6 +385,8 @@ export interface AeroportAdmin {
   pays: string;
   fuseau: string;
   actif: boolean;
+  /** Booking open to the travellers (the airports abroad stay closed until their prices are validated, T-H9) */
+  reservation_ouverte?: boolean;
   tarifs: { categorie: CategorieTransfert; prix: number; actif: boolean }[];
 }
 

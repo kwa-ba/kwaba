@@ -2,7 +2,7 @@
 import json
 
 from django.http import FileResponse, Http404
-from django.utils.dateparse import parse_date
+from django.utils.dateparse import parse_date, parse_datetime
 from rest_framework import serializers, status
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
@@ -12,8 +12,8 @@ from shared.activity import api as activity
 from shared.backoffice_kit.views import FicheAdmin, ListeAdmin
 from shared.securite.permissions import EstAdministrateur
 
-from . import api, documents
-from .models import DocumentPartenaireModel, GammeVehiculeModel
+from . import api, documents, verification
+from .models import DocumentPartenaireModel, GammeVehiculeModel, HabilitationTransfrontaliereModel
 
 
 class GammeSerializer(serializers.ModelSerializer):
@@ -157,3 +157,93 @@ class DocumentsAControlerView(APIView):
 
     def get(self, request):
         return Response(documents.a_controler())
+
+
+# --- Verification and publication workflow (lot 3: T-H7, T-H15) ---------------------------------------------------
+
+ACTIONS = ('soumettre', 'planifier', 'valider', 'publier', 'suspendre')
+
+
+class VerificationView(APIView):
+    """GET: where a partner stands in the workflow, with the traced steps. POST …/<action>/: soumettre (every document
+    deposited), planifier {visite_prevue_le}, valider (record checked at the visit or interview), publier (record
+    checked and contract signed), suspendre {motif}. Every step is traced (who, when)."""
+    permission_classes = [EstAdministrateur]
+
+    def get(self, request, objet_type, objet_id, action=None):
+        if objet_type not in OBJETS or not api.objet_existe(objet_type, objet_id):
+            raise Http404
+        return Response(verification.fiche(verification.etat(objet_type, objet_id)))
+
+    def post(self, request, objet_type, objet_id, action=None):
+        if objet_type not in OBJETS or action not in ACTIONS or not api.objet_existe(objet_type, objet_id):
+            raise Http404
+        par_id = request.user.pk
+        try:
+            if action == 'soumettre':
+                verification.soumettre(objet_type, objet_id, par_id=par_id)
+            elif action == 'planifier':
+                quand = parse_datetime(request.data.get('visite_prevue_le') or '')
+                if quand is None:
+                    return Response({'visite_prevue_le': ['Date et heure attendues.']}, status=status.HTTP_400_BAD_REQUEST)
+                verification.planifier(objet_type, objet_id, quand, par_id=par_id)
+            elif action == 'valider':
+                verification.valider(objet_type, objet_id, par_id=par_id)
+            elif action == 'publier':
+                verification.publier(objet_type, objet_id, par_id=par_id)
+            else:
+                verification.suspendre(objet_type, objet_id, motif=request.data.get('motif', ''), par_id=par_id)
+        except verification.VerificationErreur as exc:
+            return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        activity.record('backoffice_modification', request, actor=request.user, objet=objet_type,
+                        id=f'{objet_type}:{objet_id}', libelle=verification.libelle(objet_type, int(objet_id)),
+                        operation=f'verification_{action}')
+        return Response(verification.fiche(verification.etat(objet_type, objet_id)))
+
+
+class ATraiterView(APIView):
+    """GET: the common « À traiter » queue (documents to check, partners to verify, contracts to sign, to publish, to
+    re-verify, under grace period, suspended)."""
+    permission_classes = [EstAdministrateur]
+
+    def get(self, request):
+        return Response(verification.a_traiter())
+
+
+class HabilitationSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = HabilitationTransfrontaliereModel
+        fields = ['pays', 'valide_jusqu_au', 'autorisation', 'actif']
+
+    def validate_pays(self, valeur):
+        if not isinstance(valeur, list):
+            raise serializers.ValidationError('Liste de codes de pays attendue, par ex. ["BJ"].')
+        pays = sorted({str(p).strip().upper() for p in valeur if len(str(p).strip()) == 2} - {'TG'})
+        if not pays:
+            raise serializers.ValidationError('Indiquez au moins un pays hors du Togo.')
+        return pays
+
+
+class HabilitationView(APIView):
+    """GET / PUT {pays, valide_jusqu_au, autorisation, actif}: the cross-border clearance of a driver (T-H15). Valid
+    with a checked travel document; a transfer abroad also needs the vehicle insured in the country."""
+    permission_classes = [EstAdministrateur]
+
+    def get(self, request, chauffeur_id):
+        if not api.objet_existe('chauffeur', chauffeur_id):
+            raise Http404
+        h = HabilitationTransfrontaliereModel.objects.filter(chauffeur_id=chauffeur_id).first()
+        valide = {p: chauffeur_id in api.habilites(p) for p in (h.pays if h else [])}
+        return Response({**(HabilitationSerializer(h).data if h else {}), 'existe': bool(h), 'valide_pour': valide})
+
+    def put(self, request, chauffeur_id):
+        if not api.objet_existe('chauffeur', chauffeur_id):
+            raise Http404
+        h = HabilitationTransfrontaliereModel.objects.filter(chauffeur_id=chauffeur_id).first()
+        donnees = HabilitationSerializer(h, data=request.data)
+        donnees.is_valid(raise_exception=True)
+        donnees.save(chauffeur_id=chauffeur_id, accorde_par_id=request.user.pk)
+        activity.record('backoffice_modification', request, actor=request.user, objet='chauffeur',
+                        id=f'chauffeur:{chauffeur_id}', libelle='Habilitation transfrontalière',
+                        pays=donnees.validated_data['pays'])
+        return self.get(request, chauffeur_id)

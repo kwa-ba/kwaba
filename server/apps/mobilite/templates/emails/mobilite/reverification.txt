@@ -1,0 +1,10 @@
+{% autoescape off %}Bonjour,
+
+Ces partenaires de la mobilité ont été vérifiés il y a plus de 12 mois : une nouvelle vérification est due (visite du véhicule, entretien du chauffeur, pièces à jour).
+{% for p in partenaires %}
+- {{ p }}{% endfor %}
+
+Retrouvez-les dans le back-office : Mobilité, À traiter, « À revérifier ».
+
+Kwa-Ba
+{% endautoescape %}

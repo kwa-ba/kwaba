@@ -10,6 +10,7 @@ import { Champ, Saisie, erreursApi } from "@/components/backoffice/Panneau";
 import { deciderDocument, deposerDocument, lireDossier, lireFichierDocument } from "../api";
 import { clesMobilite } from "../hooks";
 import type { DocumentPartenaire, EtatPiece, ObjetDossier, TypeDocument } from "../types";
+import Workflow from "./Workflow";
 
 const ETATS: Record<EtatPiece, { libelle: string; ton: "gris" | "orange" | "vert" | "rouge" }> = {
   manquant: { libelle: "Manquante", ton: "gris" }, soumis: { libelle: "À contrôler", ton: "orange" },
@@ -119,6 +120,8 @@ export default function Dossier({ objet, id }: { objet: ObjetDossier; id: number
 
   if (isLoading || !data) return <div className="h-24 skeleton rounded-2xl" />;
   return (
+    <div className="space-y-3">
+    <Workflow objet={objet} id={id} />
     <section className="rounded-2xl border border-gray-100 p-3 space-y-3" aria-label="Dossier du partenaire">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-bold text-dark uppercase tracking-wide">Dossier</p>
@@ -180,5 +183,6 @@ export default function Dossier({ objet, id }: { objet: ObjetDossier; id: number
       )}
       <p className="text-xs text-muted">Le fichier est supprimé dès la vérification ou le refus : seuls le numéro, les dates et le résultat sont gardés. Chaque consultation est journalisée.</p>
     </section>
+    </div>
   );
 }

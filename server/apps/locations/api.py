@@ -97,7 +97,8 @@ def creer_vehicule_de_chauffeur(*, compte_id, nom_proprietaire: str, telephone: 
             proprietaire = PartenaireLocationModel.objects.create(
                 nom=nom_proprietaire, contact=nom_proprietaire, telephone=telephone, email=email, compte_id=compte_id,
                 pays_versement=pays_versement, operateur_versement=operateur_versement,
-                numero_versement=numero_versement)
+                numero_versement=numero_versement, actif=False)
+            mobilite.inscrire('proprietaire', proprietaire.pk)
         plaque = mobilite.plaque(immatriculation)
         existant = next((v for v in CategorieVehiculeModel.objects.filter(proprietaire=proprietaire)
                          if plaque and mobilite.plaque(v.immatriculation) == plaque), None)
@@ -106,6 +107,7 @@ def creer_vehicule_de_chauffeur(*, compte_id, nom_proprietaire: str, telephone: 
                 nom=nom_vehicule[:80], gamme=mobilite.normaliser(gamme), exemple_modele=nom_vehicule[:120],
                 places=places, bagages=bagages, boite='manuelle', immatriculation=immatriculation, proprietaire=proprietaire,
                 sans_chauffeur=False, avec_chauffeur=False, actif=False)
+            mobilite.inscrire('vehicule', existant.pk)
     return vehicule(existant.pk)
 
 
@@ -128,4 +130,26 @@ def proprietaire(proprietaire_id) -> dict | None:
         p = PartenaireLocationModel.objects.filter(pk=int(proprietaire_id)).first()
     except (TypeError, ValueError):
         return None
-    return {**_partie(p), 'type_partenaire': p.type_partenaire, 'compte_id': p.compte_id} if p else None
+    return {**_partie(p), 'type_partenaire': p.type_partenaire, 'compte_id': p.compte_id, 'actif': p.actif} if p else None
+
+
+def activer_vehicule(vehicule_id, actif: bool) -> None:
+    """Published or suspended by the mobility workflow (T-H7). Published, a vehicle is offered in rental only with a
+    price and a formula; otherwise it serves the transfers of its driver."""
+    from .models import CategorieVehiculeModel
+
+    v = CategorieVehiculeModel.objects.filter(pk=vehicule_id).first()
+    if v is None:
+        return
+    v.actif = actif and bool(v.prix_jour) and (v.sans_chauffeur or v.avec_chauffeur)
+    v.save(update_fields=['actif', 'caution'])
+
+
+def activer_proprietaire(proprietaire_id, actif: bool) -> None:
+    PartenaireLocationModel.objects.filter(pk=proprietaire_id).update(actif=actif)
+
+
+def vehicules_du_proprietaire(proprietaire_id) -> list[int]:
+    from .models import CategorieVehiculeModel
+
+    return list(CategorieVehiculeModel.objects.filter(proprietaire_id=proprietaire_id).values_list('pk', flat=True))

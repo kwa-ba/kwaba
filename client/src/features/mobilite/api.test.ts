@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import api from "@/lib/api";
 import * as mobilite from "./api";
 
-vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), patch: vi.fn() } }));
+vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), put: vi.fn() } }));
 
 describe("mobilite", () => {
   beforeEach(() => {
@@ -41,5 +41,18 @@ describe("mobilite", () => {
     expect(api.get).toHaveBeenLastCalledWith("/v1/admin/mobilite/documents/d1/fichier/", { responseType: "blob" });
     await mobilite.listerDocumentsAControler();
     expect(api.get).toHaveBeenLastCalledWith("/v1/admin/mobilite/documents/a-controler/");
+  });
+
+  it("fait avancer le workflow et lit la file à traiter", async () => {
+    vi.mocked(api.put).mockResolvedValue({ data: {} });
+    await mobilite.lireVerification("vehicule", 4);
+    expect(api.get).toHaveBeenLastCalledWith("/v1/admin/mobilite/verifications/vehicule/4/");
+    await mobilite.agirVerification("vehicule", 4, "suspendre", { motif: "Assurance expirée" });
+    expect(api.post).toHaveBeenLastCalledWith("/v1/admin/mobilite/verifications/vehicule/4/suspendre/", { motif: "Assurance expirée" });
+    await mobilite.lireATraiter();
+    expect(api.get).toHaveBeenLastCalledWith("/v1/admin/mobilite/a-traiter/");
+    const h = { pays: ["BJ"], valide_jusqu_au: "2027-12-31", autorisation: "", actif: true };
+    await mobilite.enregistrerHabilitation(7, h);
+    expect(api.put).toHaveBeenLastCalledWith("/v1/admin/mobilite/habilitations/7/", h);
   });
 });

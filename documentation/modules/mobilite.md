@@ -59,3 +59,28 @@ Les anciens liens (`/backoffice/location?onglet=categories|loueurs`, `/backoffic
 - `IndisponibiliteVehiculeModel` : jours gardés par le propriétaire. Une réservation est refusée sur ces jours et sur ceux d'une autre location du même véhicule (payée, attribuée, ou en attente de paiement non expirée), contrôle fait sous verrou (`services.disponible`).
 - `EtatDesLieuxModel` (fiche C1) : départ puis retour, kilométrage (le retour ≥ le départ), carburant en huitièmes, remarques, 2 photos horodatées au moins ; back-office : Location → Suivi → « États des lieux ».
 - La politique d'annulation par annonce n'est pas encore faite : les règles d'annulation restent celles des CGV (point à trancher).
+
+## Vérification et publication (lot 3 : T-H7, T-H15, T-H17, T-H23)
+
+**Workflow** (`apps/mobilite/verification.py`, `VerificationPartenaireModel`, étapes tracées dans `EtapeVerificationModel`) pour chaque chauffeur, véhicule et propriétaire, libellés d'EX-09 plus l'étape contrat d'EX-06 :
+
+| Statut | Passage | Par |
+|---|---|---|
+| Inscrit | création (back-office, plus tard self-service) : hors ligne, `actif` forcé à faux | — |
+| Visite planifiée | « Soumettre pour vérification » : toutes les pièces exigées déposées | agent |
+| Vérifié | « Valider la vérification » après la visite (véhicule) ou l'entretien et l'essai de conduite (chauffeur) : dossier complet et vérifié | agent |
+| Contrat signé | signature en ligne du B5 (chauffeur) ou du B4 (propriétaire, et ses véhicules vérifiés) : `contrats.services.signer` appelle `mobilite.api.contrat_partenaire_signe` | automatique |
+| Publié | « Publier » : dossier complet, contrat signé, propriétaire publié (pour un véhicule) ; met `actif` | agent |
+| Suspendu | « Suspendre » avec motif, ou automatique (pièce expirée, délai de grâce écoulé) ; retire `actif` ; un propriétaire suspendu entraîne ses véhicules ; « Réactiver » aux mêmes conditions que publier | agent ou automatique |
+
+- **Règle d'or** : les offres excluent tout partenaire non publié (`mobilite.api.hors_ligne`) : courses de transfert (`transferts.services.chauffeurs_disponibles`), missions de location (`transferts.api.chauffeurs_actifs`), catalogue (`locations.services.categories_proposees`, véhicule et propriétaire). Dans le back-office, l'interrupteur « Actif » ne peut pas mettre en ligne un partenaire non publié.
+- **Fiches déjà en ligne** au 28 novembre 2026 (`mobilite 0003`) : « Publié » avec un **délai de grâce de 30 jours** (décision du 28 novembre) ; à son terme, la passe quotidienne les garde si le dossier est complet et le contrat signé, sinon les suspend. Les fiches inactives sont « Inscrit ».
+- **File « À traiter »** commune (`GET /api/v1/admin/mobilite/a-traiter/`, premier onglet de Mobilité) : pièces à contrôler, à vérifier, contrats à signer, à publier, en délai de grâce, à revérifier, suspendus.
+
+**Passe quotidienne** (`apps/mobilite/echeances.py`, appelée par la passe du worker des transferts, une fois par jour) :
+- **T-H17** : une pièce vérifiée qui expire dans 30, 15 ou 7 jours envoie une alerte au partenaire et à l'équipe de la section Mobilité, une fois par palier (`AlerteExpirationModel`) ; à l'échéance d'une pièce d'identité, d'un permis, d'une assurance ou d'une visite technique, le partenaire est **suspendu** et prévenu.
+- **T-H23** : un partenaire vérifié il y a plus de 12 mois est signalé à l'équipe (une fois par an) et listé « À revérifier ».
+
+**Habilitation transfrontalière (T-H15)** : `HabilitationTransfrontaliereModel` (pays, fin de validité, autorisation de sortie), saisie sur la fiche chauffeur ; valable avec une **pièce de voyage** vérifiée et en cours (`passeport`, pièce facultative du dossier). Un transfert depuis un aéroport hors du Togo n'est attribuable qu'à un chauffeur habilité pour ce pays dont le véhicule (fiche Véhicule) est assuré dans ce pays (`meta.pays` de l'assurance vérifiée). Une pièce expirée retire l'habilitation.
+
+**Aéroports à l'étranger (T-H9)** : `AeroportModel.reservation_ouverte`, fermée par `transferts 0011` pour Cotonou, Ouagadougou, Bamako et Niamey tant que leurs prix réels ne sont pas validés et le cadre juridique vérifié ; l'équipe l'ouvre dans Transferts → Aéroports et tarifs.

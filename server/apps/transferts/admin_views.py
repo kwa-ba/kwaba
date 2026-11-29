@@ -41,7 +41,7 @@ class AeroportSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = AeroportModel
-        fields = ['code', 'nom', 'ville', 'pays', 'fuseau', 'actif', 'tarifs']
+        fields = ['code', 'nom', 'ville', 'pays', 'fuseau', 'actif', 'reservation_ouverte', 'tarifs']
 
     def validate_code(self, valeur):
         valeur = valeur.strip().upper()
@@ -88,6 +88,14 @@ class TarifsView(APIView):
 
 
 # --- Chauffeurs ----------------------------------------------------------------------------------
+
+def _garde_publication(objet_type: str, instance, data: dict) -> None:
+    """Golden rule (T-H7): « actif » is set by the publication of the mobility workflow, never by hand while the
+    partner is not published (a new record is created offline, whatever the form sends)."""
+    if instance is not None and data.get('actif') and not instance.actif and not mobilite.en_ligne(objet_type, instance.pk):
+        raise serializers.ValidationError({'actif': [
+            'Publication par le dossier (Mobilité) : pièces vérifiées, contrat signé, puis « Publier ».']})
+
 
 class ChauffeurSerializer(serializers.ModelSerializer):
     aeroports = serializers.PrimaryKeyRelatedField(many=True, queryset=AeroportModel.objects.all())
@@ -186,6 +194,7 @@ class ChauffeurSerializer(serializers.ModelSerializer):
                                                for c in manquants})
 
     def validate(self, data):
+        _garde_publication('chauffeur', self.instance, data)
         self._lier_compte(data)
         self._suivre_vehicule(data)
         if data.pop('consentement', False):
@@ -206,6 +215,12 @@ class ChauffeursView(ListeAdmin):
     nom_objet = "chauffeur"
     serializer_class = ChauffeurSerializer
     queryset = ChauffeurModel.objects.prefetch_related('aeroports').order_by('prenom', 'nom')
+
+    def perform_create(self, serializer):
+        # A new driver starts « Inscrit », offline until their record is checked, the B5 signed and they are published
+        serializer.validated_data['actif'] = False
+        super().perform_create(serializer)
+        mobilite.inscrire('chauffeur', serializer.instance.pk)
 
 
 class ChauffeurView(FicheAdmin):

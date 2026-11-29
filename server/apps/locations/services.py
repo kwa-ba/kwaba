@@ -115,11 +115,16 @@ def _arrondi(montant) -> int:
 
 def categories_proposees():
     """Active vehicles of an active owner, with a price, whose insurance and roadworthiness test have not expired.
-    A vehicle without owner (the former Kwa-Ba catalogue) is never offered (T-H13)."""
+    A vehicle without owner (the former Kwa-Ba catalogue) is never offered (T-H13), nor a vehicle or an owner not
+    published by the mobility workflow (record checked, contract B4 signed: T-H7)."""
+    from apps.mobilite import api as mobilite  # local import: mobilite reads the vehicles of this module
+
     aujourd_hui = timezone.localdate()
     return (CategorieVehiculeModel.objects.filter(actif=True, prix_jour__isnull=False, proprietaire__actif=True)
             .filter(Q(sans_chauffeur=True) | Q(avec_chauffeur=True))
             .exclude(assurance_fin__lt=aujourd_hui).exclude(visite_technique_fin__lt=aujourd_hui)
+            .exclude(pk__in=mobilite.hors_ligne('vehicule'))
+            .exclude(proprietaire_id__in=mobilite.hors_ligne('proprietaire'))
             .prefetch_related('photos'))
 
 

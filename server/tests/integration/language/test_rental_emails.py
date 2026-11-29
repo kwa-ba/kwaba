@@ -5,7 +5,7 @@ from apps.locations import services
 from apps.paiements import services as paiements
 from apps.transferts.api import fiche_chauffeur
 from tests.integration.locations.test_locations import (  # noqa: F401
-    _reserver_et_payer, catalogue, chauffeur, faux, loueur)
+    _publies, _reserver_et_payer, catalogue, chauffeur, faux, loueur)
 
 
 def test_the_traveller_reads_english_and_the_partners_french(client_for, make_user, faux, catalogue,  # noqa: F811

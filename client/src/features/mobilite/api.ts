@@ -1,5 +1,8 @@
 import api from "@/lib/api";
-import type { DecisionDocument, DocumentAControler, Dossier, Gamme, GammeAdmin, ObjetDossier } from "./types";
+import type {
+  ActionVerification, ATraiter, DecisionDocument, DocumentAControler, Dossier, Gamme, GammeAdmin, Habilitation, ObjetDossier,
+  Verification,
+} from "./types";
 
 const MOBILITE = "/v1/mobilite";
 const ADMIN = "/v1/admin/mobilite";
@@ -44,4 +47,27 @@ export async function lireFichierDocument(documentId: string) {
 
 export async function listerDocumentsAControler() {
   return (await api.get<DocumentAControler[]>(`${ADMIN}/documents/a-controler/`)).data;
+}
+
+// --- Verification and publication workflow (lot 3) ----------------------------------------------------------------
+
+export async function lireVerification(objet: ObjetDossier, id: number) {
+  return (await api.get<Verification>(`${ADMIN}/verifications/${objet}/${id}/`)).data;
+}
+
+/** A step of the workflow: soumettre, planifier {visite_prevue_le}, valider, publier, suspendre {motif}. */
+export async function agirVerification(objet: ObjetDossier, id: number, action: ActionVerification, corps: Record<string, string> = {}) {
+  return (await api.post<Verification>(`${ADMIN}/verifications/${objet}/${id}/${action}/`, corps)).data;
+}
+
+export async function lireATraiter() {
+  return (await api.get<ATraiter>(`${ADMIN}/a-traiter/`)).data;
+}
+
+export async function lireHabilitation(chauffeurId: number) {
+  return (await api.get<Habilitation>(`${ADMIN}/habilitations/${chauffeurId}/`)).data;
+}
+
+export async function enregistrerHabilitation(chauffeurId: number, habilitation: { pays: string[]; valide_jusqu_au: string; autorisation: string; actif: boolean }) {
+  return (await api.put<Habilitation>(`${ADMIN}/habilitations/${chauffeurId}/`, habilitation)).data;
 }

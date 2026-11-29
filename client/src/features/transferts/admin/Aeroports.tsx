@@ -13,7 +13,7 @@ import type { AeroportAdmin } from "@/types/api/admin";
 
 // One fare per range offered in transfer (shared mobility referential, Mobilité → Gammes: T-H1)
 type Tarifs = Record<string, { prix: string; actif: boolean }>;
-const VIDE = { code: "", nom: "", ville: "", pays: "TG", fuseau: "Africa/Lome", actif: true };
+const VIDE = { code: "", nom: "", ville: "", pays: "TG", fuseau: "Africa/Lome", actif: true, reservation_ouverte: true };
 
 export default function Aeroports() {
   const queryClient = useQueryClient();
@@ -27,7 +27,8 @@ export default function Aeroports() {
 
   const ouvrir = (a: AeroportAdmin | "nouveau") => {
     setEdition(a);
-    setForm(a === "nouveau" ? VIDE : { code: a.code, nom: a.nom, ville: a.ville, pays: a.pays, fuseau: a.fuseau, actif: a.actif });
+    setForm(a === "nouveau" ? VIDE : { code: a.code, nom: a.nom, ville: a.ville, pays: a.pays, fuseau: a.fuseau, actif: a.actif,
+      reservation_ouverte: a.reservation_ouverte ?? true });
     setTarifs(Object.fromEntries(gammes.map(({ code }) => {
       const t = a === "nouveau" ? undefined : a.tarifs.find((x) => x.categorie === code);
       return [code, { prix: t ? String(t.prix) : "", actif: t?.actif ?? !!t }];
@@ -67,7 +68,7 @@ export default function Aeroports() {
               <button type="button" onClick={() => ouvrir(a)} className="w-full text-left bg-surface rounded-2xl border border-gray-100 p-4 hover:shadow-card transition-shadow">
                 <div className="flex items-center justify-between gap-2">
                   <p className="font-heading font-bold text-dark">{a.ville} <span className="text-muted font-mono text-sm">{a.code}</span></p>
-                  <Pill ton={a.actif ? "vert" : "gris"}>{a.actif ? "Proposé" : "Désactivé"}</Pill>
+                  <Pill ton={!a.actif ? "gris" : a.reservation_ouverte === false ? "orange" : "vert"}>{!a.actif ? "Désactivé" : a.reservation_ouverte === false ? "Réservation fermée" : "Proposé"}</Pill>
                 </div>
                 <p className="text-xs text-muted mt-0.5 truncate">{a.nom}</p>
                 <ul className="mt-3 space-y-1 text-sm">
@@ -113,6 +114,8 @@ export default function Aeroports() {
           </div>
         ))}
         <Interrupteur label="Aéroport proposé aux voyageurs" checked={form.actif} onChange={(v) => setForm({ ...form, actif: v })} />
+        <Interrupteur label="Réservation ouverte (à l'étranger : une fois les prix réels validés et l'avis du juriste obtenu)" checked={form.reservation_ouverte}
+          onChange={(v) => setForm({ ...form, reservation_ouverte: v })} />
       </Panneau>
     </div>
   );
