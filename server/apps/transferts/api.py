@@ -155,3 +155,13 @@ def aeroport(code: str) -> dict | None:
 
 def aeroports() -> list[dict]:
     return [aeroport(code) for code in AeroportModel.objects.order_by('ville').values_list('code', flat=True)]
+
+
+def versements_du_proprietaire(proprietaire_id) -> list[dict]:
+    """The owner's parts of the transfers driven with their vehicles (T-H14), for their space (T-H12)."""
+    from .models import VersementProprietaireTransfertModel
+
+    return [{'objet': v.transfert.reference, 'montant': v.montant, 'statut': v.get_statut_display(),
+             'date': v.envoye_le or v.date_prevue}
+            for v in VersementProprietaireTransfertModel.objects.filter(proprietaire_id=proprietaire_id)
+            .exclude(statut='annule').select_related('transfert').order_by('-date_prevue')[:50]]

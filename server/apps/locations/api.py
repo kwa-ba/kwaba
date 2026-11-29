@@ -209,3 +209,25 @@ def lieux_de_remise() -> list[dict]:
 
     return [{'id': x.pk, 'nom': x.nom, 'ville': x.ville, 'fuseau': x.fuseau, 'frais': x.frais, 'actif': x.actif,
              'aeroport_code': x.aeroport_code} for x in LieuRemiseModel.objects.order_by('ville', 'ordre', 'nom')]
+
+
+def missions_du_chauffeur(chauffeur_id) -> list[dict]:
+    """The rentals with a driver of a partner driver, for their space (T-H12)."""
+    from apps.mobilite import api as mobilite
+
+    from .models import LocationModel
+
+    return [{'produit': 'location', 'reference': x.reference, 'debut': x.debut, 'lieu': x.lieu_prise.nom,
+             'quoi': x.libelle, 'statut': mobilite.LIBELLES_CYCLE[mobilite.statut_unifie(x.statut, x.debut, x.fin)],
+             'montant': x.montant_chauffeur}
+            for x in LocationModel.objects.filter(chauffeur_partenaire_id=chauffeur_id).select_related(
+                'lieu_prise', 'categorie').order_by('-debut')[:50]]
+
+
+def versements_du_chauffeur(chauffeur_id) -> list[dict]:
+    from .models import VersementChauffeurLocationModel
+
+    return [{'objet': v.location.reference, 'montant': v.montant, 'statut': v.get_statut_display(),
+             'date': v.envoye_le or v.date_prevue}
+            for v in VersementChauffeurLocationModel.objects.filter(chauffeur_id=chauffeur_id).exclude(statut='annule')
+            .select_related('location').order_by('-date_prevue')[:50]]

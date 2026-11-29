@@ -103,3 +103,17 @@ Exemple (plan de tests B17/B18) : 15 000 F → Kwa-Ba 2 250, chauffeur 3 000, pr
 **Cycle de réservation unique (T-H11)** : les valeurs stockées ne changent pas (décision du 28 novembre) ; leurs libellés deviennent les mêmes pour les deux produits (À attribuer, Attribuée, Terminée, Annulée) et `mobilite.api.statut_unifie` lit « En cours » d'après les dates (avion atterri, véhicule remis). Liste unique : Mobilité → Réservations (`GET /api/v1/admin/mobilite/reservations/?produit=&statut=&q=`). Vocabulaire des écrans : véhicule, propriétaire, chauffeur ; « voyageur au volant » pour la location sans chauffeur.
 
 **Référentiel unique des lieux (T-H8)** : un lieu de remise peut être un aéroport des transferts (`LieuRemiseModel.aeroport_code`) : son nom, sa ville et son fuseau suivent alors l'aéroport (aussi quand l'aéroport est renommé). `locations 0016` relie les lieux évidents (« Aéroport de … » dans la ville d'un seul aéroport). Mobilité → Lieux montre un seul lieu par aéroport, avec ses usages (transferts, location). Les zones ne sont pas encore un type de lieu.
+
+## Espaces partenaires (lot 5 : T-H12)
+
+Les propriétaires et les chauffeurs s'inscrivent eux-mêmes depuis leur compte Kwa-Ba, mais rien n'est en ligne avant la vérification de l'équipe et la signature du contrat (T-H7) : l'agent garde la main (décision du 29 novembre). Un même compte peut être hôte, propriétaire et chauffeur (`compte_id`, décision 3).
+
+| Page | Rôle | API |
+|---|---|---|
+| `/partenaire` (publique, pied de page, page « Devenir hôte ») | choisir : logement, voiture ou volant | — |
+| `/chauffeur/espace` | inscription (fiche, aéroports, missions, Mobile Money, consentement loi 2019-014), puis vérification, pièces, missions, revenus, niveau | `GET\|POST\|PATCH /api/v1/transferts/espace-chauffeur/` |
+| `/auto/espace` | inscription (particulier ou entreprise : RCCM, NIF, représentant), puis vérification, pièces, véhicules, locations, revenus (location et transfert), statut Propriétaire Fidèle X/20 | `GET\|POST\|PATCH /api/v1/locations/espace-proprietaire/` |
+| fiche véhicule de l'espace | champs de la fiche C4, 8 photos par angle, pièces, vérification, prix en transfert, calendrier | `…/espace-proprietaire/vehicules/[<id>/[photos/[<photo_id>/] \| indisponibilites/[<id>/]]]`, `GET\|PUT /api/v1/transferts/espace-proprietaire/vehicules/<id>/prix/` |
+| pièces et soumission (les trois) | dépôt d'un fichier (supprimé après vérification), « Soumettre mon dossier » (Inscrit → Visite planifiée) | `GET\|POST /api/v1/mobilite/espace/dossier/<type>/<id>/`, `POST /api/v1/mobilite/espace/verification/<type>/<id>/soumettre/`, `GET /api/v1/mobilite/espace/` (profils du compte) |
+
+Ce qui est créé depuis l'espace naît « Inscrit » et hors ligne (`actif=False`). Une fois le véhicule vérifié, ce qui l'identifie (gamme, immatriculation, châssis, 1re mise en circulation) ne change que par l'équipe. Les prix en transfert suivent les règles du back-office (fourchette ± `transfert_marge_proprio`). Les deux espaces sont privés (`middleware.ts`, `CHEMINS_PRIVES`, noindex).
