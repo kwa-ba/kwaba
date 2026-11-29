@@ -1,8 +1,10 @@
 /** Modules masquables (interrupteurs MODULE_… de l'environnement de l'API, voir server/config/site.py). */
-export type Module = "experiences" | "together" | "give" | "concierge" | "location_sans_chauffeur" | "paiements_non_ouverts" | "assistant_hote";
+export type Module = "experiences" | "together" | "give" | "concierge" | "location_sans_chauffeur" | "paiements_non_ouverts" | "assistant_hote" | "evasion";
 
 export interface ReglagesSite {
   modules: Record<Module, boolean>;
+  /** Seaside zones open with Evasion (ADR-049): empty while the module is hidden. */
+  evasion_zones?: string[];
   /** Empty while the value is not known: the site then shows "to be completed". */
   mentions: { rccm: string; nif: string; commerce_electronique: string; ipdcp: string };
   /** Registered office (company sheet of the back-office) and share capital (parameter capital_social): empty or 0 while not known. */

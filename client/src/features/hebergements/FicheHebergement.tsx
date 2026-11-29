@@ -20,6 +20,7 @@ import RatingBadge from "@/components/ui/RatingBadge";
 import { AvisSection } from "@/features/avis";
 import { ProposerAuGroupe } from "@/features/voyages";
 import { CarteLogement } from "@/features/carte";
+import { PackagePrice, SeasideSections } from "@/features/evasion";
 import LogementsSimilaires from "./LogementsSimilaires";
 import { apiErrorMessage } from "@/lib/api";
 import { addDays, calculateNights, SERVICE_FEE_RATE, cn, FALLBACK_IMAGE, isoDate, prixNuitFraisInclus } from "@/lib/utils";
@@ -336,6 +337,7 @@ function HebergementContent() {
               </div>
             </section>
 
+            <SeasideSections listingId={hebergement.id} hasPool={hebergement.amenities.includes("piscine")} />
             <DetailsLogement h={hebergement} />
             <PhotosParPiece photos={gallery} legendes={hebergement.legendes_photos} nom={hebergement.name}
               onAgrandir={(url) => setPhotoAgrandie(gallery.indexOf(url))} />
@@ -368,9 +370,11 @@ function HebergementContent() {
                   <span className="text-dark font-heading font-bold text-3xl">{formatPrice(nuitTtc.total)}</span>
                   <span className="text-muted text-sm font-medium whitespace-nowrap">{t("parNuitFraisInclus")}</span>
                 </div>
-                <p className="text-xs text-gray-500 mt-1">
-                  {t("detailNuit", { prix: formatPrice(prixUnite), frais: formatPrice(nuitTtc.frais), taux: Math.round(tauxFrais * 100) })}
-                </p>
+                <PackagePrice listingId={hebergement.id}>
+                  <p className="text-xs text-gray-500 mt-1">
+                    {t("detailNuit", { prix: formatPrice(prixUnite), frais: formatPrice(nuitTtc.frais), taux: Math.round(tauxFrais * 100) })}
+                  </p>
+                </PackagePrice>
               </div>
 
               {types.length > 1 && (
