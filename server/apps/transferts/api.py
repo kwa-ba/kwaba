@@ -9,11 +9,11 @@ from .models import AeroportModel, ChauffeurModel, TransfertModel
 
 
 def aeroports_ouverts() -> list[dict]:
-    return [{'code': a.code, 'nom': a.nom, 'ville': a.ville} for a in AeroportModel.objects.filter(actif=True)]
+    return [{'code': a.code, 'nom': a.nom, 'ville': a.ville} for a in AeroportModel.objects.filter(actif=True, reservation_ouverte=True)]
 
 
 def devis(code_aeroport: str, arrivee_naive: datetime, passagers: int, bagages: int) -> dict | None:
-    aeroport = AeroportModel.objects.filter(pk=code_aeroport, actif=True).first()
+    aeroport = AeroportModel.objects.filter(pk=code_aeroport, actif=True, reservation_ouverte=True).first()
     if not aeroport:
         return None
     arrivee = services.heure_locale(aeroport, arrivee_naive)
@@ -70,7 +70,11 @@ def fiches_chauffeurs(chauffeur_ids) -> dict[int, dict]:
 
 
 def chauffeurs_actifs() -> list[dict]:
-    return [_fiche(c) for c in ChauffeurModel.objects.filter(actif=True).order_by('prenom')]
+    """Drivers who can be assigned a mission: active and published by the mobility workflow (T-H7)."""
+    from apps.mobilite import api as mobilite  # local import: mobilite reads the drivers of this module
+
+    return [_fiche(c) for c in ChauffeurModel.objects.filter(actif=True).exclude(pk__in=mobilite.hors_ligne('chauffeur'))
+            .order_by('prenom')]
 
 
 def chauffeurs_des_transferts_termines(voyageur_id) -> set[int]:
@@ -114,3 +118,8 @@ def chauffeur_du_compte(compte_id) -> int | None:
 def chauffeurs_du_vehicule(vehicule_id) -> list[dict]:
     """The drivers who drive this vehicle record (module locations)."""
     return [_partie(c) for c in ChauffeurModel.objects.filter(vehicule_id=vehicule_id).order_by('prenom')]
+
+
+def activer_chauffeur(chauffeur_id, actif: bool) -> None:
+    """Published or suspended by the mobility workflow (T-H7)."""
+    ChauffeurModel.objects.filter(pk=chauffeur_id).update(actif=actif)

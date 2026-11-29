@@ -1,0 +1,8 @@
+{% autoescape off %}Bonjour,
+
+{{ partenaire }} est suspendu : {{ motif }}.
+
+Tant que la suspension dure, il n'est plus proposé aux voyageurs (location) et ne reçoit plus de course. Envoyez la pièce à jour : une fois vérifiée par l'équipe, la publication reprend.
+
+Kwa-Ba
+{% endautoescape %}

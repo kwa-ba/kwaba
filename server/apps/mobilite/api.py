@@ -149,3 +149,78 @@ def majeur(naissance) -> bool:
     from . import documents
 
     return documents.majeur(naissance)
+
+
+# --- Verification and publication workflow (lot 3: T-H7) ----------------------------------------------------------
+
+def inscrire(objet_type: str, objet_id) -> None:
+    """A new partner record (back-office or self-service) starts « Inscrit »: offline until published."""
+    from . import verification
+
+    verification.etat(objet_type, int(objet_id))
+
+
+def hors_ligne(objet_type: str) -> set[int]:
+    """Partners not « Publié »: the offers exclude them (rides, catalogue, assignment)."""
+    from . import verification
+
+    return verification.hors_ligne(objet_type)
+
+
+def en_ligne(objet_type: str, objet_id) -> bool:
+    from . import verification
+
+    return verification.en_ligne(objet_type, int(objet_id))
+
+
+def contrat_partenaire_signe(objet_type: str, objet_id) -> None:
+    """Called by the contracts module once a B5 (driver) or B4 (owner) is signed."""
+    from . import verification
+
+    verification.suivre_contrat(objet_type, int(objet_id))
+
+
+# --- Cross-border clearance of a driver (T-H15) --------------------------------------------------------------------
+
+def habilites(pays: str) -> set[int]:
+    """Drivers allowed in this country today: clearance active and valid for it, travel document checked and valid."""
+    from django.utils import timezone
+
+    from .models import DocumentPartenaireModel, HabilitationTransfrontaliereModel
+
+    aujourd_hui = timezone.localdate()
+    pays = (pays or '').upper()
+    candidats = {h.chauffeur_id for h in HabilitationTransfrontaliereModel.objects.filter(actif=True,
+                                                                                         valide_jusqu_au__gte=aujourd_hui)
+                 if pays in h.pays}
+    passeports = set(DocumentPartenaireModel.objects.filter(
+        objet_type='chauffeur', objet_id__in=candidats, type='passeport', actif=True, statut='verifie',
+        valide_jusqu_au__gte=aujourd_hui).values_list('objet_id', flat=True))
+    return candidats & passeports
+
+
+def assurance_couvre(vehicule_id, pays: str) -> bool:
+    """The checked insurance of the vehicle is valid and covers this country."""
+    from django.utils import timezone
+
+    from .models import DocumentPartenaireModel
+
+    if not vehicule_id:
+        return False
+    a = DocumentPartenaireModel.objects.filter(objet_type='vehicule', objet_id=vehicule_id, type='assurance', actif=True,
+                                               statut='verifie', valide_jusqu_au__gte=timezone.localdate()).first()
+    return bool(a) and (pays or '').upper() in a.meta.get('pays', [])
+
+
+# --- Daily pass (worker): expiry alerts, suspensions, grace period, re-verification (T-H17, T-H23) -------------------
+
+def passe_quotidienne() -> dict:
+    """Once a day (the worker of the transfers calls it at every pass)."""
+    from django.core.cache import cache
+    from django.utils import timezone
+
+    from . import echeances
+
+    if not cache.add(f'mobilite:passe:{timezone.localdate():%Y-%m-%d}', 1, 2 * 86400):
+        return {}
+    return echeances.passe()

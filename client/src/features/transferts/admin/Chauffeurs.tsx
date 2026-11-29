@@ -16,7 +16,7 @@ import Panneau, { Champ, Interrupteur, LIBELLE_ADMIN, Liste, Saisie, erreursApi 
 import PhoneInput, { useErreurTelephone } from "@/components/ui/PhoneInput";
 import { PAYS_PAR_DEFAUT } from "@/lib/telephone/countries";
 import { composerTelephone, decomposerTelephone, estCodePays } from "@/lib/telephone/telephone";
-import { DossierPartenaire, useGammes } from "@/features/mobilite";
+import { DossierPartenaire, HabilitationTransfrontaliere, useGammes } from "@/features/mobilite";
 import { useCategoriesAdmin } from "@/features/locations";
 import type { ChauffeurAdmin } from "@/types/api/admin";
 
@@ -235,7 +235,12 @@ export default function Chauffeurs() {
           <span>Le chauffeur consent au traitement de ses données personnelles (loi 2019-014)
             {edition && edition !== "nouveau" && edition.consentement_donnees_le && <span className="text-muted"> · déjà donné le {edition.consentement_donnees_le.slice(0, 10)}</span>}</span>
         </label>
-        {edition && edition !== "nouveau" && <DossierPartenaire objet="chauffeur" id={edition.id} />}
+        {edition && edition !== "nouveau" && (
+          <>
+            <DossierPartenaire objet="chauffeur" id={edition.id} />
+            <HabilitationTransfrontaliere chauffeurId={edition.id} />
+          </>
+        )}
         <p className="text-xs font-bold text-dark uppercase tracking-wide pt-2">Programme Fondateurs</p>
         <div className="grid grid-cols-2 gap-3">
           <Champ label="Premier jour" erreur={erreurs.fondateur_debut}><Saisie type="date" value={form.fondateur_debut ?? ""}
@@ -244,7 +249,7 @@ export default function Chauffeurs() {
             onChange={(e) => setForm({ ...form, fondateur_fin: e.target.value || null })} /></Champ>
         </div>
         <p className="text-xs text-muted">Les 10 premiers chauffeurs, pendant 6 mois : niveau Excellence dès 10 missions au lieu de 20. Laissez vide hors programme.</p>
-        <Interrupteur label="Actif (reçoit des courses et des missions)" checked={form.actif} onChange={(v) => setForm({ ...form, actif: v })} />
+        <Interrupteur label="Actif (reçoit des courses et des missions : mis en ligne par « Publier » dans le dossier)" checked={form.actif} onChange={(v) => setForm({ ...form, actif: v })} />
         {edition && edition !== "nouveau" && <Photo chauffeur={edition} onChange={() => queryClient.invalidateQueries({ queryKey: clesTransferts.admin })} />}
         {edition === "nouveau" && <p className="text-xs text-muted">Enregistrez le chauffeur, puis ajoutez sa photo de profil : il ne reçoit aucune course sans photo validée.</p>}
         <p className="text-xs text-muted">Niveau : il se fixe dans la revue trimestrielle ci-dessous (Excellence : 6 500 FCFA par jour au lieu de 6 000). Un incident grave retire l&apos;Excellence immédiatement.</p>

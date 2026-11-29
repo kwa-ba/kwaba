@@ -4,7 +4,7 @@ import uuid
 import pytest
 
 from tests.integration.locations.test_locations import (  # noqa: F401
-    LOCATIONS, _date, _reserver_et_payer, catalogue, faux)
+    LOCATIONS, _date, _publies, _reserver_et_payer, catalogue, faux)
 
 EN = {'HTTP_ACCEPT_LANGUAGE': 'en'}
 

@@ -407,6 +407,15 @@ def signer(contrat: ContratModel, *, nom: str, signature: str, accepte: bool, ip
         from apps.verifications.api import contrat_hote_signe
 
         contrat_hote_signe(users.compte(contrat.hote_id))
+    # A mobility partner (B5 driver, B4 owner): their verification workflow moves to « Contrat signé » (T-H7)
+    if contrat.type == 'chauffeur' and contrat.chauffeur_id:
+        from apps.mobilite.api import contrat_partenaire_signe
+
+        contrat_partenaire_signe('chauffeur', contrat.chauffeur_id)
+    elif contrat.type == 'loueur' and contrat.loueur_id:
+        from apps.mobilite.api import contrat_partenaire_signe
+
+        contrat_partenaire_signe('proprietaire', contrat.loueur_id)
     piece = [(f"contrat-{contrat.reference}.pdf", pdf, 'application/pdf')]
     contexte_email = {'nom': contrat.partie_nom, 'titre': contrat.titre, 'reference': contrat.reference,
                       'signe_le': date(contrat.signe_le, 'j F Y à H:i'), 'empreinte': contrat.empreinte_pdf,

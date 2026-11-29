@@ -92,3 +92,54 @@ export interface CompteLie {
   email: string;
   nom: string;
 }
+
+// --- Verification and publication workflow (lot 3: T-H7) ------------------------------------------------------------
+
+export type StatutVerification = "inscrit" | "visite_planifiee" | "verifie" | "contrat_signe" | "publie" | "suspendu";
+export type ActionVerification = "soumettre" | "planifier" | "valider" | "publier" | "suspendre";
+
+export interface Verification {
+  statut: StatutVerification;
+  statut_libelle: string;
+  visite_prevue_le: string | null;
+  verifie_le: string | null;
+  publie_le: string | null;
+  suspendu_le: string | null;
+  suspendu_motif: string;
+  /** Online before the workflow: suspended after this date if the record or the contract is still incomplete */
+  grace_jusqu_au: string | null;
+  derniere_verification_le: string | null;
+  contrat_signe: boolean;
+  etapes: { avant: StatutVerification; apres: StatutVerification; par_id: string | null; motif: string; le: string }[];
+}
+
+export interface LigneATraiter {
+  objet_type: ObjetDossier;
+  objet_id: number;
+  libelle: string;
+  statut: StatutVerification;
+  visite_prevue_le: string | null;
+  grace_jusqu_au: string | null;
+  suspendu_motif: string;
+}
+
+export interface ATraiter {
+  pieces: DocumentAControler[];
+  a_verifier: LigneATraiter[];
+  contrats_a_signer: LigneATraiter[];
+  a_publier: LigneATraiter[];
+  a_reverifier: LigneATraiter[];
+  en_grace: LigneATraiter[];
+  suspendus: LigneATraiter[];
+}
+
+/** Cross-border clearance of a driver (T-H15). */
+export interface Habilitation {
+  existe: boolean;
+  pays?: string[];
+  valide_jusqu_au?: string;
+  autorisation?: string;
+  actif?: boolean;
+  /** Valid today for each country (travel document checked and valid) */
+  valide_pour: Record<string, boolean>;
+}

@@ -29,6 +29,14 @@ from .models import (
 
 # --- Rules (a single row) ------------------------------------------------------------------
 
+def _garde_publication(objet_type: str, instance, data: dict) -> None:
+    """Golden rule (T-H7): « actif » is set by the publication of the mobility workflow, never by hand while the
+    partner is not published (a new record is created offline, whatever the form sends)."""
+    if instance is not None and data.get('actif') and not instance.actif and not mobilite.en_ligne(objet_type, instance.pk):
+        raise serializers.ValidationError({'actif': [
+            'Publication par le dossier (Mobilité) : pièces vérifiées, contrat signé, puis « Publier ».']})
+
+
 class ParametresSerializer(serializers.ModelSerializer):
     # Read from the referential of the finance module (T-H10): changed in Finance → Paramètres only
     commission_pourcent = serializers.SerializerMethodField()
@@ -154,6 +162,8 @@ class CategorieSerializer(serializers.ModelSerializer):
         return valeur
 
     def validate(self, data):
+        _garde_publication('vehicule', self.instance, data)
+
         def valeur(champ, defaut=None):
             return data.get(champ, getattr(self.instance, champ, defaut))
 
@@ -185,6 +195,12 @@ class CategoriesView(ListeAdmin):
         if (statut := p.get('statut')) in ('actif', 'inactif'):
             qs = qs.filter(actif=statut == 'actif')
         return qs
+
+    def perform_create(self, serializer):
+        # A new vehicle starts « Inscrit », offline until published by the mobility workflow (T-H7)
+        serializer.validated_data['actif'] = False
+        super().perform_create(serializer)
+        mobilite.inscrire('vehicule', serializer.instance.pk)
 
 
 class CategorieView(FicheAdmin):
@@ -331,6 +347,7 @@ class PartenaireSerializer(serializers.ModelSerializer):
         return {'complet': d['complet'], 'manquants': d['manquants']}
 
     def validate(self, data):
+        _garde_publication('proprietaire', self.instance, data)
         if data.pop('consentement', False):
             data['consentement_donnees_le'], data['consentement_donnees_version'] = timezone.now(), mobilite.CONSENTEMENT_VERSION
         if data.get('type_partenaire', getattr(self.instance, 'type_partenaire', 'particulier')) == 'entreprise':
@@ -362,6 +379,12 @@ class PartenairesView(ListeAdmin):
     nom_objet = "loueur"
     serializer_class = PartenaireSerializer
     queryset = PartenaireLocationModel.objects.prefetch_related('categories', 'lieux').order_by('nom')
+
+    def perform_create(self, serializer):
+        # A new owner starts « Inscrit »: offline until their identity is checked and the B4 signed (T-H6, T-H7)
+        serializer.validated_data['actif'] = False
+        super().perform_create(serializer)
+        mobilite.inscrire('proprietaire', serializer.instance.pk)
 
 
 class PartenaireView(FicheAdmin):
@@ -454,8 +477,8 @@ class AttributionSerializer(serializers.Serializer):
         if valeur is None:
             return None
         chauffeur = transferts.fiche_chauffeur(valeur)
-        if not chauffeur or not chauffeur['actif']:
-            raise serializers.ValidationError('Chauffeur introuvable.')
+        if not chauffeur or not chauffeur['actif'] or not mobilite.en_ligne('chauffeur', valeur):
+            raise serializers.ValidationError('Chauffeur introuvable ou non publié.')
         if not chauffeur['photo_validee']:
             raise serializers.ValidationError("Ce chauffeur n'a pas de photo validée : il ne peut pas recevoir de mission.")
         return chauffeur

@@ -8,15 +8,15 @@ import Categories from "@/features/locations/admin/Categories";
 import Loueurs from "@/features/locations/admin/Loueurs";
 import { TarifsMobilite } from "@/features/locations/admin/Regles";
 import Gammes from "@/features/mobilite/admin/Gammes";
-import AControler from "@/features/mobilite/admin/AControler";
+import ATraiter from "@/features/mobilite/admin/ATraiter";
 
 // The shared base of the two mobility products (harmonisation of 26 November 2026): one registry of drivers, of
 // vehicles and of owners, one referential of ranges and of rates, for the transfers and the car hire alike
 const ONGLETS = [
+  { id: "a-traiter", label: "À traiter", Composant: ATraiter },
   { id: "chauffeurs", label: "Chauffeurs", Composant: Chauffeurs },
   { id: "vehicules", label: "Véhicules", Composant: Categories },
   { id: "proprietaires", label: "Propriétaires", Composant: Loueurs },
-  { id: "a-controler", label: "Pièces à contrôler", Composant: AControler },
   { id: "gammes", label: "Gammes", Composant: Gammes },
   { id: "tarifs", label: "Tarifs & règles", Composant: TarifsMobilite },
 ];
@@ -24,7 +24,7 @@ const ONGLETS = [
 function Mobilite() {
   const router = useRouter();
   const pathname = usePathname();
-  const onglet = useSearchParams().get("onglet") ?? "chauffeurs";
+  const onglet = useSearchParams().get("onglet") ?? "a-traiter";
   const { Composant } = ONGLETS.find((o) => o.id === onglet) ?? ONGLETS[0];
   return (
     <div className="space-y-5">

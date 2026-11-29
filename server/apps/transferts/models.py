@@ -15,6 +15,10 @@ class AeroportModel(models.Model):
     pays = models.CharField(max_length=2)
     fuseau = models.CharField(max_length=40, help_text='Fuseau horaire, par ex. Africa/Lome')
     actif = models.BooleanField(default=True)
+    # Booking open to the travellers. The airports abroad (Cotonou, Ouagadougou, Bamako, Niamey) stay closed until
+    # their real prices are validated and the cross-border framework checked by the lawyer (decision of 28 November
+    # 2026, T-H9): the team opens them from the back-office
+    reservation_ouverte = models.BooleanField(default=True, db_default=True)
 
     class Meta:
         app_label = 'transferts'

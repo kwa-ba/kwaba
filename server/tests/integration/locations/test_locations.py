@@ -49,6 +49,11 @@ class FauxFedaPay:
         return {'id': identifiant, 'status': 'sent'}
 
 
+
+@pytest.fixture(autouse=True)
+def _publies(partenaires_publies):
+    """Not about the verification workflow: the seeded vehicles count as published (see test_workflow_mobilite)."""
+
 @pytest.fixture
 def faux(settings, monkeypatch):
     settings.FEDAPAY = FEDAPAY_TEST
