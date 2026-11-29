@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { TwoFactorStatus } from "@/types/api/admin";
-import { backupCodeInput, backupCodesText, gateScreen, groupKey, msBeforeExpiry, onlyDigits } from "./rules";
+import {
+  backupCodeInput, backupCodesText, gateScreen, groupKey, msBeforeExpiry, onlyDigits, waitsForSession,
+} from "./rules";
 
 const NOW = Date.parse("2026-11-20T12:00:00Z");
 const status = (fields: Partial<TwoFactorStatus> = {}): TwoFactorStatus => ({
@@ -9,6 +11,17 @@ const status = (fields: Partial<TwoFactorStatus> = {}): TwoFactorStatus => ({
 });
 const gate = (fields: Partial<Parameters<typeof gateScreen>[0]> = {}) =>
   gateScreen({ isAdmin: true, loading: false, status: status(), now: NOW, ...fields });
+
+describe("waitsForSession", () => {
+  it("waits for the first read of the session", () => {
+    expect(waitsForSession("loading", false)).toBe(true);
+  });
+
+  it("keeps the code screen while the code is being sent, so its error stays shown", () => {
+    expect(waitsForSession("loading", true)).toBe(false);
+    expect(waitsForSession("authenticated", true)).toBe(false);
+  });
+});
 
 describe("gateScreen", () => {
   it("never stops an account that is not an admin", () => {
