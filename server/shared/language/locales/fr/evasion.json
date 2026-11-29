@@ -1,0 +1,7 @@
+{
+  "breakfast_must_be_included": "Cette formule comprend le petit-déjeuner : indiquez dans l'annonce que le petit-déjeuner est inclus.",
+  "listing_not_found": "Annonce introuvable.",
+  "listing_type_not_eligible": "La formule « Bord de mer » est réservée aux chambres d'hôtel et aux résidences hôtelières.",
+  "offer_not_found": "Aucune formule « Bord de mer » pour cette annonce.",
+  "unknown_inclusion": "Élément inclus inconnu : {code}."
+}

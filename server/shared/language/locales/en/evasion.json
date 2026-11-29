@@ -1,0 +1,7 @@
+{
+  "breakfast_must_be_included": "This board includes breakfast: state in the listing that breakfast is included.",
+  "listing_not_found": "Listing not found.",
+  "listing_type_not_eligible": "The \"Seaside\" board is for hotel rooms and serviced residences only.",
+  "offer_not_found": "No \"Seaside\" board for this listing.",
+  "unknown_inclusion": "Unknown included item: {code}."
+}
