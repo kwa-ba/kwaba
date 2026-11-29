@@ -18,7 +18,8 @@ logger = logging.getLogger(__name__)
 
 ISSUER = 'https://appleid.apple.com'
 KEYS_URL = 'https://appleid.apple.com/auth/keys'
-TOKEN_URL = 'https://appleid.apple.com/auth/token'
+# Token grant endpoint (authorization code → refresh token)
+GRANT_URL = 'https://appleid.apple.com/auth/token'
 REVOKE_URL = 'https://appleid.apple.com/auth/revoke'
 TIMEOUT_SECONDS = 5
 INVALID_TOKEN = t_lazy('users.apple_token_invalid')
@@ -88,7 +89,7 @@ def encrypted_refresh_token(client_id: str, authorization_code: str, redirect_ur
     if redirect_uri and redirect_uri == web_redirect_uri():
         data['redirect_uri'] = redirect_uri
     try:
-        response = requests.post(TOKEN_URL, timeout=TIMEOUT_SECONDS, data=data)
+        response = requests.post(GRANT_URL, timeout=TIMEOUT_SECONDS, data=data)
         refresh_token = response.json().get('refresh_token') if response.status_code == 200 else None
     except (requests.RequestException, ValueError):
         refresh_token = None

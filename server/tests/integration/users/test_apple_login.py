@@ -82,7 +82,7 @@ def test_the_apple_token_is_revoked_when_the_account_is_deleted(
 
     def post(url, timeout, data):
         calls.append((url, data))
-        body = {'refresh_token': 'apple-refresh-1'} if url == AppleSignIn.TOKEN_URL else {}
+        body = {'refresh_token': 'apple-refresh-1'} if url == AppleSignIn.GRANT_URL else {}
         return SimpleNamespace(status_code=200, json=lambda: body)
 
     monkeypatch.setattr(AppleSignIn.requests, 'post', post)
