@@ -94,7 +94,8 @@ pgAdmin et la console de gestion RabbitMQ (`compose.yaml` sert au développement
   - c'est l'API qui l'impose : `EstAdministrateur` et l'accès des admins à l'espace agent (`agent_space_access`) lisent la marque `two_factor_verified_at` du jeton (`shared/securite/two_factor.py`) et répondent `403 {"code": "two_factor_required"}`. Une nouvelle vue du back-office est donc protégée d'office ;
   - seul `POST /v1/auth/two-factor/verify/`, appelé par le serveur Next.js, pose la marque. Elle garde son heure d'origine à chaque renouvellement du jeton, et un changement de mot de passe la fait disparaître avec les jetons ;
   - le secret est chiffré au repos (Fernet, `TWO_FACTOR_ENCRYPTION_KEY`), les codes de secours ne sont gardés qu'en empreinte HMAC, un même code ne sert jamais deux fois, 5 essais par quart d'heure et par compte ;
-  - téléphone perdu : un super admin réinitialise la double authentification d'un autre admin (liste des utilisateurs, motif obligatoire), ou `manage.py reset_two_factor <email> --reason "…"` sur le serveur. Les sessions de l'admin concerné sont fermées.
+  - téléphone perdu : un super admin réinitialise la double authentification d'un autre admin (liste des utilisateurs, motif obligatoire), ou `manage.py reset_two_factor <email> --reason "…"` sur le serveur. Les sessions de l'admin concerné sont fermées ;
+  - secret illisible (la clé de chiffrement a changé depuis l'activation) : l'API répond `409 {"code": "two_factor_unreadable"}` et journalise `two_factor_unreadable`, au lieu d'une erreur 500. Les codes de secours restent valables ; sinon, il faut réinitialiser l'admin comme pour un téléphone perdu.
 
 ### Données et entrées
 

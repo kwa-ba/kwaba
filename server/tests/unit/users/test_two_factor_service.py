@@ -9,7 +9,7 @@ from apps.users.application.ports.TwoFactorPorts import (
 from apps.users.application.service.TwoFactorService import BACKUP, TOTP, TwoFactorService
 from apps.users.domain.two_factor.codes import current_step
 from apps.users.domain.two_factor.exceptions import (
-    InvalidTwoFactorCode, NoPendingSetup, TwoFactorAlreadyEnabled, TwoFactorNotEnabled,
+    InvalidTwoFactorCode, NoPendingSetup, TwoFactorAlreadyEnabled, TwoFactorNotEnabled, UnreadableTwoFactorSecret,
 )
 
 NOW = datetime(2026, 11, 20, 12, 0, 0, tzinfo=UTC)
@@ -64,6 +64,13 @@ class ReversingCipher(SecretCipher):
 
     def decrypt(self, token):
         return token.removeprefix('enc:')[::-1]
+
+
+class UnreadableCipher(ReversingCipher):
+    """Secrets encrypted with a former key."""
+
+    def decrypt(self, token):
+        raise UnreadableTwoFactorSecret()
 
 
 class FakePasswords(OneTimePasswords):
@@ -160,6 +167,20 @@ def test_backup_code_works_once(service, enabled):
     assert service.status(USER).backup_codes_left == 9
     with pytest.raises(InvalidTwoFactorCode):
         service.verify(USER, enabled[0])
+
+
+def test_unreadable_secret_refuses_app_codes_but_not_backup_codes(repository, enabled):
+    service = TwoFactorService(repository, UnreadableCipher(), FakePasswords(), lambda: NOW)
+    with pytest.raises(UnreadableTwoFactorSecret):
+        service.verify(USER, code(STEP))
+    assert service.verify(USER, enabled[0]) == BACKUP
+
+
+def test_unreadable_pending_secret_asks_for_a_new_setup(service, repository):
+    service.start_setup(USER, 'admin@kwa-ba.test')
+    service = TwoFactorService(repository, UnreadableCipher(), FakePasswords(), lambda: NOW)
+    with pytest.raises(NoPendingSetup):
+        service.confirm_setup(USER, code())
 
 
 def test_reset_removes_the_second_factor(service, enabled):

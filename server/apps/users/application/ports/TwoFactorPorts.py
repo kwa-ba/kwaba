@@ -47,7 +47,8 @@ class SecretCipher(ABC):
     def encrypt(self, secret: str) -> str: ...
 
     @abstractmethod
-    def decrypt(self, token: str) -> str: ...
+    def decrypt(self, token: str) -> str:
+        """Raises UnreadableTwoFactorSecret if the token was encrypted with another key."""
 
 
 class OneTimePasswords(ABC):

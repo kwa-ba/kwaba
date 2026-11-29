@@ -7,7 +7,7 @@ import { onTwoFactorRequired } from "@/lib/two-factor-signal";
 import { TWO_FACTOR_KEY, useTwoFactorStatus } from "../../hooks";
 import TwoFactorPrompt from "./TwoFactorPrompt";
 import TwoFactorSetup from "./TwoFactorSetup";
-import { gateScreen, msBeforeExpiry } from "./rules";
+import { gateScreen, msBeforeExpiry, waitsForSession } from "./rules";
 
 // setTimeout takes at most 2^31 - 1 ms
 const MAX_TIMEOUT = 2_147_483_647;
@@ -38,7 +38,7 @@ export default function TwoFactorGate({ children }: { children: React.ReactNode 
     return () => clearTimeout(timer);
   }, [status]);
 
-  if (sessionStatus === "loading") return <div className="min-h-screen bg-canvas" />;
+  if (waitsForSession(sessionStatus, !!session)) return <div className="min-h-screen bg-canvas" />;
   const screen = gateScreen({ isAdmin, loading: isLoading, status, now });
   if (screen === "open" && !opened) setOpened(true);
 

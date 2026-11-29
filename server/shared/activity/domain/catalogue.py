@@ -133,6 +133,8 @@ ACTIONS: dict[str, ActionSpec] = {
     'two_factor_verified': ActionSpec('Double authentification vérifiée', CONNECTIONS, ROUTINE,
                                       summary=lambda d, t: 'code de secours' if d.get('method') == 'backup' else ''),
     'two_factor_failed': ActionSpec('Code de double authentification refusé', CONNECTIONS, IMPORTANT),
+    'two_factor_unreadable': ActionSpec('Double authentification illisible', CONNECTIONS, SENSITIVE,
+                                        summary=lambda d, t: 'clé de chiffrement changée : à réinitialiser'),
     'two_factor_blocked': ActionSpec('Double authentification bloquée', CONNECTIONS, SENSITIVE,
                                      summary=lambda d, t: 'trop de tentatives'),
     'two_factor_backup_code_used': ActionSpec('Code de secours utilisé', CONNECTIONS, SENSITIVE,
