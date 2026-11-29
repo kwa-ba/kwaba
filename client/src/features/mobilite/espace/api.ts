@@ -55,7 +55,17 @@ export interface EspaceProprietaire {
   lieux_disponibles: { id: number; nom: string; ville: string }[];
 }
 
+/** The current terms offered to partners (Finance → Paramètres): owner's commission, driver's day, transfer band. */
+export interface ConditionsPartenaires {
+  commission: number; commission_fondateur: number; commission_fidele: number; locations_fidele: number;
+  chauffeur_jour: number; chauffeur_jour_excellence: number; marge_transfert: number;
+}
+
 // --- Calls --------------------------------------------------------------------------------------------------------
+
+export async function lireConditions() {
+  return (await api.get<ConditionsPartenaires>(`/v1/mobilite/conditions-partenaires/`)).data;
+}
 
 export async function lireProfils() {
   return (await api.get<{ chauffeur: number | null; proprietaire: number | null; consentement_version: string }>(`${ESPACE}/`)).data;

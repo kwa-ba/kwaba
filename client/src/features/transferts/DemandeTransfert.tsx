@@ -4,7 +4,7 @@ import { lireReservation } from "@/features/reservations";
 import { calculerDevis, creerTransfert, listerAeroports } from "./api";
 import { clesTransferts } from "./hooks";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useQuery } from "@tanstack/react-query";
@@ -23,17 +23,14 @@ import { useGammes } from "@/features/mobilite";
 import { useTranslations } from "next-intl";
 import PageHero from "@/components/layout/PageHero";
 import { useFormat } from "@/lib/format";
+import { useConfigPublique } from "@/providers/PublicConfigProvider";
+import { champsManquants, effacerBrouillon, ecrireBrouillon, erreursManquants, ID_CHAMP, lireBrouillon } from "./demande";
 
 const MOYENS: { id: MoyenPaiement; label: string; icon: typeof Smartphone }[] = [
   { id: "mobile_money", label: "mobileMoney", icon: Smartphone },
   { id: "carte", label: "carte", icon: CreditCard },
   { id: "paypal", label: "paypal", icon: Wallet },
 ];
-
-// Input kept while signing in (session storage, cleared when the tab is closed)
-const BROUILLON = "kwaba_transfert_brouillon";
-// The draft holds a phone number: a tab left open does not keep it for long
-const DUREE_BROUILLON_MS = 30 * 60 * 1000;
 
 const champ = "w-full py-3 px-4 bg-surface border border-gray-200 rounded-xl text-base sm:text-sm text-dark focus:outline-hidden focus:ring-2 focus:ring-primary/20 focus:border-primary";
 
@@ -65,20 +62,38 @@ function TransfertContent() {
   const [erreurs, setErreurs] = useState<Record<string, string>>({});
   const [envoi, setEnvoi] = useState(false);
   const erreurTelephone = useErreurTelephone();
+  const { contactEmail } = useConfigPublique();
+  // The message of a field goes away as soon as it is filled in
+  const oublier = (cle: string) => setErreurs((avant) => (avant[cle] ? { ...avant, [cle]: "" } : avant));
 
-  // Back from the sign-in page: the request resumes where the traveller left it
+  // The request resumes where the traveller left it: back from the sign-in page, after a change of language or of
+  // currency (both rebuild the page). A link's prefill (?aeroport=…) wins over the draft.
   useEffect(() => {
     try {
-      const brouillon = sessionStorage.getItem(BROUILLON);
-      if (!brouillon) return;
-      sessionStorage.removeItem(BROUILLON);
-      const b = JSON.parse(brouillon);
-      if (!(Date.now() - b.enregistreLe < DUREE_BROUILLON_MS)) return;
-      setAeroport(b.aeroport ?? ""); setDate(b.date ?? ""); setHeure(b.heure ?? ""); setVol(b.vol ?? "");
-      setPassagers(b.passagers ?? 1); setBagages(b.bagages ?? 1); setCategorie(b.categorie ? normaliserGamme(b.categorie) : null);
+      const b = lireBrouillon(sessionStorage);
+      if (!b) return;
+      if (!searchParams.get("aeroport")) setAeroport(b.aeroport ?? "");
+      if (!searchParams.get("date")) setDate(b.date ?? "");
+      if (!searchParams.get("heure")) setHeure(b.heure ?? "");
+      setVol(b.vol ?? "");
+      if (!searchParams.get("passagers")) setPassagers(b.passagers ?? 1);
+      if (!searchParams.get("bagages")) setBagages(b.bagages ?? 1);
+      setCategorie(b.categorie ? normaliserGamme(b.categorie) : null);
       setDestination(b.destination ?? ""); setTelephone(b.telephone ?? ""); setMessage(b.message ?? "");
-    } catch { /* storage unavailable or unreadable draft: empty form */ }
-  }, []);
+    } catch { /* storage unavailable: empty form */ }
+  }, [searchParams]);
+
+  // Every change is kept for this tab (not on the first render, which would erase the draft before reading it)
+  const premierRendu = useRef(true);
+  useEffect(() => {
+    if (premierRendu.current) {
+      premierRendu.current = false;
+      return;
+    }
+    try {
+      ecrireBrouillon(sessionStorage, { aeroport, date, heure, vol, passagers, bagages, categorie, destination, telephone, message });
+    } catch { /* storage unavailable: the input lives as long as the page */ }
+  }, [aeroport, date, heure, vol, passagers, bagages, categorie, destination, telephone, message]);
 
   // Ranges offered in transfer (shared mobility referential): names and descriptions in the language of the page
   const { data: gammes = [] } = useGammes("transfert");
@@ -126,19 +141,27 @@ function TransfertContent() {
     const liste = (aeroport ? aeroports.filter((a) => a.code === aeroport) : aeroports).map((a) => a.prix?.[c]).filter((p): p is number => !!p);
     return liste.length ? Math.min(...liste) : null;
   };
-  const complet = !!choix && !!vol && !!destination && !!telephone && !devis?.trop_tard;
+  // A booking too close to the arrival: no vehicle nor total is shown as bookable (M-11)
+  const reservable = !!choix && !devis?.trop_tard;
 
   const reserver = async (e: React.FormEvent) => {
     e.preventDefault();
+    // Every missing field is named, and the first one gets the focus (M-07), before the sign-in as after it
+    const manquants = champsManquants({ aeroport, date, heure, vol, vehicule: reservable, destination, telephone });
+    if (manquants.length) {
+      setErreurs(erreursManquants(manquants, t("champRequis")));
+      document.getElementById(ID_CHAMP[manquants[0]])?.focus();
+      return;
+    }
+    if (!choix) return;
     if (!connecte) {
       // The whole request is filled in without an account; sign-in is only asked here, just before payment
       try {
-        saveDraft({ aeroport, date, heure, vol, passagers, bagages, categorie: choix?.categorie ?? categorie, destination, telephone, message });
+        ecrireBrouillon(sessionStorage, { aeroport, date, heure, vol, passagers, bagages, categorie: choix.categorie, destination, telephone, message });
       } catch { /* without storage, the traveller types it again after signing in */ }
       router.push(`/login?callbackUrl=${encodeURIComponent(`${pathname}?${searchParams.toString()}`)}`);
       return;
     }
-    if (!choix) return;
     const erreurTel = erreurTelephone(telephone);
     if (erreurTel) {
       setErreurs({ telephone: erreurTel });
@@ -152,6 +175,9 @@ function TransfertContent() {
         aeroport, arrivee, numero_vol: vol, passagers, bagages, categorie: choix.categorie,
         destination, telephone, message, reservation: reservation?.id ?? null,
       });
+      try {
+        effacerBrouillon(sessionStorage);
+      } catch { /* storage unavailable: nothing was kept */ }
       if (transfert.statut === "en_attente_paiement" && moyenChoisi) {
         try {
           await payerTransfert(transfert.id, moyenChoisi);
@@ -195,21 +221,23 @@ function TransfertContent() {
             )}
             <div>
               <p className={etiquette}>{t("aeroport")}</p>
-              <Select label={t("aeroport")} value={aeroport} onChange={setAeroport}
+              <Select id="t-aeroport" label={t("aeroport")} value={aeroport} onChange={(v) => { setAeroport(v); oublier("aeroport"); }}
                 options={aeroports.map((a) => ({ value: a.code, label: `${a.ville} (${a.code})`, hint: a.nom }))} />
               {erreurs.aeroport && <p className="text-xs text-red-600 mt-1.5 ml-1">{erreurs.aeroport}</p>}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label htmlFor="t-date" className={etiquette}>{t("dateArrivee")}</label>
-                <input id="t-date" type="date" min={isoDate()} value={date} onChange={(e) => setDate(e.target.value)} className={champ} required />
+                <input id="t-date" type="date" min={isoDate()} value={date} onChange={(e) => { setDate(e.target.value); oublier("arrivee"); }} className={champ} required
+                  aria-invalid={!date && !!erreurs.arrivee} />
               </div>
               <div>
                 <label htmlFor="t-heure" className={etiquette}>{t("heureAtterrissage")}</label>
-                <input id="t-heure" type="time" value={heure} onChange={(e) => setHeure(e.target.value)} className={champ} aria-describedby="t-heure-aide" required />
+                <input id="t-heure" type="time" value={heure} onChange={(e) => { setHeure(e.target.value); oublier("arrivee"); }} className={champ} aria-describedby="t-heure-aide" required
+                  aria-invalid={!heure && !!erreurs.arrivee} />
                 <p id="t-heure-aide" className="text-xs text-gray-600 mt-1.5 ml-1">{t("heureLocale")}</p>
               </div>
-              <FormField label={t("numeroVol")} id="t-vol" value={vol} onChange={(e) => setVol(e.target.value.toUpperCase())}
+              <FormField label={t("numeroVol")} id="t-vol" value={vol} onChange={(e) => { setVol(e.target.value.toUpperCase()); oublier("numero_vol"); }}
                 placeholder="AF 520" error={erreurs.numero_vol} autoComplete="off" required />
             </div>
             {erreurs.arrivee && <p role="alert" className="text-sm text-red-700">{erreurs.arrivee}</p>}
@@ -217,10 +245,17 @@ function TransfertContent() {
               <Stepper label={t("passagers")} value={passagers} onChange={setPassagers} min={1} max={7} />
               <Stepper label={t("bagages")} hint={t("bagagesAide")} value={bagages} onChange={setBagages} min={0} max={10} />
             </div>
+            {/* A group larger than a minibus is not a dead end (M-09) */}
+            {passagers === 7 && (
+              <p className="text-sm text-dark bg-primary/5 rounded-xl px-4 py-3">
+                {t.rich("groupe", { lien: (x) => <a href={`mailto:${contactEmail}?subject=${encodeURIComponent(t("groupeSujet"))}`} className="font-semibold text-brand underline underline-offset-2">{x}</a> })}
+              </p>
+            )}
           </section>
 
-          <section className="bg-background rounded-3xl border border-gray-100 shadow-xs p-5 sm:p-8">
-            <h2 className="font-heading font-bold text-dark text-xl">{t("vehicule")}</h2>
+          <section id="t-vehicule" tabIndex={-1} aria-labelledby="t-vehicule-titre" className="bg-background rounded-3xl border border-gray-100 shadow-xs p-5 sm:p-8 focus:outline-hidden">
+            <h2 id="t-vehicule-titre" className="font-heading font-bold text-dark text-xl">{t("vehicule")}</h2>
+            {erreurs.categorie && !devis?.trop_tard && <p role="alert" className="text-sm text-red-700 mt-2">{aeroport && arrivee ? erreurs.categorie : t("vehiculeApresVol")}</p>}
             {!aeroport || !arrivee ? (
               <>
                 <ul className="space-y-3 mt-4">
@@ -251,7 +286,7 @@ function TransfertContent() {
                   return (
                     <button
                       key={o.categorie} type="button" role="radio" aria-checked={actif} disabled={!o.disponible}
-                      onClick={() => setCategorie(o.categorie)}
+                      onClick={() => { setCategorie(o.categorie); oublier("categorie"); }}
                       className={cn("w-full flex items-center gap-4 rounded-2xl p-4 border text-left transition-all disabled:opacity-50 disabled:cursor-not-allowed",
                         actif ? "border-primary bg-primary/5 shadow-xs" : "border-gray-100 hover:border-primary/30")}
                     >
@@ -280,7 +315,7 @@ function TransfertContent() {
 
           <section className="bg-background rounded-3xl border border-gray-100 shadow-xs p-5 sm:p-8 space-y-4">
             <h2 className="font-heading font-bold text-dark text-xl">{t("destinationContact")}</h2>
-            <FormField label={t("adresseDestination")} id="t-destination" value={destination} onChange={(e) => setDestination(e.target.value)}
+            <FormField label={t("adresseDestination")} id="t-destination" value={destination} onChange={(e) => { setDestination(e.target.value); oublier("destination"); }}
               placeholder={t("adressePlaceholder")} error={erreurs.destination} required />
             <PhoneInput label={t("telephone")} id="t-telephone" value={telephone}
               onChange={(v) => { setTelephone(v); setErreurs((avant) => ({ ...avant, telephone: "" })); }}
@@ -296,7 +331,9 @@ function TransfertContent() {
         <aside className="lg:col-span-2">
           <div className="bg-surface rounded-3xl shadow-card border border-gray-100 p-5 sm:p-6 lg:sticky lg:top-28 space-y-5">
             <h2 className="font-heading font-bold text-dark text-lg">{t("recapitulatif")}</h2>
-            {choix ? (
+            {devis?.trop_tard ? (
+              <p className="text-sm text-red-700">{t("recapBloque")}</p>
+            ) : choix ? (
               <dl className="text-sm space-y-2">
                 <div className="flex justify-between gap-3"><dt className="text-gray-600">{t("vehicule")}</dt><dd className="font-medium text-dark">{choix.nom}</dd></div>
                 <div className="flex justify-between gap-3"><dt className="text-gray-600">{t("passagersBagages")}</dt><dd className="font-medium text-dark">{passagers} · {bagages}</dd></div>
@@ -326,7 +363,7 @@ function TransfertContent() {
 
             {erreurs.general && <p role="alert" className="text-sm text-red-700 bg-red-50 rounded-xl p-3">{erreurs.general}</p>}
 
-            <button type="submit" disabled={envoi || !complet}
+            <button type="submit" disabled={envoi}
               className="w-full bg-secondary hover:bg-secondary-600 text-white font-bold py-4 rounded-2xl shadow-md disabled:opacity-60">
               {!connecte
                 ? t("seConnecterPourPayer")
@@ -345,10 +382,6 @@ function TransfertContent() {
       </form>
     </div>
   );
-}
-
-function saveDraft(fields: Record<string, unknown>) {
-  sessionStorage.setItem(BROUILLON, JSON.stringify({ enregistreLe: Date.now(), ...fields }));
 }
 
 export default function TransfertPage() {

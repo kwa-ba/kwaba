@@ -231,3 +231,19 @@ def versements_du_chauffeur(chauffeur_id) -> list[dict]:
              'date': v.envoye_le or v.date_prevue}
             for v in VersementChauffeurLocationModel.objects.filter(chauffeur_id=chauffeur_id).exclude(statut='annule')
             .select_related('location').order_by('-date_prevue')[:50]]
+
+
+def conditions_partenaires() -> dict:
+    """What the owners and the drivers earn, as the « Devenir partenaire » page shows it: read from Finance →
+    Paramètres at each call, so the page follows a change of rate without a deployment."""
+    from . import services
+
+    jour = services.chauffeur_jour()
+    return {
+        'commission': float(services.commission_vehicule()),
+        'commission_fondateur': float(services.commission_fondateur()),
+        'commission_fidele': float(services.commission_fidele()),
+        'locations_fidele': services.LOCATIONS_FIDELE,
+        'chauffeur_jour': jour - services.part_kwaba_jour(),
+        'chauffeur_jour_excellence': jour - services.part_kwaba_jour(reduite=True),
+    }

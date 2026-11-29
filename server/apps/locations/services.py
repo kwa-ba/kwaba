@@ -84,6 +84,14 @@ def commission_vehicule() -> Decimal:
     return _parametre('commission_vehicule', COMMISSION_VEHICULE)
 
 
+def commission_fondateur() -> Decimal:
+    return _parametre('commission_vehicule_fondateur', COMMISSION_FONDATEUR)
+
+
+def commission_fidele() -> Decimal:
+    return _parametre('commission_vehicule_fidele', COMMISSION_FIDELE)
+
+
 def chauffeur_jour() -> int:
     """Price of the driver per day, paid by the customer."""
     return _parametre('chauffeur_prix_jour', CHAUFFEUR_JOUR)
@@ -154,9 +162,9 @@ def taux_commission(partenaire: PartenaireLocationModel | None, jour=None) -> De
         return taux
     jour = jour or timezone.localdate()
     if partenaire.fondateur_debut and partenaire.fondateur_fin and partenaire.fondateur_debut <= jour <= partenaire.fondateur_fin:
-        taux = min(taux, _parametre('commission_vehicule_fondateur', COMMISSION_FONDATEUR))
+        taux = min(taux, commission_fondateur())
     if partenaire.locations.filter(statut='terminee', caution_retenue=0).count() >= LOCATIONS_FIDELE:
-        taux = min(taux, _parametre('commission_vehicule_fidele', COMMISSION_FIDELE))
+        taux = min(taux, commission_fidele())
     return taux
 
 
