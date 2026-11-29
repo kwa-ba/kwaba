@@ -55,7 +55,7 @@ def apple_api(monkeypatch):
 
     def post(url, timeout, data):
         calls.append((url, data))
-        body = {'refresh_token': 'apple-refresh-1'} if url == AppleSignIn.TOKEN_URL else {}
+        body = {'refresh_token': 'apple-refresh-1'} if url == AppleSignIn.GRANT_URL else {}
         return SimpleNamespace(status_code=200, json=lambda: body)
 
     monkeypatch.setattr(AppleSignIn.requests, 'post', post)
@@ -112,7 +112,7 @@ class TestRevocableToken:
             'client_id': APP, 'refresh_token': 'apple-refresh-1'}
         url, sent = apple_api[0]
         assert (url, sent['client_id'], sent['code'], sent['grant_type']) == (
-            AppleSignIn.TOKEN_URL, APP, 'code-1', 'authorization_code')
+            AppleSignIn.GRANT_URL, APP, 'code-1', 'authorization_code')
         secret = jwt.decode(sent['client_secret'], team_key.public_key(), algorithms=['ES256'],
                             audience=AppleSignIn.ISSUER)
         assert (secret['iss'], secret['sub']) == ('TEAM123456', APP)
