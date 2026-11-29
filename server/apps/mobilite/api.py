@@ -288,3 +288,30 @@ def lieux() -> list[dict]:
                            'fuseau': r['fuseau'], 'transfert': False, 'location': r['actif'],
                            'lieu_remise_ids': [r['id']], 'frais_location': r['frais']})
     return sorted(lignes, key=lambda x: (x['ville'], x['type'] != 'aeroport', x['libelle']))
+
+
+# --- Partners' spaces (lot 5: T-H12) ----------------------------------------------------------------------------------
+
+def verification_partenaire(objet_type: str, objet_id) -> dict:
+    """Where the partner stands in the workflow, for their space (the team's ids are not shown)."""
+    from . import verification
+
+    v = verification.etat(objet_type, int(objet_id))
+    fiche = verification.fiche(v)
+    fiche['etapes'] = [{**e, 'par_id': None} for e in fiche['etapes']]
+    return fiche
+
+
+def possede(compte_id, objet_type: str, objet_id) -> bool:
+    """The partner record belongs to this account: the driver or owner record itself, or a vehicle of the owner."""
+    from apps.locations import api as locations  # local imports: the partners are in their modules
+    from apps.transferts import api as transferts
+
+    if not compte_id:
+        return False
+    if objet_type == 'chauffeur':
+        return transferts.chauffeur_du_compte(compte_id) == int(objet_id)
+    if objet_type == 'proprietaire':
+        return locations.proprietaire_du_compte(compte_id) == int(objet_id)
+    v = locations.vehicule(objet_id)
+    return bool(v) and v['proprietaire_compte_id'] == compte_id

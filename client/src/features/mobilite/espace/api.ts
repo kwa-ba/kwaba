@@ -1,0 +1,140 @@
+import api from "@/lib/api";
+import type { Dossier, ObjetDossier, Verification } from "../types";
+
+const MULTIPART = { headers: { "Content-Type": "multipart/form-data" } };
+const CHAUFFEUR = "/v1/transferts/espace-chauffeur";
+const PROPRIETAIRE = "/v1/locations/espace-proprietaire";
+const ESPACE = "/v1/mobilite/espace";
+
+// --- Types --------------------------------------------------------------------------------------------------------
+
+export interface LigneRevenu { objet: string; montant: number; statut: string; date: string }
+export interface Revenus { verse: number; a_venir: number; lignes: LigneRevenu[] }
+export interface Mission { produit: "transfert" | "location"; reference: string; debut: string; lieu: string; quoi: string; statut: string; montant: number }
+
+export interface FicheChauffeur {
+  id: number; prenom: string; nom: string; telephone: string; email: string; aeroports: string[];
+  date_naissance: string | null; langues: string[]; types_missions: string[]; disponibilites: string;
+  contact_urgence_nom: string; contact_urgence_telephone: string; pays_versement: string; operateur_versement: string;
+  numero_versement: string; titulaire_mobile_money: string; niveau: "standard" | "excellence"; niveau_libelle: string;
+  excellence: boolean; photo_validee: boolean; photo: string | null; actif: boolean;
+}
+
+export interface EspaceChauffeur {
+  chauffeur: FicheChauffeur | null;
+  missions?: Mission[];
+  revenus?: Revenus;
+  verification?: Verification;
+  dossier?: Dossier;
+}
+
+export interface VehiculeEspace {
+  id: number; nom: string; gamme: string; gamme_libelle: string; exemple_modele: string; description: string;
+  places: number; bagages: number; boite: string; carburant: string; climatisation: boolean; prix_jour: number | null;
+  sans_chauffeur: boolean; avec_chauffeur: boolean; caution_jours: number; caution: number; immatriculation: string;
+  annee: number | null; numero_chassis: string; premiere_circulation: string | null; couleur: string;
+  kilometrage: number | null; equipements_securite: string[]; km_inclus_jour: number | null; sortie_territoire: boolean;
+  zone_prise_en_charge: string; fumeur: boolean; animaux: boolean; actif: boolean;
+  photos: { id: number; url: string; angle: string }[];
+  verification: Verification; dossier: Dossier;
+}
+
+export interface EspaceProprietaire {
+  proprietaire: null | {
+    id: number; nom: string; contact: string; telephone: string; email: string; lieux: number[];
+    type_partenaire: "particulier" | "entreprise"; rccm: string; nif: string; representant: string;
+    pays_versement: string; operateur_versement: string; numero_versement: string; titulaire_mobile_money: string;
+    actif: boolean; commission_pourcent: number; fondateur_fin: string | null;
+  };
+  fidelite?: { locations_sans_incident: number; seuil: number };
+  vehicules?: VehiculeEspace[];
+  locations?: { reference: string; quoi: string; debut: string; fin: string; lieu: string; montant: number; statut: string }[];
+  revenus?: Revenus;
+  verification?: Verification;
+  dossier?: Dossier;
+  lieux_disponibles: { id: number; nom: string; ville: string }[];
+}
+
+// --- Calls --------------------------------------------------------------------------------------------------------
+
+export async function lireProfils() {
+  return (await api.get<{ chauffeur: number | null; proprietaire: number | null; consentement_version: string }>(`${ESPACE}/`)).data;
+}
+
+export async function lireEspaceChauffeur() {
+  return (await api.get<EspaceChauffeur>(`${CHAUFFEUR}/`)).data;
+}
+
+export async function inscrireChauffeur(donnees: Record<string, unknown>) {
+  return (await api.post<EspaceChauffeur>(`${CHAUFFEUR}/`, donnees)).data;
+}
+
+export async function modifierChauffeurEspace(donnees: Record<string, unknown>) {
+  return (await api.patch<EspaceChauffeur>(`${CHAUFFEUR}/`, donnees)).data;
+}
+
+export async function lireEspaceProprietaire() {
+  return (await api.get<EspaceProprietaire>(`${PROPRIETAIRE}/`)).data;
+}
+
+export async function inscrireProprietaire(donnees: Record<string, unknown>) {
+  return (await api.post<EspaceProprietaire>(`${PROPRIETAIRE}/`, donnees)).data;
+}
+
+export async function creerVehiculeEspace(donnees: Record<string, unknown>) {
+  return (await api.post<VehiculeEspace>(`${PROPRIETAIRE}/vehicules/`, donnees)).data;
+}
+
+export async function modifierVehiculeEspace(id: number, donnees: Record<string, unknown>) {
+  return (await api.patch<VehiculeEspace>(`${PROPRIETAIRE}/vehicules/${id}/`, donnees)).data;
+}
+
+export async function envoyerPhotoAngle(id: number, image: File, angle: string) {
+  const corps = new FormData();
+  corps.append("image", image);
+  corps.append("angle", angle);
+  return (await api.post<VehiculeEspace>(`${PROPRIETAIRE}/vehicules/${id}/photos/`, corps, MULTIPART)).data;
+}
+
+export async function supprimerPhotoEspace(id: number, photoId: number) {
+  return (await api.delete<VehiculeEspace>(`${PROPRIETAIRE}/vehicules/${id}/photos/${photoId}/`)).data;
+}
+
+export interface PeriodeEspace { id: number; debut: string; fin: string; motif: string }
+
+export async function listerIndisponibilitesEspace(id: number) {
+  return (await api.get<PeriodeEspace[]>(`${PROPRIETAIRE}/vehicules/${id}/indisponibilites/`)).data;
+}
+
+export async function ajouterIndisponibiliteEspace(id: number, periode: Omit<PeriodeEspace, "id">) {
+  return (await api.post<PeriodeEspace[]>(`${PROPRIETAIRE}/vehicules/${id}/indisponibilites/`, periode)).data;
+}
+
+export async function retirerIndisponibiliteEspace(id: number, periodeId: number) {
+  return (await api.delete<PeriodeEspace[]>(`${PROPRIETAIRE}/vehicules/${id}/indisponibilites/${periodeId}/`)).data;
+}
+
+export interface PrixTransfertEspace {
+  marge: number;
+  lignes: { aeroport: string; ville: string; bareme: number; minimum: number; maximum: number; prix: number | null }[];
+}
+
+export async function lirePrixTransfertEspace(id: number) {
+  return (await api.get<PrixTransfertEspace>(`/v1/transferts/espace-proprietaire/vehicules/${id}/prix/`)).data;
+}
+
+export async function enregistrerPrixTransfertEspace(id: number, prix: { aeroport: string; prix: number | null }[]) {
+  return (await api.put<PrixTransfertEspace>(`/v1/transferts/espace-proprietaire/vehicules/${id}/prix/`, prix)).data;
+}
+
+export async function lireDossierEspace(objet: ObjetDossier, id: number) {
+  return (await api.get<Dossier>(`${ESPACE}/dossier/${objet}/${id}/`)).data;
+}
+
+export async function deposerDocumentEspace(objet: ObjetDossier, id: number, document: FormData) {
+  return (await api.post<Dossier>(`${ESPACE}/dossier/${objet}/${id}/`, document, MULTIPART)).data;
+}
+
+export async function soumettreEspace(objet: ObjetDossier, id: number) {
+  return (await api.post<Verification>(`${ESPACE}/verification/${objet}/${id}/soumettre/`, {})).data;
+}

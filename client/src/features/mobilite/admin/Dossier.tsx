@@ -27,6 +27,7 @@ const CHAMPS: Record<TypeDocument, { numero?: string; delivre?: string; validite
   assurance: { numero: "Numéro de police (facultatif)", validite: true },
   visite_technique: { numero: "Numéro (facultatif)", validite: true },
   rccm: { numero: "Numéro RCCM" },
+  passeport: { numero: "Numéro du passeport", validite: true },
 };
 
 type Formulaire = { numero: string; delivre_le: string; valide_jusqu_au: string; categories: string; pays: string; type: string; titulaire: string; fichier: File | null };

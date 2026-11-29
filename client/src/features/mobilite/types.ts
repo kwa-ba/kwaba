@@ -45,7 +45,7 @@ export interface VehiculeFiche {
 // --- Records of the partners (lot 2) -----------------------------------------------------------------------------
 
 export type ObjetDossier = "chauffeur" | "vehicule" | "proprietaire";
-export type TypeDocument = "identite" | "permis" | "casier" | "formation" | "carte_grise" | "assurance" | "visite_technique" | "rccm";
+export type TypeDocument = "identite" | "permis" | "casier" | "formation" | "carte_grise" | "assurance" | "visite_technique" | "rccm" | "passeport";
 export type EtatPiece = "manquant" | "soumis" | "verifie" | "refuse" | "expire";
 export type DecisionDocument = "verifie" | "refuse";
 
