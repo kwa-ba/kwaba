@@ -6,86 +6,100 @@ import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Link } from "@/i18n/navigation";
-import { useConfigPaiement } from "@/features/paiements";
+import { Building2, Handshake, UserRound } from "lucide-react";
 import { erreursApi } from "@/components/backoffice/Panneau";
+import PageHero from "@/components/layout/PageHero";
+import FormField from "@/components/ui/FormField";
+import PhoneInput from "@/components/ui/PhoneInput";
 import { useFormat } from "@/lib/format";
 import type { EspaceProprietaire as Espace, VehiculeEspace } from "./api";
 import { inscrireProprietaire, lireEspaceProprietaire } from "./api";
 import DossierEspace from "./DossierEspace";
 import EditeurVehicule from "./EditeurVehicule";
+import { ChampsVersement, ChoixCartes, PanneauInscription, Puces, Section, VERSEMENT_VIDE, type Versement } from "./Formulaire";
 import { BlocRevenus } from "./EspaceChauffeur";
 import StatutPartenaire from "./StatutPartenaire";
 
-const champ = "w-full py-2.5 px-3 bg-surface border border-gray-200 rounded-xl text-sm";
 const CLE = ["espace-partenaire", "proprietaire"];
 
 function Inscription({ lieux, onFait }: { lieux: Espace["lieux_disponibles"]; onFait: () => void }) {
   const t = useTranslations("espacePartenaire");
-  const { data: config } = useConfigPaiement();
-  const [f, setF] = useState({ nom: "", contact: "", telephone: "", type_partenaire: "particulier", rccm: "", nif: "", representant: "",
-    pays_versement: "TG", operateur_versement: "", numero_versement: "", titulaire_mobile_money: "" });
+  const [f, setF] = useState({ nom: "", contact: "", telephone: "", rccm: "", nif: "", representant: "" });
+  const [type, setType] = useState<"particulier" | "entreprise">("particulier");
+  const [versement, setVersement] = useState<Versement>(VERSEMENT_VIDE);
   const [lieuxChoisis, setLieux] = useState<number[]>([]);
   const [consentement, setConsentement] = useState(false);
   const [erreurs, setErreurs] = useState<Record<string, string>>({});
   const [envoi, setEnvoi] = useState(false);
-  const operateurs = (config?.pays ?? []).find((p) => p.code === f.pays_versement)?.operateurs ?? [];
-  const entreprise = f.type_partenaire === "entreprise";
+  const entreprise = type === "entreprise";
 
   const inscrire = async (e: React.FormEvent) => {
     e.preventDefault();
     setEnvoi(true);
     setErreurs({});
     try {
-      await inscrireProprietaire({ ...f, lieux: lieuxChoisis, consentement });
+      await inscrireProprietaire({ ...f, ...versement, type_partenaire: type, lieux: lieuxChoisis, consentement });
       toast.success(t("proprietaire.inscrit"));
       onFait();
     } catch (err) {
-      setErreurs(erreursApi(err));
+      const lues = erreursApi(err);
+      setErreurs(lues);
+      const premier = Object.keys(lues).find((k) => k !== "detail");
+      if (premier) document.getElementById(`p-${premier}`)?.focus();
     } finally {
       setEnvoi(false);
     }
   };
-  const texte = (cle: keyof typeof f, libelle: string, type = "text", requis = true) => (
-    <label className="text-sm">{libelle}<input type={type} className={champ} value={f[cle]} required={requis} onChange={(e) => setF({ ...f, [cle]: e.target.value })} />
-      {erreurs[cle] && <span role="alert" className="text-xs text-red-600">{erreurs[cle]}</span>}</label>
+  const champ = (cle: keyof typeof f, libelle: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
+    <FormField id={`p-${cle}`} label={libelle} value={f[cle]} onChange={(e) => setF({ ...f, [cle]: e.target.value })} error={erreurs[cle]} {...props} />
   );
+  const aPreparer = (["a", "b", "c", "d", "e"] as const).map((l) => t(`devenir.aPreparer.voiture.${l}`));
+
   return (
-    <form onSubmit={inscrire} className="space-y-4 rounded-3xl border border-gray-100 bg-surface p-5 sm:p-8">
-      <h1 className="font-heading font-bold text-2xl text-dark">{t("proprietaire.inscriptionTitre")}</h1>
-      <p className="text-sm text-gray-600">{t("proprietaire.inscriptionIntro")}</p>
-      {erreurs.detail && <p role="alert" className="text-sm text-red-700 bg-red-50 rounded-xl p-3">{erreurs.detail}</p>}
-      <fieldset className="flex flex-wrap gap-4 text-sm"><legend className="text-sm font-semibold mb-1">{t("proprietaire.type")}</legend>
-        {(["particulier", "entreprise"] as const).map((type) => (
-          <label key={type} className="flex items-center gap-2"><input type="radio" name="type_partenaire" className="accent-primary" checked={f.type_partenaire === type}
-            onChange={() => setF({ ...f, type_partenaire: type })} />{t(`proprietaire.${type}`)}</label>
-        ))}
-      </fieldset>
-      <div className="grid sm:grid-cols-2 gap-3">
-        {texte("nom", t("proprietaire.nom"))}{texte("contact", t("proprietaire.contact"))}
-        {texte("telephone", t("commun.telephone"), "tel")}
-        {entreprise && <>{texte("rccm", t("proprietaire.rccm"))}{texte("nif", t("proprietaire.nif"))}{texte("representant", t("proprietaire.representant"))}</>}
+    <div className="bg-light pb-16">
+      <PageHero surtitre={<><Handshake size={16} /> {t("devenir.surtitre")}</>} titre={t("proprietaire.inscriptionTitre")} sousTitre={t("proprietaire.inscriptionIntro")} />
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 grid lg:grid-cols-3 gap-6 lg:gap-10 items-start">
+        <form onSubmit={inscrire} noValidate className="lg:col-span-2 space-y-6">
+          {erreurs.detail && <p role="alert" className="text-sm text-red-700 bg-red-50 rounded-2xl p-4">{erreurs.detail}</p>}
+          <Section numero={1} titre={t("formulaire.sections.entreprise")}>
+            <ChoixCartes libelle={t("proprietaire.type")} valeur={type} onChange={setType} options={[
+              { valeur: "particulier", titre: t("proprietaire.particulier"), texte: t("formulaire.particulierAide"), Icone: UserRound },
+              { valeur: "entreprise", titre: t("proprietaire.entreprise"), texte: t("formulaire.entrepriseAide"), Icone: Building2 },
+            ]} />
+            <div className="grid sm:grid-cols-2 gap-4">
+              {champ("nom", t("proprietaire.nom"), { required: true })}
+              {champ("contact", t("proprietaire.contact"), { autoComplete: "name", required: true })}
+              <PhoneInput id="p-telephone" label={t("commun.telephone")} value={f.telephone} onChange={(v) => setF({ ...f, telephone: v })} error={erreurs.telephone} required />
+              {entreprise && champ("representant", t("proprietaire.representant"), { required: true })}
+              {entreprise && champ("rccm", t("proprietaire.rccm"), { required: true })}
+              {entreprise && champ("nif", t("proprietaire.nif"), { required: true })}
+            </div>
+          </Section>
+          <Section numero={2} titre={t("formulaire.sections.activite")}>
+            <Puces libelle={t("proprietaire.lieux")} options={lieux.map((l) => ({ valeur: l.id, libelle: `${l.nom} · ${l.ville}` }))}
+              valeurs={lieuxChoisis} onChange={setLieux} erreur={erreurs.lieux} />
+          </Section>
+          <Section numero={3} titre={t("formulaire.sections.versements")} aide={t("formulaire.versementsAide")}>
+            <ChampsVersement valeur={versement} onChange={setVersement} erreurs={erreurs} />
+          </Section>
+          <Section numero={4} titre={t("formulaire.sections.validation")}>
+            <label className="flex items-start gap-3 text-sm text-dark">
+              <input type="checkbox" className="accent-primary w-5 h-5 mt-0.5 shrink-0" checked={consentement} onChange={(e) => setConsentement(e.target.checked)} />
+              {t("commun.consentement")}
+            </label>
+            {erreurs.consentement && <p role="alert" className="text-xs text-red-600">{erreurs.consentement}</p>}
+            <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+              <button type="submit" disabled={envoi || !consentement}
+                className="px-8 py-4 rounded-2xl bg-secondary hover:bg-secondary-600 text-white font-bold shadow-md disabled:opacity-60">
+                {envoi ? t("commun.envoi") : t("proprietaire.inscrire")}
+              </button>
+              <Link href="/chauffeur/espace" className="text-sm font-semibold text-brand">{t("proprietaire.aussiChauffeur")}</Link>
+            </div>
+          </Section>
+        </form>
+        <PanneauInscription aPreparer={aPreparer} />
       </div>
-      <fieldset><legend className="text-sm font-semibold mb-1">{t("proprietaire.lieux")}</legend>
-        <div className="flex flex-wrap gap-2">{lieux.map((l) => {
-          const actif = lieuxChoisis.includes(l.id);
-          return <button key={l.id} type="button" aria-pressed={actif} onClick={() => setLieux(actif ? lieuxChoisis.filter((x) => x !== l.id) : [...lieuxChoisis, l.id])}
-            className={actif ? "px-3 py-1.5 rounded-full text-sm bg-primary text-white" : "px-3 py-1.5 rounded-full text-sm border border-gray-200"}>{l.nom} · {l.ville}</button>;
-        })}</div>
-        {erreurs.lieux && <span role="alert" className="text-xs text-red-600">{erreurs.lieux}</span>}
-      </fieldset>
-      <fieldset className="grid sm:grid-cols-2 gap-3"><legend className="text-sm font-semibold mb-1 sm:col-span-2">{t("commun.mobileMoney")}</legend>
-        <label className="text-sm">{t("commun.pays")}<select className={champ} value={f.pays_versement} onChange={(e) => setF({ ...f, pays_versement: e.target.value, operateur_versement: "" })}>
-          {(config?.pays ?? []).map((p) => <option key={p.code} value={p.code}>{p.nom}</option>)}</select></label>
-        <label className="text-sm">{t("commun.operateur")}<select className={champ} value={f.operateur_versement} onChange={(e) => setF({ ...f, operateur_versement: e.target.value })} required>
-          <option value="">—</option>{operateurs.map((o) => <option key={o.code} value={o.code}>{o.nom}</option>)}</select>
-          {erreurs.operateur_versement && <span role="alert" className="text-xs text-red-600">{erreurs.operateur_versement}</span>}</label>
-        {texte("numero_versement", t("commun.numero"), "tel")}{texte("titulaire_mobile_money", t("commun.titulaire"))}
-      </fieldset>
-      <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="accent-primary w-4 h-4 mt-0.5" checked={consentement} onChange={(e) => setConsentement(e.target.checked)} />{t("commun.consentement")}</label>
-      {erreurs.consentement && <p role="alert" className="text-xs text-red-600">{erreurs.consentement}</p>}
-      <button type="submit" disabled={envoi || !consentement} className="px-5 py-3 rounded-xl bg-primary text-white font-bold disabled:opacity-50">{envoi ? t("commun.envoi") : t("proprietaire.inscrire")}</button>
-      <p className="text-sm text-gray-600"><Link href="/chauffeur/espace" className="font-semibold text-brand">{t("proprietaire.aussiChauffeur")}</Link></p>
-    </form>
+    </div>
   );
 }
 
@@ -123,7 +137,7 @@ export default function EspaceProprietaire() {
 
   if (status === "unauthenticated") return <p className="max-w-3xl mx-auto px-4 py-10 text-gray-600">{t("proprietaire.connexion")}</p>;
   if (isLoading || !data) return <div className="max-w-4xl mx-auto px-4 py-10"><div className="h-64 skeleton rounded-3xl" /></div>;
-  if (!data.proprietaire) return <div className="max-w-3xl mx-auto px-4 py-8"><Inscription lieux={data.lieux_disponibles} onFait={rafraichir} /></div>;
+  if (!data.proprietaire) return <Inscription lieux={data.lieux_disponibles} onFait={rafraichir} />;
   const p = data.proprietaire;
   const vehicules = data.vehicules ?? [];
   const vehiculeOuvert = typeof ouvert === "number" ? vehicules.find((v) => v.id === ouvert) : undefined;

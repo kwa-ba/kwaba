@@ -139,3 +139,14 @@ def test_les_roles_se_cumulent_et_chacun_ne_voit_que_ses_fiches(client_for, make
     assert lui.get(f'{P}vehicules/{v.pk}/').status_code == 404
     assert lui.get(f'/api/v1/transferts/espace-proprietaire/vehicules/{v.pk}/prix/').status_code == 404
     assert moi.get(f'{P}vehicules/{v.pk}/').status_code == 200
+
+
+def test_conditions_partenaires_publiques_et_lues_dans_les_parametres(api_client):
+    """« Devenir partenaire » montre les taux en vigueur (Finance → Paramètres), sans compte."""
+    r = api_client.get('/api/v1/mobilite/conditions-partenaires/')
+    assert r.status_code == 200
+    d = r.json()
+    assert d['commission'] == 15 and d['commission_fondateur'] == 10 and d['commission_fidele'] == 12
+    assert d['locations_fidele'] == 20
+    assert d['chauffeur_jour'] == 6000 and d['chauffeur_jour_excellence'] == 6500
+    assert d['marge_transfert'] == 20

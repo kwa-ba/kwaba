@@ -6,7 +6,7 @@
     "pages": {
       "recherche": {
         "titre": "Places to stay in Lomé",
-        "description": "Villas, apartments, hotels and guesthouses in Lomé, Cotonou, Ouagadougou and beyond. Compare nightly prices and book with Mobile Money or card."
+        "description": "Villas, apartments, hotels and guesthouses in Lomé, Kpalimé, Aného and elsewhere in Togo. Compare nightly prices and book with Mobile Money or card."
       },
       "decouvrir": {
         "titre": "Sights, activities and leisure in Togo",
@@ -535,7 +535,7 @@
     "appliquer": "Apply",
     "effacerFiltres": "Clear filters",
     "destination": "Destination",
-    "destinationExemple": "Destination (e.g. Lomé, Dakar, Abidjan…)",
+    "destinationExemple": "Destination (e.g. Lomé, Kpalimé, Aného…)",
     "rechercher": "Search",
     "filtres": "Filters",
     "rechercheEnCours": "Searching…",
@@ -1328,7 +1328,12 @@
     "infoChauffeur": "Your driver's name, number, vehicle and number plate are sent to you at the latest 24 hours before you arrive. By booking, you accept our <cgu>terms of sale</cgu>.",
     "aPartirDe": "from",
     "seConnecterPourPayer": "Sign in to pay",
-    "connexionDerniere": "Fill in the whole request without an account: you only sign in before paying, and what you entered is kept."
+    "connexionDerniere": "Fill in the whole request without an account: you only sign in before paying, and what you entered is kept.",
+    "champRequis": "Required field.",
+    "vehiculeApresVol": "First enter the airport, the arrival date and time to choose the vehicle.",
+    "recapBloque": "Arrival too soon: choose a later date or time to see the price.",
+    "groupe": "More than 7 travellers? Book a second transfer, or <lien>write to us</lien> for a group.",
+    "groupeSujet": "Airport transfer for a group"
   },
   "transfertDetail": {
     "statuts": {
@@ -1374,8 +1379,8 @@
   "concierge": {
     "suggestions": {
       "s1": "I'm coming to Lomé for 5 days with a €500 budget. I'd like a comfortable apartment, an airport driver and things to do.",
-      "s2": "Four of us are going to Cotonou in December: help us choose a place to stay and a plan.",
-      "s3": "What can we do for a weekend in Ouagadougou, and what budget should we plan?",
+      "s2": "Four of us are going to Lomé in December: help us choose a place to stay and a plan.",
+      "s3": "What to do for a weekend in Kpalimé, and what budget should we plan?",
       "s4": "Which areas of Lomé are best to be near the beach?"
     },
     "erreurReponse": "The Concierge couldn't reply.",
@@ -2017,12 +2022,12 @@
     "indicatif": "Indicative equivalent; you are charged in CFA francs."
   },
   "prelancement": {
-    "titre": "Kwa-Ba opens soon!",
+    "titre": "Places to stay open soon on Kwa-Ba",
     "texte": "Create your listing now. Our team will review it and publish it as soon as bookings open. The first hosts to sign up will be featured.",
     "creer": "Create my listing",
     "plusTard": "Later",
     "fermer": "Close",
-    "bandeau": "Bookings open very soon. Follow us to be among the first!",
+    "bandeau": "Airport transfers can already be booked. Places to stay open very soon: follow us to be among the first!",
     "instagram": "Follow Kwa-Ba on Instagram",
     "fermerBandeau": "Hide this message",
     "badge": "Awaiting opening",
@@ -2594,24 +2599,88 @@
   },
   "espacePartenaire": {
     "devenir": {
-      "titre": "Become a Kwa-Ba partner",
-      "intro": "A home, a car or the wheel: choose how to work with Kwa-Ba. One account can hold several roles.",
+      "surtitre": "Kwa-Ba partners",
+      "titre": "Work with Kwa-Ba",
+      "intro": "Your home, your car or your driving: join a network of verified partners in Togo.",
+      "atouts": {
+        "inscription": "Free online sign-up",
+        "verification": "Record checked by our team",
+        "versements": "Payouts by Mobile Money"
+      },
+      "rolesTitre": "Choose your role",
+      "rolesTexte": "One account can be host, owner and driver: start with one, add the others whenever you like.",
       "logement": {
-        "titre": "I have a home",
-        "texte": "List your home; we check it and support you.",
+        "titre": "I have a place",
+        "texte": "List your place: our team visits it, then publishes it.",
+        "points": {
+          "a": "Free listing",
+          "b": "On-site verification visit",
+          "c": "You set your prices and your calendar"
+        },
+        "chiffre": "Your bookings paid online",
         "cta": "Become a host"
       },
       "voiture": {
         "titre": "I have a car",
-        "texte": "Rent it with or without a driver, or for airport transfers. You set your price.",
-        "cta": "Offer my car"
+        "texte": "Rent it with or without a driver, or for airport transfers.",
+        "points": {
+          "a": "You set your daily price",
+          "b": "Rentals and airport transfers",
+          "c": "You keep control of your calendar"
+        },
+        "chiffre": "{commission}% commission, {fondateur}% during the Founders Programme",
+        "cta": "List my car"
       },
       "chauffeur": {
         "titre": "I am a driver",
-        "texte": "Airport transfers and rental missions: 6,000 FCFA a day, 6,500 at the Excellence level.",
+        "texte": "Drive Kwa-Ba travellers: airport transfers and rental missions.",
+        "points": {
+          "a": "Missions offered near you",
+          "b": "Excellence level: priority on stays",
+          "c": "Paid after each mission"
+        },
+        "chiffre": "{jour} per mission day, {excellence} at the Excellence level",
         "cta": "Become a driver"
       },
-      "verification": "Every partner is checked by Kwa-Ba (documents, visit or interview) and signs their contract before going online."
+      "etapesTitre": "How it works",
+      "etapes": {
+        "inscription": {
+          "titre": "Sign-up",
+          "texte": "Your record online, in a few minutes."
+        },
+        "pieces": {
+          "titre": "Documents",
+          "texte": "A photo or PDF of your documents, deleted once checked."
+        },
+        "visite": {
+          "titre": "Visit or interview",
+          "texte": "Vehicle inspection, or interview and driving test."
+        },
+        "contrat": {
+          "titre": "Contract and going online",
+          "texte": "You sign online, our team publishes you."
+        }
+      },
+      "aPreparerTitre": "What you need",
+      "aPreparer": {
+        "voiture": {
+          "titre": "To list a car",
+          "a": "Vehicle registration document",
+          "b": "Current insurance certificate",
+          "c": "Current roadworthiness test",
+          "d": "Identity document (and RCCM for a company)",
+          "e": "8 photos: front, back, sides, interior, dashboard, boot"
+        },
+        "chauffeur": {
+          "titre": "To become a driver",
+          "a": "18 or older",
+          "b": "Driving licence held for at least 3 years",
+          "c": "Valid identity document",
+          "d": "Criminal record extract less than 3 months old",
+          "e": "Kwa-Ba training, taken with our team"
+        }
+      },
+      "verification": "Every partner is checked by Kwa-Ba and signs their contract before going online: that is what lets travellers book with confidence."
     },
     "commun": {
       "connexion": "Sign in to reach your partner space.",
@@ -2806,6 +2875,29 @@
       "bloquer": "Block these days",
       "retirer": "Remove",
       "indispoEnregistree": "Days blocked."
+    },
+    "formulaire": {
+      "sections": {
+        "coordonnees": "Your details",
+        "activite": "Your activity",
+        "versements": "Your payouts",
+        "entreprise": "Your business",
+        "validation": "Confirmation"
+      },
+      "langues": {
+        "fr": "French",
+        "en": "English",
+        "ee": "Ewe",
+        "kbp": "Kabiye"
+      },
+      "autresLangues": "Other languages (optional)",
+      "versementsAide": "Your earnings are paid to this account, in your name.",
+      "etapesTitre": "The steps",
+      "aPreparer": "To prepare",
+      "aide": "A question? Write to us",
+      "securite": "Your documents are only used for the verification and are deleted once checked.",
+      "particulierAide": "You rent out your own car.",
+      "entrepriseAide": "Car rental agency or vehicle fleet."
     }
   },
   "evasion": {

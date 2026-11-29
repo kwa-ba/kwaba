@@ -6,7 +6,7 @@
     "pages": {
       "recherche": {
         "titre": "Hébergements à Lomé",
-        "description": "Villas, appartements, hôtels et auberges à Lomé, Cotonou, Ouagadougou et ailleurs. Comparez les prix par nuit et réservez en Mobile Money ou par carte."
+        "description": "Villas, appartements, hôtels et auberges à Lomé, Kpalimé, Aného et ailleurs au Togo. Comparez les prix par nuit et réservez en Mobile Money ou par carte."
       },
       "decouvrir": {
         "titre": "Sites touristiques, activités et loisirs au Togo",
@@ -535,7 +535,7 @@
     "appliquer": "Appliquer",
     "effacerFiltres": "Effacer les filtres",
     "destination": "Destination",
-    "destinationExemple": "Destination (ex : Lomé, Dakar, Abidjan…)",
+    "destinationExemple": "Destination (ex : Lomé, Kpalimé, Aného…)",
     "rechercher": "Rechercher",
     "filtres": "Filtres",
     "rechercheEnCours": "Recherche en cours…",
@@ -1328,7 +1328,12 @@
     "infoChauffeur": "Nom, numéro, véhicule et plaque de votre chauffeur vous sont envoyés au plus tard 24 heures avant votre arrivée. En réservant, vous acceptez nos <cgu>conditions générales de vente</cgu>.",
     "aPartirDe": "à partir de",
     "seConnecterPourPayer": "Se connecter pour payer",
-    "connexionDerniere": "Remplissez toute la demande sans compte : la connexion n'est demandée qu'avant le paiement, et votre saisie est conservée."
+    "connexionDerniere": "Remplissez toute la demande sans compte : la connexion n'est demandée qu'avant le paiement, et votre saisie est conservée.",
+    "champRequis": "Champ requis.",
+    "vehiculeApresVol": "Indiquez d'abord l'aéroport, la date et l'heure d'arrivée pour choisir le véhicule.",
+    "recapBloque": "Arrivée trop proche : choisissez une date ou une heure plus tardive pour voir le prix.",
+    "groupe": "Plus de 7 voyageurs ? Réservez un second transfert, ou <lien>écrivez-nous</lien> pour un groupe.",
+    "groupeSujet": "Transfert aéroport pour un groupe"
   },
   "transfertDetail": {
     "statuts": {
@@ -1374,8 +1379,8 @@
   "concierge": {
     "suggestions": {
       "s1": "Je viens à Lomé pendant 5 jours, avec un budget de 500 €. Je veux un appartement confortable, un chauffeur à l'aéroport et des activités à faire.",
-      "s2": "On part à 4 amis à Cotonou en décembre : aide-nous à choisir un logement et un programme.",
-      "s3": "Que faire un week-end à Ouagadougou, et quel budget prévoir ?",
+      "s2": "On part à 4 amis à Lomé en décembre : aide-nous à choisir un logement et un programme.",
+      "s3": "Que faire un week-end à Kpalimé, et quel budget prévoir ?",
       "s4": "Quels quartiers choisir à Lomé pour être près de la plage ?"
     },
     "erreurReponse": "Le Concierge n'a pas pu répondre.",
@@ -2017,12 +2022,12 @@
     "indicatif": "Équivalent indicatif ; le débit est effectué en F CFA."
   },
   "prelancement": {
-    "titre": "Kwa-Ba ouvre bientôt !",
+    "titre": "Les logements ouvrent bientôt sur Kwa-Ba",
     "texte": "Créez votre annonce dès maintenant. Elle sera vérifiée par notre équipe et mise en ligne dès l'ouverture des réservations. Les premiers hôtes inscrits seront mis en avant.",
     "creer": "Créer mon annonce",
     "plusTard": "Plus tard",
     "fermer": "Fermer",
-    "bandeau": "Les réservations ouvrent très bientôt. Suivez-nous pour être parmi les premiers !",
+    "bandeau": "Le transfert aéroport est déjà réservable. Les logements ouvrent très bientôt : suivez-nous pour être parmi les premiers !",
     "instagram": "Suivre Kwa-Ba sur Instagram",
     "fermerBandeau": "Masquer ce message",
     "badge": "En attente d'ouverture",
@@ -2594,24 +2599,88 @@
   },
   "espacePartenaire": {
     "devenir": {
-      "titre": "Devenir partenaire Kwa-Ba",
-      "intro": "Logement, voiture ou volant : choisissez comment travailler avec Kwa-Ba. Un même compte peut cumuler les rôles.",
+      "surtitre": "Partenaires Kwa-Ba",
+      "titre": "Travaillez avec Kwa-Ba",
+      "intro": "Votre logement, votre voiture ou votre volant : rejoignez un réseau de partenaires vérifiés au Togo.",
+      "atouts": {
+        "inscription": "Inscription en ligne et gratuite",
+        "verification": "Dossier vérifié par notre équipe",
+        "versements": "Versements par Mobile Money"
+      },
+      "rolesTitre": "Choisissez votre rôle",
+      "rolesTexte": "Un même compte peut être hôte, propriétaire et chauffeur : commencez par l'un, ajoutez les autres quand vous voulez.",
       "logement": {
         "titre": "J'ai un logement",
-        "texte": "Publiez votre logement, nous le vérifions et vous accompagnons.",
+        "texte": "Publiez votre logement : notre équipe le visite, puis le met en ligne.",
+        "points": {
+          "a": "Publication gratuite",
+          "b": "Visite de vérification sur place",
+          "c": "Vous fixez vos prix et votre calendrier"
+        },
+        "chiffre": "Vos réservations payées en ligne",
         "cta": "Devenir hôte"
       },
       "voiture": {
         "titre": "J'ai une voiture",
-        "texte": "Louez-la avec ou sans chauffeur, ou pour les transferts aéroport. Vous fixez votre prix.",
+        "texte": "Louez-la avec ou sans chauffeur, ou pour les transferts aéroport.",
+        "points": {
+          "a": "Vous fixez votre prix par jour",
+          "b": "Location et transferts aéroport",
+          "c": "Vous gardez la main sur votre calendrier"
+        },
+        "chiffre": "Commission de {commission} %, {fondateur} % pendant le Programme Fondateurs",
         "cta": "Proposer ma voiture"
       },
       "chauffeur": {
         "titre": "Je suis chauffeur",
-        "texte": "Transferts aéroport et missions de location : 6 000 FCFA par jour, 6 500 au niveau Excellence.",
+        "texte": "Conduisez les voyageurs Kwa-Ba : transferts aéroport et missions de location.",
+        "points": {
+          "a": "Missions proposées près de chez vous",
+          "b": "Niveau Excellence : priorité sur les séjours",
+          "c": "Versement après chaque mission"
+        },
+        "chiffre": "{jour} par jour de mission, {excellence} au niveau Excellence",
         "cta": "Devenir chauffeur"
       },
-      "verification": "Chaque partenaire est vérifié par Kwa-Ba (pièces, visite ou entretien) et signe son contrat avant d'être en ligne."
+      "etapesTitre": "Comment ça marche",
+      "etapes": {
+        "inscription": {
+          "titre": "Inscription",
+          "texte": "Votre fiche en ligne, en quelques minutes."
+        },
+        "pieces": {
+          "titre": "Pièces",
+          "texte": "Photo ou PDF de vos documents, supprimés une fois vérifiés."
+        },
+        "visite": {
+          "titre": "Visite ou entretien",
+          "texte": "Inspection du véhicule, ou entretien et essai de conduite."
+        },
+        "contrat": {
+          "titre": "Contrat et mise en ligne",
+          "texte": "Vous signez en ligne, notre équipe vous publie."
+        }
+      },
+      "aPreparerTitre": "Ce qu'il vous faut",
+      "aPreparer": {
+        "voiture": {
+          "titre": "Pour proposer une voiture",
+          "a": "Carte grise du véhicule",
+          "b": "Attestation d'assurance en cours",
+          "c": "Visite technique en cours",
+          "d": "Pièce d'identité (et RCCM pour une entreprise)",
+          "e": "8 photos : avant, arrière, côtés, intérieur, tableau de bord, coffre"
+        },
+        "chauffeur": {
+          "titre": "Pour devenir chauffeur",
+          "a": "18 ans au moins",
+          "b": "Permis de conduire obtenu depuis 3 ans au moins",
+          "c": "Pièce d'identité en cours de validité",
+          "d": "Extrait de casier judiciaire de moins de 3 mois",
+          "e": "Formation Kwa-Ba, suivie avec notre équipe"
+        }
+      },
+      "verification": "Chaque partenaire est vérifié par Kwa-Ba et signe son contrat avant d'être en ligne : c'est ce qui permet aux voyageurs de réserver en confiance."
     },
     "commun": {
       "connexion": "Connectez-vous pour accéder à votre espace partenaire.",
@@ -2806,6 +2875,29 @@
       "bloquer": "Bloquer ces jours",
       "retirer": "Retirer",
       "indispoEnregistree": "Jours bloqués."
+    },
+    "formulaire": {
+      "sections": {
+        "coordonnees": "Vos coordonnées",
+        "activite": "Votre activité",
+        "versements": "Vos versements",
+        "entreprise": "Votre structure",
+        "validation": "Validation"
+      },
+      "langues": {
+        "fr": "Français",
+        "en": "Anglais",
+        "ee": "Éwé",
+        "kbp": "Kabiyè"
+      },
+      "autresLangues": "Autres langues (facultatif)",
+      "versementsAide": "Vos revenus sont versés sur ce compte, à votre nom.",
+      "etapesTitre": "Les étapes",
+      "aPreparer": "À préparer",
+      "aide": "Une question ? Écrivez-nous",
+      "securite": "Vos documents servent uniquement à la vérification et sont supprimés une fois contrôlés.",
+      "particulierAide": "Vous louez votre propre voiture.",
+      "entrepriseAide": "Agence de location ou flotte de véhicules."
     }
   },
   "evasion": {

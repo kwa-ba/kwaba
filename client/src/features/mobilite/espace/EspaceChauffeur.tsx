@@ -6,17 +6,21 @@ import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Link } from "@/i18n/navigation";
-import { useConfigPaiement } from "@/features/paiements";
+import { Handshake } from "lucide-react";
 import { erreursApi } from "@/components/backoffice/Panneau";
+import PageHero from "@/components/layout/PageHero";
+import FormField from "@/components/ui/FormField";
+import PhoneInput from "@/components/ui/PhoneInput";
 import { useFormat } from "@/lib/format";
 import api from "@/lib/api";
 import type { Revenus } from "./api";
 import { inscrireChauffeur, lireEspaceChauffeur } from "./api";
 import DossierEspace from "./DossierEspace";
+import { ChampsVersement, PanneauInscription, Puces, Section, VERSEMENT_VIDE, type Versement } from "./Formulaire";
 import StatutPartenaire from "./StatutPartenaire";
 
-const champ = "w-full py-2.5 px-3 bg-surface border border-gray-200 rounded-xl text-sm";
 const MISSIONS = ["transfert", "avec_chauffeur", "chauffeur_seul"] as const;
+const LANGUES = ["fr", "en", "ee", "kbp"] as const;
 const CLE = ["espace-partenaire", "chauffeur"];
 
 export function BlocRevenus({ revenus }: { revenus: Revenus }) {
@@ -40,69 +44,88 @@ export function BlocRevenus({ revenus }: { revenus: Revenus }) {
 
 function Inscription({ onFait }: { onFait: () => void }) {
   const t = useTranslations("espacePartenaire");
-  const { data: config } = useConfigPaiement();
   const { data: aeroports = [] } = useQuery({ queryKey: ["transferts", "aeroports"], queryFn: async () => (await api.get<{ code: string; ville: string }[]>("/v1/transferts/aeroports/")).data });
-  const [f, setF] = useState({ prenom: "", nom: "", telephone: "", date_naissance: "", langues: "fr", disponibilites: "", contact_urgence_nom: "",
-    contact_urgence_telephone: "", pays_versement: "TG", operateur_versement: "", numero_versement: "", titulaire_mobile_money: "" });
+  const [f, setF] = useState({ prenom: "", nom: "", telephone: "", date_naissance: "", disponibilites: "", contact_urgence_nom: "", contact_urgence_telephone: "" });
+  const [versement, setVersement] = useState<Versement>(VERSEMENT_VIDE);
   const [aeroportsChoisis, setAeroports] = useState<string[]>([]);
   const [missions, setMissions] = useState<string[]>(["transfert"]);
+  const [langues, setLangues] = useState<string[]>(["fr"]);
+  const [autresLangues, setAutresLangues] = useState("");
   const [consentement, setConsentement] = useState(false);
   const [erreurs, setErreurs] = useState<Record<string, string>>({});
   const [envoi, setEnvoi] = useState(false);
-  const operateurs = (config?.pays ?? []).find((p) => p.code === f.pays_versement)?.operateurs ?? [];
-  const bascule = (liste: string[], v: string) => (liste.includes(v) ? liste.filter((x) => x !== v) : [...liste, v]);
 
   const inscrire = async (e: React.FormEvent) => {
     e.preventDefault();
     setEnvoi(true);
     setErreurs({});
     try {
-      await inscrireChauffeur({ ...f, langues: f.langues.split(/[,\s;]+/).filter(Boolean), aeroports: aeroportsChoisis, types_missions: missions, consentement });
+      await inscrireChauffeur({ ...f, ...versement, langues: [...langues, ...autresLangues.split(/[,;]+/).map((x) => x.trim()).filter(Boolean)],
+        aeroports: aeroportsChoisis, types_missions: missions, consentement });
       toast.success(t("chauffeur.inscrit"));
       onFait();
     } catch (err) {
-      setErreurs(erreursApi(err));
+      const lues = erreursApi(err);
+      setErreurs(lues);
+      // The first refused field gets the focus
+      const premier = Object.keys(lues).find((k) => k !== "detail");
+      if (premier) document.getElementById(`c-${premier}`)?.focus();
     } finally {
       setEnvoi(false);
     }
   };
-  const texte = (cle: keyof typeof f, libelle: string, type = "text") => (
-    <label className="text-sm">{libelle}<input type={type} className={champ} value={f[cle]} onChange={(e) => setF({ ...f, [cle]: e.target.value })} required={cle !== "disponibilites"} />
-      {erreurs[cle] && <span role="alert" className="text-xs text-red-600">{erreurs[cle]}</span>}</label>
+  const champ = (cle: keyof typeof f, libelle: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
+    <FormField id={`c-${cle}`} label={libelle} value={f[cle]} onChange={(e) => setF({ ...f, [cle]: e.target.value })} error={erreurs[cle]} {...props} />
   );
+  const aPreparer = (["a", "b", "c", "d", "e"] as const).map((l) => t(`devenir.aPreparer.chauffeur.${l}`));
+
   return (
-    <form onSubmit={inscrire} className="space-y-4 rounded-3xl border border-gray-100 bg-surface p-5 sm:p-8">
-      <h1 className="font-heading font-bold text-2xl text-dark">{t("chauffeur.inscriptionTitre")}</h1>
-      <p className="text-sm text-gray-600">{t("chauffeur.inscriptionIntro")}</p>
-      {erreurs.detail && <p role="alert" className="text-sm text-red-700 bg-red-50 rounded-xl p-3">{erreurs.detail}</p>}
-      <div className="grid sm:grid-cols-2 gap-3">
-        {texte("prenom", t("chauffeur.prenom"))}{texte("nom", t("chauffeur.nom"))}
-        {texte("telephone", t("commun.telephone"), "tel")}{texte("date_naissance", t("chauffeur.naissance"), "date")}
-        {texte("langues", t("chauffeur.langues"))}{texte("disponibilites", t("chauffeur.disponibilites"))}
-        {texte("contact_urgence_nom", t("chauffeur.urgenceNom"))}{texte("contact_urgence_telephone", t("chauffeur.urgenceTelephone"), "tel")}
+    <div className="bg-light pb-16">
+      <PageHero surtitre={<><Handshake size={16} /> {t("devenir.surtitre")}</>} titre={t("chauffeur.inscriptionTitre")} sousTitre={t("chauffeur.inscriptionIntro")} />
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 grid lg:grid-cols-3 gap-6 lg:gap-10 items-start">
+        <form onSubmit={inscrire} noValidate className="lg:col-span-2 space-y-6">
+          {erreurs.detail && <p role="alert" className="text-sm text-red-700 bg-red-50 rounded-2xl p-4">{erreurs.detail}</p>}
+          <Section numero={1} titre={t("formulaire.sections.coordonnees")}>
+            <div className="grid sm:grid-cols-2 gap-4">
+              {champ("prenom", t("chauffeur.prenom"), { autoComplete: "given-name", required: true })}
+              {champ("nom", t("chauffeur.nom"), { autoComplete: "family-name", required: true })}
+              <PhoneInput id="c-telephone" label={t("commun.telephone")} value={f.telephone} onChange={(v) => setF({ ...f, telephone: v })} error={erreurs.telephone} required />
+              {champ("date_naissance", t("chauffeur.naissance"), { type: "date", required: true })}
+              {champ("contact_urgence_nom", t("chauffeur.urgenceNom"), { required: true })}
+              <PhoneInput id="c-contact_urgence_telephone" label={t("chauffeur.urgenceTelephone")} value={f.contact_urgence_telephone}
+                onChange={(v) => setF({ ...f, contact_urgence_telephone: v })} error={erreurs.contact_urgence_telephone} required />
+            </div>
+          </Section>
+          <Section numero={2} titre={t("formulaire.sections.activite")}>
+            <Puces libelle={t("chauffeur.aeroports")} options={aeroports.map((a) => ({ valeur: a.code, libelle: a.ville }))}
+              valeurs={aeroportsChoisis} onChange={setAeroports} erreur={erreurs.aeroports} />
+            <Puces libelle={t("chauffeur.missions")} options={MISSIONS.map((m) => ({ valeur: m, libelle: t(`chauffeur.mission_${m}`) }))}
+              valeurs={missions} onChange={setMissions} erreur={erreurs.types_missions} />
+            <Puces libelle={t("chauffeur.langues")} options={LANGUES.map((l) => ({ valeur: l, libelle: t(`formulaire.langues.${l}`) }))}
+              valeurs={langues} onChange={setLangues} erreur={erreurs.langues} />
+            <div className="grid sm:grid-cols-2 gap-4">
+              <FormField id="c-autres-langues" label={t("formulaire.autresLangues")} value={autresLangues} onChange={(e) => setAutresLangues(e.target.value)} />
+              {champ("disponibilites", t("chauffeur.disponibilites"))}
+            </div>
+          </Section>
+          <Section numero={3} titre={t("formulaire.sections.versements")} aide={t("formulaire.versementsAide")}>
+            <ChampsVersement valeur={versement} onChange={setVersement} erreurs={erreurs} />
+          </Section>
+          <Section numero={4} titre={t("formulaire.sections.validation")}>
+            <label className="flex items-start gap-3 text-sm text-dark">
+              <input type="checkbox" className="accent-primary w-5 h-5 mt-0.5 shrink-0" checked={consentement} onChange={(e) => setConsentement(e.target.checked)} />
+              {t("commun.consentement")}
+            </label>
+            {erreurs.consentement && <p role="alert" className="text-xs text-red-600">{erreurs.consentement}</p>}
+            <button type="submit" disabled={envoi || !consentement}
+              className="w-full sm:w-auto px-8 py-4 rounded-2xl bg-secondary hover:bg-secondary-600 text-white font-bold shadow-md disabled:opacity-60">
+              {envoi ? t("commun.envoi") : t("chauffeur.inscrire")}
+            </button>
+          </Section>
+        </form>
+        <PanneauInscription aPreparer={aPreparer} />
       </div>
-      <fieldset><legend className="text-sm font-semibold mb-1">{t("chauffeur.aeroports")}</legend>
-        <div className="flex flex-wrap gap-2">{aeroports.map((a) => <button key={a.code} type="button" aria-pressed={aeroportsChoisis.includes(a.code)} onClick={() => setAeroports(bascule(aeroportsChoisis, a.code))}
-          className={aeroportsChoisis.includes(a.code) ? "px-3 py-1.5 rounded-full text-sm bg-primary text-white" : "px-3 py-1.5 rounded-full text-sm border border-gray-200"}>{a.ville}</button>)}</div>
-        {erreurs.aeroports && <span role="alert" className="text-xs text-red-600">{erreurs.aeroports}</span>}
-      </fieldset>
-      <fieldset><legend className="text-sm font-semibold mb-1">{t("chauffeur.missions")}</legend>
-        <div className="flex flex-wrap gap-2">{MISSIONS.map((m) => <button key={m} type="button" aria-pressed={missions.includes(m)} onClick={() => setMissions(bascule(missions, m))}
-          className={missions.includes(m) ? "px-3 py-1.5 rounded-full text-sm bg-primary text-white" : "px-3 py-1.5 rounded-full text-sm border border-gray-200"}>{t(`chauffeur.mission_${m}`)}</button>)}</div>
-        {erreurs.types_missions && <span role="alert" className="text-xs text-red-600">{erreurs.types_missions}</span>}
-      </fieldset>
-      <fieldset className="grid sm:grid-cols-2 gap-3"><legend className="text-sm font-semibold mb-1 sm:col-span-2">{t("commun.mobileMoney")}</legend>
-        <label className="text-sm">{t("commun.pays")}<select className={champ} value={f.pays_versement} onChange={(e) => setF({ ...f, pays_versement: e.target.value, operateur_versement: "" })}>
-          {(config?.pays ?? []).map((p) => <option key={p.code} value={p.code}>{p.nom}</option>)}</select></label>
-        <label className="text-sm">{t("commun.operateur")}<select className={champ} value={f.operateur_versement} onChange={(e) => setF({ ...f, operateur_versement: e.target.value })} required>
-          <option value="">—</option>{operateurs.map((o) => <option key={o.code} value={o.code}>{o.nom}</option>)}</select>
-          {erreurs.operateur_versement && <span role="alert" className="text-xs text-red-600">{erreurs.operateur_versement}</span>}</label>
-        {texte("numero_versement", t("commun.numero"), "tel")}{texte("titulaire_mobile_money", t("commun.titulaire"))}
-      </fieldset>
-      <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="accent-primary w-4 h-4 mt-0.5" checked={consentement} onChange={(e) => setConsentement(e.target.checked)} />{t("commun.consentement")}</label>
-      {erreurs.consentement && <p role="alert" className="text-xs text-red-600">{erreurs.consentement}</p>}
-      <button type="submit" disabled={envoi || !consentement} className="px-5 py-3 rounded-xl bg-primary text-white font-bold disabled:opacity-50">{envoi ? t("commun.envoi") : t("chauffeur.inscrire")}</button>
-    </form>
+    </div>
   );
 }
 
@@ -118,7 +141,7 @@ export default function EspaceChauffeur() {
   if (status === "unauthenticated") return <p className="max-w-3xl mx-auto px-4 py-10 text-gray-600">{t("chauffeur.connexion")}</p>;
 
   if (isLoading || !data) return <div className="max-w-4xl mx-auto px-4 py-10"><div className="h-64 skeleton rounded-3xl" /></div>;
-  if (!data.chauffeur) return <div className="max-w-3xl mx-auto px-4 py-8"><Inscription onFait={rafraichir} /></div>;
+  if (!data.chauffeur) return <Inscription onFait={rafraichir} />;
   const c = data.chauffeur;
   const pretASoumettre = !!data.dossier?.pieces.every((p) => !["manquant", "refuse", "expire"].includes(p.etat));
   return (

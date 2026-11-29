@@ -33,7 +33,7 @@ DEFINITIONS = [
         "logement : ne propose jamais un logement ni un prix qui ne vient pas de cet outil. Avec des dates, "
         "renvoie aussi la disponibilité et le coût total du séjour (frais de service compris).",
         {
-            'ville': {'type': 'string', 'description': 'Ville, par exemple Lomé, Cotonou, Abidjan'},
+            'ville': {'type': 'string', 'description': 'Ville, par exemple Lomé, Kpalimé, Aného'},
             'arrivee': {'type': 'string', 'description': "Date d'arrivée AAAA-MM-JJ (facultatif)"},
             'depart': {'type': 'string', 'description': 'Date de départ AAAA-MM-JJ (facultatif)'},
             'voyageurs': {'type': 'integer', 'description': 'Nombre de voyageurs (facultatif)'},
@@ -45,8 +45,8 @@ DEFINITIONS = [
     _outil(
         'devis_transfert',
         "Donne le prix exact d'un transfert aéroport → logement (aller seulement, pas de retour) avec un chauffeur partenaire Kwa-Ba, par "
-        "type de véhicule. Aéroports desservis : Lomé (LFW), Cotonou (COO), Ouagadougou (OUA), Niamey (NIM), "
-        "Bamako (BKO). L'heure est celle du billet (heure locale de l'aéroport).",
+        "type de véhicule. Aéroports desservis : {aeroports}. N'en propose aucun autre. L'heure est celle du billet "
+        "(heure locale de l'aéroport).",
         {
             'aeroport': {'type': 'string', 'description': 'Code IATA, par exemple LFW'},
             'arrivee': {'type': 'string', 'description': "Date et heure d'atterrissage AAAA-MM-JJTHH:MM (heure locale)"},
@@ -72,6 +72,15 @@ DEFINITIONS = [
         ['nom', 'destination', 'voyageurs', 'logements'],
     ),
 ]
+
+
+def definitions() -> list[dict]:
+    """The declarations given to the model, with the airports open for booking today: an airport closed until its
+    prices are validated (T-H9) is never promised (recette mobilité du 25/11, M-05)."""
+    ouverts = ', '.join(f"{a['ville']} ({a['code']})" for a in transferts.aeroports_ouverts()) or 'aucun pour le moment'
+    return [{**d, 'description': d['description'].format(aeroports=ouverts)} if d['name'] == 'devis_transfert' else d
+            for d in DEFINITIONS]
+
 
 LIBELLES = {
     'rechercher_logements': 'Je cherche des logements',

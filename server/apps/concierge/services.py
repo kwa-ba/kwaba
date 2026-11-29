@@ -120,7 +120,7 @@ def _recherche_web() -> bool:
 
 
 def _outils(recherche_web: bool) -> list:
-    liste = list(outils.DEFINITIONS)
+    liste = outils.definitions()
     if recherche_web:
         liste.append({'type': 'google_search'})
     return liste

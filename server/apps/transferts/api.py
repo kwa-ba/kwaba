@@ -165,3 +165,8 @@ def versements_du_proprietaire(proprietaire_id) -> list[dict]:
              'date': v.envoye_le or v.date_prevue}
             for v in VersementProprietaireTransfertModel.objects.filter(proprietaire_id=proprietaire_id)
             .exclude(statut='annule').select_related('transfert').order_by('-date_prevue')[:50]]
+
+
+def marge_proprio() -> float:
+    """Band, in % of the Kwa-Ba fare, within which an owner sets their transfer price (T-H25)."""
+    return float(tarifs.marge_proprio())

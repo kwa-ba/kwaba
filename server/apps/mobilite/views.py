@@ -15,3 +15,16 @@ class GammesView(APIView):
         usage = request.query_params.get('usage')
         return Response(api.gammes(transfert=True if usage == 'transfert' else None,
                                    location=True if usage == 'location' else None))
+
+
+class ConditionsPartenairesView(APIView):
+    """GET: the current rates of the partners (owner's commission, driver's day, band of the transfer price), for the
+    « Devenir partenaire » page (T-H12). Public: they are the terms offered to anyone who signs up."""
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request):
+        from apps.locations import api as locations  # local imports: the rates live in their modules
+        from apps.transferts import api as transferts
+
+        return Response({**locations.conditions_partenaires(), 'marge_transfert': transferts.marge_proprio()})

@@ -117,3 +117,22 @@ Les propriétaires et les chauffeurs s'inscrivent eux-mêmes depuis leur compte 
 | pièces et soumission (les trois) | dépôt d'un fichier (supprimé après vérification), « Soumettre mon dossier » (Inscrit → Visite planifiée) | `GET\|POST /api/v1/mobilite/espace/dossier/<type>/<id>/`, `POST /api/v1/mobilite/espace/verification/<type>/<id>/soumettre/`, `GET /api/v1/mobilite/espace/` (profils du compte) |
 
 Ce qui est créé depuis l'espace naît « Inscrit » et hors ligne (`actif=False`). Une fois le véhicule vérifié, ce qui l'identifie (gamme, immatriculation, châssis, 1re mise en circulation) ne change que par l'équipe. Les prix en transfert suivent les règles du back-office (fourchette ± `transfert_marge_proprio`). Les deux espaces sont privés (`middleware.ts`, `CHEMINS_PRIVES`, noindex).
+
+## Recette « challenge » du 25 novembre : corrections (29 novembre)
+
+| Constat | Correction |
+|---|---|
+| M-01 aéroports étrangers au prix de Lomé | Déjà corrigé en phase 3 (T-H9) : réservation fermée hors Togo tant que les prix ne sont pas validés |
+| M-02 location « déjà disponible » mais fermée | La fenêtre de prélancement ne cite la location que si elle est vraiment ouverte (`useLocationOuverte`, même règle que `/location` : paramètres, véhicules publiés, lieux) |
+| M-03 `/auto/espace` en 404 | Déjà corrigé en phase 5 (espace propriétaire) |
+| M-04 « ouverture très bientôt » alors que le transfert se paie | Bandeau et fenêtre de prélancement par produit : les logements ouvrent bientôt, le transfert est déjà réservable |
+| M-05 / MOB-S5 périmètre hors Togo | Exemples de recherche et du Concierge au Togo ; l'outil `devis_transfert` du Concierge annonce les aéroports ouverts à la réservation, lus à chaque conversation (`outils.definitions()`) |
+| M-06 saisie perdue au changement de langue ou de devise | Le brouillon du transfert est gardé à chaque modification (onglet, 30 min) et relu au montage ; effacé à la création (`features/transferts/demande.ts`) |
+| M-07 numéro de vol requis bloquant en silence | Le bouton reste actif : chaque champ manquant est signalé sous le champ, le premier reçoit le focus, avant la connexion comme après |
+| M-09 groupe de plus de 7 | À 7 voyageurs : réserver un second transfert ou écrire à l'équipe (lien) |
+| M-11 récapitulatif pendant le blocage « 6 h » | Le récapitulatif n'affiche ni véhicule ni total quand l'arrivée est trop proche |
+
+Non traités ici : M-08 (bulle du Concierge sur le récapitulatif, à vérifier sur écran), M-10 (format de date du sélecteur natif, dépend du navigateur), ponts Together ↔ mobilité.
+
+**« Devenir partenaire » et formulaires d'inscription** : page refaite (rôles avec leurs avantages et leurs conditions, étapes, pièces à préparer) ; les taux affichés viennent de `GET /api/v1/mobilite/conditions-partenaires/` (public : commission propriétaire, Fondateurs, Fidèle, journée chauffeur standard et Excellence, marge du prix de transfert), lus dans Finance → Paramètres. Formulaires chauffeur et propriétaire en sections numérotées (coordonnées, activité, versements, validation) avec un panneau « Les étapes / À préparer » ; focus sur le premier champ refusé.
+
