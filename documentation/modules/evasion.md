@@ -50,6 +50,20 @@ Les inclus sont des étiquettes : aucun n'est un produit réservable ni payé à
 - **Plafonds de caution** Évasion (`caution_evasion_*` du référentiel finance) : hors Lot 0.
 - **Modèle B** (prestataires, expériences, créneaux, répartition) : après le webhook FedaPay, les sous-comptes et une finance stable.
 
+## Données de démonstration
+
+`scripts/maintenance.sh seed-demo` (préprod) lance `seed_demo`, qui crée entre autres cinq établissements du littoral, puis `seed_evasion_demo`, qui leur attache une formule :
+
+| Annonce | Zone | Vue | Formule | Plage surveillée |
+|---|---|---|---|---|
+| Hôtel Sarakawa View | Lomé-plage | mer | petit-déjeuner | oui |
+| Résidence Baguida Plage | Baguida | mer | demi-pension | non |
+| Avépozo Beach Lodge | Avépozo | jardin | pension complète | non précisé |
+| Lac Togo Resort | Agbodrafo | lagune | tout compris | non |
+| Aného Bay Resort | Aného | mer | tout compris | oui |
+
+Relançable sans doublon ; refusé en production. `seed_evasion_demo` exige les annonces de `seed_demo` et applique les mêmes règles qu'un hôte (type d'annonce, petit-déjeuner inclus).
+
 ## Recette
 
 1. Module masqué : l'offre 1 est inchangée (`tests/integration/evasion/test_module_off.py`).

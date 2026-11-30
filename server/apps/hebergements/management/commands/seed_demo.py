@@ -53,6 +53,19 @@ DEMO = [
     ("Accra Skyline Apartment", "appartement", "Accra", "Airport Residential Area", 70000, 4.6, 88, 4,
      "photo-1545324418-cc1a3fa10c00", ["piscine", "wifi", "clim", "gym", "parking"],
      "Appartement haut de gamme au 12e étage, vue panoramique sur Accra. Piscine sur le toit et sécurité 24h/24."),
+    # Establishments of the Togolese coast, from Baguida to Aného (Kwa-Ba Evasion: seed_evasion_demo adds their board)
+    ("Résidence Baguida Plage", "residence", "Baguida", "Route d'Aného, Baguida", 60000, 4.6, 42, 4,
+     "photo-1566073771259-6a8506099945", ["piscine", "wifi", "clim", "parking", "acces_plage"],
+     "Résidence hôtelière les pieds dans le sable, à vingt minutes de l'aéroport. Appartements climatisés, piscine face à la mer et demi-pension servie au restaurant de plage."),
+    ("Avépozo Beach Lodge", "chambre_hotel", "Avépozo", "Bord de mer, Avépozo", 45000, 4.5, 27, 2,
+     "photo-1499793983690-e29da59ef1c2", ["wifi", "clim", "jardin", "acces_plage"],
+     "Lodge de bungalows dans un jardin de cocotiers, au bord de la plage d'Avépozo. Pension complète avec poisson grillé du jour et feu de camp le soir."),
+    ("Lac Togo Resort", "chambre_hotel", "Agbodrafo", "Rive du lac Togo, Agbodrafo", 95000, 4.8, 64, 3,
+     "photo-1590523277543-a94d2e4eb00b", ["piscine", "wifi", "clim", "parking", "spa"],
+     "Resort tout compris sur la rive du lac Togo : kayak, paddle et pédalo, mini-club pour les enfants et cocktails au coucher du soleil. Traversée en pirogue vers Togoville sur demande."),
+    ("Aného Bay Resort", "residence", "Aného", "Front de mer, Aného", 120000, 4.9, 38, 6,
+     "photo-1613490493576-7fde63acd811", ["piscine", "wifi", "clim", "parking", "acces_plage"],
+     "Résidence tout compris face à l'océan, entre mer et lagune. Navette depuis l'aéroport, soirées DJ et barbecue de plage, bracelet tout compris pour toute la famille."),
 ]
 
 
@@ -70,6 +83,10 @@ POSITIONS = {
     "Maison de Pierre": (-1.948, 30.062),
     "Bungalow Lagon": (-6.265, 39.537),
     "Accra Skyline Apartment": (5.602, -0.18),
+    "Résidence Baguida Plage": (6.1609, 1.3231),
+    "Avépozo Beach Lodge": (6.1681, 1.3542),
+    "Lac Togo Resort": (6.2242, 1.4790),
+    "Aného Bay Resort": (6.2283, 1.5925),
 }
 
 # Typical details per listing type (bedrooms, bathrooms, beds, breakfast)
@@ -81,6 +98,7 @@ DETAILS = {
     'studio': {'chambres': 0, 'salles_de_bain': 1, 'lits_doubles': 1, 'petit_dejeuner': 'non'},
     'chambre_hotel': {'chambres': 1, 'salles_de_bain': 1, 'lits_doubles': 1, 'petit_dejeuner': 'inclus'},
     'auberge': {'chambres': 1, 'salles_de_bain': 1, 'lits_simples': 2, 'petit_dejeuner': 'inclus'},
+    'residence': {'chambres': 2, 'salles_de_bain': 2, 'lits_doubles': 2, 'lits_simples': 2, 'petit_dejeuner': 'inclus'},
 }
 # How to find the place (agent and paid bookings only)
 POINTS_REPERE = {
