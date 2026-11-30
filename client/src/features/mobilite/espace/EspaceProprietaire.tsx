@@ -15,6 +15,7 @@ import { useFormat } from "@/lib/format";
 import type { EspaceProprietaire as Espace, VehiculeEspace } from "./api";
 import { inscrireProprietaire, lireEspaceProprietaire } from "./api";
 import DossierEspace from "./DossierEspace";
+import CodeFinMission from "./CodeFinMission";
 import EditeurVehicule from "./EditeurVehicule";
 import { ChampsVersement, ChoixCartes, PanneauInscription, Puces, Section, VERSEMENT_VIDE, type Versement } from "./Formulaire";
 import { BlocRevenus } from "./EspaceChauffeur";
@@ -170,7 +171,9 @@ export default function EspaceProprietaire() {
             {(data.locations ?? []).length === 0 ? <p className="text-sm text-gray-500">{t("proprietaire.aucuneLocation")}</p> : (
               <ul className="divide-y divide-gray-100 text-sm">{data.locations!.map((l) => (
                 <li key={l.reference} className="py-2 flex justify-between gap-2">
-                  <span>{formatDate(l.debut)} → {formatDate(l.fin)} · {l.quoi}<span className="block text-xs text-gray-500">{l.reference} · {l.lieu} · {l.statut}</span></span>
+                  <span>{formatDate(l.debut)} → {formatDate(l.fin)} · {l.quoi}<span className="block text-xs text-gray-500">{l.reference} · {l.lieu} · {l.statut}</span>
+                    {l.a_terminer && <CodeFinMission url={`/v1/locations/espace-proprietaire/locations/${l.id}/terminer/`} onFait={rafraichir} />}
+                  </span>
                   <strong className="tabular-nums">{formatFcfa(l.montant)}</strong>
                 </li>
               ))}</ul>

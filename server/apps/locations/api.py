@@ -1,3 +1,4 @@
+from django.utils import timezone
 from .models import ParametresLocationModel, PartenaireLocationModel
 
 
@@ -220,7 +221,8 @@ def missions_du_chauffeur(chauffeur_id) -> list[dict]:
 
     from .models import LocationModel
 
-    return [{'produit': 'location', 'reference': x.reference, 'debut': x.debut, 'lieu': x.lieu_prise.nom,
+    return [{'produit': 'location', 'id': str(x.id), 'reference': x.reference, 'debut': x.debut, 'lieu': x.lieu_prise.nom,
+             'a_terminer': x.statut == 'partenaire_assigne' and x.debut <= timezone.now(),
              'quoi': x.libelle, 'statut': mobilite.LIBELLES_CYCLE[mobilite.statut_unifie(x.statut, x.debut, x.fin)],
              'montant': x.montant_chauffeur}
             for x in LocationModel.objects.filter(chauffeur_partenaire_id=chauffeur_id).select_related(
@@ -250,3 +252,31 @@ def conditions_partenaires() -> dict:
         'chauffeur_jour': jour - services.part_kwaba_jour(),
         'chauffeur_jour_excellence': jour - services.part_kwaba_jour(reduite=True),
     }
+
+
+def terminer_par_chauffeur(location_id, chauffeur_id, code) -> bool:
+    """F-12: the partner driver of a rental enters its mission end code. False if it is not their mission; raises
+    ValueError with the message to show."""
+    from . import services
+    from .models import LocationModel
+
+    location = LocationModel.objects.filter(pk=location_id, chauffeur_partenaire_id=chauffeur_id).first()
+    if location is None:
+        return False
+    try:
+        services.terminer(location, code)
+    except services.LocationErreur as exc:
+        raise ValueError(str(exc)) from exc
+    return True
+
+
+def fins_a_confirmer() -> list[dict]:
+    """F-12: rentals closed without their mission end code, payouts blocked until an agent confirms."""
+    from .models import LocationModel
+
+    return [{'produit': 'location', 'id': str(x.id), 'reference': x.reference, 'fin_prevue': x.fin,
+             'termine_le': x.termine_le, 'quoi': x.libelle,
+             'partenaire': x.partenaire.nom if x.partenaire_id else (x.chauffeur_nom or ''),
+             'telephone_voyageur': x.telephone, 'montant': x.prix, 'litige': x.fin_litige}
+            for x in LocationModel.objects.filter(fin_a_confirmer=True).select_related('partenaire', 'categorie')
+            .order_by('termine_le')]

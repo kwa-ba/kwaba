@@ -4,7 +4,7 @@ import { annulerLocationAdmin, attribuerLocation, lireChoixAttribution, retenirC
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { apiErrorMessage } from "@/lib/api";
+import api, { apiErrorMessage } from "@/lib/api";
 import { formatDate, formatPrice } from "@/lib/utils";
 import { PAGE_SIZE, useAdminList, useDebounced } from "@/lib/useAdminList";
 import AdminTable, { ActionButton, Pagination, Pill, SearchInput, type Colonne } from "@/components/backoffice/AdminTable";
@@ -131,12 +131,27 @@ export default function Suivi() {
       {etatCaution(l) && <p className="text-muted">{etatCaution(l)}</p>}</div> },
     { titre: "Statut", cellule: (l) => <div className="flex flex-col items-start gap-1"><Pill ton={TON[l.statut]}>{l.statut_libelle}</Pill>
       {l.partenaire && <span className="text-xs text-muted">{l.partenaire.nom}</span>}
-      {l.chauffeur_partenaire && <span className="text-xs text-muted">Chauffeur : {l.chauffeur_partenaire.nom}</span>}</div> },
+      {l.chauffeur_partenaire && <span className="text-xs text-muted">Chauffeur : {l.chauffeur_partenaire.nom}</span>}
+      {l.fin_a_confirmer && <span className="text-xs text-orange-700">Clôturée sans code : versements à confirmer</span>}</div> },
   ];
 
   const actions = (l: AdminLocation) => (
     <>
       {["confirmee", "partenaire_assigne", "terminee"].includes(l.statut) && <BoutonFacture objet="location" id={l.id} />}
+      {l.statut === "partenaire_assigne" && (
+        <ActionButton onClick={async () => {
+          const code = window.prompt(`Code de fin de mission de ${l.reference} (donné par le voyageur ou le partenaire au téléphone) :`);
+          if (!code) return;
+          try {
+            await api.post(`/v1/admin/location/locations/${l.id}/fin/`, { action: "code", code });
+            toast.success("Terminée : facture et versements suivent.");
+            queryClient.invalidateQueries({ queryKey: ["admin"] });
+          } catch (err) {
+            toast.error(apiErrorMessage(err));
+          }
+        }}>Saisir le code de fin</ActionButton>
+      )}
+
       {(l.statut === "confirmee" || l.statut === "partenaire_assigne") && (
         <ActionButton onClick={() => ouvrir(l)}>{l.statut === "partenaire_assigne" ? "Modifier l'attribution" : "Attribuer"}</ActionButton>
       )}

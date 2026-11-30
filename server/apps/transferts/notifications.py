@@ -56,6 +56,17 @@ def a_attribuer(t: TransfertModel, urgent: bool = False):
     })
 
 
+def fin_a_confirmer(t: TransfertModel):
+    """F-12: a ride closed without its mission end code; its payouts wait for an agent's confirmation."""
+    destinataires = paiements.emails_admins()
+    if not destinataires:
+        logger.error("Transfert %s clôturé sans code mais aucun administrateur à prévenir", t.reference)
+        return
+    paiements.envoyer_email('emails/transferts/fin_a_confirmer.txt', f"[Kwa-Ba] Course clôturée sans code : {t.reference}",
+                            destinataires, {**_course(t), 'chauffeur': f"{t.chauffeur.prenom} {t.chauffeur.nom}" if t.chauffeur else '-',
+                                            'url_admin': f"{settings.FRONTEND_URL}/backoffice/mobilite?onglet=a-traiter"})
+
+
 def chauffeur_au_voyageur(transfert: TransfertModel):
     c, city = transfert.chauffeur, transfert.aeroport.ville
     with in_language(transfert.voyageur.language):

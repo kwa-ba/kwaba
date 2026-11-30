@@ -451,6 +451,10 @@ def _location(loc: LocationModel) -> dict:
         'partenaire': {'id': loc.partenaire_id, 'nom': loc.partenaire.nom} if loc.partenaire_id else None,
         'vehicule': loc.vehicule, 'immatriculation': loc.immatriculation,
         'chauffeur_nom': loc.chauffeur_nom, 'chauffeur_telephone': loc.chauffeur_telephone,
+        # End of the mission (F-12)
+        'termine_le': loc.termine_le, 'cloture': loc.cloture,
+        'cloture_libelle': loc.get_cloture_display() if loc.cloture else '', 'fin_a_confirmer': loc.fin_a_confirmer,
+        'fin_litige': loc.fin_litige, 'fin_confirmee_le': loc.fin_confirmee_le,
         'cree_le': loc.cree_le,
     }
 
@@ -561,6 +565,34 @@ class LocationCautionView(APIView):
             return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         activity.record("backoffice_modification", request, actor=request.user, objet="location", id=str(loc.pk),
                         libelle=loc.reference, operation="retenue_caution", **donnees.validated_data)
+        return Response(_location(_locations().get(pk=pk)))
+
+
+class LocationFinView(APIView):
+    """POST {action: code | confirmer | litige, code, motif}: end of a rental (F-12), as for a transfer."""
+    permission_classes = [EstAdministrateur]
+
+    def post(self, request, pk):
+        loc = _locations().filter(pk=pk).first()
+        if not loc:
+            return Response({'detail': 'Location introuvable.'}, status=status.HTTP_404_NOT_FOUND)
+        action = request.data.get('action')
+        try:
+            if action == 'code':
+                services.terminer(loc, request.data.get('code', ''), par_agent=True)
+            elif action in ('confirmer', 'litige'):
+                motif = str(request.data.get('motif', '')).strip()
+                if action == 'litige' and len(motif) < 10:
+                    return Response({'motif': ['Expliquez le litige (10 caractères au moins).']},
+                                    status=status.HTTP_400_BAD_REQUEST)
+                services.confirmer_fin(loc, par_id=request.user.pk, litige=motif if action == 'litige' else '')
+            else:
+                return Response({'action': ['Action attendue : code, confirmer ou litige.']},
+                                status=status.HTTP_400_BAD_REQUEST)
+        except services.LocationErreur as exc:
+            return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        activity.record("backoffice_modification", request, actor=request.user, objet="location", id=str(loc.pk),
+                        libelle=loc.reference, operation=f"fin_{action}")
         return Response(_location(_locations().get(pk=pk)))
 
 

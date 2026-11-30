@@ -249,6 +249,35 @@ def contrat_partenaire_signe(objet_type: str, objet_id) -> None:
     verification.suivre_contrat(objet_type, int(objet_id))
 
 
+# --- End of the missions (F-12, decision 16) -------------------------------------------------------------------------
+
+CLOTURES = [('code', 'Code de fin de mission'), ('auto', 'Clôture automatique sans code'),
+            ('agent', "Code saisi par l'agent")]
+
+
+def code_fin() -> str:
+    """The mission end code of a booking: 4 digits, shown to the traveller who gives it to the driver (or the owner)."""
+    import secrets
+
+    return f'{secrets.randbelow(10000):04d}'
+
+
+def code_fin_valide(attendu: str, saisi) -> bool:
+    import hmac
+
+    return bool(attendu) and hmac.compare_digest(attendu, ''.join(str(saisi or '').split()))
+
+
+def cloture_auto_heures() -> int:
+    """Hours after the planned end before a ride or a rental without its code is closed (Finance → Paramètres)."""
+    from apps.finance import api as finance  # local import: finance is read at the call only
+
+    try:
+        return int(finance.parametre('cloture_auto_heures'))
+    except ValueError:
+        return 24
+
+
 # --- Cross-border clearance of a driver (T-H15) --------------------------------------------------------------------
 
 def habilites(pays: str) -> set[int]:

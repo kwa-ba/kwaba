@@ -55,6 +55,8 @@ class TransfertSerializer(serializers.ModelSerializer):
     remboursement = serializers.SerializerMethodField()
     annulation_gratuite = serializers.SerializerMethodField()
     reservation = serializers.UUIDField(source='reservation_id', read_only=True)
+    # F-12: the code the traveller gives the driver at the end of the ride (only while the ride is running)
+    code_fin = serializers.SerializerMethodField()
 
     class Meta:
         model = TransfertModel
@@ -64,11 +66,14 @@ class TransfertSerializer(serializers.ModelSerializer):
             'telephone', 'message', 'reservation', 'prix',
             'majoration_nuit', 'moyen', 'statut', 'expire_le', 'annule_par', 'chauffeur', 'avis_chauffeur', 'paiement',
             'remboursement',
-            'annulation_gratuite', 'cree_le',
+            'annulation_gratuite', 'code_fin', 'cloture', 'termine_le', 'cree_le',
         ]
 
     def get_vehicule(self, obj):
         return tarifs.vehicle(obj.categorie)
+
+    def get_code_fin(self, obj):
+        return obj.code_fin if obj.statut == 'chauffeur_assigne' else None
 
     def get_arrivee_locale(self, obj):
         """Arrival time in the airport's time zone, without offset: it is the one of the plane ticket."""

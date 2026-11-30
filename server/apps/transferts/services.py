@@ -9,7 +9,7 @@
     cancellation by Kwa-Ba (no driver available…): full refund
 """
 import logging
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from django.conf import settings
@@ -83,6 +83,7 @@ def creer(*, voyageur, aeroport: AeroportModel, arrivee: datetime, categorie: st
     return TransfertModel.objects.create(
         voyageur_id=voyageur.pk, aeroport=aeroport, arrivee=arrivee, categorie=categorie, passagers=passagers,
         bagages=bagages, prix=prix.prix, commission=prix.commission, zone=zone, tarifs_snapshot=snapshot,
+        code_fin=mobilite.code_fin(),
         statut='en_attente_paiement' if en_ligne else 'confirme',
         # Abroad, an agent sets the driver's board and lodging before the payment (F-08): no payment deadline yet
         expire_le=timezone.now() + paiements.delai_paiement() if en_ligne and not etranger else None,
@@ -276,12 +277,80 @@ def expirer() -> int:
     return expires
 
 
+# --- End of the ride (F-12, decision 16) -------------------------------------------------------------------------
+
+def _liberer_versements(transfert: TransfertModel) -> None:
+    """The ride is over (code, or confirmed by an agent): its payouts go at the next pass (within 48 h)."""
+    maintenant = timezone.now()
+    for modele in (VersementChauffeurModel, VersementProprietaireTransfertModel):
+        modele.objects.filter(transfert=transfert, statut='planifie', date_prevue__gt=maintenant).update(date_prevue=maintenant)
+
+
+def terminer(transfert: TransfertModel, code, *, par_agent: bool = False) -> TransfertModel:
+    """The mission end code, given by the traveller: « Terminée », the invoice and the payouts follow."""
+    with transaction.atomic():
+        transfert = TransfertModel.objects.select_for_update().get(pk=transfert.pk)
+        if transfert.statut != 'chauffeur_assigne':
+            raise TransfertErreur(t('transferts.not_in_progress'))
+        if not mobilite.code_fin_valide(transfert.code_fin, code):
+            raise TransfertErreur(t('transferts.end_code_wrong'))
+        transfert.statut, transfert.termine_le = 'termine', timezone.now()
+        transfert.cloture = 'agent' if par_agent else 'code'
+        transfert.save(update_fields=['statut', 'termine_le', 'cloture'])
+        _liberer_versements(transfert)
+    logger.info("Transfert %s terminé avec le code de fin de mission", transfert.reference)
+    return transfert
+
+
+def fin_prevue(transfert: TransfertModel):
+    return transfert.arrivee + timedelta(days=max(transfert.jours_mission - 1, 0))
+
+
+def cloturer_sans_code() -> int:
+    """A ride still running `cloture_auto_heures` (24) after its planned end is closed « Terminée » with an alert to
+    the team: the invoice is issued, the payouts wait in « Versements à confirmer » (decision 16)."""
+    from . import notifications
+
+    limite = timezone.now() - timedelta(hours=mobilite.cloture_auto_heures())
+    closes = 0
+    for transfert in TransfertModel.objects.filter(statut='chauffeur_assigne', arrivee__lte=limite).select_related('aeroport'):
+        if fin_prevue(transfert) > limite:
+            continue
+        if TransfertModel.objects.filter(pk=transfert.pk, statut='chauffeur_assigne').update(
+                statut='termine', termine_le=timezone.now(), cloture='auto', fin_a_confirmer=True):
+            closes += 1
+            try:
+                notifications.fin_a_confirmer(transfert)
+            except Exception:
+                logger.exception("Alerte de clôture automatique du transfert %s en échec", transfert.reference)
+    return closes
+
+
+def confirmer_fin(transfert: TransfertModel, *, par_id=None, litige: str = '') -> TransfertModel:
+    """The agent confirms a ride closed without its code (after a call to the traveller or the driver): the payouts
+    go. Or reports it in dispute: they stay blocked, with the reason."""
+    with transaction.atomic():
+        transfert = TransfertModel.objects.select_for_update().get(pk=transfert.pk)
+        if not transfert.fin_a_confirmer:
+            raise TransfertErreur("Ce transfert n'a pas de versement à confirmer.")
+        if litige.strip():
+            transfert.fin_litige = litige.strip()[:2000]
+            transfert.save(update_fields=['fin_litige'])
+            return transfert
+        transfert.fin_a_confirmer, transfert.fin_litige = False, ''
+        transfert.fin_confirmee_le, transfert.fin_confirmee_par_id = timezone.now(), par_id
+        transfert.save(update_fields=['fin_a_confirmer', 'fin_litige', 'fin_confirmee_le', 'fin_confirmee_par_id'])
+        _liberer_versements(transfert)
+    return transfert
+
+
 def envoyer_versements_chauffeurs() -> int:
     if not paiements.fedapay_actif():
         return 0
     envoyes = 0
     dus = VersementChauffeurModel.objects.filter(
-        statut='planifie', date_prevue__lte=timezone.now(), transfert__statut='chauffeur_assigne',
+        # F-12: only a finished ride (code, or confirmed by an agent) is paid
+        statut='planifie', date_prevue__lte=timezone.now(), transfert__statut='termine', transfert__fin_a_confirmer=False,
     ).select_related('chauffeur')[:50]
     for v in dus:
         c = v.chauffeur
@@ -292,8 +361,6 @@ def envoyer_versements_chauffeurs() -> int:
     for v in VersementChauffeurModel.objects.filter(statut='en_cours').exclude(payout_id='')[:50]:
         paiements.synchroniser_payout(v)
     envoyes += envoyer_versements_proprietaires()
-    # Driver paid: the ride is finished
-    TransfertModel.objects.filter(statut='chauffeur_assigne', versement__statut='envoye').update(statut='termine')
     return envoyes
 
 
@@ -303,7 +370,7 @@ def envoyer_versements_proprietaires() -> int:
 
     envoyes = 0
     dus = VersementProprietaireTransfertModel.objects.filter(
-        statut='planifie', date_prevue__lte=timezone.now(), transfert__statut__in=('chauffeur_assigne', 'termine'))[:50]
+        statut='planifie', date_prevue__lte=timezone.now(), transfert__statut='termine', transfert__fin_a_confirmer=False)[:50]
     for v in dus:
         compte = locations.versement_proprietaire(v.proprietaire_id)
         if not compte:
@@ -323,6 +390,7 @@ def passe() -> dict:
 
     stats = {
         'transferts_expires': expirer(),
+        'transferts_clotures_sans_code': cloturer_sans_code(),
         'versements_chauffeurs': envoyer_versements_chauffeurs(),
         'emails_transferts': notifications.envoyer_notifications(),
     }

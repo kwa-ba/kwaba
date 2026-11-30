@@ -372,6 +372,16 @@ class LocationModel(models.Model):
     location_envoyee_partenaire = models.BooleanField(default=False)
     mission_envoyee_chauffeur = models.BooleanField(default=False, db_default=False, help_text='Détail de la mission envoyé au chauffeur')
     caution_notifiee = models.BooleanField(default=False, db_default=False, help_text='Restitution de la caution annoncée au voyageur')
+    # End of the mission (F-12, decision 16): the traveller gives the code to the driver or the owner at the return →
+    # « Terminée », invoice and payouts. Without it, closed automatically after the planned end; payouts wait
+    code_fin = models.CharField(max_length=6, blank=True, default='', db_default='')
+    termine_le = models.DateTimeField(null=True, blank=True)
+    cloture = models.CharField(max_length=10, blank=True, default='', db_default='', choices=[
+        ('code', 'Code de fin de mission'), ('auto', 'Clôture automatique sans code'), ('agent', "Code saisi par l'agent")])
+    fin_a_confirmer = models.BooleanField(default=False, db_default=False, help_text='Versements bloqués : à confirmer')
+    fin_confirmee_le = models.DateTimeField(null=True, blank=True)
+    fin_confirmee_par_id = models.UUIDField(null=True, blank=True)
+    fin_litige = models.TextField(blank=True, default='', db_default='', help_text='Signalée en litige par un agent')
     cree_le = models.DateTimeField(auto_now_add=True)
 
     class Meta:

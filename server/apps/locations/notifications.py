@@ -189,6 +189,22 @@ def _nom_chauffeur(chauffeur_id) -> str:
     return f"{c['prenom']} {c['nom']}" if c else f"chauffeur {chauffeur_id}"
 
 
+def fin_a_confirmer(loc: LocationModel):
+    """F-12: a rental closed without its mission end code; its payouts wait for an agent's confirmation."""
+    destinataires = paiements.emails_admins()
+    if not destinataires:
+        logger.error("Location %s clôturée sans code mais aucun administrateur à prévenir", loc.reference)
+        return
+    corps = (f"La location {loc.reference} ({loc.libelle}) a été clôturée automatiquement : le code de fin de mission n'a "
+             f"pas été saisi.\nLa facture est émise, mais les versements restent bloqués jusqu'à votre confirmation.\n\n"
+             f"Voyageur : {loc.telephone}\nRetour prévu : {timezone.localtime(loc.fin):%d/%m/%Y %H:%M}\n\n"
+             f"Appelez le voyageur, le propriétaire ou le chauffeur, puis confirmez ou signalez un litige : "
+             f"{settings.FRONTEND_URL}/backoffice/mobilite?onglet=a-traiter (À traiter → Versements à confirmer)")
+    from django.core.mail import send_mail
+
+    send_mail(f"[Kwa-Ba] Location clôturée sans code : {loc.reference}", corps, None, destinataires)
+
+
 def envoyer_notifications() -> int:
     qs = LocationModel.objects.select_related('categorie', 'lieu_prise', 'lieu_retour', 'partenaire')
     payees = qs.filter(statut__in=('confirmee', 'partenaire_assigne'))

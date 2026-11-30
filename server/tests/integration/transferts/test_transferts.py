@@ -164,11 +164,15 @@ def test_cycle_complet_paiement_attribution_versement(client_for, make_user, fau
     v = VersementChauffeurModel.objects.get(transfert=t)
     assert (v.montant, v.commission) == (8500, 1500)
     VersementChauffeurModel.objects.filter(pk=v.pk).update(date_prevue=timezone.now() - timedelta(minutes=1))
-    paiements.passe()  # envoi
-    paiements.passe()  # FedaPay confirms: paid, ride finished
-    assert faux.payouts[0]['mode'] == 'togocel' and faux.payouts[0]['montant'] == 8500
+    paiements.passe()
+    assert faux.payouts == []  # F-12: nothing goes before the mission end code
+    t.refresh_from_db()
+    services.terminer(t, t.code_fin)  # the driver enters the code the traveller gives them
     t.refresh_from_db()
     assert t.statut == 'termine'
+    paiements.passe()  # envoi
+    paiements.passe()  # FedaPay confirms
+    assert faux.payouts[0]['mode'] == 'togocel' and faux.payouts[0]['montant'] == 8500
 
 
 def test_annulation_gratuite_plus_de_24h(client_for, make_user, faux, chauffeur):

@@ -4,7 +4,7 @@ import { annulerTransfertAdmin, attribuerChauffeur, fixerLogementTransfert, list
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { apiErrorMessage } from "@/lib/api";
+import api, { apiErrorMessage } from "@/lib/api";
 import { formatDate, formatPrice } from "@/lib/utils";
 import { PAGE_SIZE, useAdminList, useDebounced } from "@/lib/useAdminList";
 import AdminTable, { ActionButton, Pagination, Pill, SearchInput, type Colonne } from "@/components/backoffice/AdminTable";
@@ -97,6 +97,20 @@ export default function Suivi() {
   const actions = (t: AdminTransfert) => (
     <>
       {["confirme", "chauffeur_assigne", "termine"].includes(t.statut) && <BoutonFacture objet="transfert" id={t.id} />}
+      {t.statut === "chauffeur_assigne" && (
+        <ActionButton onClick={async () => {
+          const code = window.prompt(`Code de fin de mission de ${t.reference} (donné par le voyageur ou le partenaire au téléphone) :`);
+          if (!code) return;
+          try {
+            await api.post(`/v1/admin/transferts/transferts/${t.id}/fin/`, { action: "code", code });
+            toast.success("Terminée : facture et versements suivent.");
+            queryClient.invalidateQueries({ queryKey: ["admin"] });
+          } catch (err) {
+            toast.error(apiErrorMessage(err));
+          }
+        }}>Saisir le code de fin</ActionButton>
+      )}
+
       {t.transfrontalier && t.statut === "en_attente_paiement" && (
         <ActionButton onClick={() => { setLogement(t); setSaisieLogement({ nuitees: String(t.nuitees || 1), montant: t.logement_repas ? String(t.logement_repas) : "" }); setErreurs({}); }}>
           {t.logement_fixe ? "Modifier logement et repas" : "Fixer logement et repas"}

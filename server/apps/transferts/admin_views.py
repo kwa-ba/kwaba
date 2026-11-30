@@ -313,8 +313,43 @@ def _transfert(t: TransfertModel) -> dict:
         if c else None, 'transfrontalier': services.transfrontalier(t),
         # Route and board and lodging abroad (F-04, F-08)
         'zone': t.zone, 'logement_repas': t.logement_repas, 'logement_fixe': t.logement_fixe, 'nuitees': t.nuitees,
+        # End of the mission (F-12)
+        'termine_le': t.termine_le, 'cloture': t.cloture, 'cloture_libelle': t.get_cloture_display() if t.cloture else '',
+        'fin_a_confirmer': t.fin_a_confirmer, 'fin_litige': t.fin_litige, 'fin_confirmee_le': t.fin_confirmee_le,
         'cree_le': t.cree_le,
     }
+
+
+class TransfertFinView(APIView):
+    """POST {action: code | confirmer | litige, code, motif}: end of a ride (F-12). « code »: the agent enters the code
+    the traveller or the driver gives on the phone. « confirmer »: a ride closed without its code is confirmed, its
+    payouts go. « litige »: they stay blocked, with the reason."""
+    permission_classes = [EstAdministrateur]
+
+    def post(self, request, pk):
+        transfert = _transferts().filter(pk=pk).first()
+        if not transfert:
+            raise Http404
+        action = request.data.get('action')
+        try:
+            if action == 'code':
+                services.terminer(transfert, request.data.get('code', ''), par_agent=True)
+            elif action in ('confirmer', 'litige'):
+                motif = str(request.data.get('motif', '')).strip()
+                if action == 'litige' and len(motif) < 10:
+                    return Response({'motif': ['Expliquez le litige (10 caractères au moins).']},
+                                    status=status.HTTP_400_BAD_REQUEST)
+                services.confirmer_fin(transfert, par_id=request.user.pk, litige=motif if action == 'litige' else '')
+            else:
+                return Response({'action': ['Action attendue : code, confirmer ou litige.']},
+                                status=status.HTTP_400_BAD_REQUEST)
+        except services.TransfertErreur as exc:
+            return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        activity.record('backoffice_modification', request, actor=request.user, objet='transfert', id=str(transfert.pk),
+                        libelle=transfert.reference, operation=f'fin_{action}')
+        t = _transferts().get(pk=pk)
+        users.attacher([t], 'voyageur')
+        return Response(_transfert(t))
 
 
 def _transferts():

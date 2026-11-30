@@ -164,6 +164,14 @@ function TransfertDetail() {
           </section>
         )}
 
+        {t.code_fin && (
+          <section className="bg-background rounded-3xl border border-primary-100 p-5 sm:p-6 text-center">
+            <p className="text-sm text-gray-600">{tr("codeFin")}</p>
+            <p className="font-heading font-bold text-4xl tracking-[0.3em] text-dark tabular-nums my-2">{t.code_fin}</p>
+            <p className="text-xs text-gray-500">{tr("codeFinAide")}</p>
+          </section>
+        )}
+
         {t.avis_chauffeur && !t.avis_chauffeur.donne && (
           <AvisChauffeur envoyer={(avis) => noterChauffeurTransfert(t.id, avis)}
             onEnvoye={() => queryClient.invalidateQueries({ queryKey: ["transfert", params.id] })} />

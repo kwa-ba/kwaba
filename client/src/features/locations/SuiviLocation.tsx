@@ -204,6 +204,14 @@ function LocationDetail() {
           </section>
         )}
 
+        {l.code_fin && (
+          <section className="bg-background rounded-3xl border border-primary-100 p-5 sm:p-6 text-center">
+            <p className="text-sm text-gray-600">{td("codeFin")}</p>
+            <p className="font-heading font-bold text-4xl tracking-[0.3em] text-dark tabular-nums my-2">{l.code_fin}</p>
+            <p className="text-xs text-gray-500">{td("codeFinAide")}</p>
+          </section>
+        )}
+
         {l.avis_chauffeur && !l.avis_chauffeur.donne && (
           <AvisChauffeur envoyer={(avis) => noterChauffeurLocation(l.id, avis)}
             onEnvoye={() => queryClient.invalidateQueries({ queryKey: clesLocations.location(params.id) })} />

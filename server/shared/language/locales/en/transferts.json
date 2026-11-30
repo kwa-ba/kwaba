@@ -31,5 +31,7 @@
   "driver_level_standard": "Standard",
   "driver_level_excellence": "Excellence",
   "zone_closed": "This route is not offered yet: choose another arrival zone or write to us.",
-  "lodging_to_set": "The team first sets the driver's board and lodging for this trip abroad: you will receive the amount to pay."
+  "lodging_to_set": "The team first sets the driver's board and lodging for this trip abroad: you will receive the amount to pay.",
+  "end_code_wrong": "Wrong mission end code: ask the traveller for it.",
+  "not_in_progress": "This ride is not in progress: it cannot be finished."
 }

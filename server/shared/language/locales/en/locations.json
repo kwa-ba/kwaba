@@ -44,5 +44,7 @@
   "nothing_to_contest": "There is no withholding to contest on this deposit.",
   "already_contested": "You have already contested this withholding: Kwa-Ba is reviewing it.",
   "contest_too_late": "The contestation period ({hours} hours) is over.",
-  "contest_reason": "Explain why you contest the withholding (10 characters at least)."
+  "contest_reason": "Explain why you contest the withholding (10 characters at least).",
+  "end_code_wrong": "Wrong mission end code: ask the traveller for it.",
+  "not_in_progress": "This rental is not in progress: it cannot be finished."
 }

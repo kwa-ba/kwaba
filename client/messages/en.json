@@ -1345,7 +1345,8 @@
       "avepozo": "Avépozo",
       "agbodrafo": "Agbodrafo / Lake Togo",
       "aneho": "Aného"
-    }
+    },
+    "arriveeRecap": "Arrival"
   },
   "transfertDetail": {
     "statuts": {
@@ -1388,7 +1389,9 @@
     "photoChauffeur": "Photo of {nom}",
     "niveauChauffeur": "{niveau} driver",
     "dontLogement": "including {montant} for the driver's board and lodging",
-    "logementAFixer": "The team sets the driver's board and lodging for this trip abroad: the amount to pay will show here."
+    "logementAFixer": "The team sets the driver's board and lodging for this trip abroad: the amount to pay will show here.",
+    "codeFin": "Mission end code",
+    "codeFinAide": "Give this code to the driver once you reach your destination: it ends the ride. Do not share it before."
   },
   "concierge": {
     "suggestions": {
@@ -1917,7 +1920,9 @@
       "contester": "Contest the withholding",
       "contestationEnvoyee": "Contestation sent: Kwa-Ba will reply shortly.",
       "contestee": "You contested this withholding: Kwa-Ba arbitrates before returning the deposit.",
-      "contestationFermee": "The contestation period is over: Kwa-Ba confirms the withholding before returning the deposit."
+      "contestationFermee": "The contestation period is over: Kwa-Ba confirms the withholding before returning the deposit.",
+      "codeFin": "Mission end code",
+      "codeFinAide": "Give this code to the driver or the owner when you return the vehicle: it ends the rental. Do not share it before."
     },
     "gammes": {
       "citadine": "Small car",
@@ -2733,7 +2738,10 @@
       "verse": "Paid",
       "aVenir": "Upcoming",
       "aucunRevenu": "No payout yet.",
-      "fcfa": "{montant} FCFA"
+      "fcfa": "{montant} FCFA",
+      "codeFin": "End code",
+      "codeFinTerminer": "End the mission",
+      "codeFinOk": "Mission ended: your payout goes within 48 hours."
     },
     "statut": {
       "titre": "My verification",

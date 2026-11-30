@@ -3,7 +3,7 @@ from django.urls import path
 from .admin_views import (
     AeroportView, AeroportsView, ChauffeurPhotoView, ChauffeurVehiculeView, ChauffeurView, ChauffeursView,
     NiveauxChauffeursView,
-    SuiviChauffeurView, TarifsView, TransfertAnnulerView, TransfertAttribuerView, TransfertChauffeursView,
+    SuiviChauffeurView, TarifsView, TransfertAnnulerView, TransfertFinView, TransfertAttribuerView, TransfertChauffeursView,
     TransfertsView, PrixVehiculeView, TransfertLogementView, ZoneView, ZonesView,
 )
 
@@ -27,4 +27,5 @@ urlpatterns = [
     path('transferts/transferts/<uuid:pk>/chauffeurs/', TransfertChauffeursView.as_view(), name='admin-transfert-chauffeurs'),
     path('transferts/transferts/<uuid:pk>/attribuer/', TransfertAttribuerView.as_view(), name='admin-transfert-attribuer'),
     path('transferts/transferts/<uuid:pk>/annuler/', TransfertAnnulerView.as_view(), name='admin-transfert-annuler'),
+    path('transferts/transferts/<uuid:pk>/fin/', TransfertFinView.as_view(), name='admin-transfert-fin'),
 ]

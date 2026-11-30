@@ -207,7 +207,13 @@ class ATraiterView(APIView):
     permission_classes = [EstAdministrateur]
 
     def get(self, request):
-        return Response(verification.a_traiter())
+        from apps.locations import api as locations  # local imports: the bookings are in their modules
+        from apps.transferts import api as transferts
+
+        # F-12: rides and rentals closed without their mission end code, payouts blocked until an agent confirms
+        versements = sorted(transferts.fins_a_confirmer() + locations.fins_a_confirmer(),
+                            key=lambda x: x['termine_le'] or x['fin_prevue'])
+        return Response({**verification.a_traiter(), 'versements_a_confirmer': versements})
 
 
 class HabilitationSerializer(serializers.ModelSerializer):

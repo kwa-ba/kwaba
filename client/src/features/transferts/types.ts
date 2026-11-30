@@ -79,6 +79,9 @@ export interface Transfert {
   logement_repas?: number;
   logement_fixe?: boolean;
   zone?: string;
+  /** F-12: the code the traveller gives the driver at the end of the ride (while it is running) */
+  code_fin?: string | null;
+  cloture?: "" | "code" | "auto" | "agent";
   prix: number;
   majoration_nuit: boolean;
   moyen: MoyenPaiement;
