@@ -48,6 +48,8 @@ class OfferDetailView(APIView):
         if not (listing and offer and services.is_visible_to(offer, listing, request.user,
                                                               api.is_zone_open(offer.coastal_zone))):
             return Response({'detail': t('evasion.offer_not_found')}, status=status.HTTP_404_NOT_FOUND)
+        if services.is_host(listing, request.user):
+            return Response(services.host_offer_data(offer))
         return Response(api.offer_data(offer))
 
     def put(self, request, listing_id):
@@ -62,14 +64,19 @@ class OfferDetailView(APIView):
             offer = services.save_offer(listing, serializer.validated_data)
         except services.OfferRefused as refusal:
             return Response({'detail': t(refusal.key)}, status=status.HTTP_400_BAD_REQUEST)
-        return Response(api.offer_data(offer))
+        # Taken out by the team: the host may still correct it, it stays out until the team puts it back
+        return Response(services.host_offer_data(offer))
 
     def delete(self, request, listing_id):
-        """The host takes the listing out of the collection."""
+        """The host takes the listing out of the collection. Not a board taken out by the team: deleting it then saving a
+        new one would put it back without the team."""
         exiger_module('evasion')
         if self._own_listing(request, listing_id) is None:
             return Response({'detail': t('evasion.listing_not_found')}, status=status.HTTP_404_NOT_FOUND)
-        EvasionOfferModel.objects.filter(listing_id=listing_id).delete()
+        offers = EvasionOfferModel.objects.filter(listing_id=listing_id)
+        if offers.filter(removed_at__isnull=False).exists():
+            return Response({'detail': t('evasion.removed_by_team')}, status=status.HTTP_409_CONFLICT)
+        offers.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     @staticmethod

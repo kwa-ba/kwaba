@@ -1,3 +1,5 @@
+from django.utils import timezone
+
 from apps.evasion.models import EvasionOfferModel
 
 from .conftest import offer_url
@@ -91,3 +93,21 @@ def test_host_sees_their_offer_before_publication(client_for, api_client, make_u
 
     assert _host_client(client_for, pending).get(offer_url(pending)).status_code == 200
     assert api_client.get(offer_url(pending)).status_code == 404
+
+
+def test_host_sees_the_removal_by_the_team_and_keeps_editing(client_for, hotel, make_offer):
+    make_offer(hotel, removed_at=timezone.now(), removal_reason='Prestations non conformes')
+    client = _host_client(client_for, hotel)
+
+    assert client.get(offer_url(hotel)).data['removal']['reason'] == 'Prestations non conformes'
+    response = client.put(offer_url(hotel), OFFER, format='json')
+    assert response.status_code == 200
+    assert response.data['removal'] is not None  # still out until the team puts it back
+    assert client.delete(offer_url(hotel)).status_code == 409  # deleting then saving would put it back
+    assert EvasionOfferModel.objects.get(listing_id=hotel.id).removal_reason == 'Prestations non conformes'
+
+
+def test_an_offer_in_the_collection_has_no_removal_for_its_host(client_for, hotel, make_offer):
+    make_offer(hotel)
+
+    assert _host_client(client_for, hotel).get(offer_url(hotel)).data['removal'] is None

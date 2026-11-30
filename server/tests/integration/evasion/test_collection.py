@@ -1,4 +1,7 @@
 import pytest
+from django.utils import timezone
+
+from apps.evasion.models import EvasionOfferModel, EvasionZoneModel
 
 from .conftest import LISTINGS, OFFERS, offer_url
 
@@ -35,18 +38,20 @@ def test_filters_of_the_collection(api_client, coast, params, expected):
     assert _names(api_client.get(LISTINGS, {'collection': 'seaside', **params})) == expected
 
 
-def test_only_open_zones_are_shown(api_client, settings, coast):
-    settings.EVASION_ZONES = ['baguida']
+def test_only_open_zones_are_shown(api_client, coast):
+    EvasionZoneModel.objects.exclude(code='baguida').update(is_open=False)
 
     assert _names(api_client.get(LISTINGS, {'collection': 'seaside'})) == {'Baguida lodge'}
     assert api_client.get(offer_url(coast['aneho'])).status_code == 404
     assert api_client.get(offer_url(coast['baguida'])).status_code == 200
 
 
-def test_an_unknown_zone_in_the_setting_opens_nothing(api_client, settings, coast):
-    settings.EVASION_ZONES = ['anecho']
+def test_boards_taken_out_by_the_team_leave_the_collection(api_client, coast):
+    EvasionOfferModel.objects.filter(listing_id=coast['aneho'].id).update(removed_at=timezone.now())
 
-    assert _names(api_client.get(LISTINGS, {'collection': 'seaside'})) == set()
+    assert _names(api_client.get(LISTINGS, {'collection': 'seaside'})) == {'Baguida lodge'}
+    assert api_client.get(offer_url(coast['aneho'])).status_code == 404
+    assert api_client.get(OFFERS, {'ids': str(coast['aneho'].id)}).data['results'] == []
 
 
 def test_an_unknown_collection_holds_nothing(api_client, coast):

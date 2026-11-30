@@ -95,7 +95,8 @@ export default function HostOfferForm({ saved, saving, onSave, onRemove }: HostO
           className="bg-primary text-white font-bold px-6 py-3 rounded-xl hover:bg-primary-600 disabled:opacity-50">
           {t("host.save")}
         </button>
-        {saved && (
+        {/* A board taken out by the team cannot be deleted by its host (the API refuses: ADR-050) */}
+        {saved && !saved.removal && (
           <button type="button" onClick={onRemove} disabled={saving}
             className="border border-gray-200 text-dark font-semibold px-6 py-3 rounded-xl hover:bg-light-muted disabled:opacity-50">
             {t("host.remove")}

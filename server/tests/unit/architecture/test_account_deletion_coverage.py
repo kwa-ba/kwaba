@@ -35,6 +35,8 @@ DECISIONS = {
     'documents.AvoirModel.emis_par_id': STAFF,
     'documents.FactureModel.emise_par_id': STAFF,
     'documents.JustificatifCautionModel.ajoute_par_id': STAFF,
+    'evasion.EvasionOfferModel.removed_by_id': STAFF,
+    'evasion.EvasionZoneModel.updated_by_id': STAFF,
     'favoris.FavoriModel.user_id': ERASED,
     'finance.AssocieModel.compte_id': STAFF,
     'finance.CautionModel.decision_par_id': STAFF,

@@ -15,7 +15,7 @@ Aucun déploiement de code n'est nécessaire. Le site lit ces réglages sur `GET
 | `MODULE_LOCATION_SANS_CHAUFFEUR` | Formule « Je conduis » de la location | masquée |
 | `MODULE_PAIEMENTS_NON_OUVERTS` | MTN, Orange Money, Celtiis, Airtel, PayPal | masqués |
 | `MODULE_ASSISTANT_HOTE` | [Assistant de création d'annonce](assistant-hote.md) | masqué (formulaire) |
-| `MODULE_EVASION` | [Collection « Bord de mer »](evasion.md) ; zones ouvertes par `EVASION_ZONES` (vide : toutes) | masquée |
+| `MODULE_EVASION` | [Collection « Bord de mer »](evasion.md) ; ses zones s'ouvrent dans le back-office (ADR-050) | masquée |
 
 `True` affiche le module, toute autre valeur (ou l'absence de la variable) le masque.
 

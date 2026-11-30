@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import api from "@/lib/api";
-import { deleteOffer, readOffer, readOffers, saveOffer } from "./api";
+import {
+  deleteOffer, readOffer, readOfferAdmin, readOffers, readZonesAdmin, removeOfferFromCollection, restoreOfferToCollection,
+  saveOffer, switchZone,
+} from "./api";
 import type { EvasionOffer } from "./types";
 
 vi.mock("@/lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api")>()),
-  default: { get: vi.fn(), put: vi.fn(), delete: vi.fn() },
+  default: { get: vi.fn(), put: vi.fn(), patch: vi.fn(), post: vi.fn(), delete: vi.fn() },
 }));
 
 const OFFER: EvasionOffer = {
@@ -55,5 +58,26 @@ describe("evasion api", () => {
     expect(api.put).toHaveBeenCalledWith("/v1/evasion/listings/h1/", input);
     await deleteOffer("h1");
     expect(api.delete).toHaveBeenCalledWith("/v1/evasion/listings/h1/");
+  });
+
+  it("reads and switches the zones in the back-office", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: { zones: [] } });
+    vi.mocked(api.patch).mockResolvedValue({ data: { zones: [] } });
+    await readZonesAdmin();
+    expect(api.get).toHaveBeenCalledWith("/v1/admin/evasion/zones/");
+    await switchZone("aneho", false);
+    expect(api.patch).toHaveBeenCalledWith("/v1/admin/evasion/zones/aneho/", { is_open: false });
+  });
+
+  it("reads a board, takes it out of the collection with a reason, then puts it back", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: OFFER });
+    vi.mocked(api.post).mockResolvedValue({ data: OFFER });
+    vi.mocked(api.delete).mockResolvedValue({ data: OFFER });
+    await readOfferAdmin("h1");
+    expect(api.get).toHaveBeenCalledWith("/v1/admin/evasion/offers/h1/");
+    await removeOfferFromCollection("h1", "Prestations non conformes");
+    expect(api.post).toHaveBeenCalledWith("/v1/admin/evasion/offers/h1/removal/", { motif: "Prestations non conformes" });
+    await restoreOfferToCollection("h1");
+    expect(api.delete).toHaveBeenCalledWith("/v1/admin/evasion/offers/h1/removal/");
   });
 });
