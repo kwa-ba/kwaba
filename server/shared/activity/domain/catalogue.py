@@ -338,7 +338,7 @@ ACTIONS: dict[str, ActionSpec] = {
     'annonce_modifiee_par_equipe': ActionSpec("Annonce modifiée par l'équipe d'un établissement", LISTINGS, IMPORTANT,
                                               LISTING_RULES,
                                               lambda d, t: _join(t, {'annonce': 'annonce', 'type': 'chambres et prix',
-                                                                     'fermeture': 'dates fermées', 'tarifs': 'prix par période',
+                                                                     'fermeture': 'dates fermées', 'tarifs': 'prix par période', 'ical': 'synchronisation iCal',
                                                                      'reouverture': 'dates rouvertes'}
                                                                  .get(d.get('quoi', ''), d.get('quoi', '')))),
     'etablissement_arrivee': ActionSpec('Arrivée pointée à la réception', OBJECTS, ROUTINE,

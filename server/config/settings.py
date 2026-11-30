@@ -216,6 +216,8 @@ REST_FRAMEWORK = {
     # Client address behind the trusted proxies (see NUM_PROXIES): used by the DRF throttles
     'NUM_PROXIES': None,
     'DEFAULT_THROTTLE_RATES': {
+        # iCal calendars added or read on demand (ADR-051, lot 4): each one fetches another platform
+        'ical_synchro': '30/hour',
         'messaging_conversation_create': '10/hour',
         'messaging_moderation_check': '60/minute',
         'messaging_report': '20/hour',

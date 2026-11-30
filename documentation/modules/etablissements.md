@@ -55,6 +55,10 @@ Sous chaque type de chambre (`/hote/espace/types/<id>`), l'hôte ou le gérant a
 
 `GET …/<id>/releves/?mois=AAAA-MM` (titulaire, gérant, comptabilité ; 24 derniers mois) : séjours payés partis dans le mois, montants figés à la réservation, totaux ; `&export=csv` pour le comptable. Les versements (dates, état) et les annulations avec retenue n'y sont pas encore : ils demandent une lecture exposée par le module des paiements.
 
+## Synchronisation iCal (lot 4)
+
+Sous chaque type de chambre : l'adresse secrète à coller dans Booking ou Airbnb (nuits complètes sur Kwa-Ba), et les calendriers de ces plateformes, relus toutes les 30 minutes, dont chaque réservation ferme une chambre. Code dans `server/apps/hebergements/ical.py`, règles et sécurité dans l'ADR-051.
+
 ## Ce que le module lit ailleurs
 
 - `hebergements.api.annonces_etablissement(hote_id)` et `unites_libres(ids, nuit)` : annonces, types actifs et chambres encore réservables (même calcul que la réservation).
@@ -73,4 +77,4 @@ L'établissement du titulaire et son équipe partent avec son compte ; les place
 
 ## À venir
 
-iCal (lot 4), versements dans les relevés (avec la finance), app mobile.
+versements dans les relevés (avec la finance), app mobile.

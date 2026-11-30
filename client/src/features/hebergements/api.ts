@@ -115,6 +115,33 @@ export async function supprimerTarif(id: string) {
   return (await api.delete<TarifsType>(`${HEBERGEMENTS}/tarifs/${id}/`)).data;
 }
 
+/** Calendar synchronisation of a unit type by iCal (ADR-051, lot 4). */
+export interface EtatIcal {
+  export: string | null;
+  sources: { id: string; nom: string; url: string; nb_evenements: number; derniere_synchro: string | null; statut: "" | "ok" | "erreur"; erreur: string }[];
+  max_sources: number;
+}
+
+export async function lireIcal(typeId: string) {
+  return (await api.get<EtatIcal>(`${HEBERGEMENTS}/types/${typeId}/ical/`)).data;
+}
+
+export async function nouvelleAdresseIcal(typeId: string) {
+  return (await api.post<EtatIcal>(`${HEBERGEMENTS}/types/${typeId}/ical/export/`)).data;
+}
+
+export async function ajouterCalendrier(typeId: string, nom: string, url: string) {
+  return (await api.post<EtatIcal>(`${HEBERGEMENTS}/types/${typeId}/ical/sources/`, { nom, url })).data;
+}
+
+export async function synchroniserCalendrier(id: string) {
+  return (await api.post<EtatIcal>(`${HEBERGEMENTS}/ical/sources/${id}/synchroniser/`)).data;
+}
+
+export async function supprimerCalendrier(id: string) {
+  return (await api.delete<EtatIcal>(`${HEBERGEMENTS}/ical/sources/${id}/`)).data;
+}
+
 export async function listerTypes(id: string) {
   return (await api.get<Paginated<TypeLogement>>(`${HEBERGEMENTS}/${id}/types/`)).data.results;
 }

@@ -578,6 +578,9 @@ class BlocageDetailView(APIView):
         blocage = BlocageModel.objects.select_related('hebergement').filter(pk=pk).first()
         if not blocage or not delegation.peut_agir(request.user, blocage.hebergement, delegation.FERMETURES):
             return Response({'detail': t('hebergements.block_not_found')}, status=status.HTTP_404_NOT_FOUND)
+        if blocage.source_externe_id:
+            # It would come back at the next synchronisation: the booking is to be cancelled on the other platform
+            return Response({'detail': t('hebergements.block_from_ical')}, status=status.HTTP_409_CONFLICT)
         blocage.delete()
         _tracer_equipe(request, blocage.hebergement, 'reouverture')
         signaler_liberation(blocage.hebergement_id, blocage.debut, blocage.fin)

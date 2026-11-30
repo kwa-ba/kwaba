@@ -243,6 +243,13 @@ def signaler_liberation(hebergement_id, debut=None, fin=None) -> None:
     signaler(hebergement_id, debut, fin)
 
 
+def passe_ical() -> dict:
+    """Reads the external calendars (iCal) not read for 30 minutes: their nights become closures (ADR-051, lot 4)."""
+    from .ical import passe
+
+    return passe()
+
+
 def passe_alertes() -> dict:
     """Checks the availability alerts flagged since the last pass and sends the emails."""
     from .alertes import passe

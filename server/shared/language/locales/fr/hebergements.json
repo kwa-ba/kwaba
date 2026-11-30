@@ -73,5 +73,14 @@
   "rate_period_past": "Cette période est déjà passée.",
   "rate_empty": "Indiquez un prix par nuit, un séjour minimum, ou les deux.",
   "rate_max": "Un type de chambre compte {count} périodes au plus.",
-  "rate_not_found": "Période introuvable."
+  "rate_not_found": "Période introuvable.",
+  "ical_https_only": "Adresse refusée : il faut une adresse https, sans port ni identifiant (celle que donne la plateforme pour exporter son calendrier).",
+  "ical_unreachable": "Calendrier injoignable pour l'instant : vérifiez l'adresse, une nouvelle lecture est faite toutes les 30 minutes.",
+  "ical_address_refused": "Adresse refusée : elle ne mène pas à un site public.",
+  "ical_too_large": "Ce calendrier est trop volumineux.",
+  "ical_not_a_calendar": "Cette adresse ne donne pas un calendrier iCal (.ics).",
+  "ical_max": "Un type de chambre suit {count} calendriers au plus.",
+  "ical_name_required": "Indiquez le nom de la plateforme (Booking, Airbnb…).",
+  "ical_not_found": "Calendrier introuvable.",
+  "block_from_ical": "Ces nuits viennent d'une autre plateforme : annulez la réservation là-bas, la fermeture disparaîtra à la synchronisation suivante."
 }

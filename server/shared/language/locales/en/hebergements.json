@@ -73,5 +73,14 @@
   "rate_period_past": "This period is already over.",
   "rate_empty": "Enter a nightly price, a minimum stay, or both.",
   "rate_max": "A room type has {count} periods at most.",
-  "rate_not_found": "Period not found."
+  "rate_not_found": "Period not found.",
+  "ical_https_only": "Address refused: it must be an https address, without port or credentials (the one the platform gives to export its calendar).",
+  "ical_unreachable": "Calendar unreachable for now: check the address, it is read again every 30 minutes.",
+  "ical_address_refused": "Address refused: it does not lead to a public site.",
+  "ical_too_large": "This calendar is too large.",
+  "ical_not_a_calendar": "This address does not give an iCal calendar (.ics).",
+  "ical_max": "A room type follows {count} calendars at most.",
+  "ical_name_required": "Enter the platform's name (Booking, Airbnb…).",
+  "ical_not_found": "Calendar not found.",
+  "block_from_ical": "These nights come from another platform: cancel the booking there, the closure will go at the next synchronisation."
 }

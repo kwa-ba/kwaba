@@ -54,8 +54,16 @@ Nous retenons l'option 2.
 - **Qui** : titulaire, gérant et comptabilité (`releves`), sur les 24 derniers mois ; tableau à l'écran et export CSV (`?export=csv`, séparateur `;`, s'ouvre dans Excel).
 - **Pas encore** : l'état et la date des versements, et les annulations avec nuits retenues. Ces données sont dans `VersementModel` du module des paiements, qui n'expose pas de lecture par hôte ; ajouter une fonction à `paiements/api.py` revient au référent finance. Le titulaire les voit toujours dans son espace hôte.
 
+# Lot 4 : synchronisation iCal (30 novembre 2026)
+- **Par type de chambre**, dans le module hébergements (`ical.py`), là où vivent le stock et les fermetures.
+- **Export** : une adresse secrète (`TypeLogementModel.ical_jeton`, régénérable) donne, en journées entières (`VALUE=DATE`), les nuits des 365 prochains jours où plus aucune chambre du type n'est libre pour des raisons connues de Kwa-Ba : ses réservations et les fermetures de l'hôte. Les nuits importées d'autres plateformes n'y sont jamais, pour ne pas leur renvoyer leurs propres réservations. Pour un type de plusieurs chambres, une nuit n'est fermée ailleurs que si toutes sont prises.
+- **Import** : jusqu'à 5 calendriers par type (`CalendrierExterneModel`). Chaque événement ferme une chambre du type (`BlocageModel` avec `source_externe`), comme une réservation dans le stock ; les fermetures d'un calendrier sont remplacées en entier à chaque lecture. Une lecture en échec garde les fermetures précédentes et affiche l'erreur à l'hôte. Une fermeture importée ne se supprime pas à la main (409) : on annule la réservation sur l'autre plateforme.
+- **Rythme** : à l'ajout, à la demande (limité à 30 par heure) et toutes les 30 minutes par la passe du worker (`hebergements.api.passe_ical`, 20 calendriers par passe).
+- **Sécurité** (le serveur lit des adresses données par les hôtes) : https sur le port 443 seulement, sans identifiants ; le nom doit se résoudre en adresses publiques uniquement (ni réseau privé, ni boucle locale, ni lien local, ni métadonnées du nuage) ; aucune redirection suivie ; 10 s et 2 Mo au plus ; 1 000 événements au plus. Limite connue : un changement de résolution DNS entre la vérification et la connexion n'est pas couvert.
+- **Droits** : hôte ou gérant (`annonces`).
+
 # Hors du lot 1
-- Synchronisation iCal (lot 4) ; versements et annulations dans les relevés (avec le référent finance).
+- Versements et annulations dans les relevés (avec le référent finance) ; channel manager complet (API Booking, Expedia).
 - Non-présentation (no-show) avec effet financier : décision séparée (CGV, finance).
 - Double authentification obligatoire pour le titulaire et le gérant : à décider avec la sécurité.
 
