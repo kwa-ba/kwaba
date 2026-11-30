@@ -87,6 +87,34 @@ export async function rouvrirDates(blocageId: string) {
   await api.delete(`${HEBERGEMENTS}/blocages/${blocageId}/`);
 }
 
+/** A price by period and/or minimum stay of a unit type (ADR-051, lot 2). `jours`: 0 = Monday night … 6 = Sunday night. */
+export interface TarifPeriode {
+  id: string;
+  libelle: string;
+  debut: string;
+  fin: string;
+  jours: number[];
+  prix_nuit: string | null;
+  sejour_min: number | null;
+}
+
+export interface TarifsType {
+  prix_base: string;
+  results: TarifPeriode[];
+}
+
+export async function listerTarifs(typeId: string) {
+  return (await api.get<TarifsType>(`${HEBERGEMENTS}/types/${typeId}/tarifs/`)).data;
+}
+
+export async function creerTarif(typeId: string, tarif: Omit<TarifPeriode, "id" | "prix_nuit"> & { prix_nuit: number | null }) {
+  return (await api.post<TarifsType>(`${HEBERGEMENTS}/types/${typeId}/tarifs/`, tarif)).data;
+}
+
+export async function supprimerTarif(id: string) {
+  return (await api.delete<TarifsType>(`${HEBERGEMENTS}/tarifs/${id}/`)).data;
+}
+
 export async function listerTypes(id: string) {
   return (await api.get<Paginated<TypeLogement>>(`${HEBERGEMENTS}/${id}/types/`)).data.results;
 }

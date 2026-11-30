@@ -31,6 +31,7 @@ import Chargement from "@/components/ui/Chargement";
 import Visionneuse from "@/components/ui/Visionneuse";
 import { CONTOUR_FOCUS_PHOTO } from "@/components/ui/visionneuse-photos";
 import { StayDepositLines, useDevisSejour, useTaux } from "@/features/paiements";
+import { prixVariable } from "./tarifs";
 import { contacterHote } from "@/features/messaging";
 import { useTranslations } from "next-intl";
 import { useFormat } from "@/lib/format";
@@ -127,7 +128,7 @@ function HebergementContent() {
   const nights = calculateNights(checkIn, checkOut);
   const unitesMax = Math.min(typeLogement?.quantite ?? 1, 20);
   const nbUnites = Math.min(unites, unitesMax);
-  const { data: devis, isError: devisEnErreur } = useDevisSejour(params.id, nights, typeLogement?.id, nbUnites);
+  const { data: devis, isError: devisEnErreur } = useDevisSejour(params.id, nights, typeLogement?.id, nbUnites, checkIn || undefined);
 
   if (isLoading || status === "loading") {
     return (
@@ -169,7 +170,7 @@ function HebergementContent() {
   for (let d = checkIn; nights > 0 && d < checkOut; d = addDays(d, 1)) {
     if (indisponibles.has(d) || d < today) { datesPrises = true; break; }
   }
-  const canBook = nights > 0 && !dispoChargement && !datesPrises && !isOwner && hebergement.is_available;
+  const canBook = nights > 0 && !dispoChargement && !datesPrises && !isOwner && hebergement.is_available && !devis?.sejour_trop_court;
 
   const handleShare = async () => {
     const url = window.location.href;
@@ -441,11 +442,16 @@ function HebergementContent() {
                   checkIn={checkIn} checkOut={checkOut} typeLogement={typeLogement?.id} nbUnites={nbUnites} />
               )}
 
+              {devis?.sejour_trop_court && (
+                <p role="alert" className="text-sm bg-amber-50 text-amber-900 rounded-xl px-3 py-2">{t("sejourMinimum", { nombre: devis.sejour_min ?? 1 })}</p>
+              )}
               {nights > 0 && !datesPrises && (
                 <div className="space-y-3 py-4 border-t border-gray-100 text-sm">
                   <div className="flex justify-between gap-2">
                     <span className="text-gray-600">
-                      {formatPrice(prixUnite)} × {nbUnites > 1 && <>{t("unitesNombre", { nombre: nbUnites })} × </>}{t("nuits", { nombre: nights })}
+                      {prixVariable(devis?.prix_nuits, prixUnite, nbUnites, nights)
+                        ? <>{nbUnites > 1 && <>{t("unitesNombre", { nombre: nbUnites })} × </>}{t("nuitsPrixVariable", { nombre: nights })}</>
+                        : <>{formatPrice(prixUnite)} × {nbUnites > 1 && <>{t("unitesNombre", { nombre: nbUnites })} × </>}{t("nuits", { nombre: nights })}</>}
                     </span>
                     <span className="text-dark">{devis ? formatPrice(devis.prix_nuits) : <Chargement />}</span>
                   </div>

@@ -47,6 +47,10 @@ Le gérant modifie les annonces de l'établissement, leurs photos, leurs types d
 
 Sur le site : onglet « Annonces » de `/pro`, modification sur `/pro/annonces/<id>`, types et calendrier par `/hote/espace/types/<id>?depuis=pro` et `/hote/espace/calendrier/<id>?depuis=pro`.
 
+## Prix par période et séjour minimum (lot 2)
+
+Sous chaque type de chambre (`/hote/espace/types/<id>`), l'hôte ou le gérant ajoute des périodes : prix par nuit, séjour minimum, ou les deux, éventuellement pour certaines nuits de la semaine seulement. La période la plus précise l'emporte (nuits de la semaine, puis la plus courte, puis la plus récente). Règles dans `server/apps/hebergements/tarifs_periode.py`, détail dans l'ADR-051. Le paiement reçoit le prix moyen par nuit, qui redonne exactement la somme des nuits.
+
 ## Ce que le module lit ailleurs
 
 - `hebergements.api.annonces_etablissement(hote_id)` et `unites_libres(ids, nuit)` : annonces, types actifs et chambres encore réservables (même calcul que la réservation).
@@ -65,4 +69,4 @@ L'établissement du titulaire et son équipe partent avec son compte ; les place
 
 ## À venir
 
-Prix par période (lot 2), relevés mensuels (lot 3, avec la finance), iCal (lot 4), app mobile.
+Relevés mensuels (lot 3, avec la finance), iCal (lot 4), app mobile.

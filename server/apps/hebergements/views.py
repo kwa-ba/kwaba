@@ -15,7 +15,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from .alertes import signaler_liberation
 from .archivage import ArchivageImpossible, archiver
 from .deposit import settings as deposit_settings
-from . import collections, delegation, stock
+from . import collections, delegation, stock, tarifs_periode
 from .disponibilites import a_des_reservations, periodes_indisponibles, verrouiller, verrouiller_types
 from .models import BlocageModel, BrouillonAnnonceModel, HebergementModel, HebergementPhotoModel, TypeLogementModel
 from .occupations import reservations
@@ -470,14 +470,23 @@ class DevisView(APIView):
             return Response({'detail': t('hebergements.unit_type_unknown')}, status=status.HTTP_400_BAD_REQUEST)
         if nb_unites is None or not 1 <= nb_unites <= type_logement.quantite:
             return Response({'detail': t('hebergements.units_invalid')}, status=status.HTTP_400_BAD_REQUEST)
+        # ?debut=: arrival day, for the prices by period and the minimum stay (ADR-051, lot 2). Without it (older
+        # clients), the type's own price: the booking computes the real one again.
+        prix_par_nuit, sejour_min, trop_court = type_logement.prix_nuit, 1, False
+        if request.query_params.get('debut'):
+            debut = _parse_date(request.query_params['debut'], None)
+            if debut is None:
+                return Response({'detail': t('hebergements.period_invalid')}, status=status.HTTP_400_BAD_REQUEST)
+            prix = tarifs_periode.prix_sejour(type_logement, debut, debut + timedelta(days=nuits))
+            prix_par_nuit, sejour_min, trop_court = prix.prix_moyen, prix.sejour_min, prix.trop_court
         caution = deposit_settings(hebergement)
-        montants = paiements.devis_sejour(type_logement.prix_nuit, hebergement.host_id, nuits, voyageur=request.user,
+        montants = paiements.devis_sejour(prix_par_nuit, hebergement.host_id, nuits, voyageur=request.user,
                                           nb_unites=nb_unites, type_annonce=hebergement.type, deposit_settings=caution)
         couverture = paiements.stay_deposit(caution, montants.prix_nuits, hebergement.host_id).guarantee_cover
         return Response({'prix_nuits': montants.prix_nuits, 'frais_service': montants.frais_service,
                          'frais_menage': montants.frais_menage, 'deposit': montants.deposit,
                          'guarantee_fee': montants.guarantee_fee, 'guarantee_cover': couverture,
-                         'total': montants.total})
+                         'total': montants.total, 'sejour_min': sejour_min, 'sejour_trop_court': trop_court})
 
 
 class DisponibiliteView(APIView):

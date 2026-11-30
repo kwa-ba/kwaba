@@ -190,11 +190,15 @@ class ReservationCreateSerializer(serializers.ModelSerializer):
         motif = hebergements.conflit(hebergement['id'], check_in, check_out, type_logement_id=type_logement['id'], nb=nb_unites)
         if motif:
             raise serializers.ValidationError({'check_in': motif})
+        # Prices by period and minimum stay of the type (ADR-051, lot 2)
+        prix = hebergements.prix_sejour(type_logement['id'], check_in, check_out)
+        if prix['trop_court']:
+            raise serializers.ValidationError({'check_out': t('reservations.min_stay', count=prix['sejour_min'])})
 
         total_attendu = data.pop('total_attendu', None)
         if total_attendu is not None:
             voyageur = request.user if request else None
-            total = paiements.devis_sejour(type_logement['prix_nuit'], hebergement['host_id'], (check_out - check_in).days,
+            total = paiements.devis_sejour(prix['prix_moyen'], hebergement['host_id'], (check_out - check_in).days,
                                            voyageur=voyageur, nb_unites=nb_unites, type_annonce=hebergement['type'],
                                            deposit_settings=hebergement['deposit']).total
             if total != total_attendu:
@@ -206,7 +210,8 @@ class ReservationCreateSerializer(serializers.ModelSerializer):
         hebergement = hebergements.fiche(validated_data['hebergement_id'])
         type_logement = hebergements.fiche_type(validated_data['type_logement_id'])
         nights = (validated_data['check_out'] - validated_data['check_in']).days
-        montants = paiements.devis_sejour(type_logement['prix_nuit'], hebergement['host_id'], nights, voyageur=users.compte(validated_data.get('guest_id')),
+        prix = hebergements.prix_sejour(type_logement['id'], validated_data['check_in'], validated_data['check_out'])
+        montants = paiements.devis_sejour(prix['prix_moyen'], hebergement['host_id'], nights, voyageur=users.compte(validated_data.get('guest_id')),
                                           nb_unites=validated_data['nb_unites'], type_annonce=hebergement['type'],
                                           deposit_settings=hebergement['deposit'])
         caution = paiements.stay_deposit(hebergement['deposit'], montants.prix_nuits, hebergement['host_id'])

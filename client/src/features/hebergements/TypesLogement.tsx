@@ -11,6 +11,7 @@ import { apiErrorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import PhotoUploader, { MAX_PHOTOS_TYPE } from "./PhotoUploader";
 import SubPageHeader from "@/components/layout/SubPageHeader";
+import TarifsPeriode from "./TarifsPeriode";
 import type { TypeLogement } from "@/types/api/models";
 import { useTranslations } from "next-intl";
 import { useFormat } from "@/lib/format";
@@ -100,6 +101,7 @@ export default function TypesLogementPage() {
                 </button>
                 <button onClick={() => supprimer(u)} className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-red-50 text-red-700 text-sm font-medium hover:bg-red-100"><Trash2 size={14} /> {t("supprimer")}</button>
               </div>
+              <TarifsPeriode typeId={u.id} />
             </article>
           ))}
 

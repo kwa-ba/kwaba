@@ -624,7 +624,9 @@
     "reglesMaison": "House rules",
     "voirTousEquipements": "Show all {nombre} amenities",
     "voirMoinsEquipements": "Show less",
-    "fraisMenage": "Cleaning fee"
+    "fraisMenage": "Cleaning fee",
+    "nuitsPrixVariable": "{nombre, plural, one {# night} other {# nights}} (price by date)",
+    "sejourMinimum": "For this arrival date, the stay is {nombre} nights at least."
   },
   "avis": {
     "repondre": "Reply publicly",
@@ -3184,5 +3186,37 @@
       "chambresPrix": "Rooms and prices",
       "calendrier": "Calendar and closures"
     }
+  },
+  "tarifsPeriode": {
+    "titre": "Prices by period and minimum stay",
+    "aide": "High season, weekends, holidays: each night's price follows the period that covers it. A rule limited to some nights (weekend) prevails over a season. Bookings already made keep their price.",
+    "vide": "No period: the type's price applies every night.",
+    "nouvelle": "Add a period",
+    "libelle": "Name (optional)",
+    "libelleExemple": "High season, Weekend, Christmas…",
+    "du": "From",
+    "au": "To (departure day)",
+    "auAide": "The last night is the one before, as for a booking.",
+    "nuits": "Nights concerned",
+    "nuitsAide": "No selection: every night. For a weekend: Friday and Saturday.",
+    "jours": {
+      "0": "Mon",
+      "1": "Tue",
+      "2": "Wed",
+      "3": "Thu",
+      "4": "Fri",
+      "5": "Sat",
+      "6": "Sun"
+    },
+    "prix": "Price per night (FCFA)",
+    "sejourMin": "Minimum stay (nights)",
+    "ajouter": "Add",
+    "annuler": "Cancel",
+    "ajoute": "Period added.",
+    "sansNom": "Period",
+    "periode": "from {du} to {au}",
+    "minimumNuits": "{n} nights min.",
+    "supprimer": "Delete the period",
+    "supprimerQuestion": "Delete this period? Bookings already made keep their price."
   }
 }

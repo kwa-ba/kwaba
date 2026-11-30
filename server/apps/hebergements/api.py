@@ -202,6 +202,17 @@ def fiche_type(type_logement_id) -> dict | None:
     return _fiche_type(t) if t else None
 
 
+def prix_sejour(type_logement_id, debut: date, fin: date) -> dict:
+    """Price of one unit of the type over [debut, fin) with its prices by period (ADR-051, lot 2): `prix_moyen` is what
+    the payments module receives as the price per night (it gives the sum of the nights back), `sejour_min` the minimum
+    stay for this arrival day."""
+    from . import tarifs_periode
+
+    prix = tarifs_periode.prix_sejour(TypeLogementModel.objects.get(pk=type_logement_id), debut, fin)
+    return {'prix_moyen': prix.prix_moyen, 'total': prix.total, 'sejour_min': prix.sejour_min,
+            'trop_court': prix.trop_court}
+
+
 def type_par_defaut(hebergement_id) -> dict:
     """The unit type booked when none is chosen (created if missing)."""
     return fiche_type(types_logement.type_par_defaut_id(hebergement_id))

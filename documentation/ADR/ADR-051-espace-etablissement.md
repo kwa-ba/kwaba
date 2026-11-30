@@ -40,8 +40,17 @@ Nous retenons l'option 2.
 - **Journal** : chaque modification faite par un membre est inscrite (`annonce_modifiee_par_equipe`, avec l'annonce et ce qui a changé).
 - **Site** : onglet « Annonces » de `/pro` ; modification de l'annonce sur `/pro/annonces/<id>` (même formulaire que l'espace hôte) ; types de chambres et calendrier par les écrans existants, avec retour vers `/pro`.
 
+# Lot 2 : prix par période et séjour minimum (30 novembre 2026)
+- **Par type de chambre** : `TarifPeriodeModel` (module hébergements) donne, du `debut` au `fin` exclu, un prix par nuit, un séjour minimum, ou les deux. `jours` limite la période à certaines nuits de la semaine (0 = lundi … 6 = dimanche ; vendredi et samedi pour un week-end).
+- **Quelle période s'applique** : la plus précise couvre la nuit. D'abord une période limitée à certaines nuits, puis la plus courte, puis la plus récente. Une règle « week-end » posée sur une « haute saison » s'applique donc sur ses nuits. Pas de règle de chevauchement à apprendre pour l'hôte.
+- **Séjour minimum** : celui de la période qui couvre la nuit d'arrivée.
+- **Prix payé, sans toucher aux paiements ni à la finance** : le prix d'un séjour est la somme de ses nuits. Le module des paiements reçoit le prix moyen par nuit (somme / nuits), qui redonne exactement cette somme ; commission, frais, caution et montants figés sur la réservation ne changent pas de calcul. Une réservation déjà faite garde son prix.
+- **Devis** : `GET …/devis/?debut=` donne le prix de ces dates, `sejour_min` et `sejour_trop_court`. Sans `debut` (app mobile actuelle), le prix du type ; la réservation recalcule toujours le vrai prix et refuse un séjour trop court.
+- **Saisie** : `GET`/`POST /api/v1/hebergements/types/<id>/tarifs/`, `PATCH`/`DELETE /api/v1/hebergements/tarifs/<id>/`, par l'hôte ou un gérant (action `annonces`) ; sur le site, sous chaque type de chambre.
+- **À savoir** : une annulation retient des nuits au prix moyen du séjour (la règle des paiements est inchangée) ; à revoir avec le référent finance si les écarts de prix deviennent importants.
+
 # Hors du lot 1
-- Prix par période et séjour minimum (lot 2), relevés mensuels (lot 3, avec la finance), synchronisation iCal (lot 4).
+- Relevés mensuels (lot 3, avec la finance), synchronisation iCal (lot 4).
 - Non-présentation (no-show) avec effet financier : décision séparée (CGV, finance).
 - Double authentification obligatoire pour le titulaire et le gérant : à décider avec la sécurité.
 
