@@ -10,12 +10,12 @@ Décision : [ADR-051](../ADR/ADR-051-espace-etablissement.md). Code : `server/ap
 
 ## Qui a accès
 
-| Rôle | Tableau de bord | Réception du jour | Pointer une arrivée | Voir l'équipe | Gérer l'équipe, renommer |
-|---|---|---|---|---|---|
-| Titulaire (compte hôte) | oui | oui | oui | oui | oui |
-| Gérant | oui | oui | oui | oui | non |
-| Réception | oui | oui | oui | non | non |
-| Comptabilité | oui (sans noms) | non | non | non | non |
+| Rôle | Tableau de bord | Réception du jour | Pointer une arrivée | Annonces, chambres, prix | Fermer des dates | Voir l'équipe | Gérer l'équipe, renommer |
+|---|---|---|---|---|---|---|---|
+| Titulaire (compte hôte) | oui | oui | oui | oui | oui | oui | oui |
+| Gérant | oui | oui | oui | oui | oui | oui | non |
+| Réception | oui | oui | oui | non | oui | non | non |
+| Comptabilité | oui (sans noms) | non | non | non | non | non | non |
 
 Règles dans `apps/etablissements/roles.py`. Le rôle est relu à chaque requête : un membre retiré perd l'accès immédiatement. Une personne sans rôle reçoit 404 (l'établissement n'est pas révélé), un rôle insuffisant 403.
 
@@ -41,6 +41,12 @@ Le titulaire invite une adresse avec un rôle. L'e-mail part dans la langue du c
 | `POST …/<id>/membres/<membre>/renvoi/` | renvoyer l'invitation | titulaire |
 | `GET` / `POST …/invitations/<jeton>/` | lire / accepter | connecté |
 
+## Agir sur les annonces (lot 1b)
+
+Le gérant modifie les annonces de l'établissement, leurs photos, leurs types de chambres et leurs prix ; le gérant et la réception ferment et rouvrent des dates ou des chambres. Les routes sont celles de l'espace hôte (`/api/v1/hebergements/…`) : chacune demande `hebergements.delegation.peut_agir`, où ce module inscrit sa règle au démarrage (`services.delegation`). Seules les annonces de type chambre d'hôtel, résidence ou auberge sont concernées ; archiver une annonce reste au titulaire. Chaque modification d'un membre va au journal (`annonce_modifiee_par_equipe`).
+
+Sur le site : onglet « Annonces » de `/pro`, modification sur `/pro/annonces/<id>`, types et calendrier par `/hote/espace/types/<id>?depuis=pro` et `/hote/espace/calendrier/<id>?depuis=pro`.
+
 ## Ce que le module lit ailleurs
 
 - `hebergements.api.annonces_etablissement(hote_id)` et `unites_libres(ids, nuit)` : annonces, types actifs et chambres encore réservables (même calcul que la réservation).
@@ -51,7 +57,7 @@ Il n'écrit rien dans ces modules : le pointage d'une arrivée est une ligne de 
 
 ## Journal d'activité
 
-`etablissement_cree`, `etablissement_membre_invite`, `etablissement_membre_role`, `etablissement_membre_retire`, `etablissement_invitation_acceptee`, `etablissement_arrivee`.
+`etablissement_cree`, `etablissement_membre_invite`, `etablissement_membre_role`, `etablissement_membre_retire`, `etablissement_invitation_acceptee`, `etablissement_arrivee`, et `annonce_modifiee_par_equipe` (hébergements).
 
 ## Suppression de compte
 
@@ -59,4 +65,4 @@ L'établissement du titulaire et son équipe partent avec son compte ; les place
 
 ## À venir
 
-Lot suivant : modifications des annonces, prix et fermetures par les membres. Puis prix par période (lot 2), relevés mensuels (lot 3, avec la finance), iCal (lot 4), app mobile.
+Prix par période (lot 2), relevés mensuels (lot 3, avec la finance), iCal (lot 4), app mobile.

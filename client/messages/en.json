@@ -1644,7 +1644,8 @@
     "candidatureRefusee": "Your application was not accepted",
     "dontMenage": "including {montant} for cleaning",
     "miseAJourVerification": "Listing updated. It goes back into verification and comes back online after an agent's visit.",
-    "photosAjoutees": "Your new photos are online. A Kwa-Ba agent will check them."
+    "photosAjoutees": "Your new photos are online. A Kwa-Ba agent will check them.",
+    "introuvable": "Listing not found, or your role does not allow you to change it."
   },
   "annonce": {
     "types": {
@@ -3037,7 +3038,8 @@
     "onglets": {
       "tableau": "Dashboard",
       "reception": "Front desk",
-      "equipe": "Team"
+      "equipe": "Team",
+      "annonces": "Listings"
     },
     "roles": {
       "titulaire": {
@@ -3046,11 +3048,11 @@
       },
       "gerant": {
         "nom": "Manager",
-        "description": "Follows the activity and the day's front desk, marks arrivals and sees the team."
+        "description": "Follows the activity and the day's front desk, changes the listings, rooms and prices, closes dates and sees the team."
       },
       "reception": {
         "nom": "Front desk",
-        "description": "Sees the day's arrivals, departures and stays with the travellers' phone numbers, and marks arrivals."
+        "description": "Sees the day's arrivals, departures and stays with the travellers' phone numbers, marks arrivals and closes rooms."
       },
       "comptabilite": {
         "nom": "Accounting",
@@ -3170,6 +3172,17 @@
       "ouvrir": "Establishment space",
       "creer": "Create your establishment's space",
       "texte": "Your team, the day's front desk and your rooms free tonight."
+    },
+    "annonces": {
+      "vide": "No hotel room, residence or hostel in the holder's listings.",
+      "aideGerant": "You change the listings as the holder does: a change of the address or of checked photos sends the listing back to verification.",
+      "aideReception": "Close rooms (breakdown, works) or dates from the calendar of each listing.",
+      "chambres": "{n, plural, one {# room} other {# rooms}}",
+      "enLigne": "Online",
+      "horsLigne": "Offline",
+      "modifier": "Edit the listing",
+      "chambresPrix": "Rooms and prices",
+      "calendrier": "Calendar and closures"
     }
   }
 }

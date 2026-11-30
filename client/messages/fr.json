@@ -1644,7 +1644,8 @@
     "candidatureRefusee": "Votre candidature n'a pas été retenue",
     "dontMenage": "dont {montant} de ménage",
     "miseAJourVerification": "Annonce mise à jour. Elle repasse en vérification : elle revient en ligne après le passage d'un agent.",
-    "photosAjoutees": "Vos nouvelles photos sont en ligne. Un agent Kwa-Ba les contrôlera."
+    "photosAjoutees": "Vos nouvelles photos sont en ligne. Un agent Kwa-Ba les contrôlera.",
+    "introuvable": "Annonce introuvable, ou votre rôle ne permet pas de la modifier."
   },
   "annonce": {
     "types": {
@@ -3037,7 +3038,8 @@
     "onglets": {
       "tableau": "Tableau de bord",
       "reception": "Réception",
-      "equipe": "Équipe"
+      "equipe": "Équipe",
+      "annonces": "Annonces"
     },
     "roles": {
       "titulaire": {
@@ -3046,11 +3048,11 @@
       },
       "gerant": {
         "nom": "Gérant",
-        "description": "Suit l'activité et la réception du jour, pointe les arrivées et voit l'équipe."
+        "description": "Suit l'activité et la réception du jour, modifie les annonces, les chambres et les prix, ferme des dates et voit l'équipe."
       },
       "reception": {
         "nom": "Réception",
-        "description": "Voit les arrivées, départs et séjours du jour avec le téléphone des voyageurs, et pointe les arrivées."
+        "description": "Voit les arrivées, départs et séjours du jour avec le téléphone des voyageurs, pointe les arrivées et ferme des chambres."
       },
       "comptabilite": {
         "nom": "Comptabilité",
@@ -3170,6 +3172,17 @@
       "ouvrir": "Espace établissement",
       "creer": "Créer l'espace de votre établissement",
       "texte": "Votre équipe, la réception du jour et vos chambres libres ce soir."
+    },
+    "annonces": {
+      "vide": "Aucune chambre d'hôtel, résidence ou auberge dans les annonces du titulaire.",
+      "aideGerant": "Vous modifiez les annonces comme le titulaire : un changement de l'adresse ou des photos vérifiées remet l'annonce en vérification.",
+      "aideReception": "Fermez des chambres (panne, travaux) ou des dates depuis le calendrier de chaque annonce.",
+      "chambres": "{n, plural, one {# chambre} other {# chambres}}",
+      "enLigne": "En ligne",
+      "horsLigne": "Hors ligne",
+      "modifier": "Modifier l'annonce",
+      "chambresPrix": "Chambres et prix",
+      "calendrier": "Calendrier et fermetures"
     }
   }
 }

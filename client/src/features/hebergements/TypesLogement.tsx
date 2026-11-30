@@ -3,7 +3,7 @@
 import { creerType, listerTypes, modifierType, supprimerType } from "./api";
 import { clesHebergements, useHebergementHote } from "./hooks";
 import { useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BedDouble, Eye, EyeOff, Pencil, Plus, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
@@ -28,6 +28,8 @@ export default function TypesLogementPage() {
   const { formatPrice } = useFormat();
   const t = useTranslations("typesHote");
   const { id } = useParams<{ id: string }>();
+  // Opened from the establishment space (ADR-051): back there
+  const retour = useSearchParams().get("depuis") === "pro" ? "/pro/annonces" : "/hote/espace";
   const queryClient = useQueryClient();
   // Type being edited: its id, "nouveau" for a new one, or nothing
   const [edition, setEdition] = useState<string | null>(null);
@@ -68,7 +70,7 @@ export default function TypesLogementPage() {
 
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 md:py-12">
-      <SubPageHeader title={t("titre")} subtitle={hebergement?.name ?? "…"} back="/hote/espace" />
+      <SubPageHeader title={t("titre")} subtitle={hebergement?.name ?? "…"} back={retour} />
       <p className="text-sm text-gray-600 mb-6">{t("aide")}</p>
 
       {isLoading ? <div className="h-40 skeleton rounded-3xl" /> : (

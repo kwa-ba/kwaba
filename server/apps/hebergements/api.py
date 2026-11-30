@@ -137,6 +137,13 @@ def register_collection(name: str, collection: Collection) -> None:
     collections.register(name, collection)
 
 
+def enregistrer_delegation(verificateur) -> None:
+    """The establishment space registers who may act on a host's listings besides the host (ADR-051)."""
+    from . import delegation
+
+    delegation.enregistrer(verificateur)
+
+
 def enregistrer_reservations(fournisseur: FournisseurReservations) -> None:
     occupations.enregistrer(fournisseur)
 

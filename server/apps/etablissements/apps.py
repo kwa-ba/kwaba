@@ -8,8 +8,11 @@ class EtablissementsConfig(AppConfig):
     verbose_name = 'Établissements'
 
     def ready(self):
+        from apps.hebergements.api import enregistrer_delegation
         from apps.users.api import register_account_deletion
 
         from . import services
 
         register_account_deletion('etablissements', erase=services.effacer_compte)
+        # The team acts on the holder's listings as its role allows (ADR-051, lot 1b)
+        enregistrer_delegation(services.delegation)

@@ -19,7 +19,7 @@ const PAGES_EQUIPE = /^\/(backoffice|agent)(\/|$)/;
 // stay for someone else, invitation to an establishment's team). Listing,
 // project and destination pages (/tg/lome/tokoin) are public and keep theirs. A new dynamic page must be added here: mesure-audience.test.ts checks them all.
 const PAGES_PRIVEES =
-  /^((?:\/en)?\/(?:contrat|give\/don|hote\/espace\/calendrier|hote\/espace\/evasion|hote\/espace\/types|location|messages|payer(?:\/retour)?|pro\/invitation|profil\/reservations|reservation(?:\/confirmation|\/paiement)?|together(?:\/rejoindre)?|transfert))\/[^/]+/;
+  /^((?:\/en)?\/(?:contrat|give\/don|hote\/espace\/calendrier|hote\/espace\/evasion|hote\/espace\/types|location|messages|payer(?:\/retour)?|pro\/(?:annonces|invitation)|profil\/reservations|reservation(?:\/confirmation|\/paiement)?|together(?:\/rejoindre)?|transfert))\/[^/]+/;
 
 /** Path sent to Google, null when the page is not measured. */
 export function cheminMesurable(chemin: string): string | null {
