@@ -16,12 +16,12 @@ const CHAMP = "w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:
  * Calendar synchronisation with the other platforms by iCal (ADR-051, lot 4): the address to give them, and their
  * calendars read here every 30 minutes (their nights close one room of the type).
  */
-export default function SynchroIcal({ typeId }: { typeId: string }) {
+export default function SynchroIcal({ typeId, ouvertParDefaut = false }: { typeId: string; ouvertParDefaut?: boolean }) {
   const t = useTranslations("synchroIcal");
   const { formatDate } = useFormat();
   const queryClient = useQueryClient();
   const cle = ["hebergements", "ical", typeId];
-  const [ouvert, setOuvert] = useState(false);
+  const [ouvert, setOuvert] = useState(ouvertParDefaut);
   const [ajout, setAjout] = useState(false);
   const [nom, setNom] = useState("");
   const [url, setUrl] = useState("");

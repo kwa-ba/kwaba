@@ -59,6 +59,12 @@ Sous chaque type de chambre (`/hote/espace/types/<id>`), l'hôte ou le gérant a
 
 Sous chaque type de chambre : l'adresse secrète à coller dans Booking ou Airbnb (nuits complètes sur Kwa-Ba), et les calendriers de ces plateformes, relus toutes les 30 minutes, dont chaque réservation ferme une chambre. Code dans `server/apps/hebergements/ical.py`, règles et sécurité dans l'ADR-051.
 
+## Tableau de bord et canaux
+
+Le tableau de bord (`/pro`) donne le taux d'occupation de ce soir (chiffre principal et jauge), les arrivées, départs et séjours du jour, l'occupation des 7 prochaines nuits (colonnes, info-bulle, tableau pour les lecteurs d'écran), l'état des canaux (Booking, Airbnb… par iCal), la part de l'établissement du mois pour les rôles qui lisent les relevés, et les chambres libres ce soir par type. `GET …/tableau/` renvoie pour cela `semaine` et `canaux` (`hebergements.api.occupation_par_nuit` et `etat_ical`).
+
+L'onglet « Canaux » (`/pro/canaux`, rôle `annonces`) réunit la synchronisation de tous les types de chambre de l'établissement, avec les trois étapes pour relier une plateforme ; l'onglet « Annonces » indique les types reliés ou en erreur et y mène directement.
+
 ## Ce que le module lit ailleurs
 
 - `hebergements.api.annonces_etablissement(hote_id)` et `unites_libres(ids, nuit)` : annonces, types actifs et chambres encore réservables (même calcul que la réservation).

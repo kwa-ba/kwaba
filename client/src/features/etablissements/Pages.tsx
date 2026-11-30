@@ -3,6 +3,7 @@
 import { Suspense } from "react";
 import Annonces from "./Annonces";
 import CadrePro, { type Onglet } from "./CadrePro";
+import Canaux from "./Canaux";
 import Equipe from "./Equipe";
 import Reception from "./Reception";
 import Releves from "./Releves";
@@ -16,7 +17,8 @@ function Page({ onglet }: { onglet: Onglet }) {
         {(etablissement) => onglet === "tableau" ? <TableauDeBord etablissement={etablissement} />
           : onglet === "reception" ? <Reception etablissement={etablissement} />
             : onglet === "annonces" ? <Annonces etablissement={etablissement} />
-              : onglet === "releves" ? <Releves etablissement={etablissement} /> : <Equipe etablissement={etablissement} />}
+              : onglet === "canaux" ? <Canaux etablissement={etablissement} />
+                : onglet === "releves" ? <Releves etablissement={etablissement} /> : <Equipe etablissement={etablissement} />}
       </CadrePro>
     </Suspense>
   );
@@ -32,6 +34,10 @@ export function PageReception() {
 
 export function PageAnnonces() {
   return <Page onglet="annonces" />;
+}
+
+export function PageCanaux() {
+  return <Page onglet="canaux" />;
 }
 
 export function PageReleves() {

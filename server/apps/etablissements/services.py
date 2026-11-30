@@ -99,12 +99,15 @@ def renommer(etablissement: EtablissementModel, nom: str) -> EtablissementModel:
 def donnees(etablissement: EtablissementModel, role: str) -> dict:
     titulaire = users.compte(etablissement.titulaire_id)
     annonces = hebergements.annonces_etablissement(etablissement.titulaire_id)
+    ical = hebergements.etat_ical(ty['id'] for a in annonces for ty in a['types'])
+    vide = {'export': False, 'sources': 0, 'erreurs': 0}
     return {
         'id': str(etablissement.id), 'nom': etablissement.nom, 'role': role, 'capacites': roles.capacites(role),
         'titulaire': titulaire.get_full_name() if titulaire else '',
         'annonces': [{
             'id': str(a['id']), 'nom': a['name'], 'type': a['type'], 'ville': a['city'], 'publiee': a['publiee'],
-            'types': [{'id': str(ty['id']), 'nom': ty['nom'], 'quantite': ty['quantite'], 'capacite': ty['capacite']}
+            'types': [{'id': str(ty['id']), 'nom': ty['nom'], 'quantite': ty['quantite'], 'capacite': ty['capacite'],
+                       'ical': {k: ical.get(ty['id'], vide)[k] for k in vide}}
                       for ty in a['types']],
         } for a in annonces],
     }
@@ -276,8 +279,16 @@ def tableau(etablissement: EtablissementModel, jour: date) -> dict:
                    .values_list('reservation_id', flat=True))
     noms = {a['id']: a['name'] for a in annonces}
     unites = hebergements.unites_libres(ids, jour)
+    semaine = hebergements.occupation_par_nuit(ids, jour, jour + timedelta(days=JOURS_A_VENIR))
+    ical = hebergements.etat_ical(u['id'] for u in unites).values()
+    lectures = [e['derniere_synchro'] for e in ical if e['derniere_synchro']]
     return {
         'jour': jour.isoformat(),
+        'semaine': [{'jour': n['nuit'].isoformat(), 'unites': n['unites'], 'occupees': n['unites'] - n['libres']}
+                    for n in semaine],
+        'canaux': {'types': len(unites), 'connectes': sum(1 for e in ical if e['export'] or e['sources']),
+                   'calendriers': sum(e['sources'] for e in ical), 'erreurs': sum(e['erreurs'] for e in ical),
+                   'derniere_synchro': max(lectures).isoformat() if lectures else None},
         'arrivees': len(arrivees),
         'arrivees_pointees': len(pointees),
         'departs': sum(1 for s in sejours if s['check_out'] == jour),

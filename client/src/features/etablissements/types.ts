@@ -20,6 +20,8 @@ export interface TypeChambre {
   nom: string;
   quantite: number;
   capacite: number;
+  /** Synchronisation with the other platforms (iCal) */
+  ical?: { export: boolean; sources: number; erreurs: number };
 }
 
 export interface AnnonceEtablissement {
@@ -49,6 +51,10 @@ export interface Tableau {
   types: { id: string; nom: string; annonce: string; quantite: number; libres: number }[];
   annonces: number;
   annonces_publiees: number;
+  /** The next 7 nights, tonight first */
+  semaine: { jour: string; unites: number; occupees: number }[];
+  /** Sales channels (iCal): room types connected, calendars followed, those in error */
+  canaux: { types: number; connectes: number; calendriers: number; erreurs: number; derniere_synchro: string | null };
 }
 
 export interface Sejour {

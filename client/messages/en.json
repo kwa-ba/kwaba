@@ -3042,7 +3042,8 @@
       "reception": "Front desk",
       "equipe": "Team",
       "annonces": "Listings",
-      "releves": "Statements"
+      "releves": "Statements",
+      "canaux": "Channels"
     },
     "roles": {
       "titulaire": {
@@ -3093,19 +3094,41 @@
       "cree": "Your establishment space is ready."
     },
     "tableau": {
+      "aujourdhui": "Today",
       "miseAJour": "Updated every minute",
+      "occupationCeSoir": "Occupancy tonight",
+      "chambresOccupees": "{occupees} rooms occupied out of {total}",
+      "libresCeSoir": "{n, plural, =0 {No room left tonight} one {# room still free tonight} other {# rooms still free tonight}}",
       "arrivees": "Arrivals today",
-      "arriveesPointees": "{n, plural, =0 {none marked} one {# marked} other {# marked}}",
+      "arriveesPointees": "{n} of {total} already arrived",
+      "aucuneArrivee": "No arrival expected",
       "departs": "Departures today",
       "enSejour": "Staying tonight",
-      "aVenir": "Arrivals over 7 days",
-      "chambresCeSoir": "Rooms tonight",
-      "libresSur": "{libres} free out of {total}",
-      "tauxOccupation": "Occupancy tonight: {taux}%",
+      "aVenir": "Arrivals within 7 days",
+      "semaineTitre": "The next 7 nights",
+      "semaineAide": "Share of the rooms occupied each night",
+      "infoBulle": "{occupees} of {total} rooms · {taux}%",
+      "ceSoir": "Tonight",
+      "nuit": "Night",
+      "occupeesColonne": "Rooms occupied",
+      "tauxColonne": "Occupancy",
+      "canauxTitre": "Booking, Airbnb…",
+      "canaux": {
+        "ok": "Calendars in sync",
+        "erreur": "{n, plural, one {One calendar} other {# calendars}} in error",
+        "aucun": "Not linked to the other platforms yet"
+      },
+      "canauxDetail": "{connectes} of {types} room type(s) linked · {calendriers, plural, =0 {no calendar imported} one {# calendar imported} other {# calendars imported}}",
+      "canauxLu": "Last read: {date}",
+      "canauxConnecter": "Link Booking or Airbnb",
+      "canauxGerer": "Manage the channels",
+      "ceMois": "This month, the establishment's share",
+      "ceMoisDetail": "{sejours, plural, =0 {No stay ended} one {# stay ended} other {# stays ended}} · {nuits, plural, one {# night} other {# nights}}",
+      "voirReleve": "See the statement",
+      "chambresCeSoir": "Rooms tonight, by type",
       "aucunType": "No active room type in your listings.",
-      "type": "Room type",
-      "annonce": "Listing",
-      "libres": "Free",
+      "libres": "{n, plural, one {# free} other {# free}}",
+      "complet": "Full",
       "annoncesPubliees": "{total, plural, one {# listing} other {# listings}}, {publiees} online",
       "allerReception": "See the day's front desk"
     },
@@ -3185,7 +3208,10 @@
       "horsLigne": "Offline",
       "modifier": "Edit the listing",
       "chambresPrix": "Rooms and prices",
-      "calendrier": "Calendar and closures"
+      "calendrier": "Calendar and closures",
+      "canaux": "Booking / Airbnb",
+      "canalRelie": "linked",
+      "canalErreur": "error"
     },
     "releves": {
       "mois": "Month",
@@ -3210,6 +3236,26 @@
       },
       "nuits": "{n, plural, one {# night} other {# nights}}",
       "versements": "The payout dates and states stay visible in the holder's host space."
+    },
+    "canaux": {
+      "titre": "Booking, Airbnb and the other platforms",
+      "intro": "Link each room type to your listings on the other platforms: a room sold there closes here, and the other way round. The synchronisation goes through iCal calendars, which every major platform offers.",
+      "etapes": {
+        "1": {
+          "titre": "Copy the Kwa-Ba address",
+          "texte": "Create the room type's address, then paste it in the calendar import of Booking or Airbnb."
+        },
+        "2": {
+          "titre": "Paste their address here",
+          "texte": "On the other platform, copy the calendar export address (.ics) and add it below."
+        },
+        "3": {
+          "titre": "It is in sync",
+          "texte": "Kwa-Ba reads the calendars every 30 minutes; each booking there closes a room here."
+        }
+      },
+      "vide": "No room type in the establishment's listings.",
+      "chambres": "{n, plural, one {# room} other {# rooms}}"
     }
   },
   "tarifsPeriode": {

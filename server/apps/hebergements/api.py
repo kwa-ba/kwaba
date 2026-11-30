@@ -2,7 +2,7 @@ import uuid
 from collections.abc import Iterable
 from datetime import date, timedelta
 
-from django.db.models import Count, Q
+from django.db.models import Count, Max, Q
 from django.utils import timezone
 
 from . import collections, disponibilites
@@ -174,6 +174,30 @@ def unites_libres(hebergement_ids: Iterable[uuid.UUID], nuit: date) -> list[dict
                  .order_by('hebergement_id', 'ordre', 'prix_nuit'))
     occupation = Occupation(types, nuit, nuit + timedelta(days=1))
     return [{**_fiche_type(t), 'libres': occupation.restantes_nuit(t.id, nuit)} for t in types]
+
+
+def occupation_par_nuit(hebergement_ids: Iterable[uuid.UUID], debut: date, fin: date) -> list[dict]:
+    """For each night of [debut, fin): the active units of these listings and how many are still bookable (one read
+    of the stock for the whole period)."""
+    from .stock import Occupation, nuits
+
+    types = list(TypeLogementModel.objects.filter(hebergement_id__in=list(hebergement_ids), actif=True))
+    occupation = Occupation(types, debut, fin)
+    total = sum(t.quantite for t in types)
+    return [{'nuit': nuit, 'unites': total, 'libres': sum(occupation.restantes_nuit(t.id, nuit) for t in types)}
+            for nuit in nuits(debut, fin)]
+
+
+def etat_ical(type_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, dict]:
+    """Calendar synchronisation of these unit types (ADR-051, lot 4): export address made or not, external calendars,
+    those in error, last reading."""
+    lignes = (TypeLogementModel.objects.filter(pk__in=list(type_ids))
+              .annotate(sources=Count('calendriers_externes'),
+                        erreurs=Count('calendriers_externes', filter=Q(calendriers_externes__dernier_statut='erreur')),
+                        derniere=Max('calendriers_externes__derniere_synchro'))
+              .values('pk', 'ical_jeton', 'sources', 'erreurs', 'derniere'))
+    return {ligne['pk']: {'export': bool(ligne['ical_jeton']), 'sources': ligne['sources'], 'erreurs': ligne['erreurs'],
+                          'derniere_synchro': ligne['derniere']} for ligne in lignes}
 
 
 def ids_hotes_avec_annonce() -> set[uuid.UUID]:
