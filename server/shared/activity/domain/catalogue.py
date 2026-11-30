@@ -314,6 +314,12 @@ ACTIONS: dict[str, ActionSpec] = {
     'module_toggled': ActionSpec('Module activé ou désactivé', MODULES, SENSITIVE,
                                  summary=lambda d, t: _join(d.get('module', ''),
                                                             'activé' if d.get('enabled') else 'désactivé')),
+    # Kwa-Ba Evasion (ADR-050): seaside zones switched by a super admin, boards taken out of the collection
+    'evasion_zone_toggled': ActionSpec('Zone Bord de mer ouverte ou fermée', MODULES, SENSITIVE,
+                                       summary=lambda d, t: _join(d.get('zone_nom', ''),
+                                                                  'ouverte' if d.get('ouverte') else 'fermée')),
+    'evasion_offer_removed': ActionSpec('Formule retirée du Bord de mer', LISTINGS, IMPORTANT, LISTING_RULES, _reason),
+    'evasion_offer_restored': ActionSpec('Formule remise dans le Bord de mer', LISTINGS, IMPORTANT, LISTING_RULES),
 }
 
 UNKNOWN = ActionSpec('', OBJECTS, IMPORTANT)

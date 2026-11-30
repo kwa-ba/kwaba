@@ -17,6 +17,7 @@ SECTIONS_ADMIN = {
     'location': 'Location de voiture',
     'mobilite': 'Mobilité (chauffeurs, véhicules, propriétaires, gammes)',
     'experiences': 'Expériences',
+    'evasion': 'Kwa-Ba Évasion (bord de mer)',
     'give': 'Kwa-Ba Give',
     'documents': 'Documents',
     'finances': 'Finances',
@@ -51,6 +52,7 @@ _ROUTES_SECTIONS = {
     'transferts/': 'transferts',
     'location/': 'location',
     'experiences/': 'experiences',
+    'evasion/': 'evasion',
     'give/': 'give',
     # Deposit documents and their evidence belong to the money (GL-14): before 'documents/', which would catch them
     'documents/cautions/': 'finances',
