@@ -42,6 +42,11 @@ export function derniersMois(maintenant: Date, nombre: number): string[] {
   });
 }
 
+/** Share in whole percent, 0 without a total. */
+export function taux(partie: number, total: number): number {
+  return total > 0 ? Math.min(100, Math.max(0, Math.round((partie / total) * 100))) : 0;
+}
+
 export function peut(capacites: Capacite[] | undefined, capacite: Capacite): boolean {
   return capacites?.includes(capacite) ?? false;
 }

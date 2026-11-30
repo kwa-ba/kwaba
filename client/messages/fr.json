@@ -3042,7 +3042,8 @@
       "reception": "Réception",
       "equipe": "Équipe",
       "annonces": "Annonces",
-      "releves": "Relevés"
+      "releves": "Relevés",
+      "canaux": "Canaux"
     },
     "roles": {
       "titulaire": {
@@ -3093,19 +3094,41 @@
       "cree": "Votre espace établissement est prêt."
     },
     "tableau": {
+      "aujourdhui": "Aujourd'hui",
       "miseAJour": "Mis à jour chaque minute",
+      "occupationCeSoir": "Occupation ce soir",
+      "chambresOccupees": "{occupees} chambres occupées sur {total}",
+      "libresCeSoir": "{n, plural, =0 {Plus aucune chambre libre ce soir} one {# chambre encore libre ce soir} other {# chambres encore libres ce soir}}",
       "arrivees": "Arrivées aujourd'hui",
-      "arriveesPointees": "{n, plural, =0 {aucune pointée} one {# pointée} other {# pointées}}",
+      "arriveesPointees": "{n} sur {total} déjà arrivées",
+      "aucuneArrivee": "Aucune arrivée prévue",
       "departs": "Départs aujourd'hui",
       "enSejour": "En séjour ce soir",
-      "aVenir": "Arrivées sur 7 jours",
-      "chambresCeSoir": "Chambres ce soir",
-      "libresSur": "{libres} libres sur {total}",
-      "tauxOccupation": "Occupation ce soir : {taux} %",
+      "aVenir": "Arrivées dans les 7 jours",
+      "semaineTitre": "Les 7 prochaines nuits",
+      "semaineAide": "Part des chambres occupées chaque nuit",
+      "infoBulle": "{occupees} sur {total} chambres · {taux} %",
+      "ceSoir": "Ce soir",
+      "nuit": "Nuit",
+      "occupeesColonne": "Chambres occupées",
+      "tauxColonne": "Occupation",
+      "canauxTitre": "Booking, Airbnb…",
+      "canaux": {
+        "ok": "Calendriers synchronisés",
+        "erreur": "{n, plural, one {Un calendrier} other {# calendriers}} en erreur",
+        "aucun": "Pas encore relié aux autres plateformes"
+      },
+      "canauxDetail": "{connectes} type(s) de chambre relié(s) sur {types} · {calendriers, plural, =0 {aucun calendrier importé} one {# calendrier importé} other {# calendriers importés}}",
+      "canauxLu": "Dernière lecture : {date}",
+      "canauxConnecter": "Relier Booking ou Airbnb",
+      "canauxGerer": "Gérer les canaux",
+      "ceMois": "Ce mois-ci, part de l'établissement",
+      "ceMoisDetail": "{sejours, plural, =0 {Aucun séjour terminé} one {# séjour terminé} other {# séjours terminés}} · {nuits, plural, one {# nuit} other {# nuits}}",
+      "voirReleve": "Voir le relevé",
+      "chambresCeSoir": "Chambres ce soir, par type",
       "aucunType": "Aucun type de chambre actif dans vos annonces.",
-      "type": "Type de chambre",
-      "annonce": "Annonce",
-      "libres": "Libres",
+      "libres": "{n, plural, one {# libre} other {# libres}}",
+      "complet": "Complet",
       "annoncesPubliees": "{total, plural, one {# annonce} other {# annonces}}, dont {publiees} en ligne",
       "allerReception": "Voir la réception du jour"
     },
@@ -3185,7 +3208,10 @@
       "horsLigne": "Hors ligne",
       "modifier": "Modifier l'annonce",
       "chambresPrix": "Chambres et prix",
-      "calendrier": "Calendrier et fermetures"
+      "calendrier": "Calendrier et fermetures",
+      "canaux": "Booking / Airbnb",
+      "canalRelie": "relié",
+      "canalErreur": "erreur"
     },
     "releves": {
       "mois": "Mois",
@@ -3210,6 +3236,26 @@
       },
       "nuits": "{n, plural, one {# nuit} other {# nuits}}",
       "versements": "Les dates et l'état des versements restent visibles dans l'espace hôte du titulaire."
+    },
+    "canaux": {
+      "titre": "Booking, Airbnb et les autres plateformes",
+      "intro": "Reliez chaque type de chambre à vos annonces des autres plateformes : une chambre vendue là-bas se ferme ici, et inversement. La synchronisation passe par les calendriers iCal, que toutes les grandes plateformes proposent.",
+      "etapes": {
+        "1": {
+          "titre": "Copiez l'adresse Kwa-Ba",
+          "texte": "Créez l'adresse du type de chambre, puis collez-la dans l'import de calendrier de Booking ou Airbnb."
+        },
+        "2": {
+          "titre": "Collez leur adresse ici",
+          "texte": "Sur l'autre plateforme, copiez l'adresse d'export du calendrier (.ics) et ajoutez-la ci-dessous."
+        },
+        "3": {
+          "titre": "C'est synchronisé",
+          "texte": "Kwa-Ba relit les calendriers toutes les 30 minutes ; chaque réservation de là-bas ferme une chambre ici."
+        }
+      },
+      "vide": "Aucun type de chambre dans les annonces de l'établissement.",
+      "chambres": "{n, plural, one {# chambre} other {# chambres}}"
     }
   },
   "tarifsPeriode": {

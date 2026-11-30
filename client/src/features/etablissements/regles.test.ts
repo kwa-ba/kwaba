@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aujourdHui, decalerJour, derniersMois, ecartJours, etablissementCourant, jourAccessible, lienTelephone, peut, trierArrivees } from "./regles";
+import { aujourdHui, decalerJour, derniersMois, taux, ecartJours, etablissementCourant, jourAccessible, lienTelephone, peut, trierArrivees } from "./regles";
 import type { Sejour } from "./types";
 
 describe("days of the reception", () => {
@@ -27,6 +27,16 @@ describe("days of the reception", () => {
 describe("months of the statements", () => {
   it("goes back across the year, the current month first", () => {
     expect(derniersMois(new Date(2027, 1, 15), 3)).toEqual(["2027-02", "2027-01", "2026-12"]);
+  });
+});
+
+describe("occupancy rates", () => {
+  it("rounds to a whole percent and gives 0 without rooms", () => {
+    expect(taux(2, 3)).toBe(67);
+    expect(taux(5, 5)).toBe(100);
+    expect(taux(0, 0)).toBe(0);
+    expect(taux(-1, 8)).toBe(0);
+    expect(taux(9, 8)).toBe(100);
   });
 });
 

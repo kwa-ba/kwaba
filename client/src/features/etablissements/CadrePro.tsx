@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { BedDouble, Building2, CalendarCheck, FileSpreadsheet, LayoutDashboard, Users } from "lucide-react";
+import { BedDouble, Building2, CalendarCheck, FileSpreadsheet, LayoutDashboard, RefreshCw, Users } from "lucide-react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import CreerEtablissement from "./CreerEtablissement";
@@ -11,13 +11,14 @@ import { useEspaceProActif, useEtablissement, useMesEtablissements } from "./hoo
 import { etablissementCourant, peut } from "./regles";
 import type { Capacite, Etablissement } from "./types";
 
-export type Onglet = "tableau" | "reception" | "annonces" | "releves" | "equipe";
+export type Onglet = "tableau" | "reception" | "annonces" | "canaux" | "releves" | "equipe";
 
 // A tab is shown when the role has one of its capacities
 const ONGLETS: { cle: Onglet; chemin: string; capacites: Capacite[]; icone: typeof LayoutDashboard }[] = [
   { cle: "tableau", chemin: "/pro", capacites: ["tableau"], icone: LayoutDashboard },
   { cle: "reception", chemin: "/pro/reception", capacites: ["reception"], icone: CalendarCheck },
   { cle: "annonces", chemin: "/pro/annonces", capacites: ["annonces", "fermetures"], icone: BedDouble },
+  { cle: "canaux", chemin: "/pro/canaux", capacites: ["annonces"], icone: RefreshCw },
   { cle: "releves", chemin: "/pro/releves", capacites: ["releves"], icone: FileSpreadsheet },
   { cle: "equipe", chemin: "/pro/equipe", capacites: ["equipe_voir"], icone: Users },
 ];

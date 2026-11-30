@@ -98,3 +98,21 @@ def test_only_a_stay_of_today_in_this_establishment(client_for, titulaire, etabl
         assert reponse.status_code == 404
         assert reponse.data['code'] == 'stay_not_today'
     assert not ArriveeModel.objects.exists()
+
+
+def test_the_dashboard_gives_the_next_nights_and_the_channels(client_for, titulaire, etablissement, hotel,
+                                                              make_reservation):
+    from apps.hebergements.models import CalendrierExterneModel, TypeLogementModel
+
+    make_reservation(hotel, starts_in=1, nights=2)
+    chambre = TypeLogementModel.objects.get(hebergement_id=hotel.id)
+    CalendrierExterneModel.objects.create(type_logement=chambre, nom='Booking', url='https://cal.example.com/a.ics',
+                                          dernier_statut='erreur', derniere_erreur='hebergements.ical_unreachable')
+
+    tableau = client_for(titulaire).get(url(etablissement['id'], 'tableau/')).data
+
+    assert [n['occupees'] for n in tableau['semaine']] == [0, 1, 1, 0, 0, 0, 0]
+    assert tableau['semaine'][0]['unites'] == 5
+    assert tableau['canaux'] == {'types': 1, 'connectes': 1, 'calendriers': 1, 'erreurs': 1, 'derniere_synchro': None}
+    annonce = client_for(titulaire).get(url(etablissement['id'])).data['annonces'][0]
+    assert annonce['types'][0]['ical'] == {'export': False, 'sources': 1, 'erreurs': 1}
