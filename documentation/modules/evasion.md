@@ -2,12 +2,12 @@
 
 Un établissement du littoral, de Lomé-plage à Aného, publie une formule de séjour à un seul prix : de la nuitée sèche au tout compris. Kwa-Ba reste intermédiaire (Modèle A) : l'établissement opère tout ce qui est inclus, Kwa-Ba référence, vérifie, encaisse et verse comme pour n'importe quel séjour.
 
-Décision : [ADR-049](../ADR/ADR-049-evasion-lot-0.md). Code : `server/apps/evasion/`, `server/shared/coastal_zones/` (zones), `client/src/features/evasion/`.
+Décisions : [ADR-049](../ADR/ADR-049-evasion-lot-0.md) (Lot 0), [ADR-050](../ADR/ADR-050-zones-evasion-dans-le-back-office.md) (zones et retrait dans le back-office). Code : `server/apps/evasion/`, `server/shared/coastal_zones/` (zones), `client/src/features/evasion/`.
 
 ## Lot 0 : ce qui existe
 
 - **Interrupteur** : `MODULE_EVASION` (masqué par défaut). Masqué, le module répond 404 partout, la collection est vide et le site n'affiche aucun bloc.
-- **Zones ouvertes** : `EVASION_ZONES`, des codes séparés par des virgules. Vide : toutes les zones littorales. Un code inconnu n'ouvre rien. Le site les lit sur `GET /api/v1/site/` (`evasion_zones`).
+- **Zones ouvertes** : basculées dans le back-office (section « Kwa-Ba Évasion », super administrateurs seulement), toutes ouvertes à la création. Une zone n'est ouverte aux voyageurs que si le module est affiché. Le site les lit sur `GET /api/v1/site/` (`evasion_zones`).
 - **Une formule par annonce** (`EvasionOfferModel`, liée par `listing_id`), pour les chambres d'hôtel et les résidences hôtelières seulement.
 - **Recherche** : `GET /api/v1/hebergements/?collection=seaside`, avec les filtres de la collection (`coastal_zone`, `view`, `board_type`) et ceux de la recherche (`equipements=piscine`, `guests`…). Sans `collection`, la recherche est celle de l'offre 1.
 
@@ -38,6 +38,21 @@ Les inclus sont des étiquettes : aucun n'est un produit réservable ni payé à
 | `GET /api/v1/evasion/listings/<id>/` | tous ; l'hôte même avant publication | formule d'une annonce publiée, dans une zone ouverte |
 | `PUT /api/v1/evasion/listings/<id>/` | l'hôte de l'annonce | crée ou remplace toute la formule |
 | `DELETE /api/v1/evasion/listings/<id>/` | l'hôte de l'annonce | retire l'annonce de la collection |
+
+## Back-office (ADR-050)
+
+Section `evasion` des droits des administrateurs, page `/backoffice/evasion`, API sous `/api/v1/admin/evasion/` :
+
+| Route | Qui | Rôle |
+|---|---|---|
+| `GET zones/` | section `evasion` | zones d'ouest en est, formules par zone, dernier changement |
+| `PATCH zones/<code>/` `{is_open}` | super administrateurs | ouvre ou ferme une zone (journal d'activité : `evasion_zone_toggled`) |
+| `GET offers/` | section `evasion` | formules, filtres `coastal_zone`, `board_type`, `q`, `zone_fermee` ; totaux |
+| `GET offers/<id>/` | section `evasion` | fiche d'une formule |
+| `POST offers/<id>/removal/` `{motif}` | section `evasion` (pas en lecture seule) | retire la formule de la collection (`evasion_offer_removed`) |
+| `DELETE offers/<id>/removal/` | section `evasion` (pas en lecture seule) | l'y remet (`evasion_offer_restored`) |
+
+L'équipe ne modifie jamais une formule. Retirée, elle sort de la recherche et de la fiche ; l'annonce reste publiée et ce que l'hôte a saisi reste. L'hôte voit le retrait et son motif, peut corriger sa formule, mais ne peut ni la supprimer ni la remettre lui-même.
 
 ## Zones partagées
 
