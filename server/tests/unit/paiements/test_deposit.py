@@ -23,9 +23,16 @@ def test_below_the_minimum_there_is_no_deposit():
     assert escrow_amount(2 * 15_000, Decimal(40), REGLES) == 12_000
 
 
-def test_the_amount_is_rounded_to_500():
-    assert escrow_amount(77_777, Decimal(10), REGLES) == 8_000
+def test_the_amount_is_rounded_down_to_500():
+    """Spec of 22 November 2026, §3: floor(brut / 500) × 500, in the traveller's favour."""
+    assert escrow_amount(77_777, Decimal(10), REGLES) == 7_500
     assert escrow_amount(52_400, Decimal(10), REGLES) == 5_000
+    assert escrow_amount(99_999, Decimal(10), REGLES) == 9_500
+
+
+def test_one_night_at_10_percent_is_below_the_minimum():
+    """Recette 2: 1 night × 20 000 F at 10 % = 2 000 F, below 5 000 F: no deposit."""
+    assert escrow_amount(20_000, Decimal(10), REGLES) == 0
 
 
 def test_the_guarantee_covers_five_times_its_fee():

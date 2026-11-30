@@ -2624,7 +2624,10 @@
       "guarantee": "Kwa-Ba Enhanced Guarantee",
       "guaranteeHelp": "Non-refundable, unless the host or Kwa-Ba cancels. Kwa-Ba takes charge of minor damage up to {montant} as a commercial commitment.",
       "escrow": "Security deposit",
-      "escrowHelp": "Held by Kwa-Ba and returned 72 h after you leave, except the amount of a reported damage, kept while it is decided; in full if the stay is cancelled."
+      "escrowHelp": "Held by Kwa-Ba and returned 72 h after you leave, except the amount of a reported damage, kept while it is decided; in full if the stay is cancelled.",
+      "none": "No deposit",
+      "noneHelp": "No deposit and no fee: the Kwa-Ba Guarantee applies (terms of sale, article 12).",
+      "bareme": "See the scale"
     }
   },
   "espacePartenaire": {

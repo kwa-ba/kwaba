@@ -272,7 +272,7 @@ function ReservationContent() {
                         <span className="font-medium text-dark">{formatPrice(devis.frais_menage)}</span>
                       </div>
                     )}
-                    {devis && <StayDepositLines deposit={devis.deposit} guaranteeFee={devis.guarantee_fee}
+                    {devis && <StayDepositLines showNone deposit={devis.deposit} guaranteeFee={devis.guarantee_fee}
                       guaranteeCover={devis.guarantee_cover} amountClassName="font-medium text-dark" />}
                   </div>
 

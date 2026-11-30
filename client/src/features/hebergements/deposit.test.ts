@@ -15,7 +15,8 @@ describe("escrowAmount", () => {
 
   it("gives no deposit below the minimum, and rounds to 500", () => {
     expect(escrowAmount(30000, 10, RULES)).toBe(0);
-    expect(escrowAmount(77777, 10, RULES)).toBe(8000);
+    // Rounded down to 500 (in the traveller's favour), as the API does
+    expect(escrowAmount(77777, 10, RULES)).toBe(7500);
   });
 });
 
