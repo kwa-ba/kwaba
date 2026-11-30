@@ -19,6 +19,7 @@ from apps.mobilite.models import (
 )
 from apps.transferts import services as transferts_services
 from apps.transferts.models import AeroportModel, ChauffeurModel, TransfertModel
+from apps.finance.models import ParametreModel
 
 M = '/api/v1/admin/mobilite/'
 T = '/api/v1/admin/transferts/'
@@ -284,4 +285,67 @@ def test_la_migration_donne_un_delai_de_grace_aux_fiches_en_ligne():
     a = VerificationPartenaireModel.objects.get(objet_type='chauffeur', objet_id=actif.pk)
     assert a.statut == 'publie' and a.grace_jusqu_au == AUJOURD_HUI + timedelta(days=migration.GRACE_JOURS)
     assert _etat('chauffeur', inactif.pk) == 'inscrit'
-    assert verification.en_ligne('chauffeur', actif.pk) and not verification.en_ligne('chauffeur', inactif.pk)
+    assert not verification.en_ligne('chauffeur', inactif.pk)
+    # R4: the grace period counts only when switched on (tests); off (production), not online until « Publié »
+    assert not verification.en_ligne('chauffeur', actif.pk)
+    ParametreModel.objects.filter(cle='mobilite_delai_grace_actif').update(valeur=1)
+    assert verification.en_ligne('chauffeur', actif.pk)
+
+
+
+def test_sans_delai_de_grace_rien_n_est_en_ligne_avant_publie_et_la_passe_tranche(admin):
+    """R4 / F-02: off by default (production), a record under grace is not offered, and the daily pass decides at once
+    (complete and signed: kept online; otherwise suspended), without waiting for the end of the grace period."""
+    complet, incomplet = _nouveau_chauffeur(admin), ChauffeurModel.objects.create(
+        prenom='Kofi', nom='K', telephone='+22890000009', categorie='berline', vehicule='', immatriculation='',
+        pays_versement='TG', operateur_versement='togocel', numero_versement='90112239', actif=True)
+    _pieces('chauffeur', complet.pk, ['identite', 'permis', 'casier', 'formation'])
+    _contrat('chauffeur', chauffeur_id=complet.pk)
+    dans_20_jours = AUJOURD_HUI + timedelta(days=20)
+    for c in (complet, incomplet):
+        VerificationPartenaireModel.objects.update_or_create(objet_type='chauffeur', objet_id=c.pk, defaults={
+            'statut': 'publie', 'grace_jusqu_au': dans_20_jours})
+
+    assert not verification.en_ligne('chauffeur', complet.pk)
+    assert {complet.pk, incomplet.pk} <= verification.hors_ligne('chauffeur')
+    assert echeances.fin_de_grace() == {'grace_gardes': 1, 'grace_suspendus': 1}
+    assert verification.en_ligne('chauffeur', complet.pk)
+    assert _etat('chauffeur', incomplet.pk) == 'suspendu'
+
+
+def test_avec_le_delai_de_grace_actif_pour_les_tests(admin):
+    ParametreModel.objects.filter(cle='mobilite_delai_grace_actif').update(valeur=1)
+    c = ChauffeurModel.objects.create(prenom='Afi', nom='K', telephone='+22890000008', categorie='berline',
+                                      pays_versement='TG', operateur_versement='togocel', numero_versement='90112238',
+                                      actif=True)
+    VerificationPartenaireModel.objects.update_or_create(objet_type='chauffeur', objet_id=c.pk, defaults={
+        'statut': 'publie', 'grace_jusqu_au': AUJOURD_HUI + timedelta(days=20)})
+
+    assert verification.en_ligne('chauffeur', c.pk)
+    assert echeances.fin_de_grace() == {'grace_gardes': 0, 'grace_suspendus': 0}
+
+
+def test_la_fiche_chauffeur_ne_prend_plus_de_vehicule_saisi_a_la_main(admin):
+    """F-01: the vehicle driven is a vehicle record; a vehicle typed before is flagged until its record exists."""
+    ancien = ChauffeurModel.objects.create(prenom='Kodjo', nom='Godou', telephone='+22890000007', categorie='citadine',
+                                           vehicule='Toyota Yaris grise', immatriculation='TG-7777',
+                                           pays_versement='TG', operateur_versement='togocel',
+                                           numero_versement='90112237', actif=False)
+    fiche = admin.get(f'/api/v1/admin/transferts/chauffeurs/{ancien.pk}/').data
+    assert fiche['vehicule_texte_libre'] is True
+
+    r = admin.patch(f'/api/v1/admin/transferts/chauffeurs/{ancien.pk}/', {'vehicule': 'Autre voiture',
+                                                                       'immatriculation': 'TG-0000'}, format='json')
+    assert r.status_code == 200
+    ancien.refresh_from_db()
+    assert (ancien.vehicule, ancien.immatriculation) == ('Toyota Yaris grise', 'TG-7777')
+
+
+def test_la_fin_du_programme_fondateurs_est_calculee():
+    from datetime import date
+
+    from apps.mobilite import api as mobilite
+
+    assert mobilite.fin_programme_fondateurs(date(2026, 11, 18)) == date(2027, 5, 18)
+    assert mobilite.fin_programme_fondateurs(date(2026, 8, 31)) == date(2027, 2, 28)
+    assert mobilite.fin_programme_fondateurs(None) is None

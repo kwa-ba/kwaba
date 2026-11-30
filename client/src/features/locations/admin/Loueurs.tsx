@@ -104,7 +104,7 @@ export default function Loueurs() {
     { titre: "Véhicules", cellule: (l) => <span className="tabular-nums">{l.nb_vehicules}</span> },
     { titre: "Dossier", cellule: (l) => l.dossier && <Pill ton={l.dossier.complet ? "vert" : "orange"}>{l.dossier.complet ? "Complet" : `${l.dossier.manquants.length} à compléter`}</Pill> },
     { titre: "Commission", cellule: (l) => <span className="text-xs whitespace-nowrap">{l.commission_pourcent ?? "-"} %{l.fondateur_fin ? ` · fondateur jusqu'au ${formatDate(l.fondateur_fin)}` : ""}</span> },
-    { titre: "Lieux", cellule: (l) => <span className="text-xs">{nomsDe(l.lieux, lieux)}</span> },
+    { titre: "Lieux", cellule: (l) => <span className="text-xs">{l.lieux.length ? nomsDe(l.lieux, lieux) : "Aéroport de Lomé (par défaut)"}</span> },
     { titre: "Locations", cellule: (l) => <span className="tabular-nums">{l.nb_locations}</span> },
     { titre: "Statut", cellule: (l) => <Pill ton={l.actif ? "vert" : "gris"}>{l.actif ? "Actif" : "Désactivé"}</Pill> },
   ];
