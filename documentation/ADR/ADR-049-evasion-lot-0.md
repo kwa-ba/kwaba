@@ -2,7 +2,7 @@
 Kwa-Ba Évasion, Lot 0 : un module `evasion` masquable, sa propre table liée à l'annonce, une collection de recherche déclarée auprès des hébergements
 
 # Status:
-Accepté (29 novembre 2026).
+Accepté (29 novembre 2026). Le réglage des zones par `EVASION_ZONES` est remplacé par l'ADR-050 (back-office).
 
 # Contexte :
 Kwa-Ba Évasion (livre consolidé du 23 novembre 2026, pièces Dev 1 à 3) ajoute une collection « Bord de mer » : un établissement du littoral (de Lomé-plage à Aného) publie une formule de séjour, de la nuitée sèche au tout compris, à un seul prix. Kwa-Ba reste intermédiaire (Modèle A) : pas de prestataire tiers, pas de répartition du paiement, pas d'assurance.
