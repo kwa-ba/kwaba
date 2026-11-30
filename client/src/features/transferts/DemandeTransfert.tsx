@@ -56,6 +56,8 @@ function TransfertContent() {
   const [bagages, setBagages] = useState(nombre("bagages", 1, 10));
   const [categorie, setCategorie] = useState<CategorieVehicule | null>(null);
   const [destination, setDestination] = useState("");
+  // Arrival zone of the reference price (F-04): Grand Lomé unless the traveller chooses another one
+  const [zone, setZone] = useState("grand_lome");
   const [telephone, setTelephone] = useState("");
   const [message, setMessage] = useState("");
   const [moyen, setMoyen] = useState<MoyenPaiement | null>(null);
@@ -80,6 +82,7 @@ function TransfertContent() {
       if (!searchParams.get("bagages")) setBagages(b.bagages ?? 1);
       setCategorie(b.categorie ? normaliserGamme(b.categorie) : null);
       setDestination(b.destination ?? ""); setTelephone(b.telephone ?? ""); setMessage(b.message ?? "");
+      setZone(b.zone ?? "grand_lome");
     } catch { /* storage unavailable: empty form */ }
   }, [searchParams]);
 
@@ -91,9 +94,9 @@ function TransfertContent() {
       return;
     }
     try {
-      ecrireBrouillon(sessionStorage, { aeroport, date, heure, vol, passagers, bagages, categorie, destination, telephone, message });
+      ecrireBrouillon(sessionStorage, { aeroport, date, heure, vol, passagers, bagages, categorie, destination, telephone, message, zone });
     } catch { /* storage unavailable: the input lives as long as the page */ }
-  }, [aeroport, date, heure, vol, passagers, bagages, categorie, destination, telephone, message]);
+  }, [aeroport, date, heure, vol, passagers, bagages, categorie, destination, telephone, message, zone]);
 
   // Ranges offered in transfer (shared mobility referential): names and descriptions in the language of the page
   const { data: gammes = [] } = useGammes("transfert");
@@ -123,9 +126,12 @@ function TransfertContent() {
   }, [reservation, aeroports]);
 
   const arrivee = date && heure ? `${date}T${heure}` : "";
+  // Zones open from the chosen airport (with at least one price); from abroad, Togolese destinations only (F-05)
+  const zonesAeroport = aeroports.find((a) => a.code === aeroport)?.zones ?? [];
+  const zoneChoisie = zonesAeroport.some((z) => z.code === zone) ? zone : (zonesAeroport[0]?.code ?? "grand_lome");
   const { data: devis, isFetching: calcul } = useQuery({
-    queryKey: [...clesTransferts.tous, "devis", aeroport, arrivee, passagers, bagages],
-    queryFn: () => calculerDevis({ aeroport, arrivee, passagers, bagages }),
+    queryKey: [...clesTransferts.tous, "devis", aeroport, arrivee, passagers, bagages, zoneChoisie],
+    queryFn: () => calculerDevis({ aeroport, arrivee, passagers, bagages, zone: zoneChoisie }),
     enabled: !!aeroport && !!arrivee,
     placeholderData: (precedent) => precedent,
   });
@@ -138,7 +144,8 @@ function TransfertContent() {
   const enLigne = !!config?.actif;
   // "From" price of each vehicle, shown before any choice: those of the chosen airport, otherwise the lowest ones
   const prixAPartir = (c: CategorieVehicule) => {
-    const liste = (aeroport ? aeroports.filter((a) => a.code === aeroport) : aeroports).map((a) => a.prix?.[c]).filter((p): p is number => !!p);
+    const liste = (aeroport ? aeroports.filter((a) => a.code === aeroport) : aeroports)
+      .map((a) => (a.zones ? a.zones.find((z) => z.code === zoneChoisie)?.prix?.[c] : a.prix?.[c])).filter((p): p is number => !!p);
     return liste.length ? Math.min(...liste) : null;
   };
   // A booking too close to the arrival: no vehicle nor total is shown as bookable (M-11)
@@ -157,7 +164,7 @@ function TransfertContent() {
     if (!connecte) {
       // The whole request is filled in without an account; sign-in is only asked here, just before payment
       try {
-        ecrireBrouillon(sessionStorage, { aeroport, date, heure, vol, passagers, bagages, categorie: choix.categorie, destination, telephone, message });
+        ecrireBrouillon(sessionStorage, { aeroport, date, heure, vol, passagers, bagages, categorie: choix.categorie, destination, telephone, message, zone });
       } catch { /* without storage, the traveller types it again after signing in */ }
       router.push(`/login?callbackUrl=${encodeURIComponent(`${pathname}?${searchParams.toString()}`)}`);
       return;
@@ -173,7 +180,7 @@ function TransfertContent() {
     try {
       const transfert = await creerTransfert({
         aeroport, arrivee, numero_vol: vol, passagers, bagages, categorie: choix.categorie,
-        destination, telephone, message, reservation: reservation?.id ?? null,
+        destination, zone: zoneChoisie, telephone, message, reservation: reservation?.id ?? null,
       });
       try {
         effacerBrouillon(sessionStorage);
@@ -315,6 +322,14 @@ function TransfertContent() {
 
           <section className="bg-background rounded-3xl border border-gray-100 shadow-xs p-5 sm:p-8 space-y-4">
             <h2 className="font-heading font-bold text-dark text-xl">{t("destinationContact")}</h2>
+            {zonesAeroport.length > 1 && (
+              <div>
+                <p className={etiquette}>{t("zoneArrivee")}</p>
+                <Select id="t-zone" label={t("zoneArrivee")} value={zoneChoisie} onChange={(v) => setZone(v)}
+                  options={zonesAeroport.map((z) => ({ value: z.code, label: t(`zones.${z.code}`) }))} />
+                <p className="text-xs text-gray-500 mt-1.5 ml-1">{t("zoneAide")}</p>
+              </div>
+            )}
             <FormField label={t("adresseDestination")} id="t-destination" value={destination} onChange={(e) => { setDestination(e.target.value); oublier("destination"); }}
               placeholder={t("adressePlaceholder")} error={erreurs.destination} required />
             <PhoneInput label={t("telephone")} id="t-telephone" value={telephone}

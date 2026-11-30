@@ -1335,7 +1335,17 @@
     "vehiculeApresVol": "Indiquez d'abord l'aéroport, la date et l'heure d'arrivée pour choisir le véhicule.",
     "recapBloque": "Arrivée trop proche : choisissez une date ou une heure plus tardive pour voir le prix.",
     "groupe": "Plus de 7 voyageurs ? Réservez un second transfert, ou <lien>écrivez-nous</lien> pour un groupe.",
-    "groupeSujet": "Transfert aéroport pour un groupe"
+    "groupeSujet": "Transfert aéroport pour un groupe",
+    "zoneArrivee": "Zone d'arrivée",
+    "zoneAide": "Le prix dépend de la zone : précisez l'adresse exacte ci-dessous.",
+    "zones": {
+      "grand_lome": "Grand Lomé",
+      "lome_beach": "Lomé-plage",
+      "baguida": "Baguida",
+      "avepozo": "Avépozo",
+      "agbodrafo": "Agbodrafo / lac Togo",
+      "aneho": "Aného"
+    }
   },
   "transfertDetail": {
     "statuts": {
@@ -1376,7 +1386,9 @@
     "annulation": "Annulation…",
     "annuler": "Annuler le transfert",
     "photoChauffeur": "Photo de {nom}",
-    "niveauChauffeur": "Chauffeur {niveau}"
+    "niveauChauffeur": "Chauffeur {niveau}",
+    "dontLogement": "dont {montant} de logement et repas du chauffeur",
+    "logementAFixer": "L'équipe fixe le logement et les repas du chauffeur pour ce trajet à l'étranger : le montant à payer s'affichera ici."
   },
   "concierge": {
     "suggestions": {

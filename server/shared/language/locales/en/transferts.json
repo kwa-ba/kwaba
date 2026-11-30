@@ -29,5 +29,7 @@
   "push_driver_assigned_body": "{name} will wait for you at {city} airport.",
   "reminder_what": "your transfer from {city} airport ({date})",
   "driver_level_standard": "Standard",
-  "driver_level_excellence": "Excellence"
+  "driver_level_excellence": "Excellence",
+  "zone_closed": "This route is not offered yet: choose another arrival zone or write to us.",
+  "lodging_to_set": "The team first sets the driver's board and lodging for this trip abroad: you will receive the amount to pay."
 }

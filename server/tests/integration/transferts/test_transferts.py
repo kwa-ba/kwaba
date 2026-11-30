@@ -107,7 +107,11 @@ def test_aeroports_de_lancement_et_devis():
 def test_heure_saisie_dans_le_fuseau_de_l_aeroport(client_for, make_user, faux):
     from apps.transferts.models import AeroportModel
 
+    from apps.transferts.models import TarifTransfertModel
+
     AeroportModel.objects.filter(pk='COO').update(reservation_ouverte=True)  # opened by the team
+    # F-05: with its own price to Togo (the prices copied on Lomé are gone)
+    TarifTransfertModel.objects.filter(aeroport_id='COO', zone='grand_lome').update(actif=True, prix=30000)
     client = client_for(make_user())
     r = client.post(TRANSFERTS, _payload(aeroport='COO', arrivee=_arrivee(heure='14:30')), format='json')
     assert r.status_code == 201, r.data

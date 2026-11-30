@@ -1,6 +1,6 @@
 "use client";
 
-import { annulerTransfertAdmin, attribuerChauffeur, listerChauffeursDisponibles } from "../api";
+import { annulerTransfertAdmin, attribuerChauffeur, fixerLogementTransfert, listerChauffeursDisponibles } from "../api";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -40,6 +40,24 @@ export default function Suivi() {
   const [erreurs, setErreurs] = useState<Record<string, string>>({});
   const [envoi, setEnvoi] = useState(false);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  // Abroad (R7, F-08): the driver's nights and board and lodging, set before the traveller pays
+  const [logement, setLogement] = useState<AdminTransfert | null>(null);
+  const [saisieLogement, setSaisieLogement] = useState({ nuitees: "1", montant: "" });
+
+  const fixerLogement = async () => {
+    if (!logement) return;
+    setEnvoi(true);
+    try {
+      await fixerLogementTransfert(logement.id, Number(saisieLogement.nuitees) || 0, Number(saisieLogement.montant) || 0);
+      toast.success("Logement et repas fixés : le voyageur peut payer");
+      setLogement(null);
+      queryClient.invalidateQueries({ queryKey: ["admin"] });
+    } catch (err) {
+      setErreurs(erreursApi(err));
+    } finally {
+      setEnvoi(false);
+    }
+  };
 
   const { data: chauffeurs = [] } = useQuery({
     queryKey: ["admin", "transferts", "chauffeurs-dispo", attribution?.id],
@@ -79,6 +97,11 @@ export default function Suivi() {
   const actions = (t: AdminTransfert) => (
     <>
       {["confirme", "chauffeur_assigne", "termine"].includes(t.statut) && <BoutonFacture objet="transfert" id={t.id} />}
+      {t.transfrontalier && t.statut === "en_attente_paiement" && (
+        <ActionButton onClick={() => { setLogement(t); setSaisieLogement({ nuitees: String(t.nuitees || 1), montant: t.logement_repas ? String(t.logement_repas) : "" }); setErreurs({}); }}>
+          {t.logement_fixe ? "Modifier logement et repas" : "Fixer logement et repas"}
+        </ActionButton>
+      )}
       {(t.statut === "confirme" || t.statut === "chauffeur_assigne") && (
         <ActionButton onClick={() => { setAttribution(t); setChauffeur(t.chauffeur ? String(t.chauffeur.id) : ""); setErreurs({}); }}>
           {t.chauffeur ? "Changer de chauffeur" : "Attribuer"}
@@ -126,7 +149,7 @@ export default function Suivi() {
         {attribution?.transfrontalier && (
           <div className="grid grid-cols-2 gap-3">
             <Champ label="Jours de mission" aide="Tarif journée et prime hors pays du chauffeur"><Saisie type="number" min={1} value={mission.jours_mission} onChange={(e) => setMission({ ...mission, jours_mission: e.target.value })} /></Champ>
-            <Champ label="Nuitées" aide="Logement et repas du chauffeur"><Saisie type="number" min={0} value={mission.nuitees} onChange={(e) => setMission({ ...mission, nuitees: e.target.value })} /></Champ>
+            <Champ label="Nuits" aide="Le logement et les repas sont fixés avant le paiement (montant à part)"><Saisie type="number" min={0} value={mission.nuitees} onChange={(e) => setMission({ ...mission, nuitees: e.target.value })} /></Champ>
           </div>
         )}
         <Champ label="Chauffeur" erreur={erreurs.chauffeur} aide={chauffeurs.length ? "Chauffeurs publiés de cet aéroport dont le véhicule convient, le moins cher d'abord (habilités pour le pays à l'étranger)" : "Aucun chauffeur publié de cet aéroport n'a un véhicule qui convient."}>
@@ -136,6 +159,14 @@ export default function Suivi() {
                 ? `${c.nom} · ${c.vehicule} · chauffeur ${formatPrice(c.part_chauffeur ?? 0)}${c.part_proprietaire ? `, propriétaire ${formatPrice(c.part_proprietaire)}` : ""}, Kwa-Ba ${formatPrice(c.part_kwaba ?? 0)}`
                 : `${c.nom} · ${c.vehicule} · non attribuable : ${c.motif}` }))]} />
         </Champ>
+      </Panneau>
+      <Panneau ouvert={!!logement} titre="Logement et repas du chauffeur" onFermer={() => setLogement(null)} onValider={fixerLogement} envoi={envoi} libelle="Enregistrer">
+        <p className="text-sm text-gray-600">Trajet vers ou depuis l&apos;étranger : le montant s&apos;ajoute au prix payé par le voyageur, lui est montré avant le paiement, et revient en totalité au chauffeur. La commission Kwa-Ba ne change pas.</p>
+        {erreurs.detail && <p role="alert" className="text-sm text-red-700 bg-red-50 rounded-xl p-3">{erreurs.detail}</p>}
+        <div className="grid grid-cols-2 gap-3">
+          <Champ label="Nuits"><Saisie type="number" min={0} value={saisieLogement.nuitees} onChange={(e) => setSaisieLogement({ ...saisieLogement, nuitees: e.target.value })} /></Champ>
+          <Champ label="Logement et repas (FCFA, total)"><Saisie type="number" min={0} value={saisieLogement.montant} onChange={(e) => setSaisieLogement({ ...saisieLogement, montant: e.target.value })} /></Champ>
+        </div>
       </Panneau>
       <ConfirmDialog confirmation={confirmation} onClose={() => setConfirmation(null)} />
     </div>

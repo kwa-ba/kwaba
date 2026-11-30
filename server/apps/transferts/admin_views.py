@@ -20,7 +20,7 @@ from shared.backoffice_kit.views import motif as _motif, nom as _nom, paginer as
 
 from . import services, tarifs
 from .models import (
-    AeroportModel, ChauffeurModel, PrixVehiculeTransfertModel, TarifTransfertModel, TransfertModel,
+    AeroportModel, ZoneTransfertModel, ChauffeurModel, PrixVehiculeTransfertModel, TarifTransfertModel, TransfertModel,
 )
 
 
@@ -29,7 +29,22 @@ from .models import (
 class TarifSerializer(serializers.ModelSerializer):
     class Meta:
         model = TarifTransfertModel
-        fields = ['categorie', 'prix', 'actif']
+        fields = ['zone', 'categorie', 'prix', 'actif']
+
+    def validate(self, data):
+        """F-05: from abroad, rides to Togo only; F-07 safeguard: the price covers Kwa-Ba's commission plus the
+        driver's part, so the owner's part is never negative (the message gives the minimum)."""
+        aeroport = self.context.get('aeroport')
+        if aeroport is not None:
+            zone = data.get('zone', tarifs.GREATER_LOME)
+            if zone not in tarifs.zones_autorisees(aeroport):
+                raise serializers.ValidationError({'zone': [
+                    "Depuis cet aéroport, seules les destinations au Togo sont proposées (Grand Lomé, Agbodrafo, Aného)."]})
+            minimum = tarifs.prix_minimum(aeroport, zone)
+            if data.get('actif', True) and data.get('prix', 0) < minimum:
+                raise serializers.ValidationError({'prix': [
+                    f"Prix minimum {minimum} FCFA : il doit couvrir la commission Kwa-Ba et la part du chauffeur."]})
+        return data
 
     def validate_categorie(self, valeur):
         # A fare for any range of the referential offered in transfer (T-H1)
@@ -85,14 +100,16 @@ class TarifsView(APIView):
         aeroport = AeroportModel.objects.filter(pk=code).first()
         if not aeroport:
             return Response({'detail': 'Aéroport introuvable.'}, status=status.HTTP_404_NOT_FOUND)
-        lignes = TarifSerializer(data=request.data, many=True)
+        lignes = TarifSerializer(data=request.data, many=True, context={'aeroport': aeroport})
         lignes.is_valid(raise_exception=True)
         with transaction.atomic():
             for t in lignes.validated_data:
-                TarifTransfertModel.objects.update_or_create(aeroport=aeroport, categorie=t['categorie'],
-                                                             defaults={'prix': t['prix'], 'actif': t['actif']})
+                TarifTransfertModel.objects.update_or_create(
+                    aeroport=aeroport, zone=t.get('zone', tarifs.GREATER_LOME), categorie=t['categorie'],
+                    defaults={'prix': t['prix'], 'actif': t['actif']})
         activity.record("backoffice_modification", request, actor=request.user, objet="tarifs_transfert", id=code,
-                        tarifs={t['categorie']: t['prix'] for t in lignes.validated_data})
+                        tarifs={f"{t.get('zone', tarifs.GREATER_LOME)}:{t['categorie']}": t['prix']
+                                for t in lignes.validated_data})
         return Response(AeroportSerializer(AeroportModel.objects.prefetch_related('tarifs').get(pk=code)).data)
 
 
@@ -209,6 +226,16 @@ class ChauffeurSerializer(serializers.ModelSerializer):
         if not data.get('categorie', getattr(self.instance, 'categorie', '')):
             raise serializers.ValidationError({'categorie': ['Choisissez la gamme, ou la fiche du véhicule conduit.']})
 
+    def validate_aeroports(self, aeroports):
+        """F-09: an airport abroad can be ticked only when the driver's clearance is active for its country."""
+        chauffeur_id = getattr(self.instance, 'pk', None)
+        for a in aeroports:
+            pays = (a.pays or 'TG').upper()
+            if pays != 'TG' and (chauffeur_id is None or chauffeur_id not in mobilite.habilites(pays)):
+                raise serializers.ValidationError(
+                    f"{a.ville} : le chauffeur doit d'abord être habilité pour ce pays (pièce de voyage et assurance).")
+        return aeroports
+
     def validate(self, data):
         _garde_publication('chauffeur', self.instance, data)
         self._lier_compte(data)
@@ -284,6 +311,8 @@ def _transfert(t: TransfertModel) -> dict:
         'repartition': {'kwaba': t.commission, 'chauffeur': t.part_chauffeur, 'proprietaire': t.part_proprietaire,
                         'prix_vehicule': t.prix_vehicule, 'jours_mission': t.jours_mission, 'nuitees': t.nuitees}
         if c else None, 'transfrontalier': services.transfrontalier(t),
+        # Route and board and lodging abroad (F-04, F-08)
+        'zone': t.zone, 'logement_repas': t.logement_repas, 'logement_fixe': t.logement_fixe, 'nuitees': t.nuitees,
         'cree_le': t.cree_le,
     }
 
@@ -470,12 +499,18 @@ class PrixVehiculeView(APIView):
     permission_classes = [EstAdministrateur]
 
     def _lignes(self, vehicule):
-        prix = dict(PrixVehiculeTransfertModel.objects.filter(vehicule_id=vehicule['id']).values_list('aeroport_id', 'prix'))
+        """One line per open route (departure × zone, F-06) of the vehicle's range."""
+        prix = {(a, z): p for a, z, p in PrixVehiculeTransfertModel.objects.filter(vehicule_id=vehicule['id'])
+                .values_list('aeroport_id', 'zone', 'prix')}
         lignes = []
-        for tarif in TarifTransfertModel.objects.filter(categorie=vehicule['gamme'], actif=True).select_related('aeroport'):
+        for tarif in (TarifTransfertModel.objects.filter(categorie=vehicule['gamme'], actif=True)
+                      .select_related('aeroport').order_by('aeroport_id', 'zone')):
+            if not tarifs.zone_ouverte(tarif.aeroport, tarif.zone):
+                continue
             bas, haut = tarifs.fourchette(tarif.prix)
-            lignes.append({'aeroport': tarif.aeroport_id, 'ville': tarif.aeroport.ville, 'bareme': tarif.prix,
-                           'minimum': bas, 'maximum': haut, 'prix': prix.get(tarif.aeroport_id)})
+            lignes.append({'aeroport': tarif.aeroport_id, 'ville': tarif.aeroport.ville, 'zone': tarif.zone,
+                           'zone_nom': ZoneTransfertModel(code=tarif.zone).get_code_display(), 'bareme': tarif.prix,
+                           'minimum': bas, 'maximum': haut, 'prix': prix.get((tarif.aeroport_id, tarif.zone))})
         return lignes
 
     def _vehicule(self, vehicule_id):
@@ -490,38 +525,103 @@ class PrixVehiculeView(APIView):
 
     def put(self, request, vehicule_id):
         v = self._vehicule(vehicule_id)
-        bornes = {ligne['aeroport']: ligne for ligne in self._lignes(v)}
+        bornes = {(ligne['aeroport'], ligne['zone']): ligne for ligne in self._lignes(v)}
         if not isinstance(request.data, list):
-            return Response({'detail': 'Liste [{aeroport, prix}] attendue.'}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'detail': 'Liste [{aeroport, zone, prix}] attendue.'}, status=status.HTTP_400_BAD_REQUEST)
         erreurs, a_faire = {}, []
         for d in request.data:
-            code, prix = str(d.get('aeroport', '')).upper(), d.get('prix')
-            if code not in bornes:
-                erreurs[code or '?'] = "Pas de barème de cette gamme dans cet aéroport."
+            code, zone, prix = str(d.get('aeroport', '')).upper(), d.get('zone') or tarifs.GREATER_LOME, d.get('prix')
+            cle = f'{code}:{zone}'
+            if (code, zone) not in bornes:
+                erreurs[cle] = "Pas de barème de cette gamme pour ce trajet."
                 continue
             if prix in (None, ''):
-                a_faire.append((code, None))
+                a_faire.append((code, zone, None))
                 continue
             try:
                 prix = int(prix)
             except (TypeError, ValueError):
-                erreurs[code] = 'Prix en FCFA attendu.'
+                erreurs[cle] = 'Prix en FCFA attendu.'
                 continue
-            b = bornes[code]
+            b = bornes[(code, zone)]
             if not b['minimum'] <= prix <= b['maximum']:
-                erreurs[code] = f"Entre {b['minimum']} et {b['maximum']} FCFA (barème {b['bareme']} ± {tarifs.marge_proprio()} %)."
+                erreurs[cle] = f"Entre {b['minimum']} et {b['maximum']} FCFA (barème {b['bareme']} ± {tarifs.marge_proprio()} %)."
                 continue
-            a_faire.append((code, prix))
+            a_faire.append((code, zone, prix))
         if erreurs:
             return Response(erreurs, status=status.HTTP_400_BAD_REQUEST)
         with transaction.atomic():
-            for code, prix in a_faire:
+            for code, zone, prix in a_faire:
                 if prix is None:
-                    PrixVehiculeTransfertModel.objects.filter(vehicule_id=v['id'], aeroport_id=code).delete()
+                    PrixVehiculeTransfertModel.objects.filter(vehicule_id=v['id'], aeroport_id=code, zone=zone).delete()
                 else:
-                    PrixVehiculeTransfertModel.objects.update_or_create(vehicule_id=v['id'], aeroport_id=code,
+                    PrixVehiculeTransfertModel.objects.update_or_create(vehicule_id=v['id'], aeroport_id=code, zone=zone,
                                                                         defaults={'prix': prix})
         activity.record("backoffice_modification", request, actor=request.user, objet="vehicule",
                         id=f"vehicule:{v['id']}", libelle=v['nom'], operation='prix_transfert',
-                        prix={code: prix for code, prix in a_faire})
+                        prix={f'{code}:{zone}': prix for code, zone, prix in a_faire})
         return self.get(request, vehicule_id)
+
+
+# --- Arrival zones and the driver's part per zone (F-04, F-07) -------------------------------------------------------
+
+class ZoneSerializer(serializers.ModelSerializer):
+    nom = serializers.CharField(source='get_code_display', read_only=True)
+    part_effective = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ZoneTransfertModel
+        fields = ['code', 'nom', 'actif', 'part_chauffeur', 'part_effective', 'ordre']
+        read_only_fields = ['code', 'ordre']
+
+    def get_part_effective(self, obj):
+        """The part paid to the driver for a ride to the zone (Grand Lomé: the parameter), None while not set."""
+        return tarifs.part_chauffeur_zone(obj.code) if obj.actif else None
+
+
+class ZonesView(APIView):
+    """GET: the arrival zones, with the driver's part. A zone (other than Grand Lomé) without a part stays closed."""
+    permission_classes = [EstAdministrateur]
+
+    def get(self, request):
+        return Response({'zones': ZoneSerializer(ZoneTransfertModel.objects.all(), many=True).data,
+                         'part_grand_lome_parametre': 'transfert_part_chauffeur'})
+
+
+class ZoneView(APIView):
+    """PATCH {actif, part_chauffeur}: open or close a zone, set the driver's part of a ride to it."""
+    permission_classes = [EstAdministrateur]
+
+    def patch(self, request, code):
+        zone = ZoneTransfertModel.objects.filter(pk=code).first()
+        if zone is None:
+            raise Http404
+        donnees = ZoneSerializer(zone, data=request.data, partial=True)
+        donnees.is_valid(raise_exception=True)
+        donnees.save()
+        activity.record("backoffice_modification", request, actor=request.user, objet="zone_transfert", id=code,
+                        libelle=zone.get_code_display(), **{k: v for k, v in donnees.validated_data.items()})
+        return Response(ZoneSerializer(zone).data)
+
+
+class TransfertLogementView(APIView):
+    """POST {nuitees, montant}: abroad (R7, F-08), the driver's nights and board and lodging, set before the payment;
+    added to the price paid by the traveller and paid in full to the driver."""
+    permission_classes = [EstAdministrateur]
+
+    def post(self, request, pk):
+        transfert = TransfertModel.objects.filter(pk=pk).first()
+        if transfert is None:
+            raise Http404
+        try:
+            nuitees, montant = int(request.data.get('nuitees', 0)), int(request.data.get('montant', 0))
+        except (TypeError, ValueError):
+            return Response({'detail': 'Nuits et montant en FCFA attendus.'}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            transfert = services.fixer_logement(transfert, nuitees=nuitees, montant=montant)
+        except services.TransfertErreur as exc:
+            return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        activity.record("backoffice_modification", request, actor=request.user, objet="transfert", id=str(pk),
+                        libelle=transfert.reference, operation='logement_repas', nuitees=nuitees, montant=montant)
+        return Response({'prix': transfert.prix, 'logement_repas': transfert.logement_repas,
+                         'nuitees': transfert.nuitees, 'logement_fixe': transfert.logement_fixe})

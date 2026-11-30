@@ -180,6 +180,11 @@ function TransfertDetail() {
             <span className="text-gray-600 text-sm">{t.paiement === "reussi" ? tr("paye") : tr("prix")}</span>
             <span className="font-heading font-bold text-xl text-dark">{formatPrice(t.prix)}</span>
           </div>
+          {/* Abroad (F-08): the board and lodging of the driver, shown before the payment */}
+          {!!t.logement_repas && <p className="text-xs text-gray-500 text-right mt-1">{tr("dontLogement", { montant: formatPrice(t.logement_repas) })}</p>}
+          {t.statut === "en_attente_paiement" && t.aeroport_detail.pays !== "TG" && !t.logement_fixe && (
+            <p role="status" className="text-sm text-amber-900 bg-amber-50 rounded-xl px-3 py-2 mt-3">{tr("logementAFixer")}</p>
+          )}
           {t.remboursement && (
             t.remboursement.statut === "attente_numero" ? (
               <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-amber-900 bg-amber-50 rounded-xl px-3 py-2 mt-4">
