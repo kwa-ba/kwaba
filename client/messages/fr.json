@@ -3022,5 +3022,154 @@
       "title": "Kwa-Ba Évasion : responsabilité et assurance de l'établissement",
       "toBeCompleted": "À compléter : relecture juriste en cours."
     }
+  },
+  "pro": {
+    "titre": "Espace établissement",
+    "indisponible": "L'espace établissement n'est pas encore ouvert.",
+    "reserve": "L'espace établissement est réservé aux hôtes qui proposent des chambres d'hôtel, des résidences ou des auberges, et aux membres de leur équipe.",
+    "retourEspaceHote": "Retour à l'espace hôte",
+    "erreur": "Impossible de charger l'établissement. Réessayez dans un instant.",
+    "votreRole": "Votre rôle : {role}",
+    "titulaireEst": "titulaire : {nom}",
+    "changerEtablissement": "Changer d'établissement",
+    "navigation": "Sections de l'espace établissement",
+    "ongletInterdit": "Votre rôle ne donne pas accès à cette section.",
+    "onglets": {
+      "tableau": "Tableau de bord",
+      "reception": "Réception",
+      "equipe": "Équipe"
+    },
+    "roles": {
+      "titulaire": {
+        "nom": "Titulaire",
+        "description": "Le compte hôte de l'établissement : signe le contrat, reçoit les versements et gère l'équipe."
+      },
+      "gerant": {
+        "nom": "Gérant",
+        "description": "Suit l'activité et la réception du jour, pointe les arrivées et voit l'équipe."
+      },
+      "reception": {
+        "nom": "Réception",
+        "description": "Voit les arrivées, départs et séjours du jour avec le téléphone des voyageurs, et pointe les arrivées."
+      },
+      "comptabilite": {
+        "nom": "Comptabilité",
+        "description": "Voit le tableau de bord, sans le nom des voyageurs. Les relevés mensuels arrivent bientôt."
+      }
+    },
+    "creation": {
+      "surtitre": "Pour les hôtels et résidences",
+      "titre": "Gérez votre établissement en équipe",
+      "intro": "Un espace pour votre équipe : chacun avec son propre compte et ses droits, la réception du jour en un coup d'œil et vos chambres libres ce soir.",
+      "atouts": {
+        "equipe": {
+          "titre": "Chacun son compte",
+          "texte": "Invitez la réception, le gérant ou le comptable par e-mail. Retirez un accès en un clic, sans changer de mot de passe."
+        },
+        "reception": {
+          "titre": "La réception du jour",
+          "texte": "Arrivées, départs et séjours en cours, avec le téléphone du voyageur. Pointez les arrivées depuis une tablette."
+        },
+        "tableau": {
+          "titre": "Vos chambres ce soir",
+          "texte": "Chambres libres par type, arrivées à venir et annonces en ligne, mis à jour chaque minute."
+        }
+      },
+      "formulaire": "Créer l'espace de mon établissement",
+      "nom": "Nom de l'établissement",
+      "nomExemple": "Ex. Hôtel du Lac",
+      "nomAide": "Le nom que verra votre équipe. Il ne change pas vos annonces.",
+      "garanties": {
+        "rien": "Vos annonces, vos prix et vos réservations ne changent pas.",
+        "titulaire": "Vous restez titulaire : le contrat et les versements restent à votre nom."
+      },
+      "creer": "Créer l'espace",
+      "envoi": "Création…",
+      "cree": "Votre espace établissement est prêt."
+    },
+    "tableau": {
+      "miseAJour": "Mis à jour chaque minute",
+      "arrivees": "Arrivées aujourd'hui",
+      "arriveesPointees": "{n, plural, =0 {aucune pointée} one {# pointée} other {# pointées}}",
+      "departs": "Départs aujourd'hui",
+      "enSejour": "En séjour ce soir",
+      "aVenir": "Arrivées sur 7 jours",
+      "chambresCeSoir": "Chambres ce soir",
+      "libresSur": "{libres} libres sur {total}",
+      "tauxOccupation": "Occupation ce soir : {taux} %",
+      "aucunType": "Aucun type de chambre actif dans vos annonces.",
+      "type": "Type de chambre",
+      "annonce": "Annonce",
+      "libres": "Libres",
+      "annoncesPubliees": "{total, plural, one {# annonce} other {# annonces}}, dont {publiees} en ligne",
+      "allerReception": "Voir la réception du jour"
+    },
+    "reception": {
+      "voyageur": "Voyageur",
+      "unites": "{n} chambres",
+      "voyageurs": "{n, plural, one {# voyageur} other {# voyageurs}}",
+      "sejour": "{arrivee} → {depart} · {nuits, plural, one {# nuit} other {# nuits}}",
+      "arrive": "Arrivée pointée à {heure} · {par}",
+      "annuler": "Annuler le pointage",
+      "pointer": "Pointer l'arrivée",
+      "attendu": "Attendu",
+      "veille": "Jour précédent",
+      "lendemain": "Jour suivant",
+      "aujourdhui": "Aujourd'hui",
+      "pointageAujourdhui": "Les arrivées se pointent le jour même : cette journée est en lecture seule.",
+      "sections": {
+        "arrivees": "Arrivées",
+        "departs": "Départs",
+        "en_sejour": "En séjour"
+      },
+      "vide": {
+        "arrivees": "Aucune arrivée ce jour-là.",
+        "departs": "Aucun départ ce jour-là.",
+        "en_sejour": "Aucun séjour en cours."
+      },
+      "pointe": "Arrivée pointée.",
+      "pointageAnnule": "Pointage annulé."
+    },
+    "equipe": {
+      "titre": "L'équipe",
+      "inviter": "Inviter un membre",
+      "email": "Adresse e-mail",
+      "emailExemple": "prenom@exemple.com",
+      "role": "Rôle",
+      "envoyer": "Envoyer l'invitation",
+      "inviterAide": "La personne reçoit un lien valable 14 jours. Elle se connecte (ou crée son compte) avec cette adresse pour rejoindre l'équipe.",
+      "invitationEnvoyee": "Invitation envoyée à {email}.",
+      "depuis": "Membre depuis le {date}",
+      "invitationExpiree": "Invitation expirée : renvoyez-la",
+      "invitationEnAttente": "Invitation envoyée le {date}",
+      "roleDe": "Rôle de {nom}",
+      "roleChange": "Rôle modifié.",
+      "renvoyer": "Renvoyer",
+      "invitationRenvoyee": "Invitation renvoyée.",
+      "retirer": "Retirer",
+      "retirerNom": "Retirer {nom}",
+      "retirerQuestion": "Retirer {nom} de l'équipe ? Son accès s'arrête immédiatement.",
+      "retire": "Membre retiré.",
+      "vide": "Personne d'autre pour l'instant. Invitez votre réception ou votre gérant.",
+      "quiFaitQuoi": "Qui peut faire quoi",
+      "nomEtablissement": "Nom de l'établissement",
+      "enregistrer": "Enregistrer",
+      "renomme": "Nom enregistré."
+    },
+    "invitation": {
+      "titre": "Rejoindre {nom}",
+      "texte": "On vous invite à rejoindre l'équipe avec le rôle {role}.",
+      "accepter": "Accepter l'invitation",
+      "autreAdresse": "Cette invitation a été envoyée à {email}. Connectez-vous avec cette adresse pour l'accepter.",
+      "invalideTitre": "Invitation introuvable",
+      "invalide": "Ce lien n'est plus valable. Demandez au titulaire de l'établissement de vous renvoyer l'invitation.",
+      "bienvenue": "Bienvenue dans l'équipe de {nom}.",
+      "accueil": "Retour à l'accueil"
+    },
+    "lien": {
+      "ouvrir": "Espace établissement",
+      "creer": "Créer l'espace de votre établissement",
+      "texte": "Votre équipe, la réception du jour et vos chambres libres ce soir."
+    }
   }
 }

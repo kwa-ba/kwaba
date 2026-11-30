@@ -1,0 +1,26 @@
+from apps.etablissements import roles
+
+
+def test_the_holder_may_do_everything():
+    assert all(roles.peut('titulaire', c) for c in roles.CAPACITES['titulaire'])
+    assert roles.CAPACITES['titulaire'] >= roles.CAPACITES['gerant'] >= roles.CAPACITES['reception'] >= \
+        roles.CAPACITES['comptabilite']
+
+
+def test_only_the_holder_manages_the_team():
+    assert [r for r in roles.CAPACITES if roles.peut(r, roles.EQUIPE_GERER)] == ['titulaire']
+
+
+def test_accounting_never_sees_the_travellers():
+    assert not roles.peut('comptabilite', roles.RECEPTION_JOUR)
+    assert roles.peut('comptabilite', roles.TABLEAU)
+
+
+def test_no_role_no_right():
+    assert not roles.peut(None, roles.TABLEAU)
+    assert not roles.peut('directeur', roles.TABLEAU)
+    assert roles.capacites(None) == []
+
+
+def test_the_holder_is_never_an_invited_role():
+    assert 'titulaire' not in roles.ROLES_MEMBRES

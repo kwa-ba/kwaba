@@ -85,6 +85,7 @@ INSTALLED_APPS = [
     'apps.agenda.apps.AgendaConfig',
     'apps.finance.apps.FinanceConfig',
     'apps.evasion.apps.EvasionConfig',
+    'apps.etablissements.apps.EtablissementsConfig',
 ]
 
 MIDDLEWARE = [
@@ -355,7 +356,7 @@ ASSISTANCE_CONTACT = os.getenv('ASSISTANCE_CONTACT', 'info@kwa-ba.com')
 # to True in the API environment and restart the API: no code deployment is needed.
 MODULES = {nom: _env_bool(f'MODULE_{nom.upper()}', 'False') for nom in (
     'experiences', 'together', 'give', 'concierge', 'location_sans_chauffeur', 'paiements_non_ouverts', 'assistant_hote',
-    'evasion',
+    'evasion', 'etablissements',
 )}
 
 # Legal notices expected after registration (empty: "to be completed" on the site). The RCCM and NIF

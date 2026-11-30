@@ -3022,5 +3022,154 @@
       "title": "Kwa-Ba Évasion: liability and insurance of the establishment",
       "toBeCompleted": "To be completed: under review by our lawyer."
     }
+  },
+  "pro": {
+    "titre": "Establishment space",
+    "indisponible": "The establishment space is not open yet.",
+    "reserve": "The establishment space is for hosts who offer hotel rooms, residences or hostels, and for their team members.",
+    "retourEspaceHote": "Back to the host space",
+    "erreur": "The establishment could not be loaded. Try again in a moment.",
+    "votreRole": "Your role: {role}",
+    "titulaireEst": "holder: {nom}",
+    "changerEtablissement": "Switch establishment",
+    "navigation": "Sections of the establishment space",
+    "ongletInterdit": "Your role does not give access to this section.",
+    "onglets": {
+      "tableau": "Dashboard",
+      "reception": "Front desk",
+      "equipe": "Team"
+    },
+    "roles": {
+      "titulaire": {
+        "nom": "Holder",
+        "description": "The host account of the establishment: signs the agreement, receives the payouts and manages the team."
+      },
+      "gerant": {
+        "nom": "Manager",
+        "description": "Follows the activity and the day's front desk, marks arrivals and sees the team."
+      },
+      "reception": {
+        "nom": "Front desk",
+        "description": "Sees the day's arrivals, departures and stays with the travellers' phone numbers, and marks arrivals."
+      },
+      "comptabilite": {
+        "nom": "Accounting",
+        "description": "Sees the dashboard, without the travellers' names. Monthly statements are coming soon."
+      }
+    },
+    "creation": {
+      "surtitre": "For hotels and residences",
+      "titre": "Run your establishment as a team",
+      "intro": "A space for your team: everyone with their own account and rights, the day's front desk at a glance and your rooms free tonight.",
+      "atouts": {
+        "equipe": {
+          "titre": "Everyone has their own account",
+          "texte": "Invite the front desk, the manager or the accountant by email. Remove an access in one click, without changing any password."
+        },
+        "reception": {
+          "titre": "The day's front desk",
+          "texte": "Arrivals, departures and stays under way, with the traveller's phone number. Mark arrivals from a tablet."
+        },
+        "tableau": {
+          "titre": "Your rooms tonight",
+          "texte": "Free rooms by type, upcoming arrivals and listings online, updated every minute."
+        }
+      },
+      "formulaire": "Create my establishment's space",
+      "nom": "Name of the establishment",
+      "nomExemple": "E.g. Hôtel du Lac",
+      "nomAide": "The name your team will see. It does not change your listings.",
+      "garanties": {
+        "rien": "Your listings, prices and bookings do not change.",
+        "titulaire": "You remain the holder: the agreement and the payouts stay in your name."
+      },
+      "creer": "Create the space",
+      "envoi": "Creating…",
+      "cree": "Your establishment space is ready."
+    },
+    "tableau": {
+      "miseAJour": "Updated every minute",
+      "arrivees": "Arrivals today",
+      "arriveesPointees": "{n, plural, =0 {none marked} one {# marked} other {# marked}}",
+      "departs": "Departures today",
+      "enSejour": "Staying tonight",
+      "aVenir": "Arrivals over 7 days",
+      "chambresCeSoir": "Rooms tonight",
+      "libresSur": "{libres} free out of {total}",
+      "tauxOccupation": "Occupancy tonight: {taux}%",
+      "aucunType": "No active room type in your listings.",
+      "type": "Room type",
+      "annonce": "Listing",
+      "libres": "Free",
+      "annoncesPubliees": "{total, plural, one {# listing} other {# listings}}, {publiees} online",
+      "allerReception": "See the day's front desk"
+    },
+    "reception": {
+      "voyageur": "Traveller",
+      "unites": "{n} rooms",
+      "voyageurs": "{n, plural, one {# traveller} other {# travellers}}",
+      "sejour": "{arrivee} → {depart} · {nuits, plural, one {# night} other {# nights}}",
+      "arrive": "Arrival marked at {heure} · {par}",
+      "annuler": "Undo",
+      "pointer": "Mark as arrived",
+      "attendu": "Expected",
+      "veille": "Previous day",
+      "lendemain": "Next day",
+      "aujourdhui": "Today",
+      "pointageAujourdhui": "Arrivals are marked on the day itself: this day is read-only.",
+      "sections": {
+        "arrivees": "Arrivals",
+        "departs": "Departures",
+        "en_sejour": "Staying"
+      },
+      "vide": {
+        "arrivees": "No arrival that day.",
+        "departs": "No departure that day.",
+        "en_sejour": "No stay under way."
+      },
+      "pointe": "Arrival marked.",
+      "pointageAnnule": "Arrival unmarked."
+    },
+    "equipe": {
+      "titre": "The team",
+      "inviter": "Invite a member",
+      "email": "Email address",
+      "emailExemple": "name@example.com",
+      "role": "Role",
+      "envoyer": "Send the invitation",
+      "inviterAide": "The person receives a link valid for 14 days. They sign in (or create their account) with this address to join the team.",
+      "invitationEnvoyee": "Invitation sent to {email}.",
+      "depuis": "Member since {date}",
+      "invitationExpiree": "Invitation expired: send it again",
+      "invitationEnAttente": "Invitation sent on {date}",
+      "roleDe": "Role of {nom}",
+      "roleChange": "Role changed.",
+      "renvoyer": "Send again",
+      "invitationRenvoyee": "Invitation sent again.",
+      "retirer": "Remove",
+      "retirerNom": "Remove {nom}",
+      "retirerQuestion": "Remove {nom} from the team? Their access ends immediately.",
+      "retire": "Member removed.",
+      "vide": "Nobody else yet. Invite your front desk or your manager.",
+      "quiFaitQuoi": "Who can do what",
+      "nomEtablissement": "Name of the establishment",
+      "enregistrer": "Save",
+      "renomme": "Name saved."
+    },
+    "invitation": {
+      "titre": "Join {nom}",
+      "texte": "You are invited to join the team with the role {role}.",
+      "accepter": "Accept the invitation",
+      "autreAdresse": "This invitation was sent to {email}. Sign in with that address to accept it.",
+      "invalideTitre": "Invitation not found",
+      "invalide": "This link is no longer valid. Ask the holder of the establishment to send you the invitation again.",
+      "bienvenue": "Welcome to the team of {nom}.",
+      "accueil": "Back to the home page"
+    },
+    "lien": {
+      "ouvrir": "Establishment space",
+      "creer": "Create your establishment's space",
+      "texte": "Your team, the day's front desk and your rooms free tonight."
+    }
   }
 }

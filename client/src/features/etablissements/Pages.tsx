@@ -1,0 +1,31 @@
+"use client";
+
+import { Suspense } from "react";
+import CadrePro, { type Onglet } from "./CadrePro";
+import Equipe from "./Equipe";
+import Reception from "./Reception";
+import TableauDeBord from "./TableauDeBord";
+
+/** The frame reads ?e= (useSearchParams): a Suspense boundary keeps the rest of the page static. */
+function Page({ onglet }: { onglet: Onglet }) {
+  return (
+    <Suspense fallback={<div className="max-w-6xl mx-auto px-4 sm:px-6 py-8"><div className="h-64 skeleton rounded-3xl" /></div>}>
+      <CadrePro onglet={onglet}>
+        {(etablissement) => onglet === "tableau" ? <TableauDeBord etablissement={etablissement} />
+          : onglet === "reception" ? <Reception etablissement={etablissement} /> : <Equipe etablissement={etablissement} />}
+      </CadrePro>
+    </Suspense>
+  );
+}
+
+export function PageTableau() {
+  return <Page onglet="tableau" />;
+}
+
+export function PageReception() {
+  return <Page onglet="reception" />;
+}
+
+export function PageEquipe() {
+  return <Page onglet="equipe" />;
+}

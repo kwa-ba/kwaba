@@ -320,6 +320,24 @@ ACTIONS: dict[str, ActionSpec] = {
                                                                   'ouverte' if d.get('ouverte') else 'fermée')),
     'evasion_offer_removed': ActionSpec('Formule retirée du Bord de mer', LISTINGS, IMPORTANT, LISTING_RULES, _reason),
     'evasion_offer_restored': ActionSpec('Formule remise dans le Bord de mer', LISTINGS, IMPORTANT, LISTING_RULES),
+    # Establishment space (ADR-051): the holder's team and the arrivals marked at the reception
+    'etablissement_cree': ActionSpec('Espace établissement créé', RIGHTS, IMPORTANT,
+                                     summary=lambda d, t: d.get('etablissement', '')),
+    'etablissement_membre_invite': ActionSpec("Membre d'établissement invité", RIGHTS, SENSITIVE,
+                                              summary=lambda d, t: _join(d.get('etablissement', ''),
+                                                                         d.get('email_invite', ''), d.get('role', ''))),
+    'etablissement_membre_role': ActionSpec("Rôle d'un membre d'établissement modifié", RIGHTS, SENSITIVE,
+                                            summary=lambda d, t: _join(d.get('etablissement', ''),
+                                                                       _change(d, d.get('email_membre', '')))),
+    'etablissement_membre_retire': ActionSpec("Membre d'établissement retiré", RIGHTS, SENSITIVE,
+                                              summary=lambda d, t: _join(d.get('etablissement', ''),
+                                                                         d.get('email_membre', ''))),
+    'etablissement_invitation_acceptee': ActionSpec("Invitation d'établissement acceptée", RIGHTS, IMPORTANT,
+                                                    summary=lambda d, t: _join(d.get('etablissement', ''),
+                                                                               d.get('role', ''))),
+    'etablissement_arrivee': ActionSpec('Arrivée pointée à la réception', OBJECTS, ROUTINE,
+                                        summary=lambda d, t: _join(d.get('etablissement', ''), d.get('reference', ''),
+                                                                   'pointée' if d.get('pointee') else 'annulée')),
 }
 
 UNKNOWN = ActionSpec('', OBJECTS, IMPORTANT)
