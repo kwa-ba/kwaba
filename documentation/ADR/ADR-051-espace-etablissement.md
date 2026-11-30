@@ -32,8 +32,15 @@ Nous retenons l'option 2.
 - **Suppression de compte** (ADR-039) : l'établissement du titulaire et son équipe partent avec son compte ; les places d'un membre sont effacées ; ses pointages restent, sans son nom.
 - **Site** : `/pro` (tableau de bord), `/pro/reception`, `/pro/equipe`, `/pro/invitation/<jeton>` (pages privées, non indexées ; le jeton n'est jamais envoyé à la mesure d'audience). Une carte en haut de l'espace hôte y mène. L'app mobile viendra après le lot 1 (par défaut).
 
+# Lot 1b : l'équipe agit sur les annonces (30 novembre 2026)
+- **Délégation déclarée** : le module hébergements ne dépend pas des établissements. Il tient un registre (`hebergements/delegation.py`, `hebergements.api.enregistrer_delegation`), comme celui des collections de la recherche ; le module `etablissements` y inscrit sa règle au démarrage. Chaque vue des hébergements qui comparait `host_id` à l'utilisateur demande maintenant `delegation.peut_agir(utilisateur, annonce, action)` : l'hôte, ou un membre dont le rôle permet l'action. Une règle qui échoue n'ouvre jamais d'accès.
+- **Deux actions** : `annonces` (modifier l'annonce, ses photos, ses types de chambres et leurs prix ; gérant) et `fermetures` (lire le calendrier détaillé, fermer et rouvrir des dates ou des chambres ; gérant et réception). La comptabilité n'a ni l'une ni l'autre. **Archiver** une annonce reste au titulaire.
+- **Seulement les annonces de l'établissement** : chambre d'hôtel, résidence, auberge. Une villa du titulaire reste la sienne seule.
+- **Conditions** : invitation acceptée, membre non retiré, module affiché. Les mêmes règles que pour l'hôte s'appliquent (remise en vérification si l'adresse ou des photos vérifiées changent, stock des fermetures).
+- **Journal** : chaque modification faite par un membre est inscrite (`annonce_modifiee_par_equipe`, avec l'annonce et ce qui a changé).
+- **Site** : onglet « Annonces » de `/pro` ; modification de l'annonce sur `/pro/annonces/<id>` (même formulaire que l'espace hôte) ; types de chambres et calendrier par les écrans existants, avec retour vers `/pro`.
+
 # Hors du lot 1
-- Modifier les annonces, les prix et les fermetures par un membre : le titulaire continue de le faire depuis l'espace hôte. Ouvrir ces routes aux membres touche aux droits des modules hébergements et réservations : lot suivant.
 - Prix par période et séjour minimum (lot 2), relevés mensuels (lot 3, avec la finance), synchronisation iCal (lot 4).
 - Non-présentation (no-show) avec effet financier : décision séparée (CGV, finance).
 - Double authentification obligatoire pour le titulaire et le gérant : à décider avec la sécurité.

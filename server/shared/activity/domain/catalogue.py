@@ -335,6 +335,12 @@ ACTIONS: dict[str, ActionSpec] = {
     'etablissement_invitation_acceptee': ActionSpec("Invitation d'établissement acceptée", RIGHTS, IMPORTANT,
                                                     summary=lambda d, t: _join(d.get('etablissement', ''),
                                                                                d.get('role', ''))),
+    'annonce_modifiee_par_equipe': ActionSpec("Annonce modifiée par l'équipe d'un établissement", LISTINGS, IMPORTANT,
+                                              LISTING_RULES,
+                                              lambda d, t: _join(t, {'annonce': 'annonce', 'type': 'chambres et prix',
+                                                                     'fermeture': 'dates fermées',
+                                                                     'reouverture': 'dates rouvertes'}
+                                                                 .get(d.get('quoi', ''), d.get('quoi', '')))),
     'etablissement_arrivee': ActionSpec('Arrivée pointée à la réception', OBJECTS, ROUTINE,
                                         summary=lambda d, t: _join(d.get('etablissement', ''), d.get('reference', ''),
                                                                    'pointée' if d.get('pointee') else 'annulée')),

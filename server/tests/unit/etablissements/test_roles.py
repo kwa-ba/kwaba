@@ -24,3 +24,9 @@ def test_no_role_no_right():
 
 def test_the_holder_is_never_an_invited_role():
     assert 'titulaire' not in roles.ROLES_MEMBRES
+
+
+def test_who_acts_on_the_listings():
+    assert roles.roles_pouvant(roles.ANNONCES) == ['gerant']
+    assert roles.roles_pouvant(roles.FERMETURES) == ['gerant', 'reception']
+    assert not roles.peut('comptabilite', roles.FERMETURES)

@@ -2,7 +2,7 @@
 
 export type RoleEtablissement = "titulaire" | "gerant" | "reception" | "comptabilite";
 export type RoleMembre = Exclude<RoleEtablissement, "titulaire">;
-export type Capacite = "tableau" | "reception" | "pointer" | "equipe_voir" | "equipe_gerer" | "renommer";
+export type Capacite = "tableau" | "reception" | "pointer" | "equipe_voir" | "equipe_gerer" | "renommer" | "annonces" | "fermetures";
 
 export interface EtablissementResume {
   id: string;

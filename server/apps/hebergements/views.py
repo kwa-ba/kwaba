@@ -15,10 +15,11 @@ from rest_framework.throttling import ScopedRateThrottle
 from .alertes import signaler_liberation
 from .archivage import ArchivageImpossible, archiver
 from .deposit import settings as deposit_settings
-from . import collections, stock
+from . import collections, delegation, stock
 from .disponibilites import a_des_reservations, periodes_indisponibles, verrouiller, verrouiller_types
 from .models import BlocageModel, BrouillonAnnonceModel, HebergementModel, HebergementPhotoModel, TypeLogementModel
 from .occupations import reservations
+from shared.activity import api as activity
 from shared.securite import fraude
 from shared.media.photos import InvalidPhoto, normalize_photo
 
@@ -41,6 +42,13 @@ MAX_RESULTATS = 200
 MAX_CANDIDATS = 600
 # Unit types of one establishment (a hotel's room types)
 MAX_TYPES = 30
+
+
+def _tracer_equipe(request, hebergement, quoi: str) -> None:
+    """A team member acted on the host's listing (ADR-051): kept in the activity journal."""
+    if delegation.par_equipe(request.user, hebergement):
+        activity.record('annonce_modifiee_par_equipe', request, actor=request.user, annonce_id=str(hebergement.id),
+                        annonce=hebergement.name, hote_id=str(hebergement.host_id), quoi=quoi)
 
 
 def _context(request, proprietaire=False):
@@ -315,7 +323,7 @@ class HebergementDetailView(APIView):
 
     def get(self, request, pk):
         obj = self._get_object(pk)
-        proprietaire = request.user.is_authenticated and obj is not None and obj.host_id == request.user.id
+        proprietaire = obj is not None and delegation.peut_agir(request.user, obj, delegation.ANNONCES)
         verificateur = request.user.is_authenticated and request.user.role in verifications.ROLES_VERIFICATEURS
         # Listing not verified yet (or hidden): visible only to its host and the agents
         if not obj or not (obj.est_publiee or proprietaire or verificateur):
@@ -328,7 +336,7 @@ class HebergementDetailView(APIView):
         obj = self._get_object(pk)
         if not obj:
             return Response({'detail': t('hebergements.not_found')}, status=status.HTTP_404_NOT_FOUND)
-        if obj.host_id != request.user.id:
+        if not delegation.peut_agir(request.user, obj, delegation.ANNONCES):
             return Response({'detail': t('hebergements.not_allowed')}, status=status.HTTP_403_FORBIDDEN)
 
         serializer = HebergementCreateSerializer(obj, data=request.data, partial=True)
@@ -342,6 +350,7 @@ class HebergementDetailView(APIView):
             obj.position_relevee_le = None
             obj.save(update_fields=['position_relevee_le'])
         _remettre_en_verification(obj, avant)
+        _tracer_equipe(request, obj, 'annonce')
         return Response(HebergementSerializer(obj, context=_context(request, proprietaire=True)).data)
 
     def delete(self, request, pk):
@@ -365,7 +374,8 @@ class PhotoUploadView(APIView):
     throttle_scope = 'hebergement_photo_upload'
 
     def post(self, request):
-        if not users.peut_gerer_annonces(request.user):
+        if not (users.peut_gerer_annonces(request.user)
+                or delegation.agit_pour_un_hote(request.user, delegation.ANNONCES)):
             return Response({'detail': t('hebergements.hosts_only_photos')}, status=status.HTTP_403_FORBIDDEN)
 
         uploaded = request.FILES.get('file')
@@ -432,7 +442,8 @@ def _annonce_consultable(request, pk):
     hebergement = (HebergementModel.objects.filter(pk=pk)
                    .only('id', 'host_id', 'type', 'deposit_option', 'deposit_rate', 'guarantee_fee').first())
     utilisateur = request.user
-    est_hote = utilisateur.is_authenticated and utilisateur.id == getattr(hebergement, 'host_id', None)
+    est_hote = hebergement is not None and (delegation.peut_agir(utilisateur, hebergement, delegation.FERMETURES)
+                                            or delegation.peut_agir(utilisateur, hebergement, delegation.ANNONCES))
     equipe = utilisateur.is_authenticated and utilisateur.role in ('agent', 'admin')
     if not hebergement or not (est_hote or equipe or HebergementModel.objects.publiees().filter(pk=pk).exists()):
         return None
@@ -477,7 +488,7 @@ class DisponibiliteView(APIView):
         hebergement = _annonce_consultable(request, pk)
         if not hebergement:
             return Response({'detail': t('hebergements.not_found')}, status=status.HTTP_404_NOT_FOUND)
-        est_hote = request.user.is_authenticated and request.user.id == hebergement.host_id
+        est_hote = delegation.peut_agir(request.user, hebergement, delegation.FERMETURES)
 
         today = timezone.localdate()
         debut = _parse_date(request.query_params.get('debut'), today)
@@ -508,7 +519,7 @@ class BlocageCreateView(APIView):
         hebergement = HebergementModel.objects.filter(pk=pk).first()
         if not hebergement:
             return Response({'detail': t('hebergements.not_found')}, status=status.HTTP_404_NOT_FOUND)
-        if hebergement.host_id != request.user.id:
+        if not delegation.peut_agir(request.user, hebergement, delegation.FERMETURES):
             return Response({'detail': t('hebergements.not_allowed')}, status=status.HTTP_403_FORBIDDEN)
 
         serializer = BlocageSerializer(data=request.data)
@@ -533,6 +544,7 @@ class BlocageCreateView(APIView):
                     return Response({'quantite': [t('hebergements.units_left', count=libres)]},
                                     status=status.HTTP_409_CONFLICT)
                 blocage = serializer.save(hebergement=hebergement)
+                _tracer_equipe(request, hebergement, 'fermeture')
                 return Response(BlocageSerializer(blocage).data, status=status.HTTP_201_CREATED)
             # Nights already booked are not closed: the host must first handle the booking
             if a_des_reservations(hebergement.id, debut, fin, type_logement=type_logement):
@@ -546,6 +558,7 @@ class BlocageCreateView(APIView):
             if deja.exists():
                 return Response({'detail': t('hebergements.dates_partly_closed')}, status=status.HTTP_409_CONFLICT)
             blocage = serializer.save(hebergement=hebergement)
+        _tracer_equipe(request, hebergement, 'fermeture')
         return Response(BlocageSerializer(blocage).data, status=status.HTTP_201_CREATED)
 
 
@@ -553,34 +566,42 @@ class BlocageDetailView(APIView):
     permission_classes = [IsAuthenticated]
 
     def delete(self, request, pk):
-        blocage = BlocageModel.objects.filter(pk=pk, hebergement__host_id=request.user.pk).first()
-        if not blocage:
+        blocage = BlocageModel.objects.select_related('hebergement').filter(pk=pk).first()
+        if not blocage or not delegation.peut_agir(request.user, blocage.hebergement, delegation.FERMETURES):
             return Response({'detail': t('hebergements.block_not_found')}, status=status.HTTP_404_NOT_FOUND)
         blocage.delete()
+        _tracer_equipe(request, blocage.hebergement, 'reouverture')
         signaler_liberation(blocage.hebergement_id, blocage.debut, blocage.fin)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 def _type_du_proprietaire(request, pk):
-    return TypeLogementModel.objects.select_related('hebergement').filter(pk=pk, hebergement__host_id=request.user.pk).first()
+    """The unit type, if the person may change it: its host or a team member allowed to change listings."""
+    type_logement = TypeLogementModel.objects.select_related('hebergement').filter(pk=pk).first()
+    if type_logement and delegation.peut_agir(request.user, type_logement.hebergement, delegation.ANNONCES):
+        return type_logement
+    return None
 
 
 class TypesLogementView(APIView):
     """GET: the unit types of one of my establishments (inactive ones included). POST: add one."""
     permission_classes = [IsAuthenticated]
 
-    def _etablissement(self, request, pk):
-        return HebergementModel.objects.filter(pk=pk, host_id=request.user.pk).first()
+    def _etablissement(self, request, pk, *actions):
+        hebergement = HebergementModel.objects.filter(pk=pk).first()
+        if hebergement and any(delegation.peut_agir(request.user, hebergement, a) for a in actions):
+            return hebergement
+        return None
 
     def get(self, request, pk):
-        hebergement = self._etablissement(request, pk)
+        hebergement = self._etablissement(request, pk, delegation.ANNONCES, delegation.FERMETURES)
         if not hebergement:
             return Response({'detail': t('hebergements.not_found')}, status=status.HTTP_404_NOT_FOUND)
         types = hebergement.types.all()
         return Response({'results': TypeLogementSerializer(types, many=True).data})
 
     def post(self, request, pk):
-        hebergement = self._etablissement(request, pk)
+        hebergement = self._etablissement(request, pk, delegation.ANNONCES)
         if not hebergement:
             return Response({'detail': t('hebergements.not_found')}, status=status.HTTP_404_NOT_FOUND)
         serializer = TypeLogementSerializer(data=request.data)
@@ -593,6 +614,7 @@ class TypesLogementView(APIView):
             type_logement = serializer.save(hebergement=hebergement)
             types_logement.recalculer_etablissement(hebergement)
             signaler_liberation(hebergement.id)
+        _tracer_equipe(request, hebergement, 'type')
         return Response(TypeLogementSerializer(type_logement).data, status=status.HTTP_201_CREATED)
 
 
@@ -626,6 +648,7 @@ class TypeLogementDetailView(APIView):
             types_logement.recalculer_etablissement(hebergement)
             # More units, or a type offered again
             signaler_liberation(hebergement.id)
+        _tracer_equipe(request, hebergement, 'type')
         return Response(TypeLogementSerializer(type_logement).data)
 
     def delete(self, request, pk):
@@ -641,4 +664,5 @@ class TypeLogementDetailView(APIView):
         with transaction.atomic():
             type_logement.delete()
         types_logement.recalculer_etablissement(hebergement)
+        _tracer_equipe(request, hebergement, 'type')
         return Response(status=status.HTTP_204_NO_CONTENT)

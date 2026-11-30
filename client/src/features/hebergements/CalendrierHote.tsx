@@ -4,7 +4,7 @@ import { fermerDates, rouvrirDates } from "./api";
 import { clesHebergements, useHebergementHote } from "./hooks";
 import { useMemo, useState } from "react";
 import { Link } from "@/i18n/navigation";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { Lock, Trash2, User } from "lucide-react";
 import { toast } from "sonner";
@@ -19,6 +19,8 @@ import { useFormat } from "@/lib/format";
 export default function CalendrierHotePage() {
   const { formatDate } = useFormat();
   const t = useTranslations("calendrierHote");
+  // Opened from the establishment space (ADR-051): back there
+  const retour = useSearchParams().get("depuis") === "pro" ? "/pro/annonces" : "/hote/espace";
   const { id } = useParams<{ id: string }>();
   const queryClient = useQueryClient();
   const today = isoDate();
@@ -140,7 +142,7 @@ export default function CalendrierHotePage() {
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 md:py-12">
-      <SubPageHeader title={t("titre")} subtitle={hebergement?.name ?? "…"} back="/hote/espace" />
+      <SubPageHeader title={t("titre")} subtitle={hebergement?.name ?? "…"} back={retour} />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 bg-surface rounded-3xl shadow-card p-4 sm:p-6">

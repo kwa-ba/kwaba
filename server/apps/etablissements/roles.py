@@ -10,17 +10,24 @@ POINTER = 'pointer'          # mark a traveller as arrived
 EQUIPE_VOIR = 'equipe_voir'  # list of the team
 EQUIPE_GERER = 'equipe_gerer'  # invite, change a role, take a member out
 RENOMMER = 'renommer'        # name of the establishment
+ANNONCES = 'annonces'        # change the listings, their room types and prices (hebergements, lot 1b)
+FERMETURES = 'fermetures'    # calendar of the listings: close and reopen dates (hebergements, lot 1b)
 
 CAPACITES: dict[str, frozenset[str]] = {
-    TITULAIRE: frozenset({TABLEAU, RECEPTION_JOUR, POINTER, EQUIPE_VOIR, EQUIPE_GERER, RENOMMER}),
-    GERANT: frozenset({TABLEAU, RECEPTION_JOUR, POINTER, EQUIPE_VOIR}),
-    RECEPTION: frozenset({TABLEAU, RECEPTION_JOUR, POINTER}),
+    TITULAIRE: frozenset({TABLEAU, RECEPTION_JOUR, POINTER, EQUIPE_VOIR, EQUIPE_GERER, RENOMMER, ANNONCES, FERMETURES}),
+    GERANT: frozenset({TABLEAU, RECEPTION_JOUR, POINTER, EQUIPE_VOIR, ANNONCES, FERMETURES}),
+    RECEPTION: frozenset({TABLEAU, RECEPTION_JOUR, POINTER, FERMETURES}),
     COMPTABILITE: frozenset({TABLEAU}),
 }
 
 
 def peut(role: str | None, capacite: str) -> bool:
     return capacite in CAPACITES.get(role or '', frozenset())
+
+
+def roles_pouvant(capacite: str) -> list[str]:
+    """Roles of members (the holder apart) that allow this capacity."""
+    return [r for r in ROLES_MEMBRES if peut(r, capacite)]
 
 
 def capacites(role: str | None) -> list[str]:

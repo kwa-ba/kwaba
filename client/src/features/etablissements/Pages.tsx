@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense } from "react";
+import Annonces from "./Annonces";
 import CadrePro, { type Onglet } from "./CadrePro";
 import Equipe from "./Equipe";
 import Reception from "./Reception";
@@ -12,7 +13,8 @@ function Page({ onglet }: { onglet: Onglet }) {
     <Suspense fallback={<div className="max-w-6xl mx-auto px-4 sm:px-6 py-8"><div className="h-64 skeleton rounded-3xl" /></div>}>
       <CadrePro onglet={onglet}>
         {(etablissement) => onglet === "tableau" ? <TableauDeBord etablissement={etablissement} />
-          : onglet === "reception" ? <Reception etablissement={etablissement} /> : <Equipe etablissement={etablissement} />}
+          : onglet === "reception" ? <Reception etablissement={etablissement} />
+            : onglet === "annonces" ? <Annonces etablissement={etablissement} /> : <Equipe etablissement={etablissement} />}
       </CadrePro>
     </Suspense>
   );
@@ -24,6 +26,10 @@ export function PageTableau() {
 
 export function PageReception() {
   return <Page onglet="reception" />;
+}
+
+export function PageAnnonces() {
+  return <Page onglet="annonces" />;
 }
 
 export function PageEquipe() {

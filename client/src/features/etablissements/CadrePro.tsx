@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Building2, CalendarCheck, LayoutDashboard, Users } from "lucide-react";
+import { BedDouble, Building2, CalendarCheck, LayoutDashboard, Users } from "lucide-react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import CreerEtablissement from "./CreerEtablissement";
@@ -11,12 +11,14 @@ import { useEspaceProActif, useEtablissement, useMesEtablissements } from "./hoo
 import { etablissementCourant, peut } from "./regles";
 import type { Capacite, Etablissement } from "./types";
 
-export type Onglet = "tableau" | "reception" | "equipe";
+export type Onglet = "tableau" | "reception" | "annonces" | "equipe";
 
-const ONGLETS: { cle: Onglet; chemin: string; capacite: Capacite; icone: typeof LayoutDashboard }[] = [
-  { cle: "tableau", chemin: "/pro", capacite: "tableau", icone: LayoutDashboard },
-  { cle: "reception", chemin: "/pro/reception", capacite: "reception", icone: CalendarCheck },
-  { cle: "equipe", chemin: "/pro/equipe", capacite: "equipe_voir", icone: Users },
+// A tab is shown when the role has one of its capacities
+const ONGLETS: { cle: Onglet; chemin: string; capacites: Capacite[]; icone: typeof LayoutDashboard }[] = [
+  { cle: "tableau", chemin: "/pro", capacites: ["tableau"], icone: LayoutDashboard },
+  { cle: "reception", chemin: "/pro/reception", capacites: ["reception"], icone: CalendarCheck },
+  { cle: "annonces", chemin: "/pro/annonces", capacites: ["annonces", "fermetures"], icone: BedDouble },
+  { cle: "equipe", chemin: "/pro/equipe", capacites: ["equipe_voir"], icone: Users },
 ];
 
 function Squelette() {
@@ -64,7 +66,7 @@ export default function CadrePro({ onglet, children }: { onglet: Onglet; childre
   if (isError) return <Message titre={t("titre")} texte={t("erreur")} />;
   if (!etablissement) return <Squelette />;
 
-  const onglets = ONGLETS.filter((o) => peut(etablissement.capacites, o.capacite));
+  const onglets = ONGLETS.filter((o) => o.capacites.some((c) => peut(etablissement.capacites, c)));
   const autorise = onglets.some((o) => o.cle === onglet);
   const suffixe = mes.results.length > 1 ? `?e=${etablissement.id}` : "";
 

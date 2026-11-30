@@ -349,6 +349,22 @@ def annuler_arrivee(etablissement: EtablissementModel, reservation_id, par, requ
                         reservation=str(sejour['id']), reference=sejour['reference'], pointee=False)
 
 
+# --- Acting on the holder's listings (hebergements, lot 1b) ----------------------------------------------------------
+
+def delegation(user, hote_id, action: str) -> bool:
+    """Registered in hebergements: is this person a member (invitation accepted) of the establishment of this host
+    (of any host when hote_id is None) with a role allowing the action? Never while the module is hidden."""
+    from config.site import module_actif
+
+    if not module_actif('etablissements') or action not in (roles.ANNONCES, roles.FERMETURES):
+        return False
+    membres = MembreModel.objects.actifs().filter(compte_id=user.pk, accepte_le__isnull=False,
+                                                  role__in=roles.roles_pouvant(action))
+    if hote_id is not None:
+        membres = membres.filter(etablissement__titulaire_id=hote_id)
+    return membres.exists()
+
+
 # --- Account deletion (ADR-039) -------------------------------------------------------------------------------------
 
 def effacer_compte(user_id) -> None:
