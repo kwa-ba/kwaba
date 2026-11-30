@@ -3,5 +3,6 @@
   "listing_not_found": "Listing not found.",
   "listing_type_not_eligible": "The \"Seaside\" board is for hotel rooms and serviced residences only.",
   "offer_not_found": "No \"Seaside\" board for this listing.",
+  "removed_by_team": "The Kwa-Ba team took this board out of \"Seaside\": write to us to have it back.",
   "unknown_inclusion": "Unknown included item: {code}."
 }

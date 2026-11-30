@@ -357,9 +357,6 @@ MODULES = {nom: _env_bool(f'MODULE_{nom.upper()}', 'False') for nom in (
     'experiences', 'together', 'give', 'concierge', 'location_sans_chauffeur', 'paiements_non_ouverts', 'assistant_hote',
     'evasion',
 )}
-# Evasion collection (ADR-049): seaside zones open when MODULE_EVASION is on, as codes of shared/coastal_zones
-# separated by commas ("lome_beach,baguida"). Empty: every seaside zone.
-EVASION_ZONES = _env_list('EVASION_ZONES', '')
 
 # Legal notices expected after registration (empty: "to be completed" on the site). The RCCM and NIF
 # entered in the back-office (Documents → Company information) are used while these variables are empty.

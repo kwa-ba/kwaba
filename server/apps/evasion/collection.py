@@ -12,7 +12,7 @@ FILTERS = ('coastal_zone', 'view', 'board_type')
 
 
 def listing_ids(query_params: Mapping[str, str]):
-    offers = EvasionOfferModel.objects.filter(coastal_zone__in=open_zones())
+    offers = EvasionOfferModel.objects.in_collection().filter(coastal_zone__in=open_zones())
     for name in FILTERS:
         value = query_params.get(name)
         if value:

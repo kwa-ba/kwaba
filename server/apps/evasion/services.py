@@ -1,6 +1,7 @@
 """Rules of an Evasion offer that depend on its listing (ADR-049)."""
 from apps.hebergements import api as hebergements
 
+from .api import offer_data
 from .catalog import BOARD_TYPES_WITH_BREAKFAST, ELIGIBLE_LISTING_TYPES
 from .models import EvasionOfferModel
 
@@ -28,8 +29,19 @@ def save_offer(listing: dict, data: dict) -> EvasionOfferModel:
     return offer
 
 
+def is_host(listing: dict, user) -> bool:
+    return user.is_authenticated and user.pk == listing['host_id']
+
+
 def is_visible_to(offer: EvasionOfferModel, listing: dict, user, zone_open: bool) -> bool:
-    """Travellers see the offer of a published listing in an open zone; its host always sees it."""
-    if user.is_authenticated and user.pk == listing['host_id']:
+    """Travellers see the offer of a published listing in an open zone, unless the team took it out of the collection;
+    its host always sees it."""
+    if is_host(listing, user):
         return True
-    return zone_open and hebergements.est_publiee(listing['id'])
+    return not offer.is_removed and zone_open and hebergements.est_publiee(listing['id'])
+
+
+def host_offer_data(offer: EvasionOfferModel) -> dict:
+    """The offer as its host reads it: with the team's removal, if any, and its reason (ADR-050)."""
+    removal = {'removed_at': offer.removed_at, 'reason': offer.removal_reason} if offer.is_removed else None
+    return {**offer_data(offer), 'removal': removal}
