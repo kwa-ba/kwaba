@@ -3014,7 +3014,9 @@
       "remove": "Remove from \"Seaside\"",
       "removeQuestion": "Remove this listing from the \"Seaside\" collection?",
       "saved": "Board saved",
-      "removed": "Listing removed from \"Seaside\""
+      "removed": "Listing removed from \"Seaside\"",
+      "removedTitle": "Removed by the Kwa-Ba team",
+      "removedText": "This board has not been shown in the \"Seaside\" collection since {date}. Reason: \"{motif}\". You may correct it, then write to us to have it back."
     },
     "terms": {
       "title": "Kwa-Ba Évasion: liability and insurance of the establishment",

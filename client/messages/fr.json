@@ -3014,7 +3014,9 @@
       "remove": "Retirer du « Bord de mer »",
       "removeQuestion": "Retirer cette annonce de la collection « Bord de mer » ?",
       "saved": "Formule enregistrée",
-      "removed": "Annonce retirée du « Bord de mer »"
+      "removed": "Annonce retirée du « Bord de mer »",
+      "removedTitle": "Retirée par l'équipe Kwa-Ba",
+      "removedText": "Cette formule n'apparaît plus dans la collection « Bord de mer » depuis le {date}. Motif : « {motif} ». Vous pouvez la corriger ; écrivez-nous ensuite pour qu'elle y revienne."
     },
     "terms": {
       "title": "Kwa-Ba Évasion : responsabilité et assurance de l'établissement",
