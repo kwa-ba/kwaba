@@ -13,6 +13,7 @@ modules =
     apps.concierge
     apps.contrats
     apps.documents
+    apps.etablissements
     apps.evasion
     apps.experiences
     apps.favoris
@@ -44,6 +45,7 @@ forbidden_modules =
     apps.concierge
     apps.contrats
     apps.documents
+    apps.etablissements
     apps.evasion
     apps.experiences
     apps.favoris
@@ -71,6 +73,7 @@ source_modules =
     apps.concierge
     apps.contrats
     apps.documents
+    apps.etablissements
     apps.evasion
     apps.experiences
     apps.favoris

@@ -28,6 +28,20 @@ def resumes(reservation_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, dict]:
     } for r in users.attacher(ReservationModel.objects.filter(pk__in=list(reservation_ids)), 'guest')}
 
 
+def sejours_confirmes(hebergement_ids: Iterable[uuid.UUID], debut: date, fin: date) -> list[dict]:
+    """Paid stays of these listings that touch [debut, fin] (arrival on or before `fin`, departure on or after `debut`),
+    with the traveller's name and phone: the reception of the establishment space (apps.etablissements, ADR-051)."""
+    qs = (ReservationModel.objects.filter(hebergement_id__in=list(hebergement_ids), status='confirmed',
+                                          check_in__lte=fin, check_out__gte=debut).order_by('check_in', 'created_at'))
+    return [{
+        'id': r.id, 'reference': r.reference, 'hebergement_id': r.hebergement_id, 'type_logement_id': r.type_logement_id,
+        'nb_unites': r.nb_unites, 'check_in': r.check_in, 'check_out': r.check_out, 'nuits': r.nights,
+        'voyageurs': r.guests_count, 'message': r.message,
+        'voyageur_nom': r.guest.get_full_name() if r.guest else '',
+        'voyageur_telephone': (r.guest.phone or '') if r.guest else '',
+    } for r in users.attacher(qs, 'guest')]
+
+
 def paires_confirmees(paires: Iterable[tuple[uuid.UUID, uuid.UUID]]) -> set[tuple[uuid.UUID, uuid.UUID]]:
     paires = set(paires)
     if not paires:

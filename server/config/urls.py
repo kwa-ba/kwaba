@@ -38,6 +38,7 @@ urlpatterns = [
     path('api/v1/mobilite/', include('apps.mobilite.urls')),
     path('api/v1/experiences/', include('apps.experiences.urls')),
     path('api/v1/evasion/', include('apps.evasion.urls')),
+    path('api/v1/etablissements/', include('apps.etablissements.urls')),
     path('api/v1/correcteur/', include('apps.correcteur.urls')),
     path('api/v1/admin/agenda/', include('apps.agenda.infrastructure.http.admin_urls')),
     path('api/v1/admin/activity/', include('shared.activity.infrastructure.http.admin_urls')),

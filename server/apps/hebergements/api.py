@@ -1,6 +1,6 @@
 import uuid
 from collections.abc import Iterable
-from datetime import date
+from datetime import date, timedelta
 
 from django.db.models import Count, Q
 from django.utils import timezone
@@ -144,6 +144,29 @@ def enregistrer_reservations(fournisseur: FournisseurReservations) -> None:
 def ids_annonces_de(hote_id) -> set[uuid.UUID]:
     """The host's listings, archived ones included (their bookings stay in the history)."""
     return set(HebergementModel.tous.filter(host_id=hote_id).values_list('pk', flat=True))
+
+
+def annonces_etablissement(hote_id) -> list[dict]:
+    """The host's listings that make an establishment (hotel rooms, residences, hostels), archived ones apart, with
+    their active unit types: the establishment space is built on them (apps.etablissements, ADR-051)."""
+    annonces = list(HebergementModel.tous.filter(host_id=hote_id, archivee_le__isnull=True,
+                                                 type__in=HebergementModel.ETABLISSEMENTS)
+                    .prefetch_related('types').order_by('name'))
+    publiees = set(HebergementModel.objects.publiees().filter(pk__in=[h.pk for h in annonces])
+                   .values_list('pk', flat=True))
+    return [{'id': h.id, 'name': h.name, 'type': h.type, 'city': h.city, 'publiee': h.id in publiees,
+             'types': [_fiche_type(t) for t in h.types.all() if t.actif]} for h in annonces]
+
+
+def unites_libres(hebergement_ids: Iterable[uuid.UUID], nuit: date) -> list[dict]:
+    """For each active unit type of these listings: its quantity and the units still bookable that night (paid or
+    waiting bookings and closures counted)."""
+    from .stock import Occupation
+
+    types = list(TypeLogementModel.objects.filter(hebergement_id__in=list(hebergement_ids), actif=True)
+                 .order_by('hebergement_id', 'ordre', 'prix_nuit'))
+    occupation = Occupation(types, nuit, nuit + timedelta(days=1))
+    return [{**_fiche_type(t), 'libres': occupation.restantes_nuit(t.id, nuit)} for t in types]
 
 
 def ids_hotes_avec_annonce() -> set[uuid.UUID]:
