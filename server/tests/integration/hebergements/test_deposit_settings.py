@@ -86,4 +86,6 @@ def test_the_rules_are_given_to_the_site(api_client):
     regles = api_client.get('/api/v1/paiements/config/').json()['deposit']
     assert regles == {'rate_max': 40.0, 'rate_proposed': 10.0, 'rate_warning': 20.0, 'minimum': 5000, 'ceiling': 150000,
                       'rounding': 500, 'guarantee_multiple': 5, 'escrow_open': False,
-                      'guarantee_open': True}
+                      'guarantee_open': True,
+                      # Damage procedure (terms of sale 13.6), published with the scale (annex 3)
+                      'restitution_hours': 72, 'host_claim_hours': 48, 'customer_reply_hours': 48, 'contest_days': 7}

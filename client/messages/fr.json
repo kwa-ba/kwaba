@@ -2624,7 +2624,10 @@
       "guarantee": "Garantie Kwa-Ba renforcée",
       "guaranteeHelp": "Non remboursable, sauf annulation par l'hôte ou par Kwa-Ba. Kwa-Ba prend en charge à titre commercial les petits dommages jusqu'à {montant}.",
       "escrow": "Caution",
-      "escrowHelp": "Gardée par Kwa-Ba et rendue 72 h après votre départ, sauf le montant d'un dommage signalé, gardé le temps de la décision ; en entier si le séjour est annulé."
+      "escrowHelp": "Gardée par Kwa-Ba et rendue 72 h après votre départ, sauf le montant d'un dommage signalé, gardé le temps de la décision ; en entier si le séjour est annulé.",
+      "none": "Sans caution",
+      "noneHelp": "Aucun dépôt ni forfait : la Garantie Kwa-Ba s'applique (CGV, article 12).",
+      "bareme": "Voir le barème"
     }
   },
   "espacePartenaire": {

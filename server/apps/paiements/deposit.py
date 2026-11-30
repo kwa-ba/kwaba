@@ -1,13 +1,14 @@
 """Deposit of the short stays (ADR-036, decision v3 of 18 November 2026): the amounts, read in the finance referential.
 
-- Escrowed deposit (option c): the host's rate of the nights' price, rounded to `caution_arrondi_fcfa`, capped by the
-  absolute net `caution_plafond_fcfa`; below `caution_min_fcfa`, no deposit at all.
+- Escrowed deposit (option c): the host's rate of the nights' price (at most `caution_pct_plafond`), rounded down to
+  `caution_arrondi_fcfa` (in the traveller's favour, spec of 22 November 2026 §3), capped by the absolute net
+  `caution_plafond_fcfa`; below `caution_min_fcfa`, no deposit at all.
 - Enhanced guarantee (option b): a fee the host sets; Kwa-Ba takes charge of damages up to
   `garantie_renforcee_multiple` times it, as a commercial commitment (terms of sale 13.7). `garantie_renforcee_active`
   closes it quickly if the CIMA lawyer asks.
 """
 from dataclasses import dataclass
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_FLOOR, Decimal
 
 NONE, ENHANCED_GUARANTEE, ESCROW = 'none', 'enhanced_guarantee', 'escrow'
 OPTIONS = [(NONE, 'Sans caution'), (ENHANCED_GUARANTEE, 'Garantie Kwa-Ba renforcée'), (ESCROW, 'Caution séquestrée')]
@@ -24,6 +25,11 @@ class DepositRules:
     guarantee_multiple: int
     escrow_open: bool
     guarantee_open: bool
+    # Damage procedure (terms of sale 13.6, D-CGV-2): published with the scale, read before the payment
+    restitution_hours: int = 72
+    host_claim_hours: int = 48
+    customer_reply_hours: int = 48
+    contest_days: int = 7
 
 
 def rules() -> DepositRules:
@@ -37,14 +43,16 @@ def rules() -> DepositRules:
         rate_warning=lire('caution_pct_alerte'), minimum=int(lire('caution_min_fcfa')),
         ceiling=int(lire('caution_plafond_fcfa')), rounding=int(lire('caution_arrondi_fcfa')) or 1,
         guarantee_multiple=int(lire('garantie_renforcee_multiple')),
-        escrow_open=lire('caution_sequestre_active') == 1, guarantee_open=lire('garantie_renforcee_active') == 1)
+        escrow_open=lire('caution_sequestre_active') == 1, guarantee_open=lire('garantie_renforcee_active') == 1,
+        restitution_hours=int(lire('caution_restitution_heures')), host_claim_hours=int(lire('dommage_delai_hote_h')),
+        customer_reply_hours=int(lire('dommage_delai_client_h')), contest_days=int(lire('dommage_contestation_j')))
 
 
 def escrow_amount(nights_price: int, rate: Decimal, regles: DepositRules | None = None) -> int:
     """Escrowed deposit of a stay: 0 when it would be below the minimum (the host is invited to raise the rate)."""
     regles = regles or rules()
     brut = Decimal(nights_price) * Decimal(rate) / 100
-    arrondi = int((brut / regles.rounding).quantize(Decimal(1), rounding=ROUND_HALF_UP)) * regles.rounding
+    arrondi = int((brut / regles.rounding).quantize(Decimal(1), rounding=ROUND_FLOOR)) * regles.rounding
     montant = min(arrondi, regles.ceiling)
     return montant if montant >= regles.minimum else 0
 
@@ -59,7 +67,9 @@ def rules_json(regles: DepositRules | None = None) -> dict:
     return {'rate_max': float(regles.rate_max), 'rate_proposed': float(regles.rate_proposed),
             'rate_warning': float(regles.rate_warning), 'minimum': regles.minimum, 'ceiling': regles.ceiling,
             'rounding': regles.rounding, 'guarantee_multiple': regles.guarantee_multiple,
-            'escrow_open': regles.escrow_open, 'guarantee_open': regles.guarantee_open}
+            'escrow_open': regles.escrow_open, 'guarantee_open': regles.guarantee_open,
+            'restitution_hours': regles.restitution_hours, 'host_claim_hours': regles.host_claim_hours,
+            'customer_reply_hours': regles.customer_reply_hours, 'contest_days': regles.contest_days}
 
 
 @dataclass(frozen=True)

@@ -60,6 +60,12 @@ export interface DepositRules {
   rounding: number;
   /** The enhanced guarantee covers damages up to this multiple of its fee. */
   guarantee_multiple: number;
+  /** Damage procedure (terms of sale 13.6): deposit given back after `restitution_hours`, host's claim within
+   * `host_claim_hours`, customer's reply within `customer_reply_hours`, contestation within `contest_days`. */
+  restitution_hours?: number;
+  host_claim_hours?: number;
+  customer_reply_hours?: number;
+  contest_days?: number;
   /** Option c open to the hosts (off until FedaPay confirms an escrow without fees). */
   escrow_open: boolean;
   /** Option b open to the hosts (a switch to close it quickly if the CIMA lawyer asks). */

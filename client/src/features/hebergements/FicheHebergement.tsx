@@ -468,7 +468,7 @@ function HebergementContent() {
                       <span className="text-dark">{formatPrice(devis.frais_menage)}</span>
                     </div>
                   )}
-                  {devis && <StayDepositLines deposit={devis.deposit} guaranteeFee={devis.guarantee_fee}
+                  {devis && <StayDepositLines showNone deposit={devis.deposit} guaranteeFee={devis.guarantee_fee}
                     guaranteeCover={devis.guarantee_cover} />}
                   <div className="flex justify-between font-heading font-bold pt-3 border-t border-gray-100 text-lg">
                     <span className="text-dark">{t("total")}</span>
