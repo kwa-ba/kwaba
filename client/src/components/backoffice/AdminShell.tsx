@@ -4,17 +4,18 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
-import { Activity, ArrowLeft, CalendarCheck, CalendarCog, CalendarRange, Car, ClipboardCheck, Compass, FileText, HandHeart, Home, Landmark, LayoutDashboard, Menu, Percent, Plane, Route, ShieldAlert, ShieldCheck, Star, Users } from "lucide-react";
+import { Activity, ArrowLeft, Waves, CalendarCheck, CalendarCog, CalendarRange, Car, ClipboardCheck, Compass, FileText, HandHeart, Home, Landmark, LayoutDashboard, Menu, Percent, Plane, Route, ShieldAlert, ShieldCheck, Star, Users } from "lucide-react";
 import Logo from "@/components/layout/Logo";
 import MobileDrawer, { DrawerItem } from "@/components/layout/MobileDrawer";
 import ThemeSelector from "@/components/layout/ThemeSelector";
+import { useReglagesSite, type Module } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { useDroitsAdmin } from "@/features/users";
 import { AlerteVerifications, useCompteursVerification } from "@/features/verifications";
 
 type SousPage = { href: string; label: string };
 
-const NAV: { href: string; label: string; icon: typeof Users; section: string; compteur?: boolean; permission?: string; sousPages?: SousPage[] }[] = [
+const NAV: { href: string; label: string; icon: typeof Users; section: string; compteur?: boolean; permission?: string; module?: Module; sousPages?: SousPage[] }[] = [
   { href: "/backoffice", label: "Tableau de bord", icon: LayoutDashboard, section: "tableau-de-bord" },
   // Identity documents and visits are handled in the agent space, which admins share with field agents
   { href: "/agent", label: "Vérifications", icon: ClipboardCheck, section: "verifications", compteur: true },
@@ -29,6 +30,8 @@ const NAV: { href: string; label: string; icon: typeof Users; section: string; c
   { href: "/backoffice/location", label: "Location de voiture", icon: Car, section: "location" },
   { href: "/backoffice/mobilite", label: "Mobilité", icon: Route, section: "mobilite" },
   { href: "/backoffice/experiences", label: "Expériences", icon: Compass, section: "experiences" },
+  // Its zones can be prepared while the module is hidden: the menu says so (ADR-050)
+  { href: "/backoffice/evasion", label: "Kwa-Ba Évasion", icon: Waves, section: "evasion", module: "evasion" },
   { href: "/backoffice/give", label: "Kwa-Ba Give", icon: HandHeart, section: "give" },
   { href: "/backoffice/documents", label: "Documents", icon: FileText, section: "documents" },
   // One heading for all the money pages (GL-1): its pages open below it while one of them is shown
@@ -75,6 +78,8 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
 
   const estAdmin = session?.user?.role === "admin";
   const { data: droits } = useDroitsAdmin(estAdmin);
+  // Module switches: a section whose module is hidden to the public says so in the menu
+  const { data: reglages } = useReglagesSite();
   // Limited admin: only their sections (the API refuses the others anyway)
   const menu = droits
     ? NAV.filter((n) => (!n.section || droits.sections.includes(n.section))
@@ -105,12 +110,13 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
         <Logo size="sm" />
         <p className="text-[11px] font-bold uppercase tracking-widest text-muted mt-2 mb-8">Back-office</p>
         <nav className="space-y-1 flex-1 overflow-y-auto -mx-1 px-1" aria-label="Back-office">
-          {menu.map(({ href, label, icon: Icon, compteur, sousPages }) => (
+          {menu.map(({ href, label, icon: Icon, compteur, module, sousPages }) => (
             <div key={href}>
               <Link href={href} aria-current={!sousPages && actif(href) ? "page" : undefined}
                 className={cn("flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium", actif(href) ? "bg-primary/10 text-brand dark:bg-gray-100 dark:text-dark" : "text-dark hover:bg-gray-50")}>
                 <Icon size={18} /> {label}
                 {compteur && <Pastille nombre={enAttente} className="ml-auto" />}
+                {module && reglages && reglages.modules[module] !== true && <MasqueAuPublic />}
               </Link>
               {sousPages && actif(href) && (
                 <ul className="mt-1 ml-[1.375rem] pl-3 border-l border-gray-100 space-y-0.5">
@@ -156,12 +162,13 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
         <MobileDrawer open={menuOuvert} onClose={() => setMenuOuvert(false)} label="Menu du back-office" side="left"
           header={<div><Logo size="sm" /><p className="text-[11px] font-bold uppercase tracking-widest text-muted mt-1">Back-office</p></div>}>
           <nav className="space-y-1" aria-label="Back-office">
-            {menu.map(({ href, label, icon: Icon, compteur, sousPages }) => (
+            {menu.map(({ href, label, icon: Icon, compteur, module, sousPages }) => (
               <DrawerItem key={href}>
                 <Link href={href} onClick={() => setMenuOuvert(false)} aria-current={!sousPages && actif(href) ? "page" : undefined}
                   className={cn("flex items-center gap-3 px-3 py-3 rounded-xl text-[15px] font-medium transition-colors", actif(href) ? "bg-primary/10 text-brand dark:bg-gray-100 dark:text-dark" : "text-dark hover:bg-gray-50")}>
                   <Icon size={18} /> {label}
                   {compteur && <Pastille nombre={enAttente} className="ml-auto" />}
+                  {module && reglages && reglages.modules[module] !== true && <MasqueAuPublic />}
                 </Link>
                 {/* On a phone the pages always show: the panel is the only way to reach them */}
                 {sousPages && (
@@ -193,6 +200,11 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
 }
 
 /** Number of pending items (hidden at 0). The `petite` variant sits on the mobile menu button. */
+/** « Masqué »: the module of the section is hidden to the public (MODULE_… of the API). */
+function MasqueAuPublic() {
+  return <span className="ml-auto px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-bold uppercase tracking-wide">Masqué</span>;
+}
+
 function Pastille({ nombre, petite, className }: { nombre: number; petite?: boolean; className?: string }) {
   if (nombre <= 0) return null;
   return (

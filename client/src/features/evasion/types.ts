@@ -13,6 +13,14 @@ export interface EvasionOffer {
   /** Lifeguards on the beach; null while the host has not said. */
   supervised_beach: boolean | null;
   swimming_rules: string;
+  /** Host only: null while the board is in the collection. */
+  removal?: OfferRemoval | null;
 }
 
-export type OfferInput = Omit<EvasionOffer, "listing_id">;
+/** Read by the host only: the team took the board out of the collection, and why (ADR-050). */
+export interface OfferRemoval {
+  removed_at: string;
+  reason: string;
+}
+
+export type OfferInput = Omit<EvasionOffer, "listing_id" | "removal">;
