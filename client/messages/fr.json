@@ -3041,7 +3041,8 @@
       "tableau": "Tableau de bord",
       "reception": "Réception",
       "equipe": "Équipe",
-      "annonces": "Annonces"
+      "annonces": "Annonces",
+      "releves": "Relevés"
     },
     "roles": {
       "titulaire": {
@@ -3050,7 +3051,7 @@
       },
       "gerant": {
         "nom": "Gérant",
-        "description": "Suit l'activité et la réception du jour, modifie les annonces, les chambres et les prix, ferme des dates et voit l'équipe."
+        "description": "Suit l'activité et la réception du jour, modifie les annonces, les chambres et les prix, ferme des dates, lit les relevés et voit l'équipe."
       },
       "reception": {
         "nom": "Réception",
@@ -3058,7 +3059,7 @@
       },
       "comptabilite": {
         "nom": "Comptabilité",
-        "description": "Voit le tableau de bord, sans le nom des voyageurs. Les relevés mensuels arrivent bientôt."
+        "description": "Voit le tableau de bord et les relevés mensuels, sans le nom des voyageurs."
       }
     },
     "creation": {
@@ -3185,6 +3186,30 @@
       "modifier": "Modifier l'annonce",
       "chambresPrix": "Chambres et prix",
       "calendrier": "Calendrier et fermetures"
+    },
+    "releves": {
+      "mois": "Mois",
+      "telecharger": "Télécharger (CSV)",
+      "export": "Export…",
+      "exportImpossible": "Export impossible.",
+      "aide": "Les séjours dont le départ tombe dans le mois, avec les montants figés à la réservation : prix des nuits, commission Kwa-Ba et part de l'établissement. Le fichier s'ouvre dans Excel.",
+      "totaux": {
+        "sejours": "Séjours",
+        "prixNuits": "Prix des nuits",
+        "commission": "Commission Kwa-Ba",
+        "partHote": "Part de l'établissement"
+      },
+      "vide": "Aucun séjour terminé ce mois-ci.",
+      "colonnes": {
+        "reference": "Référence",
+        "sejour": "Séjour",
+        "chambre": "Chambre",
+        "prix": "Prix des nuits",
+        "commission": "Commission",
+        "part": "Part"
+      },
+      "nuits": "{n, plural, one {# nuit} other {# nuits}}",
+      "versements": "Les dates et l'état des versements restent visibles dans l'espace hôte du titulaire."
     }
   },
   "tarifsPeriode": {

@@ -5,6 +5,7 @@ import Annonces from "./Annonces";
 import CadrePro, { type Onglet } from "./CadrePro";
 import Equipe from "./Equipe";
 import Reception from "./Reception";
+import Releves from "./Releves";
 import TableauDeBord from "./TableauDeBord";
 
 /** The frame reads ?e= (useSearchParams): a Suspense boundary keeps the rest of the page static. */
@@ -14,7 +15,8 @@ function Page({ onglet }: { onglet: Onglet }) {
       <CadrePro onglet={onglet}>
         {(etablissement) => onglet === "tableau" ? <TableauDeBord etablissement={etablissement} />
           : onglet === "reception" ? <Reception etablissement={etablissement} />
-            : onglet === "annonces" ? <Annonces etablissement={etablissement} /> : <Equipe etablissement={etablissement} />}
+            : onglet === "annonces" ? <Annonces etablissement={etablissement} />
+              : onglet === "releves" ? <Releves etablissement={etablissement} /> : <Equipe etablissement={etablissement} />}
       </CadrePro>
     </Suspense>
   );
@@ -30,6 +32,10 @@ export function PageReception() {
 
 export function PageAnnonces() {
   return <Page onglet="annonces" />;
+}
+
+export function PageReleves() {
+  return <Page onglet="releves" />;
 }
 
 export function PageEquipe() {

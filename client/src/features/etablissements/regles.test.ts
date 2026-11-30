@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aujourdHui, decalerJour, ecartJours, etablissementCourant, jourAccessible, lienTelephone, peut, trierArrivees } from "./regles";
+import { aujourdHui, decalerJour, derniersMois, ecartJours, etablissementCourant, jourAccessible, lienTelephone, peut, trierArrivees } from "./regles";
 import type { Sejour } from "./types";
 
 describe("days of the reception", () => {
@@ -21,6 +21,12 @@ describe("days of the reception", () => {
     expect(jourAccessible("2026-12-07", "2026-11-30")).toBe(true);
     expect(jourAccessible("2026-12-08", "2026-11-30")).toBe(false);
     expect(jourAccessible("2026-11-22", "2026-11-30")).toBe(false);
+  });
+});
+
+describe("months of the statements", () => {
+  it("goes back across the year, the current month first", () => {
+    expect(derniersMois(new Date(2027, 1, 15), 3)).toEqual(["2027-02", "2027-01", "2026-12"]);
   });
 });
 

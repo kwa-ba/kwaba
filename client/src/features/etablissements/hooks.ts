@@ -9,6 +9,7 @@ export const etablissementsKeys = {
   tableau: (id: string, jour: string) => ["etablissements", id, "tableau", jour] as const,
   reception: (id: string, jour: string) => ["etablissements", id, "reception", jour] as const,
   equipe: (id: string) => ["etablissements", id, "equipe"] as const,
+  releve: (id: string, mois: string) => ["etablissements", id, "releve", mois] as const,
 };
 
 /** Module displayed (MODULE_ETABLISSEMENTS)? False while the site settings are not read. */

@@ -6,6 +6,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from config.site import exiger_module
+from shared.export.api import csv_response
 from shared.language.api import t
 
 from . import roles, services
@@ -85,6 +86,23 @@ class ReceptionView(Vue):
     def get(self, request, pk):
         etablissement, _ = _acces(request, pk, roles.RECEPTION_JOUR)
         return Response(services.reception(etablissement, services.lire_jour(request.query_params.get('jour'))))
+
+
+class ReleveView(Vue):
+    """GET ?mois=YYYY-MM: the month's statement; &export=csv: the same as a spreadsheet for the accountant (not
+    ?format=, which DRF keeps for choosing its renderer)."""
+
+    def get(self, request, pk):
+        etablissement, _ = _acces(request, pk, roles.RELEVES)
+        releve = services.releve(etablissement, services.lire_mois(request.query_params.get('mois')))
+        if request.query_params.get('export') != 'csv':
+            return Response(releve)
+        entete = [t(f'etablissements.csv_{c}') for c in services.COLONNES_CSV]
+        lignes = [[ligne[c] for c in services.COLONNES_CSV] for ligne in releve['lignes']]
+        totaux = releve['totaux']
+        lignes.append([t('etablissements.csv_total'), '', '', '', '', '', totaux['nuits'], '', totaux['prix_nuits'],
+                       totaux['commission'], totaux['frais_menage'], totaux['part_hote']])
+        return csv_response(entete, lignes, f"releve-kwaba-{releve['mois']}.csv")
 
 
 class ArriveeView(Vue):

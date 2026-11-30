@@ -349,6 +349,62 @@ def annuler_arrivee(etablissement: EtablissementModel, reservation_id, par, requ
                         reservation=str(sejour['id']), reference=sejour['reference'], pointee=False)
 
 
+# --- Monthly statement (lot 3) --------------------------------------------------------------------------------------
+
+# Months that can be read back
+MOIS_RELEVES = 24
+
+
+def lire_mois(texte: str | None) -> date:
+    """The month asked (YYYY-MM, the current one by default), first day; at most MOIS_RELEVES months back."""
+    aujourd_hui = timezone.localdate()
+    courant = aujourd_hui.replace(day=1)
+    if not texte:
+        return courant
+    try:
+        annee, mois = (int(x) for x in texte.split('-'))
+        demande = date(annee, mois, 1)
+    except (TypeError, ValueError):
+        raise Refus('etablissements.invalid_month') from None
+    ecart = (courant.year - demande.year) * 12 + courant.month - demande.month
+    if not 0 <= ecart < MOIS_RELEVES:
+        raise Refus('etablissements.month_out_of_range', mois=MOIS_RELEVES)
+    return demande
+
+
+def _mois_suivant(mois: date) -> date:
+    return date(mois.year + mois.month // 12, mois.month % 12 + 1, 1)
+
+
+def releve(etablissement: EtablissementModel, mois: date) -> dict:
+    """Stays whose departure falls in the month, with the amounts frozen at booking: price of the nights, Kwa-Ba's
+    commission, cleaning fee and the establishment's share. No traveller's name (accounting reads it). The payouts'
+    state stays in the host space until the payments module exposes it."""
+    annonces = hebergements.annonces_etablissement(etablissement.titulaire_id)
+    noms = {a['id']: a['name'] for a in annonces}
+    sejours = reservations.sejours_partis_entre(noms.keys(), mois, _mois_suivant(mois))
+    noms_types = hebergements.noms_types(s['type_logement_id'] for s in sejours)
+    lignes = [{
+        'reference': s['reference'], 'annonce': noms.get(s['hebergement_id'], ''),
+        'type': noms_types.get(s['type_logement_id'], ''), 'nb_unites': s['nb_unites'],
+        'check_in': s['check_in'].isoformat(), 'check_out': s['check_out'].isoformat(), 'nuits': s['nuits'],
+        'voyageurs': s['voyageurs'], 'prix_nuits': s['prix_nuits'], 'commission': s['commission'],
+        'frais_menage': s['frais_menage'], 'part_hote': s['part_hote'],
+    } for s in sejours]
+    somme = lambda cle: sum(ligne[cle] for ligne in lignes)  # noqa: E731
+    return {
+        'mois': mois.strftime('%Y-%m'), 'etablissement': etablissement.nom,
+        'lignes': lignes,
+        'totaux': {'sejours': len(lignes), 'nuits': sum(ligne['nuits'] * ligne['nb_unites'] for ligne in lignes),
+                   'prix_nuits': somme('prix_nuits'), 'commission': somme('commission'),
+                   'frais_menage': somme('frais_menage'), 'part_hote': somme('part_hote')},
+    }
+
+
+COLONNES_CSV = ('reference', 'annonce', 'type', 'nb_unites', 'check_in', 'check_out', 'nuits', 'voyageurs',
+                'prix_nuits', 'commission', 'frais_menage', 'part_hote')
+
+
 # --- Acting on the holder's listings (hebergements, lot 1b) ----------------------------------------------------------
 
 def delegation(user, hote_id, action: str) -> bool:

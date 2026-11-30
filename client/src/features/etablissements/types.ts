@@ -2,7 +2,7 @@
 
 export type RoleEtablissement = "titulaire" | "gerant" | "reception" | "comptabilite";
 export type RoleMembre = Exclude<RoleEtablissement, "titulaire">;
-export type Capacite = "tableau" | "reception" | "pointer" | "equipe_voir" | "equipe_gerer" | "renommer" | "annonces" | "fermetures";
+export type Capacite = "tableau" | "reception" | "pointer" | "equipe_voir" | "equipe_gerer" | "renommer" | "annonces" | "fermetures" | "releves";
 
 export interface EtablissementResume {
   id: string;
@@ -71,6 +71,28 @@ export interface JourReception {
   arrivees: Sejour[];
   departs: Sejour[];
   en_sejour: Sejour[];
+}
+
+export interface LigneReleve {
+  reference: string;
+  annonce: string;
+  type: string;
+  nb_unites: number;
+  check_in: string;
+  check_out: string;
+  nuits: number;
+  voyageurs: number;
+  prix_nuits: number;
+  commission: number;
+  frais_menage: number;
+  part_hote: number;
+}
+
+export interface Releve {
+  mois: string;
+  etablissement: string;
+  lignes: LigneReleve[];
+  totaux: { sejours: number; nuits: number; prix_nuits: number; commission: number; frais_menage: number; part_hote: number };
 }
 
 export interface Membre {

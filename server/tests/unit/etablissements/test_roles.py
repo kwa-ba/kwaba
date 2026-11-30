@@ -3,8 +3,7 @@ from apps.etablissements import roles
 
 def test_the_holder_may_do_everything():
     assert all(roles.peut('titulaire', c) for c in roles.CAPACITES['titulaire'])
-    assert roles.CAPACITES['titulaire'] >= roles.CAPACITES['gerant'] >= roles.CAPACITES['reception'] >= \
-        roles.CAPACITES['comptabilite']
+    assert all(roles.CAPACITES['titulaire'] >= roles.CAPACITES[r] for r in roles.ROLES_MEMBRES)
 
 
 def test_only_the_holder_manages_the_team():
@@ -24,6 +23,10 @@ def test_no_role_no_right():
 
 def test_the_holder_is_never_an_invited_role():
     assert 'titulaire' not in roles.ROLES_MEMBRES
+
+
+def test_who_reads_the_statements():
+    assert roles.roles_pouvant(roles.RELEVES) == ['gerant', 'comptabilite']
 
 
 def test_who_acts_on_the_listings():
