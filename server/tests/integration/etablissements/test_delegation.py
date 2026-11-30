@@ -115,3 +115,12 @@ def test_photo_uploads_for_the_manager_only(client_for, etablissement, membre):
     # Past the right check, an upload without a file is refused for that reason
     assert client_for(membre('gerant')).post(PHOTOS, {}, format='multipart').status_code == 400
     assert client_for(membre('reception')).post(PHOTOS, {}, format='multipart').status_code == 403
+
+
+def test_the_manager_enters_prices_by_period_the_front_desk_does_not(client_for, etablissement, hotel, membre):
+    debut = timezone.localdate() + timedelta(days=30)
+    corps = {'debut': debut.isoformat(), 'fin': (debut + timedelta(days=10)).isoformat(), 'prix_nuit': 45000}
+    tarifs = f'/api/v1/hebergements/types/{_type(hotel).id}/tarifs/'
+
+    assert client_for(membre('gerant')).post(tarifs, corps, format='json').status_code == 201
+    assert client_for(membre('reception')).post(tarifs, corps, format='json').status_code == 404

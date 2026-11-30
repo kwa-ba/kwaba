@@ -353,3 +353,33 @@ class AlerteDisponibiliteModel(models.Model):
 
     def __str__(self):
         return f"Alerte {self.email} {self.hebergement_id} {self.date_debut} → {self.date_fin}"
+
+
+class TarifPeriodeModel(models.Model):
+    """Price by period and/or minimum stay of a unit type (ADR-051, lot 2): rules in tarifs_periode.py. `fin` is
+    exclusive, like a booking; `jours` limits the period to some nights of the week (0 = Monday … 6 = Sunday)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    type_logement = models.ForeignKey(TypeLogementModel, on_delete=models.CASCADE, related_name='tarifs')
+    libelle = models.CharField(max_length=60, blank=True, default='')
+    debut = models.DateField()
+    fin = models.DateField()
+    jours = models.JSONField(default=list, blank=True)
+    prix_nuit = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True,
+                                    help_text='Prix par nuit et par unité (FCFA) ; vide : le prix du type')
+    sejour_min = models.PositiveSmallIntegerField(null=True, blank=True, help_text="Nuits au moins, pour une arrivée dans la période")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        app_label = 'hebergements'
+        ordering = ['debut', 'created_at']
+        verbose_name = 'Tarif par période'
+        verbose_name_plural = 'Tarifs par période'
+        constraints = [
+            models.CheckConstraint(condition=models.Q(fin__gt=models.F('debut')), name='tarif_periode_fin_apres_debut'),
+            models.CheckConstraint(condition=models.Q(prix_nuit__isnull=False) | models.Q(sejour_min__isnull=False),
+                                   name='tarif_periode_prix_ou_minimum'),
+        ]
+
+    def __str__(self):
+        return f"{self.type_logement} {self.debut} → {self.fin}"

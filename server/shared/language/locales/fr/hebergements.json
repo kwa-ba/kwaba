@@ -64,5 +64,14 @@
   "units_available_other": "Il ne reste que {count} logements de ce type disponibles à ces dates.",
   "units_available_one": "Il ne reste que {count} logement de ce type disponible à ces dates.",
   "dates_closed_by_host": "L'hôte a fermé ces dates à la réservation.",
-  "deletion_upcoming_bookings": "Un de vos logements a un séjour payé à venir : il doit avoir lieu avant la suppression de votre compte."
+  "deletion_upcoming_bookings": "Un de vos logements a un séjour payé à venir : il doit avoir lieu avant la suppression de votre compte.",
+  "rate_weekdays_invalid": "Jours de la semaine invalides (0 = lundi … 6 = dimanche).",
+  "rate_price_invalid": "Le prix par nuit doit être compris entre 1 et 10 000 000 FCFA.",
+  "rate_min_stay_invalid": "Le séjour minimum va de 1 à {max} nuits.",
+  "rate_period_invalid": "La fin de la période doit venir après son début.",
+  "rate_period_too_long": "Une période dure {days} jours au plus.",
+  "rate_period_past": "Cette période est déjà passée.",
+  "rate_empty": "Indiquez un prix par nuit, un séjour minimum, ou les deux.",
+  "rate_max": "Un type de chambre compte {count} périodes au plus.",
+  "rate_not_found": "Période introuvable."
 }

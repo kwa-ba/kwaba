@@ -24,6 +24,9 @@ export interface DevisSejour {
   guarantee_fee: number;
   guarantee_cover: number;
   total: number;
+  /** Minimum stay for this arrival day, and whether the stay is shorter (prices by period, ADR-051) */
+  sejour_min?: number;
+  sejour_trop_court?: boolean;
 }
 
 export interface ConfigPaiement {

@@ -35,5 +35,6 @@
   "deletion_open_deposit": "Une caution doit encore vous être rendue : attendez sa restitution.",
   "only_booker_asks_payment": "Seule la personne qui a réservé peut demander qu'on la paie.",
   "group_payment_not_asked": "Personne ne demande plus au groupe de payer cette réservation.",
-  "reminder_what": "votre séjour « {name} » ({city}), du {arrival} au {departure}"
+  "reminder_what": "votre séjour « {name} » ({city}), du {arrival} au {departure}",
+  "min_stay": "Pour cette date d'arrivée, le séjour est de {count} nuits au moins."
 }
