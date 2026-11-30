@@ -83,6 +83,8 @@ def catalogue():
     berline.proprietaire, berline.prix_jour, berline.caution_jours = proprietaire, 30000, 2
     berline.exemple_modele, berline.immatriculation = 'Toyota Corolla', 'TG-5678-CD'
     berline.sans_chauffeur = berline.avec_chauffeur = berline.actif = True
+    # Self-drive (F-10): the excess and the owner's undertaking on the insurance
+    berline.franchise, berline.assurance_autre_conducteur = 150000, True
     berline.save()
     return {'berline': berline, 'aeroport': aeroport, 'livraison': livraison, 'proprietaire': proprietaire}
 
@@ -190,8 +192,17 @@ class TestReservation:
         client = client_for(make_user())
         r = client.post(LOCATIONS, _demande(catalogue, formule='sans_chauffeur'), format='json')
         assert r.status_code == 400 and 'permis' in r.data['detail']
+        # F-10 / R-08: under 23 years old, or less than 2 years of licence, refused
+        jeune = (timezone.localdate() - timedelta(days=21 * 366)).isoformat()
         r = client.post(LOCATIONS, _demande(catalogue, formule='sans_chauffeur', conducteur='Ama Kossi',
-                                            permis_numero='TG-123456', permis_pays='Togo'), format='json')
+                                            conducteur_naissance=jeune, permis_obtenu_le='2023-01-01'), format='json')
+        assert r.status_code == 400 and '23 ans' in r.data['detail']
+        recent = (timezone.localdate() - timedelta(days=365)).isoformat()
+        r = client.post(LOCATIONS, _demande(catalogue, formule='sans_chauffeur', conducteur='Ama Kossi',
+                                            conducteur_naissance='1990-01-01', permis_obtenu_le=recent), format='json')
+        assert r.status_code == 400 and '2 ans' in r.data['detail']
+        r = client.post(LOCATIONS, _demande(catalogue, formule='sans_chauffeur', conducteur='Ama Kossi',
+                                            conducteur_naissance='1990-01-01', permis_obtenu_le='2015-01-01'), format='json')
         assert r.status_code == 201 and r.data['caution'] == 60000
 
     def test_delivery_needs_an_address(self, client_for, make_user, faux, catalogue):
@@ -313,7 +324,7 @@ def test_founding_owner_and_loyal_customer(client_for, make_user, faux, catalogu
             commission=9000, statut='terminee',
         )
     r = client_for(voyageur).post(LOCATIONS, _demande(catalogue, formule='sans_chauffeur', conducteur='Ama Kossi',
-                                                      permis_numero='TG-123456', permis_pays='Togo'), format='json')
+                                                      conducteur_naissance='1990-01-01', permis_obtenu_le='2015-01-01'), format='json')
     assert r.status_code == 201, r.data
     loc = LocationModel.objects.get(pk=r.data['id'])
     assert loc.caution == 30000  # deposit halved
@@ -407,7 +418,8 @@ def test_unpaid_rental_expires(client_for, make_user, faux, catalogue):
 
 # --- Deposit paid online and kept by Kwa-Ba ---------------------------------------------------------------
 
-SANS_CHAUFFEUR = {'formule': 'sans_chauffeur', 'conducteur': 'Ama Kossi', 'permis_numero': 'TG-123456', 'permis_pays': 'Togo'}
+SANS_CHAUFFEUR = {'formule': 'sans_chauffeur', 'conducteur': 'Ama Kossi', 'conducteur_naissance': '1990-01-01',
+                  'permis_obtenu_le': '2015-01-01'}
 
 
 def photo(nom='retroviseur.jpg'):
@@ -437,7 +449,7 @@ def test_deposit_paid_online_then_refunded_minus_damages(client_for, make_user, 
     mail.outbox.clear()
     paiements.passe()
     au_loueur = next(m.body for m in mail.outbox if m.to == ['yao@test.kwaba'])
-    assert 'ne lui demandez rien' in au_loueur and 'Signalez-le à Kwa-Ba dans les 24 heures' in au_loueur
+    assert 'ne lui demandez rien' in au_loueur and 'Signalez-le à Kwa-Ba dans les 48 heures' in au_loueur
 
     # The deposit is the traveller's money, in the register from the payment (GL-13)
     assert (finance.caution('location', loc.pk)['montant'], finance.caution('location', loc.pk)['statut']) == (
@@ -452,7 +464,7 @@ def test_deposit_paid_online_then_refunded_minus_damages(client_for, make_user, 
     loc.refresh_from_db()
     assert loc.caution_restituee_le is None and faux.payouts == []  # reporting period not over: nothing goes out
 
-    loc = _vehicule_rendu(loc, heures=25)
+    loc = _vehicule_rendu(loc, heures=49)  # decision 13: given back 48 h after the return
     mail.outbox.clear()
     paiements.passe()
     loc.refresh_from_db()

@@ -146,7 +146,7 @@ export default function EspaceProprietaire() {
   if (ouvert !== null && (ouvert === "nouveau" || vehiculeOuvert)) {
     return (
       <div className="max-w-5xl mx-auto px-4 py-8">
-        <EditeurVehicule key={vehiculeOuvert?.id ?? "nouveau"} vehicule={vehiculeOuvert} onFermer={() => setOuvert(null)}
+        <EditeurVehicule key={vehiculeOuvert?.id ?? "nouveau"} vehicule={vehiculeOuvert} onFermer={() => setOuvert(null)} fourchettes={data.fourchettes_prix}
           onChange={(v) => { setOuvert(v.id); rafraichir(); }} />
       </div>
     );

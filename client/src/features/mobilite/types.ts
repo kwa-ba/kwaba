@@ -57,7 +57,8 @@ export interface DocumentPartenaire {
   delivre_le: string | null;
   valide_jusqu_au: string | null;
   /** Permis: categories; assurance: type, passagers, pays; carte grise: titulaire */
-  meta: { categories?: string[]; pays?: string[]; type?: string; passagers?: boolean; titulaire?: string };
+  meta: { categories?: string[]; pays?: string[]; type?: string; passagers?: boolean; titulaire?: string; lien_titulaire?: string;
+    vu_en_original?: boolean };
   statut: "soumis" | "verifie" | "refuse";
   motif_refus: string;
   /** The file is kept until the team decides (then deleted). */
@@ -75,6 +76,8 @@ export interface Dossier {
   autres: Record<string, boolean>;
   manquants: string[];
   complet: boolean;
+  /** Yellow warnings for the agent, never a refusal (registration card in another name…) */
+  avertissements?: string[];
   historique?: DocumentPartenaire[];
 }
 

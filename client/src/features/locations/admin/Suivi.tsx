@@ -28,6 +28,14 @@ const TON: Record<AdminLocation["statut"], "vert" | "orange" | "gris" | "rouge" 
 };
 const dateHeure = (d: string) => formatDate(d, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
+/** The reason of the withholding proposed from the return check-in report (lateness, fuel, damage). */
+function motifPropose(l: AdminLocation) {
+  const d = l.retenues?.detail;
+  if (!d || !("total" in d)) return "";
+  return [d.retard.montant && `retard de ${d.retard.minutes} min`, d.carburant.montant && `carburant manquant (${d.carburant.huitiemes}/8)`,
+    d.dommages.montant && `dommages : ${d.dommages.detail || "voir l'état des lieux"}`].filter(Boolean).join(", ").replace(/^./, (c) => c.toUpperCase());
+}
+
 export default function Suivi() {
   const queryClient = useQueryClient();
   const [q, setQ] = useState("");
@@ -80,7 +88,10 @@ export default function Suivi() {
 
   const ouvrirRetenue = (l: AdminLocation) => {
     setRetenue(l);
-    setFormRetenue({ montant: l.caution_retenue ? String(l.caution_retenue) : "", motif: l.caution_motif });
+    // F-10: prefilled with the withholding computed from the return check-in report
+    const proposee = l.retenues?.proposee ?? 0;
+    setFormRetenue({ montant: l.caution_retenue ? String(l.caution_retenue) : proposee ? String(proposee) : "",
+      motif: l.caution_motif || (proposee ? motifPropose(l) : "") });
     setPieces([]);
     setErreurs({});
   };
@@ -101,10 +112,12 @@ export default function Suivi() {
   };
 
   const etatCaution = (l: AdminLocation) => {
-    // T-H16: a loyal customer (3 rentals without incident) pays half the deposit chosen by the owner
-    const reduite = l.caution_reduite ? " (divisée par deux : client fidèle)" : "";
+    // T-H16: a loyal customer (rentals without incident) pays a reduced deposit (Finance → Paramètres)
+    const reduite = l.caution_reduite ? " (réduite : client fidèle)" : "";
     if (!l.caution_en_ligne) return l.caution ? `Caution ${formatPrice(l.caution)}${reduite} réglée au propriétaire` : "";
-    const retenueTexte = l.caution_retenue ? `, retenue ${formatPrice(l.caution_retenue)}` : "";
+    const proposee = l.retenues?.proposee && !l.retenues.decidee_le ? `, retenue proposée ${formatPrice(l.retenues.proposee)}` : "";
+    const contestee = l.retenues?.contestee_le ? " (contestée : à arbitrer)" : "";
+    const retenueTexte = (l.caution_retenue ? `, retenue ${formatPrice(l.caution_retenue)}` : "") + proposee + contestee;
     return `Caution ${formatPrice(l.caution)}${reduite} ${l.caution_restituee_le ? "réglée" : "gardée"}${retenueTexte}`;
   };
 
@@ -169,7 +182,15 @@ export default function Suivi() {
             <p className="text-gray-600">{dateHeure(attribution.debut)} → {dateHeure(attribution.fin)}</p>
             <p className="text-gray-600">{attribution.lieu_prise}{attribution.adresse_prise ? ` · ${attribution.adresse_prise}` : ""}</p>
             {attribution.precisions && <p className="text-gray-600 italic">« {attribution.precisions} »</p>}
-            {attribution.conducteur && <p className="text-gray-600">Voyageur au volant : {attribution.conducteur} · permis {attribution.permis_numero} ({attribution.permis_pays})</p>}
+            {attribution.conducteur && (
+              <p className="text-gray-600">
+                Voyageur au volant : {attribution.conducteur}
+                {attribution.conducteur_naissance && ` · né(e) le ${formatDate(attribution.conducteur_naissance)}`}
+                {attribution.permis_obtenu_le && ` · permis obtenu le ${formatDate(attribution.permis_obtenu_le)}`}
+                {attribution.permis_numero ? ` · permis n° ${attribution.permis_numero}` : " · permis à vérifier à la remise des clés"}
+                {attribution.franchise != null && ` · franchise ${formatPrice(attribution.franchise)}`}
+              </p>
+            )}
             {(attribution.jours_hors_lome > 0 || attribution.jours_hors_pays > 0) && (
               <p className="text-gray-600">Déplacements : {attribution.jours_hors_lome} j hors de Lomé, {attribution.jours_hors_pays} j hors du pays</p>
             )}
@@ -200,7 +221,7 @@ export default function Suivi() {
         )}
       </Panneau>
       <Panneau ouvert={!!etat} titre={`États des lieux${etat ? ` · ${etat.reference}` : ""}`} onFermer={() => setEtat(null)}>
-        {etat && <EtatsDesLieux locationId={etat.id} />}
+        {etat && <EtatsDesLieux locationId={etat.id} formule={etat.formule} />}
       </Panneau>
       <Panneau ouvert={!!retenue} titre="Retenue sur la caution" onFermer={() => setRetenue(null)} onValider={retenir} envoi={envoi} libelle="Enregistrer">
         {retenue && (
@@ -209,6 +230,14 @@ export default function Suivi() {
             {" "}Dommage, carburant manquant… signalé par le propriétaire : la retenue lui est versée avec la location, le reste est remboursé au voyageur à la fin du délai de signalement. 0 annule la retenue.
           </p>
         )}
+        {retenue?.retenues?.proposee ? (
+          <p className="text-sm bg-amber-50 text-amber-900 rounded-xl p-3">
+            Proposée d&apos;après l&apos;état des lieux de retour : <strong>{formatPrice(retenue.retenues.proposee)}</strong> ({motifPropose(retenue)}).
+            {retenue.retenues.contestee_le
+              ? <> Contestée par le voyageur : « {retenue.retenues.contestation} ». Arbitrez, puis enregistrez la décision : la caution attend.</>
+              : " Le voyageur peut la contester pendant 72 h ; la caution attend votre décision."}
+          </p>
+        ) : null}
         {erreurs.detail && <p role="alert" className="text-sm text-red-700 bg-red-50 rounded-xl p-3">{erreurs.detail}</p>}
         <Champ label="Montant retenu (FCFA)" erreur={erreurs.montant}>
           <Saisie type="number" min={0} max={retenue?.caution} value={formRetenue.montant} onChange={(e) => setFormRetenue({ ...formRetenue, montant: e.target.value })} required />

@@ -30,6 +30,11 @@ export async function lireLocation(id: string) {
   return (await api.get<Location>(`${LOCATIONS}/${id}/`)).data;
 }
 
+/** The traveller contests the withholding proposed on their deposit (72 h, F-10). */
+export async function contesterRetenue(id: string, motif: string) {
+  return (await api.post<Location>(`${LOCATIONS}/${id}/contester-retenue/`, { motif })).data;
+}
+
 export async function annulerLocation(id: string) {
   return (await api.delete<{ rembourse: number; numero_requis: boolean }>(`${LOCATIONS}/${id}/`)).data;
 }
@@ -80,7 +85,11 @@ export async function retirerIndisponibilite(categorieId: number, periodeId: num
 
 export interface EtatDesLieux {
   id: string; moment: "depart" | "retour"; kilometrage: number; carburant_huitiemes: number; commentaire: string; le: string;
-  photos: { url: string; prise_le: string }[];
+  /** Real time of the return (lateness) */
+  rendu_le: string | null;
+  /** Return without a driver: the withholdings computed (F-10) */
+  retenues: import("@/types/api/admin").RetenuesDetail | null;
+  photos: { url: string; prise_le: string; angle: string; angle_libelle: string }[];
 }
 
 export async function listerEtatsDesLieux(locationId: string) {

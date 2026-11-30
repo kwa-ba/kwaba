@@ -1864,7 +1864,7 @@
     "total": "Total",
     "caution": "Caution à régler au propriétaire à la remise du véhicule : {montant}",
     "cautionLigne": "Caution, remboursée après le retour",
-    "cautionReduite": "Caution divisée par deux : merci pour vos 3 locations sans incident.",
+    "cautionReduite": "Caution réduite : merci pour vos locations sans incident.",
     "cautionEnLigne": "La caution est payée avec la location et gardée par Kwa-Ba : vous ne réglez rien au propriétaire. Elle vous est remboursée {heures} h après le retour du véhicule, moins les éventuels dommages constatés.",
     "calcul": "Calcul du prix…",
     "reserver": "Réserver et payer",
@@ -1907,7 +1907,17 @@
       "annulerPartiel": "Le délai d'annulation gratuite est passé : vous serez remboursé de {montant}. Annuler quand même ?",
       "rembourseSiAnnulation": "En annulant maintenant, vous seriez remboursé de {montant}.",
       "photoChauffeur": "Photo de votre chauffeur",
-      "votreChauffeurNiveau": "Votre chauffeur, niveau {niveau}. Son nom et son numéro vous sont envoyés par email."
+      "votreChauffeurNiveau": "Votre chauffeur, niveau {niveau}. Son nom et son numéro vous sont envoyés par email.",
+      "retenueProposee": "Retenue proposée sur votre caution : {montant}",
+      "retenueRetard": "Retard de {minutes} min : {montant}",
+      "retenueCarburant": "Carburant manquant ({huitiemes}/8 de réservoir, service compris) : {montant}",
+      "retenueDommages": "Dommages : {montant} ({detail})",
+      "contesterAide": "Vous pouvez la contester jusqu'au {date} : Kwa-Ba arbitre, votre caution attend la décision.",
+      "contesterMotif": "Pourquoi contestez-vous cette retenue ?",
+      "contester": "Contester la retenue",
+      "contestationEnvoyee": "Contestation envoyée : Kwa-Ba vous répond rapidement.",
+      "contestee": "Vous avez contesté cette retenue : Kwa-Ba arbitre avant de rendre la caution.",
+      "contestationFermee": "Le délai de contestation est passé : Kwa-Ba valide la retenue avant de rendre la caution."
     },
     "gammes": {
       "citadine": "Citadine",
@@ -1951,7 +1961,12 @@
     "devisPrimes": "Primes de déplacement du chauffeur",
     "sansFrais": "Prix fixé par le propriétaire, sans frais de service Kwa-Ba.",
     "accepter": "J'accepte les <cgv>conditions générales de vente</cgv>, les règles du véhicule et la <annulation>politique d'annulation</annulation>.",
-    "sousTitreSansChauffeur": "Avec ou sans chauffeur, ou un chauffeur pour votre propre voiture : des véhicules et des chauffeurs vérifiés par Kwa-Ba, remis à l'aéroport ou à votre adresse."
+    "sousTitreSansChauffeur": "Avec ou sans chauffeur, ou un chauffeur pour votre propre voiture : des véhicules et des chauffeurs vérifiés par Kwa-Ba, remis à l'aéroport ou à votre adresse.",
+    "conducteurNaissance": "Date de naissance",
+    "permisObtenu": "Permis obtenu le",
+    "conducteurAide": "Au moins {age} ans et {ans} ans de permis le jour de la prise. Le numéro et l'original du permis sont vérifiés à la remise des clés.",
+    "franchise": "Franchise : {montant}",
+    "franchiseRecap": "Franchise à la charge du conducteur : {montant}. Votre responsabilité est limitée à ce montant, sauf faute grave."
   },
   "suggestions": {
     "populaires": "Destinations populaires",
@@ -2859,7 +2874,7 @@
       "eq_triangle": "Triangle",
       "eq_roue": "Roue de secours",
       "verrouille": "Vérifié par Kwa-Ba : demandez la modification à l'équipe.",
-      "photos": "Photos (une par angle, 8 exigées)",
+      "photos": "Photos (4 au moins pour la mise en ligne, 8 recommandées)",
       "photosAide": "{nombre}/8 angles",
       "angle_avant": "Avant",
       "angle_arriere": "Arrière",
@@ -2889,7 +2904,15 @@
       "motif": "Motif",
       "bloquer": "Bloquer ces jours",
       "retirer": "Retirer",
-      "indispoEnregistree": "Jours bloqués."
+      "indispoEnregistree": "Jours bloqués.",
+      "niveauInscrire": "Pour vous inscrire",
+      "niveauEnLigne": "Pour être mis en ligne",
+      "plusInfos": "Plus d'informations (facultatif)",
+      "franchise": "Franchise à la charge du conducteur (FCFA, 0 si aucune)",
+      "franchiseAide": "Obligatoire pour proposer le véhicule sans chauffeur : elle est affichée sur l'annonce. Le conducteur n'est responsable qu'à hauteur de ce montant, sauf faute grave.",
+      "engagementAutreConducteur": "Mon assurance couvre un autre conducteur",
+      "engagementChauffeur": "Mon assurance couvre la conduite par un chauffeur partenaire et le transport de mes passagers",
+      "fourchette": "Prix du marché : {min} à {max} par jour (indication)"
     },
     "formulaire": {
       "sections": {

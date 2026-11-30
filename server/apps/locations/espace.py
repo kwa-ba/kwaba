@@ -21,8 +21,8 @@ from shared.backoffice_kit.views import ChampPhoto
 
 from . import services
 from .models import (
-    CategorieVehiculeModel, IndisponibiliteVehiculeModel, LieuRemiseModel, LocationModel, PartenaireLocationModel,
-    PhotoVehiculeModel, VersementPartenaireModel,
+    CategorieVehiculeModel, IndisponibiliteVehiculeModel, LieuRemiseModel, LocationModel, ParametresLocationModel,
+    PartenaireLocationModel, PhotoVehiculeModel, VersementPartenaireModel,
 )
 
 CHAMPS_PROPRIETAIRE = ['nom', 'contact', 'telephone', 'email', 'lieux', 'type_partenaire', 'rccm', 'nif', 'representant',
@@ -30,7 +30,8 @@ CHAMPS_PROPRIETAIRE = ['nom', 'contact', 'telephone', 'email', 'lieux', 'type_pa
 CHAMPS_VEHICULE = ['nom', 'gamme', 'exemple_modele', 'description', 'places', 'bagages', 'boite', 'carburant',
                    'climatisation', 'prix_jour', 'sans_chauffeur', 'avec_chauffeur', 'caution_jours', 'immatriculation',
                    'annee', 'numero_chassis', 'premiere_circulation', 'couleur', 'kilometrage', 'equipements_securite',
-                   'km_inclus_jour', 'sortie_territoire', 'zone_prise_en_charge', 'fumeur', 'animaux']
+                   'km_inclus_jour', 'sortie_territoire', 'zone_prise_en_charge', 'fumeur', 'animaux', 'franchise',
+                   'assurance_autre_conducteur', 'assurance_chauffeur_passagers']
 # Once checked by the team, what identifies the vehicle changes only through the team (T-H7)
 VERROUILLES = ['gamme', 'immatriculation', 'numero_chassis', 'premiere_circulation']
 
@@ -67,6 +68,8 @@ class EspaceVehiculeSerializer(serializers.ModelSerializer):
     class Meta:
         model = CategorieVehiculeModel
         fields = CHAMPS_VEHICULE
+        # F-11 (§2 bis): to register, the range, make and model, seats and one photo; the rest comes later
+        extra_kwargs = {'nom': {'required': False}}
 
     def validate_gamme(self, valeur):
         code = mobilite.normaliser(valeur)
@@ -77,7 +80,7 @@ class EspaceVehiculeSerializer(serializers.ModelSerializer):
     def validate_immatriculation(self, valeur):
         valeur = ' '.join((valeur or '').upper().split())
         if not valeur:
-            raise serializers.ValidationError('Indiquez l\'immatriculation.')
+            return ''  # needed to go online only (F-11)
         plaque = mobilite.plaque(valeur)
         autres = CategorieVehiculeModel.objects.exclude(pk=getattr(self.instance, 'pk', None)).exclude(immatriculation='')
         if any(mobilite.plaque(a) == plaque for a in autres.values_list('immatriculation', flat=True)):
@@ -98,6 +101,8 @@ class EspaceVehiculeSerializer(serializers.ModelSerializer):
         return valeur
 
     def validate(self, data):
+        if self.instance is None and not (data.get('nom') or '').strip():
+            data['nom'] = (data.get('exemple_modele') or '').strip() or mobilite.nom(data.get('gamme')) or 'Véhicule'
         if self.instance is not None and mobilite.verification_partenaire('vehicule', self.instance.pk)['statut'] not in (
                 'inscrit', 'visite_planifiee'):
             changes = [c for c in VERROUILLES if c in data and data[c] != getattr(self.instance, c)]
@@ -154,6 +159,8 @@ def _tableau(request, p: PartenaireLocationModel) -> dict:
         'verification': mobilite.verification_partenaire('proprietaire', p.pk),
         'dossier': mobilite.dossier_partenaire('proprietaire', p.pk),
         'lieux_disponibles': [{'id': x.pk, 'nom': x.nom, 'ville': x.ville} for x in LieuRemiseModel.objects.filter(actif=True)],
+        # F-11: market price range by range (an indication next to the price, never a refusal)
+        'fourchettes_prix': getattr(ParametresLocationModel.courants(), 'fourchettes_prix', {}) or {},
     }
 
 

@@ -33,8 +33,11 @@ def _categorie_json(request, c: CategorieVehiculeModel | None) -> dict | None:
         'boite': c.boite, 'carburant': c.carburant, 'climatisation': c.climatisation, 'image': photos[0] if photos else None,
         'photos': photos, 'annee': c.annee,
         # Vehicle price per day, set by the owner; the driver comes on top (7,000 FCFA per day)
-        'prix_jour': c.prix_jour, 'formules': {'sans_chauffeur': c.sans_chauffeur, 'avec_chauffeur': c.avec_chauffeur},
+        'prix_jour': c.prix_jour,
+        'formules': {'sans_chauffeur': c.sans_chauffeur_possible, 'avec_chauffeur': c.avec_chauffeur},
         'caution': c.caution, 'caution_jours': c.caution_jours,
+        # Self-drive (F-10): the responsibility of the driver is limited to this amount, save gross negligence
+        'franchise': c.franchise if c.sans_chauffeur_possible else None,
     }
 
 
@@ -63,6 +66,9 @@ class CatalogueView(APIView):
                 'delai_min_jours': params.delai_min_jours, 'duree_max_jours': params.duree_max_jours,
                 'annulation_gratuite_heures': params.annulation_gratuite_heures, 'conditions': params.conditions,
                 'caution_en_ligne': params.caution_en_ligne, 'restitution_caution_heures': params.restitution_caution_heures,
+                'conducteur_age_min': services.conducteur_age_min(),
+                'conducteur_anciennete_permis': services.conducteur_anciennete_permis(),
+                'contestation_heures': services.contestation_heures(),
             },
             'categories': [_categorie_json(request, c) for c in services.categories_proposees()],
             'chauffeur': _tarifs_chauffeur(),
@@ -149,6 +155,7 @@ class LocationSerializer(serializers.ModelSerializer):
             'id', 'reference', 'categorie', 'categorie_detail', 'formule', 'lieu_prise', 'lieu_prise_detail',
             'adresse_prise', 'lieu_retour', 'lieu_retour_detail', 'adresse_retour', 'debut', 'fin', 'debut_locale',
             'fin_locale', 'passagers', 'telephone', 'precisions', 'conducteur', 'permis_numero', 'permis_pays',
+            'conducteur_naissance', 'permis_obtenu_le', 'franchise',
             'reservation', 'jours', 'prix_jour', 'frais_lieux', 'prix_chauffeur', 'primes', 'jours_hors_lome',
             'jours_hors_pays', 'chauffeur_demande', 'libelle', 'prix', 'caution', 'caution_reduite', 'caution_en_ligne', 'a_payer',
             'caution_etat', 'moyen', 'statut', 'expire_le', 'annulee_par', 'vehicule_attribue', 'avis_chauffeur',
@@ -196,7 +203,11 @@ class LocationSerializer(serializers.ModelSerializer):
             return None
         params = ParametresLocationModel.courants()
         return {'restituee': obj.caution_restituee_le is not None, 'retenue': obj.caution_retenue,
-                'motif': obj.caution_motif, 'restitution_heures': params.restitution_caution_heures if params else 24}
+                'motif': obj.caution_motif, 'restitution_heures': params.restitution_caution_heures if params else 48,
+                # F-10: the withholding proposed from the return report, contestable within 72 h
+                'retenue_proposee': obj.retenue_proposee, 'retenue_detail': obj.retenue_detail or None,
+                'contestable_jusqu_au': services.contestable_jusqu_au(obj),
+                'contestee': obj.retenue_contestee_le is not None, 'decidee': obj.retenue_decidee_le is not None}
 
     def get_paiement(self, obj):
         """Status of the last payment: null if none (online payment inactive at booking time)."""
@@ -233,6 +244,8 @@ class LocationCreationSerializer(serializers.Serializer):
         'min_length': "Précisez votre besoin (trajets prévus, horaires, siège enfant…) : 15 caractères au moins.",
     })
     conducteur = serializers.CharField(max_length=120, required=False, allow_blank=True, default='')
+    conducteur_naissance = serializers.DateField(required=False, allow_null=True, default=None)
+    permis_obtenu_le = serializers.DateField(required=False, allow_null=True, default=None)
     permis_numero = serializers.CharField(max_length=40, required=False, allow_blank=True, default='')
     permis_pays = serializers.CharField(max_length=60, required=False, allow_blank=True, default='')
     reservation = serializers.UUIDField(source='reservation_id', required=False, allow_null=True)
@@ -311,6 +324,21 @@ class LocationView(APIView):
             return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         numero_requis = paiements.numero_remboursement_requis('location', location.pk)
         return Response({'detail': t('locations.cancelled'), 'rembourse': rembourse, 'numero_requis': numero_requis})
+
+
+class ContesterRetenueView(APIView):
+    """POST {motif}: the traveller contests the withholding proposed on their deposit (72 h, F-10); Kwa-Ba arbitrates."""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        location = _de_l_utilisateur(pk, request.user)
+        if not location:
+            return Response({'detail': t('locations.not_found')}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            location = services.contester_retenue(location, str(request.data.get('motif', '')))
+        except services.LocationErreur as exc:
+            return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(LocationSerializer(location, context={'request': request}).data)
 
 
 class PayerLocationView(APIView):

@@ -29,7 +29,8 @@ type Formulaire = {
   carburant: string; climatisation: boolean; prix_jour: string; sans_chauffeur: boolean; avec_chauffeur: boolean;
   caution_jours: string; immatriculation: string; annee: string; numero_chassis: string; premiere_circulation: string;
   couleur: string; kilometrage: string; equipements_securite: string[]; km_inclus_jour: string; sortie_territoire: boolean;
-  zone_prise_en_charge: string; fumeur: boolean; animaux: boolean;
+  zone_prise_en_charge: string; fumeur: boolean; animaux: boolean; franchise: string; assurance_autre_conducteur: boolean;
+  assurance_chauffeur_passagers: boolean;
 };
 
 const texte = (v: number | string | null | undefined) => (v === null || v === undefined ? "" : String(v));
@@ -44,6 +45,8 @@ function depuis(v?: VehiculeEspace): Formulaire {
     couleur: v?.couleur ?? "", kilometrage: texte(v?.kilometrage), equipements_securite: v?.equipements_securite ?? [],
     km_inclus_jour: texte(v?.km_inclus_jour), sortie_territoire: v?.sortie_territoire ?? false,
     zone_prise_en_charge: v?.zone_prise_en_charge ?? "", fumeur: v?.fumeur ?? false, animaux: v?.animaux ?? false,
+    franchise: texte(v?.franchise), assurance_autre_conducteur: v?.assurance_autre_conducteur ?? false,
+    assurance_chauffeur_passagers: v?.assurance_chauffeur_passagers ?? false,
   };
 }
 
@@ -51,7 +54,7 @@ function versApi(f: Formulaire) {
   const nombre = (s: string) => (s.trim() === "" ? null : Number(s));
   return { ...f, places: Number(f.places), bagages: Number(f.bagages), caution_jours: Number(f.caution_jours), prix_jour: nombre(f.prix_jour),
     annee: nombre(f.annee), kilometrage: nombre(f.kilometrage), km_inclus_jour: nombre(f.km_inclus_jour),
-    premiere_circulation: f.premiere_circulation || null };
+    premiere_circulation: f.premiere_circulation || null, franchise: nombre(f.franchise) };
 }
 
 /** The 8 photos of the vehicle, one by angle (T-H5): each upload replaces the photo of its angle. */
@@ -197,10 +200,13 @@ function Calendrier({ vehiculeId }: { vehiculeId: number }) {
 
 /** Creation or editing of one of my vehicles (record C4, T-H20), then its photos, documents, verification, transfer
  * prices and calendar once it exists. */
-export default function EditeurVehicule({ vehicule, onChange, onFermer }: {
+export default function EditeurVehicule({ vehicule, onChange, onFermer, fourchettes }: {
   vehicule?: VehiculeEspace; onChange: (v: VehiculeEspace) => void; onFermer: () => void;
+  /** F-11: market price range by range, an indication next to the price (never a refusal) */
+  fourchettes?: Record<string, [number, number]>;
 }) {
   const t = useTranslations("espacePartenaire.vehicule");
+  const { formatFcfa } = useFormat();
   const tc = useTranslations("espacePartenaire.commun");
   const { data: gammes = [] } = useGammes("location");
   const [f, setF] = useState<Formulaire>(() => depuis(vehicule));
@@ -236,7 +242,8 @@ export default function EditeurVehicule({ vehicule, onChange, onFermer }: {
       onChange={(e) => setF({ ...f, [cle]: e.target.checked })} />{libelle}</label>
   );
   const pretASoumettre = !!vehicule && vehicule.dossier.pieces.every((p) => !["manquant", "refuse", "expire"].includes(p.etat))
-    && vehicule.photos.filter((p) => p.angle).length >= ANGLES.length;
+    && vehicule.photos.filter((p) => p.angle).length >= 4;
+  const fourchette = fourchettes?.[f.gamme];
 
   return (
     <div className="space-y-5">
@@ -246,8 +253,8 @@ export default function EditeurVehicule({ vehicule, onChange, onFermer }: {
       </div>
       <form onSubmit={enregistrer} className="rounded-2xl border border-gray-100 bg-surface p-4 space-y-4">
         {erreurs.detail && <p role="alert" className="text-sm text-red-700 bg-red-50 rounded-xl p-3">{erreurs.detail}</p>}
-        <div className="grid sm:grid-cols-2 gap-3">
-          {saisie("nom", t("nom"), "text", true)}
+        <p className="text-xs font-bold uppercase tracking-wide text-green-700">{t("niveauInscrire")}</p>
+        <div className="grid sm:grid-cols-3 gap-3">
           <label className="text-sm">{t("gamme")}
             <select className={champ} value={f.gamme} required disabled={verrouille} onChange={(e) => setF({ ...f, gamme: e.target.value })}>
               <option value="">—</option>{gammes.map((g) => <option key={g.code} value={g.code}>{g.nom}</option>)}
@@ -255,34 +262,57 @@ export default function EditeurVehicule({ vehicule, onChange, onFermer }: {
             {verrouille && <span className="block text-xs text-gray-500">{t("verrouille")}</span>}
             {erreurs.gamme && <span role="alert" className="block text-xs text-red-600">{erreurs.gamme}</span>}
           </label>
-          {saisie("exemple_modele", t("modele"), "text", true)}{saisie("annee", t("annee"), "number")}
-          {saisie("immatriculation", t("immatriculation"), "text", true)}{saisie("numero_chassis", t("chassis"))}
-          {saisie("premiere_circulation", t("circulation"), "date")}{saisie("couleur", t("couleur"))}
-          {saisie("kilometrage", t("kilometrage"), "number")}{saisie("places", t("places"), "number", true)}
-          {saisie("bagages", t("bagages"), "number", true)}
-          <label className="text-sm">{t("boite")}<select className={champ} value={f.boite} onChange={(e) => setF({ ...f, boite: e.target.value })}>
-            <option value="manuelle">{t("manuelle")}</option><option value="automatique">{t("automatique")}</option></select></label>
-          <label className="text-sm">{t("carburant")}<select className={champ} value={f.carburant} onChange={(e) => setF({ ...f, carburant: e.target.value })}>
-            {(["essence", "diesel", "hybride", "electrique"] as const).map((c) => <option key={c} value={c}>{t(c)}</option>)}</select></label>
-          {saisie("prix_jour", t("prix"), "number", true)}
-          <label className="text-sm">{t("caution")}<select className={champ} value={f.caution_jours} onChange={(e) => setF({ ...f, caution_jours: e.target.value })}>
-            {[0, 1, 2].map((n) => <option key={n} value={n}>{t(`caution${n}`)}</option>)}</select></label>
-          {saisie("km_inclus_jour", t("kmJour"), "number")}{saisie("zone_prise_en_charge", t("zone"))}
+          {saisie("exemple_modele", t("modele"), "text", true)}{saisie("places", t("places"), "number", true)}
+        </div>
+        <p className="text-xs font-bold uppercase tracking-wide text-amber-700 pt-2">{t("niveauEnLigne")}</p>
+        <div className="grid sm:grid-cols-2 gap-3">
+          {saisie("immatriculation", t("immatriculation"))}
+          <div>
+            {saisie("prix_jour", t("prix"), "number")}
+            {fourchette && <span className="block text-xs text-gray-500 mt-1">{t("fourchette", { min: formatFcfa(fourchette[0]), max: formatFcfa(fourchette[1]) })}</span>}
+          </div>
         </div>
         <fieldset className="space-y-1.5"><legend className="text-sm font-semibold mb-1">{t("formules")}</legend>
           {coche("sans_chauffeur", t("sansChauffeur"))}{coche("avec_chauffeur", t("avecChauffeur"))}
           {erreurs.sans_chauffeur && <p role="alert" className="text-xs text-red-600">{erreurs.sans_chauffeur}</p>}
         </fieldset>
-        <div className="grid sm:grid-cols-2 gap-1.5">
-          {coche("climatisation", t("climatisation"))}{coche("sortie_territoire", t("sortie"))}{coche("fumeur", t("fumeur"))}{coche("animaux", t("animaux"))}
+        {f.sans_chauffeur && (
+          <div className="grid sm:grid-cols-2 gap-3 rounded-xl bg-gray-50 p-3">
+            <label className="text-sm">{t("caution")}<select className={champ} value={f.caution_jours} onChange={(e) => setF({ ...f, caution_jours: e.target.value })}>
+              {[0, 1, 2].map((n) => <option key={n} value={n}>{t(`caution${n}`)}</option>)}</select></label>
+            {saisie("franchise", t("franchise"), "number")}
+            <p className="sm:col-span-2 text-xs text-gray-500">{t("franchiseAide")}</p>
+            <div className="sm:col-span-2">{coche("assurance_autre_conducteur", t("engagementAutreConducteur"))}</div>
+          </div>
+        )}
+        <div className="space-y-1.5">
+          {coche("assurance_chauffeur_passagers", t("engagementChauffeur"))}
+          {coche("climatisation", t("climatisation"))}
         </div>
-        <fieldset><legend className="text-sm font-semibold mb-1">{t("equipements")}</legend>
-          <div className="flex flex-wrap gap-2">{EQUIPEMENTS.map((eq) => {
-            const actif = f.equipements_securite.includes(eq);
-            return <button key={eq} type="button" aria-pressed={actif} onClick={() => setF({ ...f, equipements_securite: actif ? f.equipements_securite.filter((x) => x !== eq) : [...f.equipements_securite, eq] })}
-              className={actif ? "px-3 py-1.5 rounded-full text-sm bg-primary text-white" : "px-3 py-1.5 rounded-full text-sm border border-gray-200"}>{t(`eq_${eq}`)}</button>;
-          })}</div>
-        </fieldset>
+        <details className="rounded-xl border border-gray-100 p-3">
+          <summary className="text-sm font-semibold cursor-pointer">{t("plusInfos")}</summary>
+          <div className="grid sm:grid-cols-2 gap-3 pt-3">
+            {saisie("nom", t("nom"))}{saisie("annee", t("annee"), "number")}
+            {saisie("numero_chassis", t("chassis"))}{saisie("premiere_circulation", t("circulation"), "date")}
+            {saisie("couleur", t("couleur"))}{saisie("kilometrage", t("kilometrage"), "number")}
+            {saisie("bagages", t("bagages"), "number")}
+            <label className="text-sm">{t("boite")}<select className={champ} value={f.boite} onChange={(e) => setF({ ...f, boite: e.target.value })}>
+              <option value="manuelle">{t("manuelle")}</option><option value="automatique">{t("automatique")}</option></select></label>
+            <label className="text-sm">{t("carburant")}<select className={champ} value={f.carburant} onChange={(e) => setF({ ...f, carburant: e.target.value })}>
+              {(["essence", "diesel", "hybride", "electrique"] as const).map((c) => <option key={c} value={c}>{t(c)}</option>)}</select></label>
+            {saisie("km_inclus_jour", t("kmJour"), "number")}{saisie("zone_prise_en_charge", t("zone"))}
+          </div>
+          <div className="grid sm:grid-cols-2 gap-1.5 pt-3">
+            {coche("sortie_territoire", t("sortie"))}{coche("fumeur", t("fumeur"))}{coche("animaux", t("animaux"))}
+          </div>
+          <fieldset className="pt-3"><legend className="text-sm font-semibold mb-1">{t("equipements")}</legend>
+            <div className="flex flex-wrap gap-2">{EQUIPEMENTS.map((eq) => {
+              const actif = f.equipements_securite.includes(eq);
+              return <button key={eq} type="button" aria-pressed={actif} onClick={() => setF({ ...f, equipements_securite: actif ? f.equipements_securite.filter((x) => x !== eq) : [...f.equipements_securite, eq] })}
+                className={actif ? "px-3 py-1.5 rounded-full text-sm bg-primary text-white" : "px-3 py-1.5 rounded-full text-sm border border-gray-200"}>{t(`eq_${eq}`)}</button>;
+            })}</div>
+          </fieldset>
+        </details>
         <button type="submit" disabled={envoi} className="px-5 py-3 rounded-xl bg-primary text-white font-bold disabled:opacity-50">
           {envoi ? tc("envoi") : vehicule ? tc("enregistrer") : t("creer")}
         </button>

@@ -199,6 +199,8 @@ export interface ReglesLocation {
   conditions: string;
   caution_en_ligne: boolean;
   restitution_caution_heures: number;
+  /** F-11: market price range by range ({suv: [35000, 50000]}), an indication next to the price */
+  fourchettes_prix?: Record<string, [number, number]>;
 }
 
 export type CategorieExperience = "activites" | "restaurants" | "loisirs" | "sites";
@@ -276,6 +278,10 @@ export interface CategorieVehicule {
   zone_prise_en_charge?: string;
   fumeur?: boolean;
   animaux?: boolean;
+  /** Self-drive (F-10): the excess charged to the driver (0 accepted) and the owner's undertakings on the insurance */
+  franchise?: number | null;
+  assurance_autre_conducteur?: boolean;
+  assurance_chauffeur_passagers?: boolean;
   dossier?: import("@/features/mobilite").ResumeDossier;
   actif: boolean;
   ordre: number;
@@ -327,6 +333,14 @@ export interface Loueur {
   commission_pourcent: number | null;
 }
 
+export interface RetenuesDetail {
+  retard: { minutes: number; montant: number };
+  carburant: { huitiemes: number; prix_huitieme: number; forfait: number; montant: number };
+  dommages: { montant: number; detail: string };
+  total: number;
+  a_retenir: number;
+}
+
 export interface AdminLocation {
   id: string;
   reference: string;
@@ -367,6 +381,16 @@ export interface AdminLocation {
   conducteur: string;
   permis_numero: string;
   permis_pays: string;
+  /** Self-drive (F-10): declared at booking; the licence is seen in original at the handover */
+  conducteur_naissance?: string | null;
+  permis_obtenu_le?: string | null;
+  permis_verifie_le?: string | null;
+  franchise?: number | null;
+  /** Withholding proposed from the return check-in report, contestable 72 h by the traveller */
+  retenues?: {
+    proposee: number; detail: RetenuesDetail | Record<string, never>; proposee_le: string | null;
+    contestable_jusqu_au: string | null; contestee_le: string | null; contestation: string; decidee_le: string | null;
+  };
   partenaire: { id: number; nom: string } | null;
   vehicule: string;
   immatriculation: string;

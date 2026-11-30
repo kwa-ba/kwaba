@@ -12,7 +12,7 @@
   "max_seats": "Ce véhicule accueille {count} personnes au plus.",
   "place_no_longer_offered": "Ce lieu de remise n'est plus proposé.",
   "address_for_place": "Indiquez l'adresse pour « {place} ».",
-  "driver_and_licence_required": "Pour conduire vous-même, indiquez le nom du conducteur et son permis de conduire.",
+  "driver_and_licence_required": "Pour conduire vous-même, indiquez le nom du conducteur, sa date de naissance et la date d'obtention de son permis.",
   "only_known_driver": "Vous ne pouvez redemander qu'un chauffeur qui vous a déjà conduit.",
   "not_awaiting_payment": "Cette location n'attend pas de paiement.",
   "payment_time_over": "Le délai de paiement est dépassé. Refaites la demande de location.",
@@ -38,5 +38,11 @@
   "email_driver_assigned": "Votre chauffeur à {city}",
   "email_vehicle_assigned": "Votre véhicule à {city}",
   "email_deposit_returned": "Restitution de votre caution : {reference}",
-  "reminder_what": "votre location « {name} », du {start} au {end}"
+  "reminder_what": "votre location « {name} », du {start} au {end}",
+  "driver_too_young": "Le conducteur doit avoir au moins {age} ans le jour de la prise du véhicule.",
+  "licence_too_recent": "Le permis du conducteur doit avoir au moins {years} ans le jour de la prise du véhicule.",
+  "nothing_to_contest": "Aucune retenue à contester sur cette caution.",
+  "already_contested": "Vous avez déjà contesté cette retenue : Kwa-Ba l'examine.",
+  "contest_too_late": "Le délai de contestation ({hours} heures) est passé.",
+  "contest_reason": "Expliquez pourquoi vous contestez la retenue (10 caractères au moins)."
 }

@@ -1864,7 +1864,7 @@
     "total": "Total",
     "caution": "Deposit to pay the owner when collecting the vehicle: {montant}",
     "cautionLigne": "Deposit, refunded after return",
-    "cautionReduite": "Deposit halved: thank you for your 3 rentals without incident.",
+    "cautionReduite": "Reduced deposit: thank you for your rentals without incident.",
     "cautionEnLigne": "The deposit is paid with the rental and held by Kwa-Ba: you pay nothing to the owner. It is refunded {heures} h after the vehicle is returned, minus any damage found.",
     "calcul": "Calculating the price…",
     "reserver": "Book and pay",
@@ -1907,7 +1907,17 @@
       "annulerPartiel": "The free cancellation period has passed: you will be refunded {montant}. Cancel anyway?",
       "rembourseSiAnnulation": "If you cancel now, you would be refunded {montant}.",
       "photoChauffeur": "Photo of your driver",
-      "votreChauffeurNiveau": "Your driver, level {niveau}. Their name and number are sent to you by email."
+      "votreChauffeurNiveau": "Your driver, level {niveau}. Their name and number are sent to you by email.",
+      "retenueProposee": "Withholding proposed on your deposit: {montant}",
+      "retenueRetard": "{minutes} min late: {montant}",
+      "retenueCarburant": "Missing fuel ({huitiemes}/8 of the tank, service included): {montant}",
+      "retenueDommages": "Damage: {montant} ({detail})",
+      "contesterAide": "You may contest it until {date}: Kwa-Ba arbitrates, your deposit waits for the decision.",
+      "contesterMotif": "Why do you contest this withholding?",
+      "contester": "Contest the withholding",
+      "contestationEnvoyee": "Contestation sent: Kwa-Ba will reply shortly.",
+      "contestee": "You contested this withholding: Kwa-Ba arbitrates before returning the deposit.",
+      "contestationFermee": "The contestation period is over: Kwa-Ba confirms the withholding before returning the deposit."
     },
     "gammes": {
       "citadine": "Small car",
@@ -1951,7 +1961,12 @@
     "devisPrimes": "Driver travel allowances",
     "sansFrais": "Price set by the owner, no Kwa-Ba service fee.",
     "accepter": "I accept the <cgv>terms of sale</cgv>, the vehicle rules and the <annulation>cancellation policy</annulation>.",
-    "sousTitreSansChauffeur": "With or without a driver, or a driver for your own car: vehicles and drivers checked by Kwa-Ba, handed over at the airport or at your address."
+    "sousTitreSansChauffeur": "With or without a driver, or a driver for your own car: vehicles and drivers checked by Kwa-Ba, handed over at the airport or at your address.",
+    "conducteurNaissance": "Date of birth",
+    "permisObtenu": "Licence obtained on",
+    "conducteurAide": "At least {age} years old and {ans} years of licence on the pick-up day. The licence number and original are checked when the keys are handed over.",
+    "franchise": "Excess: {montant}",
+    "franchiseRecap": "Excess charged to the driver: {montant}. Your liability is limited to this amount, except in case of gross negligence."
   },
   "suggestions": {
     "populaires": "Popular destinations",
@@ -2859,7 +2874,7 @@
       "eq_triangle": "Warning triangle",
       "eq_roue": "Spare wheel",
       "verrouille": "Checked by Kwa-Ba: ask the team to change it.",
-      "photos": "Photos (one per angle, 8 required)",
+      "photos": "Photos (at least 4 to go online, 8 recommended)",
       "photosAide": "{nombre}/8 angles",
       "angle_avant": "Front",
       "angle_arriere": "Back",
@@ -2889,7 +2904,15 @@
       "motif": "Reason",
       "bloquer": "Block these days",
       "retirer": "Remove",
-      "indispoEnregistree": "Days blocked."
+      "indispoEnregistree": "Days blocked.",
+      "niveauInscrire": "To register",
+      "niveauEnLigne": "To go online",
+      "plusInfos": "More information (optional)",
+      "franchise": "Excess charged to the driver (FCFA, 0 if none)",
+      "franchiseAide": "Required to offer the vehicle without a driver: it is shown on the listing. The driver is liable up to this amount only, except in case of gross negligence.",
+      "engagementAutreConducteur": "My insurance covers another driver",
+      "engagementChauffeur": "My insurance covers driving by a partner driver and carrying my passengers",
+      "fourchette": "Market price: {min} to {max} per day (indication)"
     },
     "formulaire": {
       "sections": {

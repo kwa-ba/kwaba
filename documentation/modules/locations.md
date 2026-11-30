@@ -50,3 +50,27 @@ Les catégories types de la migration initiale restent inactives et sans prix : 
 
 - **Taux : une seule source (T-H10).** La commission du propriétaire est le paramètre `commission_vehicule` de Finance → Paramètres (`services.commission_vehicule()`), avec `commission_vehicule_fondateur` et `commission_vehicule_fidele`. L'écran Règles l'affiche en lecture seule ; la colonne `commission_pourcent` des règles n'est plus lue (gardée pour le retour arrière, `locations/0012`, à supprimer ensuite). Le bloc **Tarifs & règles mobilité** de l'écran Règles liste en lecture tous les paramètres des offres `VOITURE_CH`, `VOITURE_SANS` et `TRANSFERT` (`GET /api/v1/admin/location/tarifs-mobilite/`), avec le lien d'édition.
 - **Purge de la démo (T-H13).** `python manage.py purger_demo_mobilite` liste les véhicules actifs sans propriétaire, sans prix ou au prix de démo de 5 000 F/jour, et les photos « Ripple » ; avec `--appliquer`, retire ces véhicules du catalogue (jamais supprimés : une location passée garde son véhicule) et supprime ces photos, avec une entrée au journal d'activité.
+
+## Location sans chauffeur et fiche véhicule simplifiée (demande finale du 30 novembre 2026, F-10, F-11)
+
+Réglages dans Finance → Paramètres (offre `VOITURE_SANS`, visibles dans Mobilité → Tarifs & règles) :
+`caution_vehicule_plafond` (100 000 F), `caution_fidele_nb_locations` / `caution_fidele_reduction` (3 locations, 50 %),
+`conducteur_age_min` / `conducteur_anciennete_permis` (23 ans, 2 ans), `retard_tolerance_minutes` /
+`retard_pct_heure` / `retard_seuil_journee_heures` (30 min, 10 % par heure entamée, journée entière au-delà de 3 h),
+`carburant_forfait_service` (2 000 F), `contestation_retenue_heures` (72 h), `etat_des_lieux_photos_min` (5),
+`vehicule_photos_min_publication` (4). La caution est rendue 48 h après le retour (`restitution_caution_heures`).
+
+- **Proposé sans chauffeur** seulement avec la franchise saisie (0 accepté) et l'engagement « Mon assurance couvre un
+  autre conducteur » ; la franchise est montrée sur l'annonce, le récapitulatif et la page de la location.
+- **Conducteur** : date de naissance et date du permis déclarées à la réservation (refus sous les seuils) ; numéro et
+  original du permis vérifiés à la remise des clés, sur l'état des lieux de départ.
+- **État des lieux sans chauffeur** : 5 photos (avant, arrière, deux côtés, tableau de bord) et un gros plan de chaque
+  défaut. Au retour, la retenue est calculée (retard, carburant manquant × prix à la pompe d'un huitième + forfait,
+  dommages selon le barème C5 ou un devis) et proposée ; le voyageur peut la contester 72 h depuis sa page
+  (`POST /api/v1/locations/<id>/contester-retenue/`). La caution attend la décision de l'agent (« Retenue sur la
+  caution », pré-remplie), puis la fin du délai de contestation ; une contestation attend l'arbitrage.
+- **Fiche véhicule en 3 niveaux** : s'inscrire (gamme, marque et modèle, places, une photo), être mis en ligne
+  (immatriculation, 3 pièces vues par l'agent, 4 photos, prix, formules et engagement d'assurance correspondant,
+  franchise sans chauffeur, climatisation, visite), le reste en facultatif. Fourchette de prix du marché par gamme
+  (`fourchettes_prix` des règles) : une indication, jamais un refus. Carte grise à un autre nom : avertissement jaune et
+  lien noté, pas de blocage. L'agent photographie la pièce depuis l'application et coche « vu en original ».
