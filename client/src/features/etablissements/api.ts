@@ -1,6 +1,6 @@
 import api from "@/lib/api";
 import type {
-  Equipe, Etablissement, Invitation, JourReception, MesEtablissements, Membre, RoleMembre, Tableau,
+  Equipe, Etablissement, Invitation, JourReception, MesEtablissements, Membre, Releve, RoleMembre, Tableau,
 } from "./types";
 
 const BASE = "/v1/etablissements/";
@@ -28,6 +28,16 @@ export async function lireTableau(id: string, jour?: string): Promise<Tableau> {
 
 export async function lireReception(id: string, jour?: string): Promise<JourReception> {
   return (await api.get<JourReception>(`${BASE}${id}/reception/`, { params: jour ? { jour } : {} })).data;
+}
+
+/** `mois`: YYYY-MM. */
+export async function lireReleve(id: string, mois: string): Promise<Releve> {
+  return (await api.get<Releve>(`${BASE}${id}/releves/`, { params: { mois } })).data;
+}
+
+/** The same statement as a spreadsheet (downloaded with lib/documents). */
+export function urlReleveCsv(id: string, mois: string): string {
+  return `${BASE}${id}/releves/?mois=${encodeURIComponent(mois)}&export=csv`;
 }
 
 export async function pointerArrivee(id: string, reservationId: string): Promise<void> {

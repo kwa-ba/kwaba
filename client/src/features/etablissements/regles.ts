@@ -34,6 +34,14 @@ export function etablissementCourant(liste: EtablissementResume[], demande: stri
   return liste.find((e) => e.id === demande) ?? liste[0] ?? null;
 }
 
+/** The `nombre` last months, the current one first (YYYY-MM). */
+export function derniersMois(maintenant: Date, nombre: number): string[] {
+  return Array.from({ length: nombre }, (_, i) => {
+    const d = new Date(maintenant.getFullYear(), maintenant.getMonth() - i, 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  });
+}
+
 export function peut(capacites: Capacite[] | undefined, capacite: Capacite): boolean {
   return capacites?.includes(capacite) ?? false;
 }

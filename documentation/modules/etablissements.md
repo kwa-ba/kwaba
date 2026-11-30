@@ -15,7 +15,7 @@ Décision : [ADR-051](../ADR/ADR-051-espace-etablissement.md). Code : `server/ap
 | Titulaire (compte hôte) | oui | oui | oui | oui | oui | oui | oui |
 | Gérant | oui | oui | oui | oui | oui | oui | non |
 | Réception | oui | oui | oui | non | oui | non | non |
-| Comptabilité | oui (sans noms) | non | non | non | non | non | non |
+| Comptabilité | oui (sans noms), relevés | non | non | non | non | non | non |
 
 Règles dans `apps/etablissements/roles.py`. Le rôle est relu à chaque requête : un membre retiré perd l'accès immédiatement. Une personne sans rôle reçoit 404 (l'établissement n'est pas révélé), un rôle insuffisant 403.
 
@@ -51,6 +51,10 @@ Sur le site : onglet « Annonces » de `/pro`, modification sur `/pro/annonces/<
 
 Sous chaque type de chambre (`/hote/espace/types/<id>`), l'hôte ou le gérant ajoute des périodes : prix par nuit, séjour minimum, ou les deux, éventuellement pour certaines nuits de la semaine seulement. La période la plus précise l'emporte (nuits de la semaine, puis la plus courte, puis la plus récente). Règles dans `server/apps/hebergements/tarifs_periode.py`, détail dans l'ADR-051. Le paiement reçoit le prix moyen par nuit, qui redonne exactement la somme des nuits.
 
+## Relevés mensuels (lot 3)
+
+`GET …/<id>/releves/?mois=AAAA-MM` (titulaire, gérant, comptabilité ; 24 derniers mois) : séjours payés partis dans le mois, montants figés à la réservation, totaux ; `&export=csv` pour le comptable. Les versements (dates, état) et les annulations avec retenue n'y sont pas encore : ils demandent une lecture exposée par le module des paiements.
+
 ## Ce que le module lit ailleurs
 
 - `hebergements.api.annonces_etablissement(hote_id)` et `unites_libres(ids, nuit)` : annonces, types actifs et chambres encore réservables (même calcul que la réservation).
@@ -69,4 +73,4 @@ L'établissement du titulaire et son équipe partent avec son compte ; les place
 
 ## À venir
 
-Relevés mensuels (lot 3, avec la finance), iCal (lot 4), app mobile.
+iCal (lot 4), versements dans les relevés (avec la finance), app mobile.

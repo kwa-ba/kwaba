@@ -49,8 +49,13 @@ Nous retenons l'option 2.
 - **Saisie** : `GET`/`POST /api/v1/hebergements/types/<id>/tarifs/`, `PATCH`/`DELETE /api/v1/hebergements/tarifs/<id>/`, par l'hôte ou un gérant (action `annonces`) ; sur le site, sous chaque type de chambre.
 - **À savoir** : une annulation retient des nuits au prix moyen du séjour (la règle des paiements est inchangée) ; à revoir avec le référent finance si les écarts de prix deviennent importants.
 
+# Lot 3 : relevés mensuels (30 novembre 2026)
+- **Contenu** : les séjours payés dont le départ tombe dans le mois, avec les montants figés à la réservation (prix des nuits, commission Kwa-Ba, frais de ménage, part de l'établissement), sans nom de voyageur. Lus par `reservations.api.sejours_partis_entre`, qui reprend `paiements.montants_de` : aucune règle de calcul nouvelle.
+- **Qui** : titulaire, gérant et comptabilité (`releves`), sur les 24 derniers mois ; tableau à l'écran et export CSV (`?export=csv`, séparateur `;`, s'ouvre dans Excel).
+- **Pas encore** : l'état et la date des versements, et les annulations avec nuits retenues. Ces données sont dans `VersementModel` du module des paiements, qui n'expose pas de lecture par hôte ; ajouter une fonction à `paiements/api.py` revient au référent finance. Le titulaire les voit toujours dans son espace hôte.
+
 # Hors du lot 1
-- Relevés mensuels (lot 3, avec la finance), synchronisation iCal (lot 4).
+- Synchronisation iCal (lot 4) ; versements et annulations dans les relevés (avec le référent finance).
 - Non-présentation (no-show) avec effet financier : décision séparée (CGV, finance).
 - Double authentification obligatoire pour le titulaire et le gérant : à décider avec la sécurité.
 

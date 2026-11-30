@@ -42,6 +42,23 @@ def sejours_confirmes(hebergement_ids: Iterable[uuid.UUID], debut: date, fin: da
     } for r in users.attacher(qs, 'guest')]
 
 
+def sejours_partis_entre(hebergement_ids: Iterable[uuid.UUID], debut: date, fin: date) -> list[dict]:
+    """Paid stays of these listings whose departure falls in [debut, fin), with the amounts frozen at booking: the
+    monthly statement of an establishment (apps.etablissements, ADR-051 lot 3). No traveller's name."""
+    qs = (ReservationModel.objects.filter(hebergement_id__in=list(hebergement_ids), status='confirmed',
+                                          check_out__gte=debut, check_out__lt=fin).order_by('check_out', 'created_at'))
+    sejours = []
+    for r in qs:
+        m = paiements.montants_de(r)
+        sejours.append({
+            'id': r.id, 'reference': r.reference, 'hebergement_id': r.hebergement_id,
+            'type_logement_id': r.type_logement_id, 'nb_unites': r.nb_unites, 'check_in': r.check_in,
+            'check_out': r.check_out, 'nuits': r.nights, 'voyageurs': r.guests_count, 'prix_nuits': m.prix_nuits,
+            'commission': m.commission_hote, 'frais_menage': m.frais_menage, 'part_hote': m.montant_hote,
+        })
+    return sejours
+
+
 def paires_confirmees(paires: Iterable[tuple[uuid.UUID, uuid.UUID]]) -> set[tuple[uuid.UUID, uuid.UUID]]:
     paires = set(paires)
     if not paires:

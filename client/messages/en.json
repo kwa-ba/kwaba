@@ -3041,7 +3041,8 @@
       "tableau": "Dashboard",
       "reception": "Front desk",
       "equipe": "Team",
-      "annonces": "Listings"
+      "annonces": "Listings",
+      "releves": "Statements"
     },
     "roles": {
       "titulaire": {
@@ -3050,7 +3051,7 @@
       },
       "gerant": {
         "nom": "Manager",
-        "description": "Follows the activity and the day's front desk, changes the listings, rooms and prices, closes dates and sees the team."
+        "description": "Follows the activity and the day's front desk, changes the listings, rooms and prices, closes dates, reads the statements and sees the team."
       },
       "reception": {
         "nom": "Front desk",
@@ -3058,7 +3059,7 @@
       },
       "comptabilite": {
         "nom": "Accounting",
-        "description": "Sees the dashboard, without the travellers' names. Monthly statements are coming soon."
+        "description": "Sees the dashboard and the monthly statements, without the travellers' names."
       }
     },
     "creation": {
@@ -3185,6 +3186,30 @@
       "modifier": "Edit the listing",
       "chambresPrix": "Rooms and prices",
       "calendrier": "Calendar and closures"
+    },
+    "releves": {
+      "mois": "Month",
+      "telecharger": "Download (CSV)",
+      "export": "Exporting…",
+      "exportImpossible": "Export failed.",
+      "aide": "Stays whose departure falls in the month, with the amounts frozen at booking: price of the nights, Kwa-Ba commission and the establishment's share. The file opens in Excel.",
+      "totaux": {
+        "sejours": "Stays",
+        "prixNuits": "Price of the nights",
+        "commission": "Kwa-Ba commission",
+        "partHote": "Establishment's share"
+      },
+      "vide": "No stay ended this month.",
+      "colonnes": {
+        "reference": "Reference",
+        "sejour": "Stay",
+        "chambre": "Room",
+        "prix": "Price of the nights",
+        "commission": "Commission",
+        "part": "Share"
+      },
+      "nuits": "{n, plural, one {# night} other {# nights}}",
+      "versements": "The payout dates and states stay visible in the holder's host space."
     }
   },
   "tarifsPeriode": {

@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import api from "@/lib/api";
 import {
   accepterInvitation, annulerArrivee, changerRole, creerEtablissement, inviterMembre, lireEquipe, lireEtablissement,
-  lireInvitation, lireMesEtablissements, lireReception, lireTableau, pointerArrivee, renommerEtablissement,
-  renvoyerInvitation, retirerMembre,
+  lireInvitation, lireMesEtablissements, lireReception, lireReleve, lireTableau, pointerArrivee, renommerEtablissement,
+  renvoyerInvitation, retirerMembre, urlReleveCsv,
 } from "./api";
 
 vi.mock("@/lib/api", async (importOriginal) => ({
@@ -33,6 +33,12 @@ describe("etablissements api", () => {
     expect(api.get).toHaveBeenCalledWith("/v1/etablissements/e1/tableau/", { params: {} });
     await lireReception("e1", "2026-12-01");
     expect(api.get).toHaveBeenCalledWith("/v1/etablissements/e1/reception/", { params: { jour: "2026-12-01" } });
+  });
+
+  it("reads the statement of a month and gives its spreadsheet", async () => {
+    await lireReleve("e1", "2026-11");
+    expect(api.get).toHaveBeenCalledWith("/v1/etablissements/e1/releves/", { params: { mois: "2026-11" } });
+    expect(urlReleveCsv("e1", "2026-11")).toBe("/v1/etablissements/e1/releves/?mois=2026-11&export=csv");
   });
 
   it("marks and unmarks an arrival", async () => {

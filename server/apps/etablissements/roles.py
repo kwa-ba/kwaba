@@ -12,12 +12,14 @@ EQUIPE_GERER = 'equipe_gerer'  # invite, change a role, take a member out
 RENOMMER = 'renommer'        # name of the establishment
 ANNONCES = 'annonces'        # change the listings, their room types and prices (hebergements, lot 1b)
 FERMETURES = 'fermetures'    # calendar of the listings: close and reopen dates (hebergements, lot 1b)
+RELEVES = 'releves'          # monthly statement of the stays and amounts (lot 3)
 
 CAPACITES: dict[str, frozenset[str]] = {
-    TITULAIRE: frozenset({TABLEAU, RECEPTION_JOUR, POINTER, EQUIPE_VOIR, EQUIPE_GERER, RENOMMER, ANNONCES, FERMETURES}),
-    GERANT: frozenset({TABLEAU, RECEPTION_JOUR, POINTER, EQUIPE_VOIR, ANNONCES, FERMETURES}),
+    TITULAIRE: frozenset({TABLEAU, RECEPTION_JOUR, POINTER, EQUIPE_VOIR, EQUIPE_GERER, RENOMMER, ANNONCES, FERMETURES,
+                          RELEVES}),
+    GERANT: frozenset({TABLEAU, RECEPTION_JOUR, POINTER, EQUIPE_VOIR, ANNONCES, FERMETURES, RELEVES}),
     RECEPTION: frozenset({TABLEAU, RECEPTION_JOUR, POINTER, FERMETURES}),
-    COMPTABILITE: frozenset({TABLEAU}),
+    COMPTABILITE: frozenset({TABLEAU, RELEVES}),
 }
 
 
