@@ -408,12 +408,17 @@ class TypeLogementSerializer(serializers.ModelSerializer):
 
 class BlocageSerializer(serializers.ModelSerializer):
     type_logement_nom = serializers.CharField(source='type_logement.nom', read_only=True, default=None)
+    # Imported from another platform by iCal: read only (ADR-051, lot 4)
+    externe = serializers.SerializerMethodField()
 
     class Meta:
         model = BlocageModel
-        fields = ['id', 'debut', 'fin', 'motif', 'type_logement', 'type_logement_nom', 'quantite', 'created_at']
+        fields = ['id', 'debut', 'fin', 'motif', 'type_logement', 'type_logement_nom', 'quantite', 'externe', 'created_at']
         read_only_fields = ['id', 'created_at']
         extra_kwargs = {'quantite': {'min_value': 1}}
+
+    def get_externe(self, obj) -> bool:
+        return bool(getattr(obj, 'source_externe_id', None))
 
     def validate(self, data):
         today = timezone.localdate()
