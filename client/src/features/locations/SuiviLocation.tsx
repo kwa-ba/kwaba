@@ -2,7 +2,7 @@
 
 import { AvisChauffeur } from "@/features/transferts";
 
-import { adresseCompteRemboursement, annulerLocation, lireLocation, noterChauffeurLocation } from "./api";
+import { adresseCompteRemboursement, annulerLocation, contesterRetenue, lireLocation, noterChauffeurLocation } from "./api";
 import { clesLocations } from "./hooks";
 import { Suspense, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import { CompteRemboursementDialog } from "@/features/paiements";
 import { Documents } from "@/features/documents";
 import type { MoyenPaiement } from "@/types/api/paiement";
-import type { StatutLocation } from "./types";
+import type { Location, StatutLocation } from "./types";
 import { useFormat } from "@/lib/format";
 import { useNow } from "@/lib/useNow";
 
@@ -30,6 +30,53 @@ const STATUTS: Record<StatutLocation, { className: string; icon: typeof Clock }>
 };
 
 const ATTENTE_MAX_MS = 3 * 60 * 1000;
+
+/** F-10: the withholding proposed on the deposit from the return check-in report; the traveller may contest it within
+ * 72 h, Kwa-Ba arbitrates and the deposit waits for the decision. */
+function RetenueProposee({ location: l, onChange }: { location: Location; onChange: () => void }) {
+  const td = useTranslations("location.detail");
+  const { formatDate, formatPrice } = useFormat();
+  const now = useNow(60000);
+  const [motif, setMotif] = useState("");
+  const [envoi, setEnvoi] = useState(false);
+  const e = l.caution_etat;
+  if (!e?.retenue_proposee) return null;
+  const d = e.retenue_detail;
+  const ouvert = !e.contestee && !!e.contestable_jusqu_au && new Date(e.contestable_jusqu_au).getTime() > now;
+  const contester = async () => {
+    setEnvoi(true);
+    try {
+      await contesterRetenue(l.id, motif);
+      toast.success(td("contestationEnvoyee"));
+      onChange();
+    } catch (err) {
+      toast.error(apiErrorMessage(err));
+    } finally {
+      setEnvoi(false);
+    }
+  };
+  return (
+    <div className="mt-3 rounded-xl bg-amber-50 text-amber-900 px-4 py-3 text-sm space-y-2">
+      <p className="font-semibold">{td("retenueProposee", { montant: formatPrice(e.retenue_proposee) })}</p>
+      {d && (
+        <ul className="text-xs space-y-0.5">
+          {d.retard.montant > 0 && <li>{td("retenueRetard", { minutes: d.retard.minutes, montant: formatPrice(d.retard.montant) })}</li>}
+          {d.carburant.montant > 0 && <li>{td("retenueCarburant", { huitiemes: d.carburant.huitiemes, montant: formatPrice(d.carburant.montant) })}</li>}
+          {d.dommages.montant > 0 && <li>{td("retenueDommages", { montant: formatPrice(d.dommages.montant), detail: d.dommages.detail || "-" })}</li>}
+        </ul>
+      )}
+      {e.contestee ? <p className="text-xs">{td("contestee")}</p> : ouvert ? (
+        <div className="space-y-2">
+          <p className="text-xs">{td("contesterAide", { date: formatDate(e.contestable_jusqu_au!, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) })}</p>
+          <textarea rows={2} value={motif} onChange={(ev) => setMotif(ev.target.value)} aria-label={td("contesterMotif")} placeholder={td("contesterMotif")}
+            className="w-full rounded-xl border border-amber-200 bg-surface px-3 py-2 text-sm text-dark" maxLength={2000} />
+          <button type="button" disabled={envoi || motif.trim().length < 10} onClick={contester}
+            className="px-4 py-2 rounded-full bg-secondary text-white text-xs font-bold disabled:opacity-50">{td("contester")}</button>
+        </div>
+      ) : !e.decidee && <p className="text-xs">{td("contestationFermee")}</p>}
+    </div>
+  );
+}
 
 function LocationDetail() {
   const { dateVol, formatPrice } = useFormat();
@@ -187,6 +234,10 @@ function LocationDetail() {
               )
             ) : l.caution > 0 && <p className="text-xs text-gray-500">{t("caution", { montant: formatPrice(l.caution) })}</p>}
             {l.caution_reduite && <p className="text-xs text-green-700">{t("cautionReduite")}</p>}
+            {l.franchise != null && <p className="text-xs text-gray-500">{t("franchiseRecap", { montant: formatPrice(l.franchise) })}</p>}
+            {l.caution_etat && !l.caution_etat.restituee && (
+              <RetenueProposee location={l} onChange={() => queryClient.invalidateQueries({ queryKey: clesLocations.location(params.id) })} />
+            )}
           </div>
           {l.remboursement && (
             l.remboursement.statut === "attente_numero" ? (

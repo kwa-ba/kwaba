@@ -30,8 +30,10 @@ const CHAMPS: Record<TypeDocument, { numero?: string; delivre?: string; validite
   passeport: { numero: "Numéro du passeport", validite: true },
 };
 
-type Formulaire = { numero: string; delivre_le: string; valide_jusqu_au: string; categories: string; pays: string; type: string; titulaire: string; fichier: File | null };
-const VIDE: Formulaire = { numero: "", delivre_le: "", valide_jusqu_au: "", categories: "B", pays: "TG", type: "", titulaire: "", fichier: null };
+type Formulaire = { numero: string; delivre_le: string; valide_jusqu_au: string; categories: string; pays: string; type: string; titulaire: string;
+  lien_titulaire: string; vu: boolean; fichier: File | null };
+const VIDE: Formulaire = { numero: "", delivre_le: "", valide_jusqu_au: "", categories: "B", pays: "TG", type: "", titulaire: "",
+  lien_titulaire: "", vu: false, fichier: null };
 const liste = (texte: string) => texte.split(/[,\s;]+/).map((x) => x.trim()).filter(Boolean);
 
 /** Opens the file of a document in a new tab, read with the agent's token (never a public URL); the API logs it. */
@@ -58,6 +60,8 @@ function details(d: DocumentPartenaire) {
     d.meta.categories?.length && `catégories ${d.meta.categories.join(", ")}`,
     d.meta.pays?.length && `pays ${d.meta.pays.join(", ")}`,
     d.meta.titulaire && `titulaire ${d.meta.titulaire}`,
+    d.meta.lien_titulaire && `lien : ${d.meta.lien_titulaire}`,
+    d.meta.vu_en_original && "vu en original",
   ];
   return morceaux.filter(Boolean).join(" · ");
 }
@@ -89,8 +93,9 @@ export default function Dossier({ objet, id }: { objet: ObjetDossier; id: number
     for (const champ of ["numero", "delivre_le", "valide_jusqu_au"] as const) if (form[champ]) corps.append(champ, form[champ]);
     const meta = type === "permis" ? { categories: liste(form.categories) }
       : type === "assurance" ? { pays: liste(form.pays), type: form.type, passagers: true }
-        : type === "carte_grise" ? { titulaire: form.titulaire } : {};
-    corps.append("meta", JSON.stringify(meta));
+        : type === "carte_grise" ? { titulaire: form.titulaire, lien_titulaire: form.lien_titulaire } : {};
+    // F-11: the agent photographs the document during the visit and ticks « vu en original »
+    corps.append("meta", JSON.stringify({ ...meta, vu_en_original: form.vu }));
     if (form.fichier) corps.append("fichier", form.fichier);
     try {
       await deposerDocument(objet, id, corps);
@@ -162,11 +167,30 @@ export default function Dossier({ objet, id }: { objet: ObjetDossier; id: number
                     <Champ label="Pays couverts (TG, BJ…)" erreur={erreurs.meta}><Saisie value={form.pays} onChange={(e) => setForm({ ...form, pays: e.target.value })} /></Champ>
                   </>
                 )}
-                {p.type === "carte_grise" && <Champ label="Titulaire" erreur={erreurs.meta}><Saisie value={form.titulaire} onChange={(e) => setForm({ ...form, titulaire: e.target.value })} /></Champ>}
-                <Champ label="Fichier (PDF ou photo)" erreur={erreurs.fichier} className="col-span-2">
-                  <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="text-sm"
-                    onChange={(e) => setForm({ ...form, fichier: e.target.files?.[0] ?? null })} />
-                </Champ>
+                {p.type === "carte_grise" && (
+                  <>
+                    <Champ label="Titulaire" erreur={erreurs.meta}><Saisie value={form.titulaire} onChange={(e) => setForm({ ...form, titulaire: e.target.value })} /></Champ>
+                    <Champ label="Lien avec le titulaire (s'il n'est pas le propriétaire)"><Saisie value={form.lien_titulaire} onChange={(e) => setForm({ ...form, lien_titulaire: e.target.value })} placeholder="Frère, conjoint, société…" /></Champ>
+                  </>
+                )}
+                <div className="col-span-2 space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <label className="px-3 py-2 rounded-xl border border-primary text-primary text-xs font-bold cursor-pointer">
+                      Photographier la pièce
+                      <input type="file" accept="image/*" capture="environment" className="sr-only"
+                        onChange={(e) => setForm({ ...form, fichier: e.target.files?.[0] ?? null })} />
+                    </label>
+                    <input type="file" aria-label="Ou choisir un fichier (PDF ou photo)" accept="application/pdf,image/jpeg,image/png,image/webp" className="text-xs"
+                      onChange={(e) => setForm({ ...form, fichier: e.target.files?.[0] ?? null })} />
+                  </div>
+                  {form.fichier && <p className="text-xs text-muted">{form.fichier.name}</p>}
+                  {erreurs.fichier && <p role="alert" className="text-xs text-red-600">{erreurs.fichier}</p>}
+                  <p className="text-xs text-muted">Envoyée directement, jamais gardée dans la galerie du téléphone ; supprimée après la vérification.</p>
+                  <label className="flex items-center gap-2 text-xs font-semibold text-dark">
+                    <input type="checkbox" checked={form.vu} onChange={(e) => setForm({ ...form, vu: e.target.checked })} className="accent-primary w-4 h-4" />
+                    Vu en original
+                  </label>
+                </div>
                 <button type="button" disabled={envoi} onClick={() => deposer(p.type)} className="col-span-2 px-3 py-2 rounded-xl bg-primary text-white text-xs font-bold disabled:opacity-50">
                   {envoi ? "Envoi…" : "Déposer la pièce"}
                 </button>
@@ -182,6 +206,7 @@ export default function Dossier({ objet, id }: { objet: ObjetDossier; id: number
           ))}
         </ul>
       )}
+      {data.avertissements?.map((a) => <p key={a} className="text-xs text-amber-900 bg-amber-50 rounded-xl px-3 py-2">⚠ {a}</p>)}
       <p className="text-xs text-muted">Le fichier est supprimé dès la vérification ou le refus : seuls le numéro, les dates et le résultat sont gardés. Chaque consultation est journalisée.</p>
     </section>
     </div>

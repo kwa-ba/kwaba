@@ -44,7 +44,7 @@ class ParametresSerializer(serializers.ModelSerializer):
     class Meta:
         model = ParametresLocationModel
         fields = ['commission_pourcent', 'delai_min_jours', 'duree_max_jours', 'annulation_gratuite_heures', 'conditions',
-                  'caution_en_ligne', 'restitution_caution_heures']
+                  'caution_en_ligne', 'restitution_caution_heures', 'fourchettes_prix']
 
     def get_commission_pourcent(self, obj):
         return float(services.commission_vehicule())
@@ -113,8 +113,11 @@ class CategorieSerializer(serializers.ModelSerializer):
                   'sans_chauffeur', 'avec_chauffeur', 'caution_jours', 'caution', 'immatriculation', 'annee',
                   'assurance_fin', 'visite_technique_fin', 'numero_chassis', 'premiere_circulation', 'couleur',
                   'kilometrage', 'equipements_securite', 'km_inclus_jour', 'sortie_territoire', 'zone_prise_en_charge',
-                  'fumeur', 'animaux', 'dossier', 'actif', 'ordre']
+                  'fumeur', 'animaux', 'franchise', 'assurance_autre_conducteur', 'assurance_chauffeur_passagers',
+                  'dossier', 'actif', 'ordre']
         read_only_fields = ['caution']
+        # F-11: a vehicle registers with its range, make and model and seats; the name follows the model
+        extra_kwargs = {'nom': {'required': False}}
 
     def get_gamme_libelle(self, obj):
         return mobilite.nom(obj.gamme)
@@ -163,6 +166,8 @@ class CategorieSerializer(serializers.ModelSerializer):
 
     def validate(self, data):
         _garde_publication('vehicule', self.instance, data)
+        if self.instance is None and not (data.get('nom') or '').strip():
+            data['nom'] = (data.get('exemple_modele') or '').strip() or mobilite.nom(data.get('gamme')) or 'Véhicule'
 
         def valeur(champ, defaut=None):
             return data.get(champ, getattr(self.instance, champ, defaut))
@@ -438,6 +443,11 @@ def _location(loc: LocationModel) -> dict:
         'caution_en_ligne': bool(loc.caution_gardee), 'caution_retenue': loc.caution_retenue,
         'caution_motif': loc.caution_motif, 'caution_restituee_le': loc.caution_restituee_le,
         'conducteur': loc.conducteur, 'permis_numero': loc.permis_numero, 'permis_pays': loc.permis_pays,
+        'conducteur_naissance': loc.conducteur_naissance, 'permis_obtenu_le': loc.permis_obtenu_le,
+        'permis_verifie_le': loc.permis_verifie_le, 'franchise': loc.franchise,
+        'retenues': {'proposee': loc.retenue_proposee, 'detail': loc.retenue_detail, 'proposee_le': loc.retenue_proposee_le,
+                     'contestable_jusqu_au': services.contestable_jusqu_au(loc), 'contestee_le': loc.retenue_contestee_le,
+                     'contestation': loc.retenue_contestation, 'decidee_le': loc.retenue_decidee_le},
         'partenaire': {'id': loc.partenaire_id, 'nom': loc.partenaire.nom} if loc.partenaire_id else None,
         'vehicule': loc.vehicule, 'immatriculation': loc.immatriculation,
         'chauffeur_nom': loc.chauffeur_nom, 'chauffeur_telephone': loc.chauffeur_telephone,
@@ -627,8 +637,14 @@ class IndisponibiliteView(APIView):
 
 def _etat(e: EtatDesLieuxModel, request) -> dict:
     return {'id': str(e.id), 'moment': e.moment, 'kilometrage': e.kilometrage,
-            'carburant_huitiemes': e.carburant_huitiemes, 'commentaire': e.commentaire, 'le': e.le,
-            'photos': [{'url': request.build_absolute_uri(p.image.url), 'prise_le': p.prise_le} for p in e.photos.all()]}
+            'carburant_huitiemes': e.carburant_huitiemes, 'commentaire': e.commentaire, 'le': e.le, 'rendu_le': e.rendu_le,
+            'retenues': e.location.retenue_detail or None if e.moment == 'retour' else None,
+            'photos': [{'url': request.build_absolute_uri(p.image.url), 'prise_le': p.prise_le, 'angle': p.angle,
+                        'angle_libelle': p.get_angle_display()} for p in e.photos.all()]}
+
+
+# Self-drive (decision 14, F-10): the 5 angles each photographed, plus a close-up of each defect
+ANGLES_EDL = [a for a, _ in PhotoEtatDesLieuxModel.ANGLES if a != 'defaut']
 
 
 class EtatDesLieuxSerializer(serializers.Serializer):
@@ -636,11 +652,20 @@ class EtatDesLieuxSerializer(serializers.Serializer):
     kilometrage = serializers.IntegerField(min_value=0)
     carburant_huitiemes = serializers.IntegerField(min_value=0, max_value=8)
     commentaire = serializers.CharField(max_length=2000, required=False, allow_blank=True)
+    # Departure, self-drive: the licence seen in original at the handover of the keys
+    permis_numero = serializers.CharField(max_length=40, required=False, allow_blank=True, default='')
+    permis_vu = serializers.BooleanField(required=False, default=False)
+    # Return, self-drive: the real time of the return and what the withholdings are computed from
+    rendu_le = serializers.DateTimeField(required=False, allow_null=True, default=None)
+    prix_carburant_huitieme = serializers.IntegerField(min_value=0, required=False, allow_null=True, default=None)
+    dommages_montant = serializers.IntegerField(min_value=0, required=False, default=0)
+    dommages_detail = serializers.CharField(max_length=500, required=False, allow_blank=True, default='')
 
 
 class EtatsDesLieuxView(APIView):
     """GET: the departure and return reports of a rental. POST (multipart: moment, kilometrage, carburant_huitiemes,
-    commentaire, photos[]): one report, with its time-stamped photos (2 at least)."""
+    commentaire, photos[], angles[] in the same order): one report, with its time-stamped photos (2 at least; without a
+    driver, the 5 angles and the licence seen at the departure, the withholdings computed at the return)."""
     permission_classes = [EstAdministrateur]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
@@ -657,9 +682,24 @@ class EtatsDesLieuxView(APIView):
         donnees.is_valid(raise_exception=True)
         v = donnees.validated_data
         photos = request.FILES.getlist('photos')
-        if len(photos) < 2:
+        angles = request.data.getlist('angles') if hasattr(request.data, 'getlist') else []
+        angles = [a if a in dict(PhotoEtatDesLieuxModel.ANGLES) else '' for a in angles] + [''] * len(photos)
+        sans_chauffeur = loc.formule == 'sans_chauffeur'
+        if sans_chauffeur:
+            libelles = dict(PhotoEtatDesLieuxModel.ANGLES)
+            manquants = [libelles[a] for a in ANGLES_EDL if a not in angles[:len(photos)]]
+            minimum = services.photos_etat_des_lieux_min()
+            if len(photos) < minimum or manquants:
+                return Response({'photos': [f"{minimum} photos obligatoires, une par angle (avant, arrière, côté gauche, "
+                                            f"côté droit, tableau de bord), plus un gros plan de chaque défaut. "
+                                            f"Manquent : {', '.join(manquants) or 'des photos'}."]},
+                                status=status.HTTP_400_BAD_REQUEST)
+        elif len(photos) < 2:
             return Response({'photos': ['Deux photos au moins (avant et arrière du véhicule).']},
                             status=status.HTTP_400_BAD_REQUEST)
+        if sans_chauffeur and v['moment'] == 'depart' and not (v['permis_numero'].strip() and v['permis_vu']):
+            return Response({'permis_numero': ['Remise des clés : vérifiez le permis du conducteur en original et notez '
+                                               'son numéro.']}, status=status.HTTP_400_BAD_REQUEST)
         if loc.etats_des_lieux.filter(moment=v['moment']).exists():
             return Response({'detail': 'Cet état des lieux est déjà enregistré.'}, status=status.HTTP_400_BAD_REQUEST)
         depart = loc.etats_des_lieux.filter(moment='depart').first()
@@ -669,8 +709,18 @@ class EtatsDesLieuxView(APIView):
         if depart and v['kilometrage'] < depart.kilometrage:
             return Response({'kilometrage': [f'Au moins {depart.kilometrage} km (départ).']},
                             status=status.HTTP_400_BAD_REQUEST)
+        retenues = None
+        if sans_chauffeur and v['moment'] == 'retour':
+            manque = depart.carburant_huitiemes - v['carburant_huitiemes']
+            if manque > 0 and v['prix_carburant_huitieme'] is None:
+                return Response({'prix_carburant_huitieme': ["Carburant manquant : indiquez le prix à la pompe d'un "
+                                                             "huitième de réservoir."]}, status=status.HTTP_400_BAD_REQUEST)
+            retenues = services.calculer_retenues(
+                loc, rendu_le=v['rendu_le'] or timezone.now(), carburant_depart=depart.carburant_huitiemes,
+                carburant_retour=v['carburant_huitiemes'], prix_huitieme=v['prix_carburant_huitieme'] or 0,
+                dommages=v['dommages_montant'], dommages_detail=v['dommages_detail'])
         images = []
-        for f in photos[:12]:
+        for f in photos[:20]:
             champ = ChampPhoto()
             try:
                 images.append(champ.to_internal_value(f))
@@ -679,9 +729,15 @@ class EtatsDesLieuxView(APIView):
         with transaction.atomic():
             etat = EtatDesLieuxModel.objects.create(location=loc, moment=v['moment'], kilometrage=v['kilometrage'],
                                                     carburant_huitiemes=v['carburant_huitiemes'],
-                                                    commentaire=v.get('commentaire', ''), par_id=request.user.pk)
-            for image in images:
-                PhotoEtatDesLieuxModel.objects.create(etat=etat, image=image)
+                                                    commentaire=v.get('commentaire', ''), par_id=request.user.pk,
+                                                    rendu_le=v['rendu_le'] if v['moment'] == 'retour' else None)
+            for image, angle in zip(images, angles):
+                PhotoEtatDesLieuxModel.objects.create(etat=etat, image=image, angle=angle)
+            if sans_chauffeur and v['moment'] == 'depart':
+                loc.permis_numero, loc.permis_verifie_le = v['permis_numero'].strip(), timezone.now()
+                loc.save(update_fields=['permis_numero', 'permis_verifie_le'])
+            if retenues is not None:
+                services.proposer_retenues(loc, retenues)
         activity.record("backoffice_modification", request, actor=request.user, objet="location", id=str(loc.pk),
                         libelle=loc.reference, operation=f"etat_des_lieux_{v['moment']}")
         return Response(_etat(etat, request), status=status.HTTP_201_CREATED)

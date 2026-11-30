@@ -18,7 +18,21 @@ FUSEAUX = [
     ('Africa/Lome', 'Togo, Ghana, Burkina Faso, Mali, Côte d\'Ivoire, Sénégal (UTC)'),
     ('Africa/Porto-Novo', 'Bénin, Niger, Nigeria (UTC+1)'),
 ]
-CAUTION_MAX = 100_000  # FCFA, deposit cap (terms of sale, art. 14.3)
+CAUTION_MAX = 100_000  # FCFA, deposit cap (terms of sale, art. 14.3): the default of `caution_vehicule_plafond`
+
+
+def plafond_caution() -> int:
+    """Deposit cap, Finance → Paramètres (`caution_vehicule_plafond`, F-10)."""
+    from apps.finance import api as finance  # local import: finance is read at the call only
+
+    try:
+        return int(finance.parametre('caution_vehicule_plafond'))
+    except ValueError:
+        return CAUTION_MAX
+
+
+def _fourchettes_defaut() -> dict:
+    return {'citadine': [20000, 30000], 'suv': [35000, 50000], 'minibus': [60000, 80000]}
 
 
 class ParametresLocationModel(models.Model):
@@ -48,10 +62,13 @@ class ParametresLocationModel(models.Model):
                   "(sinon, le voyageur la règle au propriétaire à la remise)",
     )
     restitution_caution_heures = models.PositiveSmallIntegerField(
-        default=24, db_default=24, validators=[MinValueValidator(1)],
+        default=48, db_default=48, validators=[MinValueValidator(1)],
         help_text='Après le retour, délai laissé au propriétaire pour signaler un dommage ; la caution, moins la retenue, '
                   'est ensuite remboursée au voyageur',
     )
+    # F-11: market price range shown next to the price of a vehicle, never a refusal ({gamme: [min, max]})
+    fourchettes_prix = models.JSONField(default=_fourchettes_defaut, blank=True,
+                                        help_text='Fourchette de prix du marché par gamme (indication) : {"suv": [35000, 50000]}')
     mis_a_jour_le = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -86,8 +103,8 @@ class CategorieVehiculeModel(models.Model):
     exemple_modele = models.CharField(max_length=120, blank=True, help_text='Marque et modèle, par ex. « Toyota RAV4 »')
     description = models.TextField(blank=True)
     places = models.PositiveSmallIntegerField(validators=[MinValueValidator(1)])
-    bagages = models.PositiveSmallIntegerField(help_text='Grandes valises')
-    boite = models.CharField(max_length=20, choices=BOITES)
+    bagages = models.PositiveSmallIntegerField(default=2, help_text='Grandes valises')
+    boite = models.CharField(max_length=20, choices=BOITES, default='manuelle')
     carburant = models.CharField(max_length=20, choices=CARBURANTS, default='essence')
     climatisation = models.BooleanField(default=True)
     proprietaire = models.ForeignKey(
@@ -105,6 +122,16 @@ class CategorieVehiculeModel(models.Model):
         default=0, help_text="FCFA, calculée : journées de caution × prix par jour, 100 000 au plus. Payée en ligne et "
                              "gardée par Kwa-Ba jusqu'au retour",
     )
+    # Self-drive (R11, F-10): the excess charged to the driver, shown on the listing and the summary (0 accepted), and
+    # the owner's undertakings on their insurance (no proof: contract B4 recalls their responsibility)
+    franchise = models.PositiveIntegerField(
+        null=True, blank=True, help_text="Franchise à la charge du conducteur (FCFA, 0 si aucune) : obligatoire sans chauffeur")
+    assurance_autre_conducteur = models.BooleanField(
+        default=False, db_default=False, help_text='Engagement du propriétaire : « Mon assurance couvre un autre conducteur »')
+    assurance_chauffeur_passagers = models.BooleanField(
+        default=False, db_default=False,
+        help_text='Engagement du propriétaire : « Mon assurance couvre la conduite par un chauffeur partenaire et le '
+                  'transport de mes passagers » (B4 art. 5.2)')
     immatriculation = models.CharField(max_length=20, blank=True, default='', db_default='')
     annee = models.PositiveSmallIntegerField(null=True, blank=True)
     assurance_fin = models.DateField(null=True, blank=True, help_text="Fin de validité de l'assurance : véhicule retiré après")
@@ -138,11 +165,16 @@ class CategorieVehiculeModel(models.Model):
         return f"{self.nom} ({self.gamme}, {self.places} places)"
 
     def save(self, *args, **kwargs):
-        self.caution = min(self.caution_jours * (self.prix_jour or 0), CAUTION_MAX)
+        self.caution = min(self.caution_jours * (self.prix_jour or 0), plafond_caution())
         super().save(*args, **kwargs)
 
+    @property
+    def sans_chauffeur_possible(self) -> bool:
+        """Self-drive needs the excess entered and the owner's undertaking on their insurance (F-10, R-22, R-29)."""
+        return self.sans_chauffeur and self.franchise is not None and self.assurance_autre_conducteur
+
     def propose(self, formule: str) -> bool:
-        return bool(self.prix_jour) and (self.avec_chauffeur if formule == 'avec_chauffeur' else self.sans_chauffeur)
+        return bool(self.prix_jour) and (self.avec_chauffeur if formule == 'avec_chauffeur' else self.sans_chauffeur_possible)
 
 
 class PhotoVehiculeModel(models.Model):
@@ -266,8 +298,14 @@ class LocationModel(models.Model):
     precisions = models.TextField(help_text='Ce que le voyageur veut : trajets prévus, siège enfant, horaires…')
     # Car only: the driver
     conducteur = models.CharField(max_length=120, blank=True)
+    # Declared at booking (F-10): blocked under 23 years old or 2 years of licence (settings). The number and the photo
+    # of the licence are checked at the handover of the keys, on the check-in report (not online)
+    conducteur_naissance = models.DateField(null=True, blank=True)
+    permis_obtenu_le = models.DateField(null=True, blank=True)
     permis_numero = models.CharField(max_length=40, blank=True)
     permis_pays = models.CharField(max_length=60, blank=True)
+    permis_verifie_le = models.DateTimeField(null=True, blank=True, help_text='Permis vu en original à la remise des clés')
+    franchise = models.PositiveIntegerField(null=True, blank=True, help_text='Franchise du véhicule, figée à la réservation')
     # With a driver: days outside Lomé (travel allowances) and driver asked for again ("My driver")
     jours_hors_lome = models.PositiveSmallIntegerField(default=0, db_default=0, help_text='Jours dans le pays hors de Lomé')
     jours_hors_pays = models.PositiveSmallIntegerField(default=0, db_default=0)
@@ -296,6 +334,14 @@ class LocationModel(models.Model):
     caution_retenue = models.PositiveIntegerField(default=0, db_default=0, help_text='Gardée sur la caution et versée au propriétaire')
     caution_motif = models.CharField(max_length=255, blank=True, default='', db_default='', help_text='Motif de la retenue')
     caution_restituee_le = models.DateTimeField(null=True, blank=True, help_text='Remboursement de la caution prévu')
+    # Withholdings computed from the return check-in report (F-10): proposed, contestable by the traveller within 72 h,
+    # decided by Kwa-Ba (the amount withheld above); the deposit waits for the decision
+    retenue_proposee = models.PositiveIntegerField(default=0, db_default=0)
+    retenue_detail = models.JSONField(default=dict, blank=True)
+    retenue_proposee_le = models.DateTimeField(null=True, blank=True)
+    retenue_contestee_le = models.DateTimeField(null=True, blank=True)
+    retenue_contestation = models.TextField(blank=True, default='', db_default='')
+    retenue_decidee_le = models.DateTimeField(null=True, blank=True)
     # Stay Pack + Driver: service fees given back on the linked stay when this rental was paid. Granted for the rental:
     # kept from its refund if the traveller cancels it.
     reduction_pack_sejour = models.PositiveIntegerField(default=0, db_default=0)
@@ -461,6 +507,7 @@ class EtatDesLieuxModel(models.Model):
     commentaire = models.TextField(blank=True, default='')
     par_id = models.UUIDField(null=True, blank=True)
     le = models.DateTimeField(auto_now_add=True)
+    rendu_le = models.DateTimeField(null=True, blank=True, help_text='Heure réelle du retour (retard)')
 
     class Meta:
         ordering = ['le']
@@ -473,8 +520,13 @@ class EtatDesLieuxModel(models.Model):
 
 
 class PhotoEtatDesLieuxModel(models.Model):
+    # Self-drive (decision 14): the 5 required angles, plus a close-up of each defect
+    ANGLES = [('avant', 'Avant'), ('arriere', 'Arrière'), ('gauche', 'Côté gauche'), ('droite', 'Côté droit'),
+              ('tableau_de_bord', 'Tableau de bord (compteur et carburant)'), ('defaut', 'Gros plan d\'un défaut')]
+
     etat = models.ForeignKey(EtatDesLieuxModel, on_delete=models.CASCADE, related_name='photos')
     image = models.ImageField(upload_to='locations/etats/')
+    angle = models.CharField(max_length=20, choices=ANGLES, blank=True, default='', db_default='')
     prise_le = models.DateTimeField(auto_now_add=True, help_text='Horodatage')
 
     class Meta:

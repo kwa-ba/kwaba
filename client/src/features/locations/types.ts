@@ -24,6 +24,8 @@ export interface CategorieVehicule {
   /** Deposit (car only): 0, one or two days, 100,000 FCFA at most. */
   caution: number;
   caution_jours: 0 | 1 | 2;
+  /** Self-drive (F-10): the excess charged to the driver, null when self-drive is not offered */
+  franchise?: number | null;
 }
 
 export interface LieuRemise {
@@ -47,6 +49,7 @@ export interface CatalogueLocation {
   regles?: {
     delai_min_jours: number; duree_max_jours: number; annulation_gratuite_heures: number; conditions: string;
     caution_en_ligne: boolean; restitution_caution_heures: number;
+    conducteur_age_min?: number; conducteur_anciennete_permis?: number; contestation_heures?: number;
   };
   categories?: CategorieVehicule[];
   chauffeur?: TarifsChauffeur;
@@ -106,7 +109,13 @@ export interface Location {
   caution_en_ligne: boolean;
   a_payer: number;
   /** Deposit kept by Kwa-Ba: refunded `restitution_heures` after the return, minus the withheld amount. */
-  caution_etat: { restituee: boolean; retenue: number; motif: string; restitution_heures: number } | null;
+  caution_etat: {
+    restituee: boolean; retenue: number; motif: string; restitution_heures: number;
+    /** F-10: the withholding proposed from the return check-in report, contestable 72 h */
+    retenue_proposee?: number; retenue_detail?: import("@/types/api/admin").RetenuesDetail | null;
+    contestable_jusqu_au?: string | null; contestee?: boolean; decidee?: boolean;
+  } | null;
+  franchise?: number | null;
   statut: StatutLocation;
   expire_le: string | null;
   annulee_par: string;

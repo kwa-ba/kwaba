@@ -58,7 +58,10 @@ def _vehicule(v) -> dict:
             'bagages': v.bagages, 'actif': v.actif, 'proprietaire_id': v.proprietaire_id,
             'proprietaire_nom': p.nom if p else '', 'proprietaire_compte_id': p.compte_id if p else None,
             'assurance_fin': v.assurance_fin, 'visite_technique_fin': v.visite_technique_fin,
-            'angles': sorted({p.angle for p in v.photos.all() if p.angle})}
+            'angles': sorted({p.angle for p in v.photos.all() if p.angle}), 'nb_photos': len(v.photos.all()),
+            'prix_jour': v.prix_jour, 'sans_chauffeur': v.sans_chauffeur, 'avec_chauffeur': v.avec_chauffeur,
+            'franchise': v.franchise, 'assurance_autre_conducteur': v.assurance_autre_conducteur,
+            'assurance_chauffeur_passagers': v.assurance_chauffeur_passagers}
 
 
 def vehicule(vehicule_id) -> dict | None:

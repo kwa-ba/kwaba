@@ -34,7 +34,8 @@ export interface VehiculeEspace {
   sans_chauffeur: boolean; avec_chauffeur: boolean; caution_jours: number; caution: number; immatriculation: string;
   annee: number | null; numero_chassis: string; premiere_circulation: string | null; couleur: string;
   kilometrage: number | null; equipements_securite: string[]; km_inclus_jour: number | null; sortie_territoire: boolean;
-  zone_prise_en_charge: string; fumeur: boolean; animaux: boolean; actif: boolean;
+  zone_prise_en_charge: string; fumeur: boolean; animaux: boolean; actif: boolean; franchise: number | null;
+  assurance_autre_conducteur: boolean; assurance_chauffeur_passagers: boolean;
   photos: { id: number; url: string; angle: string }[];
   verification: Verification; dossier: Dossier;
 }
@@ -53,6 +54,7 @@ export interface EspaceProprietaire {
   verification?: Verification;
   dossier?: Dossier;
   lieux_disponibles: { id: number; nom: string; ville: string }[];
+  fourchettes_prix?: Record<string, [number, number]>;
 }
 
 /** The current terms offered to partners (Finance → Paramètres): owner's commission, driver's day, transfer band. */

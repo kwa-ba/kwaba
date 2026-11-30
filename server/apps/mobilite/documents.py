@@ -32,7 +32,8 @@ PIECES_POSSIBLES = {
 ANCIENNETE_PERMIS_ANS = 3
 CASIER_MOIS = 3
 AGE_MINIMUM = 18
-ANGLES_PHOTOS = 8
+ANGLES_PHOTOS = 8  # recommended; 4 are enough to go online (`vehicule_photos_min_publication`, F-11)
+PHOTOS_MIN_PUBLICATION = 4
 MAX_OCTETS = 10 * 1024 * 1024
 LIBELLES = dict(DocumentPartenaireModel.TYPES)
 
@@ -43,6 +44,15 @@ class DocumentErreur(ValueError):
     def __init__(self, erreurs: dict[str, str] | str):
         self.erreurs = erreurs if isinstance(erreurs, dict) else {'detail': erreurs}
         super().__init__(' '.join(self.erreurs.values()))
+
+
+def photos_min_publication() -> int:
+    from apps.finance import api as finance  # local import: finance is read at the call only
+
+    try:
+        return int(finance.parametre('vehicule_photos_min_publication'))
+    except ValueError:
+        return PHOTOS_MIN_PUBLICATION
 
 
 def _ans_avant(jour: date, ans: int) -> date:
@@ -98,8 +108,13 @@ def _verifier(objet_type: str, objet_id: int, type_: str, *, numero: str, delivr
             erreurs['delivre_le'] = f'Le casier judiciaire doit dater de moins de {CASIER_MOIS} mois.'
     if type_ == 'formation' and delivre_le is None:
         erreurs['delivre_le'] = 'Indiquez la date de la formation.'
+    if 'vu_en_original' in meta:
+        # F-11: the agent photographs the document during the visit and ticks « vu en original »
+        meta['vu_en_original'] = bool(meta['vu_en_original'])
     if type_ == 'carte_grise':
         meta['titulaire'] = ' '.join(str(meta.get('titulaire', '')).split())
+        # Registration card in another name (a relative, a spouse, a company…): a warning, never a refusal (F-11)
+        meta['lien_titulaire'] = ' '.join(str(meta.get('lien_titulaire', '')).split())[:80]
         if not meta['titulaire']:
             erreurs['meta'] = 'Indiquez le titulaire de la carte grise.'
     if type_ == 'assurance':

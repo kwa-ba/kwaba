@@ -147,7 +147,9 @@ def test_un_vehicule_suit_son_proprietaire(admin, lieu):
     assert not p.actif and _etat('proprietaire', p.pk) == 'inscrit'
     r = admin.post(f'{L}categories/', {'nom': 'Toyota Corolla', 'gamme': 'berline', 'places': 5, 'bagages': 2,
                                        'boite': 'manuelle', 'proprietaire': p.pk, 'prix_jour': 30000,
-                                       'immatriculation': 'TG-77'}, format='json')
+                                       'immatriculation': 'TG-77', 'franchise': 100000,
+                                       'assurance_autre_conducteur': True, 'assurance_chauffeur_passagers': True},
+                    format='json')
     v = CategorieVehiculeModel.objects.get(pk=r.data['id'])
     _pieces('vehicule', v.pk, ['carte_grise', 'assurance', 'visite_technique'])
     from apps.locations.models import PhotoVehiculeModel

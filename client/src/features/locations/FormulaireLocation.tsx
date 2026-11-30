@@ -54,8 +54,8 @@ export default function FormulaireLocation({ catalogue, categorie, formule, onCh
   const erreurTelephone = useErreurTelephone();
   const [precisions, setPrecisions] = useState("");
   const [conducteur, setConducteur] = useState("");
-  const [permisNumero, setPermisNumero] = useState("");
-  const [permisPays, setPermisPays] = useState("");
+  const [naissance, setNaissance] = useState("");
+  const [permisObtenu, setPermisObtenu] = useState("");
   const [horsLome, setHorsLome] = useState(0);
   const [horsPays, setHorsPays] = useState(0);
   const [chauffeurDemande, setChauffeurDemande] = useState("");
@@ -106,7 +106,7 @@ export default function FormulaireLocation({ catalogue, categorie, formule, onCh
       const location = await creerLocation({
         categorie: categorie?.id ?? null, formule, lieu_prise: Number(lieuPrise), lieu_retour: Number(lieuRetour),
         adresse_prise: adressePrise, adresse_retour: adresseRetour, debut, fin, passagers, telephone, precisions,
-        conducteur, permis_numero: permisNumero, permis_pays: permisPays,
+        conducteur, conducteur_naissance: naissance || null, permis_obtenu_le: permisObtenu || null,
         jours_hors_lome: avecChauffeur ? horsLome : 0, jours_hors_pays: avecChauffeur ? horsPays : 0,
         chauffeur_demande: chauffeurDemande ? Number(chauffeurDemande) : null, reservation: sejour || null,
       });
@@ -200,8 +200,9 @@ export default function FormulaireLocation({ catalogue, categorie, formule, onCh
         <fieldset className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <legend className="font-heading font-bold text-dark mb-3 sm:col-span-3">{t("conducteurTitre")}</legend>
           <label className="block"><span className={labelClass}>{t("conducteur")}</span><input className={inputClass} value={conducteur} onChange={(e) => setConducteur(e.target.value)} required maxLength={120} /></label>
-          <label className="block"><span className={labelClass}>{t("permisNumero")}</span><input className={inputClass} value={permisNumero} onChange={(e) => setPermisNumero(e.target.value)} required maxLength={40} /></label>
-          <label className="block"><span className={labelClass}>{t("permisPays")}</span><input className={inputClass} value={permisPays} onChange={(e) => setPermisPays(e.target.value)} required maxLength={60} /></label>
+          <label className="block"><span className={labelClass}>{t("conducteurNaissance")}</span><input type="date" className={inputClass} value={naissance} onChange={(e) => setNaissance(e.target.value)} required /></label>
+          <label className="block"><span className={labelClass}>{t("permisObtenu")}</span><input type="date" className={inputClass} value={permisObtenu} onChange={(e) => setPermisObtenu(e.target.value)} required /></label>
+          <p className="text-xs text-gray-500 sm:col-span-3">{t("conducteurAide", { age: regles.conducteur_age_min ?? 23, ans: regles.conducteur_anciennete_permis ?? 2 })}</p>
         </fieldset>
       )}
 
@@ -245,6 +246,7 @@ export default function FormulaireLocation({ catalogue, categorie, formule, onCh
               <p className="text-xs text-gray-500 pt-1">{t("cautionEnLigne", { heures: regles.restitution_caution_heures })}</p>
             ) : d.caution > 0 && <p className="text-xs text-gray-500 pt-1">{t("caution", { montant: formatPrice(d.caution) })}</p>}
             {d.caution_reduite && <p className="text-xs text-green-700 pt-1">{t("cautionReduite")}</p>}
+            {formule === "sans_chauffeur" && categorie?.franchise != null && <p className="text-xs text-gray-600 pt-1">{t("franchiseRecap", { montant: formatPrice(categorie.franchise) })}</p>}
           </dl>
         ) : null}
 

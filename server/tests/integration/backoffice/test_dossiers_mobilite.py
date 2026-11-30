@@ -196,6 +196,13 @@ def test_un_dossier_vehicule_suit_ses_papiers_et_ses_huit_photos(admin, lieu):
     # A new photo of an angle replaces the previous one
     r = admin.post(f'{L}categories/{v.pk}/photos/', {'image': _png(), 'angle': 'avant'}, format='multipart')
     assert len(r.data) == 8 and sorted(p['angle'] for p in r.data) == sorted(angles)
+    # F-11: the minimum to go online also has the plate, the price, the excess and the undertakings on the insurance
+    manquants = admin.get(f'{L}categories/{v.pk}/').data['dossier']['manquants']
+    assert 'Immatriculation' in manquants and 'Franchise à la charge du conducteur (sans chauffeur)' in manquants
+    assert admin.patch(f'{L}categories/{v.pk}/', {'immatriculation': 'TG-1234-AB', 'prix_jour': 30000, 'franchise': 0,
+                                                  'assurance_autre_conducteur': True,
+                                                  'assurance_chauffeur_passagers': True},
+                       format='json').status_code == 200
     assert admin.get(f'{L}categories/{v.pk}/').data['dossier'] == {'complet': True, 'manquants': []}
 
     r = admin.patch(f'{L}categories/{v.pk}/', {'numero_chassis': 'jt 123', 'equipements_securite': ['airbags', 'trousse'],
@@ -256,11 +263,12 @@ def test_le_calendrier_du_vehicule_bloque_la_reservation(admin, lieu, make_user)
 
 
 def test_l_etat_des_lieux_de_depart_et_de_retour(admin, lieu, make_user):
-    """Record C1: mileage, fuel in eighths, time-stamped photos; the return comes after the departure."""
+    """Record C1: mileage, fuel in eighths, time-stamped photos; the return comes after the departure (with a driver:
+    two photos at least; without a driver, see test_location_sans_chauffeur)."""
     v = CategorieVehiculeModel.objects.create(nom='Toyota Corolla', gamme='berline', places=5, bagages=2,
                                               boite='manuelle', proprietaire=_proprietaire(lieu))
     loc = LocationModel.objects.create(
-        voyageur_id=make_user().pk, categorie=v, formule='sans_chauffeur', lieu_prise=lieu, lieu_retour=lieu,
+        voyageur_id=make_user().pk, categorie=v, formule='avec_chauffeur', lieu_prise=lieu, lieu_retour=lieu,
         debut=timezone.now(), fin=timezone.now() + timedelta(days=2), passagers=1, telephone='+22890000000',
         precisions='-', jours=2, prix_jour=30000, frais_lieux=0, prix=60000, commission=9000, statut='partenaire_assigne')
     url = f'{L}locations/{loc.pk}/etats-des-lieux/'

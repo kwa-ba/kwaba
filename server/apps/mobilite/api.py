@@ -147,17 +147,70 @@ def dossier_partenaire(objet_type: str, objet_id) -> dict:
 
     from . import documents
 
-    autres, entreprise = {}, False
+    autres, entreprise, v = {}, False, {}
     if objet_type == 'chauffeur':
         fiche = transferts.fiche_chauffeur(objet_id) or {}
         autres['Photo de profil validée'] = bool(fiche.get('photo_validee'))
         autres['18 ans au moins'] = documents.majeur(fiche.get('date_naissance'))
     elif objet_type == 'vehicule':
         v = locations.vehicule(objet_id) or {}
-        autres[f'{documents.ANGLES_PHOTOS} photos (un angle chacune)'] = len(v.get('angles', [])) >= documents.ANGLES_PHOTOS
+        autres.update(_minimum_vehicule(objet_id, v))
     elif objet_type == 'proprietaire':
         entreprise = (locations.proprietaire(objet_id) or {}).get('type_partenaire') == 'entreprise'
-    return documents.dossier(objet_type, int(objet_id), entreprise=entreprise, autres=autres)
+    d = documents.dossier(objet_type, int(objet_id), entreprise=entreprise, autres=autres)
+    d['avertissements'] = _avertissements(objet_type, int(objet_id), v) if objet_type == 'vehicule' else []
+    return d
+
+
+def _minimum_vehicule(vehicule_id, v: dict) -> dict[str, bool]:
+    """The minimum to go online (F-11, §2 bis), besides the 3 documents seen by the agent: plate, 4 photos (front, back,
+    inside, one side; 8 recommended), price, formulas and the undertaking on the insurance that goes with them, the
+    excess without a driver. Everything else is optional."""
+    from apps.transferts import api as transferts  # local import: the drivers are in their module
+
+    from . import documents
+
+    n = documents.photos_min_publication()
+    angles = set(v.get('angles', []))
+    photos = (v.get('nb_photos', 0) >= n and {'avant', 'arriere'} <= angles
+              and bool(angles & {'interieur_avant', 'interieur_arriere'}) and bool(angles & {'gauche', 'droite'}))
+    conduit = bool(transferts.chauffeurs_du_vehicule(vehicule_id))
+    location = bool(v.get('sans_chauffeur') or v.get('avec_chauffeur'))
+    autres = {
+        'Immatriculation': bool(v.get('immatriculation')),
+        f'{n} photos au moins (avant, arrière, intérieur, un côté ; 8 recommandées)': photos,
+        'Au moins une formule (transfert, avec chauffeur, sans chauffeur)': location or conduit,
+    }
+    if location:
+        autres['Prix par jour'] = bool(v.get('prix_jour'))
+    if v.get('sans_chauffeur'):
+        autres['Franchise à la charge du conducteur (sans chauffeur)'] = v.get('franchise') is not None
+        autres['Engagement : « Mon assurance couvre un autre conducteur »'] = bool(v.get('assurance_autre_conducteur'))
+    if v.get('avec_chauffeur') or conduit:
+        autres['Engagement : « Mon assurance couvre un chauffeur partenaire et mes passagers »'] = bool(
+            v.get('assurance_chauffeur_passagers'))
+    return autres
+
+
+def _mots(texte: str) -> set[str]:
+    import unicodedata
+
+    texte = unicodedata.normalize('NFKD', texte or '').encode('ascii', 'ignore').decode().lower()
+    return {m for m in ''.join(c if c.isalnum() else ' ' for c in texte).split() if len(m) > 1}
+
+
+def _avertissements(objet_type: str, objet_id: int, v: dict) -> list[str]:
+    """Yellow warnings for the agent, never a refusal (§2 bis): a registration card in another name than the owner's."""
+    from .models import DocumentPartenaireModel
+
+    carte = DocumentPartenaireModel.objects.filter(objet_type=objet_type, objet_id=objet_id, type='carte_grise',
+                                                  actif=True).first()
+    titulaire = (carte.meta or {}).get('titulaire', '') if carte else ''
+    if titulaire and v.get('proprietaire_nom') and not (_mots(titulaire) & _mots(v['proprietaire_nom'])):
+        lien = (carte.meta or {}).get('lien_titulaire', '')
+        return [f"Carte grise au nom de « {titulaire} », pas de « {v['proprietaire_nom']} » : "
+                + (f'lien noté : {lien}.' if lien else 'notez le lien avec le titulaire (parent, conjoint, société…).')]
+    return []
 
 
 def majeur(naissance) -> bool:

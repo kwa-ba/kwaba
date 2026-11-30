@@ -63,6 +63,7 @@ export default function CarteVehicule({ c, formule, prixChauffeur, onChoisir }: 
           {c.climatisation && <li className="flex items-center gap-1.5"><Snowflake size={15} /> {t("clim")}</li>}
         </ul>
         {formule === "sans_chauffeur" && c.caution > 0 && <p className="text-xs text-gray-500 mt-2">{t("cautionMontant", { montant: formatPrice(c.caution) })}</p>}
+        {formule === "sans_chauffeur" && c.franchise != null && <p className="text-xs text-gray-500 mt-1">{t("franchise", { montant: formatPrice(c.franchise) })}</p>}
         <div className="flex items-end justify-between gap-3 mt-auto pt-4">
           {propose ? (
             <div>
