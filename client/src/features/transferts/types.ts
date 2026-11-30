@@ -6,8 +6,23 @@ export interface Aeroport {
   ville: string;
   pays: string;
   fuseau: string;
-  /** Price of each vehicle from this airport (same price by day and by night). */
+  /** Price of each vehicle from this airport to Grand Lomé (same price by day and by night). */
   prix: Partial<Record<CategorieVehicule, number>>;
+  /** Arrival zones open from this airport, with the price of each range (F-04); absent from older APIs. */
+  zones?: { code: ZoneTransfert; prix: Partial<Record<CategorieVehicule, number>> }[];
+}
+
+/** Arrival zones of the transfers: the shared coastal zones (the same codes as Evasion). */
+export type ZoneTransfert = "grand_lome" | "lome_beach" | "baguida" | "avepozo" | "agbodrafo" | "aneho";
+
+export interface ZoneTransfertAdmin {
+  code: ZoneTransfert;
+  nom: string;
+  actif: boolean;
+  part_chauffeur: number | null;
+  /** The part paid to the driver for a ride to the zone (Grand Lomé: the parameter); null while not set. */
+  part_effective: number | null;
+  ordre: number;
 }
 
 /** A range of the mobility referential offered in transfer (berline, suv, minibus… : T-H1). */
@@ -60,6 +75,10 @@ export interface Transfert {
   telephone: string;
   message: string;
   reservation: string | null;
+  /** Abroad (F-08): the driver's board and lodging, included in `prix`, set by the team before the payment */
+  logement_repas?: number;
+  logement_fixe?: boolean;
+  zone?: string;
   prix: number;
   majoration_nuit: boolean;
   moyen: MoyenPaiement;

@@ -242,6 +242,11 @@ class HabilitationView(APIView):
         h = HabilitationTransfrontaliereModel.objects.filter(chauffeur_id=chauffeur_id).first()
         donnees = HabilitationSerializer(h, data=request.data)
         donnees.is_valid(raise_exception=True)
+        # F-09: no clearance without a travel document seen by the agent and still valid
+        if donnees.validated_data.get('actif', True) and not api.piece_de_voyage_valide(chauffeur_id):
+            return Response({'actif': ["Pièce de voyage (passeport ou laissez-passer) vue par l'agent et en cours de "
+                                       "validité requise : ajoutez-la au dossier du chauffeur."]},
+                            status=status.HTTP_400_BAD_REQUEST)
         donnees.save(chauffeur_id=chauffeur_id, accorde_par_id=request.user.pk)
         activity.record('backoffice_modification', request, actor=request.user, objet='chauffeur',
                         id=f'chauffeur:{chauffeur_id}', libelle='Habilitation transfrontalière',

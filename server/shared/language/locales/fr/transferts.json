@@ -29,5 +29,7 @@
   "push_driver_assigned_body": "{name} vous attendra à l'aéroport de {city}.",
   "reminder_what": "votre transfert depuis l'aéroport de {city} ({date})",
   "driver_level_standard": "Standard",
-  "driver_level_excellence": "Excellence"
+  "driver_level_excellence": "Excellence",
+  "zone_closed": "Ce trajet n'est pas encore proposé : choisissez une autre zone d'arrivée ou écrivez-nous.",
+  "lodging_to_set": "L'équipe fixe d'abord le logement et les repas du chauffeur pour ce trajet à l'étranger : vous recevrez le montant à payer."
 }

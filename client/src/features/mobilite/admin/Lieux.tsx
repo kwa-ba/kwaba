@@ -21,7 +21,7 @@ export default function Lieux() {
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted">Un seul référentiel : un aéroport des transferts qui sert aussi de lieu de remise n&apos;existe qu&apos;une fois.
-        Modifier : <Link href="/backoffice/transferts?onglet=aeroports" className="text-brand font-semibold">aéroports</Link> · <Link href="/backoffice/location?onglet=lieux" className="text-brand font-semibold">lieux de remise</Link>.</p>
+        Modifier : <Link href="/backoffice/transferts?onglet=aeroports" className="text-brand font-semibold">aéroports, zones et prix des trajets</Link> · <Link href="/backoffice/location?onglet=lieux" className="text-brand font-semibold">lieux de remise</Link>.</p>
       <AdminTable colonnes={colonnes} lignes={data} cle={(l) => `${l.type}-${l.code || l.lieu_remise_ids[0]}`} titreMobile={(l) => colonnes[0].cellule(l)}
         chargement={isLoading} erreur={isError} onReessayer={refetch} />
     </div>

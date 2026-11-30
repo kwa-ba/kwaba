@@ -21,12 +21,24 @@ class AeroportSerializer(serializers.ModelSerializer):
     # Price of each vehicle from this airport (the same by day and by night): shown before any choice
     prix = serializers.SerializerMethodField()
 
+    # Arrival zones open from this airport, each with the price of its ranges (F-04): a zone without price is absent
+    zones = serializers.SerializerMethodField()
+
     class Meta:
         model = AeroportModel
-        fields = ['code', 'nom', 'ville', 'pays', 'fuseau', 'prix']
+        fields = ['code', 'nom', 'ville', 'pays', 'fuseau', 'prix', 'zones']
+
+    def get_zones(self, obj):
+        zones = []
+        for zone in tarifs.zones_autorisees(obj):
+            prix = {t.categorie: t.prix for t in obj.tarifs.all() if t.actif and t.zone == zone}
+            if prix and tarifs.zone_ouverte(obj, zone):
+                zones.append({'code': zone, 'prix': prix})
+        return zones
 
     def get_prix(self, obj):
-        prix = {t.categorie: t.prix for t in obj.tarifs.all() if t.actif}
+        # Grand Lomé (the published mobile app reads this one)
+        prix = {t.categorie: t.prix for t in obj.tarifs.all() if t.actif and t.zone == tarifs.GREATER_LOME}
         # The published mobile app still reads the former codes (« confort », « van »): until it is updated
         prix.update({ancien: prix[code] for ancien, code in mobilite.ALIAS.items() if code in prix})
         return prix
@@ -48,7 +60,8 @@ class TransfertSerializer(serializers.ModelSerializer):
         model = TransfertModel
         fields = [
             'id', 'reference', 'aeroport', 'aeroport_detail', 'arrivee', 'arrivee_locale', 'numero_vol', 'passagers',
-            'bagages', 'categorie', 'vehicule', 'destination', 'telephone', 'message', 'reservation', 'prix',
+            'bagages', 'categorie', 'vehicule', 'destination', 'zone', 'logement_repas', 'logement_fixe',
+            'telephone', 'message', 'reservation', 'prix',
             'majoration_nuit', 'moyen', 'statut', 'expire_le', 'annule_par', 'chauffeur', 'avis_chauffeur', 'paiement',
             'remboursement',
             'annulation_gratuite', 'cree_le',
@@ -97,6 +110,8 @@ class TransfertCreationSerializer(serializers.Serializer):
     bagages = serializers.IntegerField(min_value=0, max_value=10)
     categorie = serializers.CharField(max_length=20)
     destination = serializers.CharField(max_length=255)
+    # Arrival zone (F-04); the published mobile app sends none: Grand Lomé
+    zone = serializers.ChoiceField(choices=list(tarifs.ZONES), default=tarifs.GREATER_LOME)
     telephone = serializers.RegexField(r'^\+?[\d\s]{8,20}$', error_messages={
         'invalid': "Indiquez un numéro joignable à l'arrivée, avec l'indicatif (par ex. +33 6 12 34 56 78).",
     })
@@ -158,8 +173,12 @@ class DevisView(APIView):
             passagers, bagages = int(q.get('passagers', 1)), int(q.get('bagages', 0))
         except ValueError:
             return Response({'detail': t('transferts.passengers_or_bags_invalid')}, status=status.HTTP_400_BAD_REQUEST)
+        zone = q.get('zone') or tarifs.GREATER_LOME
+        if zone not in tarifs.ZONES:
+            return Response({'detail': t('transferts.zone_closed')}, status=status.HTTP_400_BAD_REQUEST)
         return Response({
-            'options': services.devis(aeroport, arrivee, passagers, bagages),
+            'options': services.devis(aeroport, arrivee, passagers, bagages, zone=zone),
+            'zone': zone,
             'trop_tard': arrivee - timezone.now() < tarifs.DELAI_MIN_RESERVATION,
             'delai_min_heures': int(tarifs.DELAI_MIN_RESERVATION.total_seconds() // 3600),
             'attente_incluse_minutes': tarifs.ATTENTE_INCLUSE_MINUTES,

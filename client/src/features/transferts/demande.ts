@@ -38,6 +38,8 @@ export const DUREE_BROUILLON_MS = 30 * 60 * 1000;
 export interface Brouillon {
   aeroport?: string; date?: string; heure?: string; vol?: string; passagers?: number; bagages?: number;
   categorie?: string | null; destination?: string; telephone?: string; message?: string;
+  /** Arrival zone (F-04) */
+  zone?: string;
 }
 
 type Stockage = Pick<Storage, "getItem" | "setItem" | "removeItem">;

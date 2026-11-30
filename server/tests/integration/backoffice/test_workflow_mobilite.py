@@ -249,9 +249,12 @@ def test_un_transfert_a_l_etranger_va_a_un_chauffeur_habilite(admin, make_user, 
         commission=4500, statut='confirme')
     assert c not in transferts_services.chauffeurs_disponibles(t)
 
+    # F-09: no clearance without a travel document seen and valid
     r = admin.put(f'{M}habilitations/{c.pk}/', {'pays': ['bj', 'TG'], 'valide_jusqu_au': f'{LOIN}'}, format='json')
-    assert r.status_code == 200 and r.data['pays'] == ['BJ'] and r.data['valide_pour'] == {'BJ': False}
+    assert r.status_code == 400 and 'actif' in r.data
     _pieces('chauffeur', c.pk, ['passeport'])
+    r = admin.put(f'{M}habilitations/{c.pk}/', {'pays': ['bj', 'TG'], 'valide_jusqu_au': f'{LOIN}'}, format='json')
+    assert r.status_code == 200 and r.data['pays'] == ['BJ'] and r.data['valide_pour'] == {'BJ': True}
     assert c not in transferts_services.chauffeurs_disponibles(t)  # vehicle not insured in Benin
     _pieces('vehicule', v.pk, ['assurance'], meta={'pays': ['BJ', 'TG']})
     assert c in transferts_services.chauffeurs_disponibles(t)
@@ -266,6 +269,10 @@ def test_la_reservation_est_fermee_a_l_etranger_tant_que_l_equipe_ne_l_ouvre_pas
     assert set(AeroportModel.objects.filter(reservation_ouverte=False).values_list('pays', flat=True)) >= {'BJ'}
     assert 'COO' not in {a['code'] for a in api_client.get('/api/v1/transferts/aeroports/').data}
     assert admin.patch(f'{T}aeroports/COO/', {'reservation_ouverte': True}, format='json').status_code == 200
+    # F-05: open, but listed only once the team has entered its own price to Togo
+    assert 'COO' not in {a['code'] for a in api_client.get('/api/v1/transferts/aeroports/').data}
+    assert admin.put(f'{T}aeroports/COO/tarifs/', [{'zone': 'aneho', 'categorie': 'berline', 'prix': 40000,
+                                                    'actif': True}], format='json').status_code == 200
     assert 'COO' in {a['code'] for a in api_client.get('/api/v1/transferts/aeroports/').data}
 
 

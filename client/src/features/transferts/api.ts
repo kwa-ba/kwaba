@@ -1,7 +1,7 @@
 import api from "@/lib/api";
 import type { AeroportAdmin, ChauffeurAdmin } from "@/types/api/admin";
 import type { Paginated } from "@/types/api/models";
-import type { Aeroport, Devis, Transfert } from "./types";
+import type { Aeroport, Devis, Transfert, ZoneTransfertAdmin } from "./types";
 
 const TRANSFERTS = "/v1/transferts";
 const ADMIN = "/v1/admin/transferts";
@@ -18,7 +18,7 @@ export async function listerAeroports() {
   return (await api.get<Aeroport[]>(`${TRANSFERTS}/aeroports/`)).data;
 }
 
-export async function calculerDevis(params: { aeroport: string; arrivee: string; passagers: number; bagages: number }) {
+export async function calculerDevis(params: { aeroport: string; arrivee: string; passagers: number; bagages: number; zone?: string }) {
   return (await api.get<Devis>(`${TRANSFERTS}/devis/`, { params })).data;
 }
 
@@ -160,4 +160,18 @@ export async function lireSuiviChauffeur(id: number) {
 
 export async function signalerIncident(id: number, incident: { type: string; date: string; description: string; reference: string }) {
   return (await api.post(`${ADMIN}/chauffeurs/${id}/suivi/`, incident)).data;
+}
+
+// Arrival zones and the driver's part per zone (F-04, F-07)
+export async function listerZonesTransfert() {
+  return (await api.get<{ zones: ZoneTransfertAdmin[] }>(`${ADMIN}/zones/`)).data;
+}
+
+export async function modifierZoneTransfert(code: string, champs: Partial<ZoneTransfertAdmin>) {
+  return (await api.patch<ZoneTransfertAdmin>(`${ADMIN}/zones/${code}/`, champs)).data;
+}
+
+// Abroad (F-08): the driver's nights and board and lodging, set before the payment
+export async function fixerLogementTransfert(transfertId: string, nuitees: number, montant: number) {
+  return (await api.post(`${ADMIN}/transferts/${transfertId}/logement/`, { nuitees, montant })).data;
 }

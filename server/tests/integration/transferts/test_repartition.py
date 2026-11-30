@@ -83,16 +83,19 @@ def test_un_chauffeur_sans_fiche_vehicule_garde_ses_85_pour_cent(make_user):
 
 
 def test_le_transfert_transfrontalier_paie_la_journee_la_prime_et_la_nuitee(make_user, proprietaire):
-    """Decision 7: 6,500 a day for an Excellence driver, 2,000 allowance a day, the nights; covered by the price."""
-    ParametreModel.objects.filter(cle='transfert_nuitee_chauffeur').update(valeur=5000)
-    t = _transfert(make_user, prix=40000, aeroport='COO')
+    """Decision 7 (R7, F-08): 6,500 a day for an Excellence driver, 2,000 allowance a day, and the board and lodging
+    set at the booking (5,000 F here), paid in full to the driver, on top of the price of the ride."""
+    t = _transfert(make_user, prix=40000 + 5000, aeroport='COO')
+    TransfertModel.objects.filter(pk=t.pk).update(logement_repas=5000, logement_fixe=True)
+    t.refresh_from_db()
     c = _chauffeur(_vehicule(proprietaire), aeroport='COO', excellence=True)
 
     services.assigner_chauffeur(t, c, jours=2, nuitees=1)
 
     t.refresh_from_db()
     assert t.part_chauffeur == (6500 + 2000) * 2 + 5000 == 22000
-    assert (t.part_proprietaire, t.commission) == (34000 - 22000, 6000)
+    # Kwa-Ba keeps 15 % of the ride only (6,000 F), never of the board and lodging
+    assert (t.part_proprietaire, t.commission) == (34000 - 17000, 6000)
     # A fare too low for the driver's days is refused
     t2 = _transfert(make_user, prix=15000, aeroport='COO')
     with pytest.raises(services.TransfertErreur, match='part du chauffeur'):

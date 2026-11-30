@@ -5,6 +5,7 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 from apps.paiements.api import OPERATEUR_CHOICES, PAYS_CHOICES
+from shared.coastal_zones.api import FRENCH_NAMES as NOMS_ZONES, GREATER_LOME, ZONES
 
 
 
@@ -33,13 +34,16 @@ class TarifTransfertModel(models.Model):
     """Base price of a transfer from the airport to the city, per vehicle category."""
     aeroport = models.ForeignKey(AeroportModel, on_delete=models.CASCADE, related_name='tarifs')
     categorie = models.CharField(max_length=20, help_text='Gamme du référentiel mobilité (code)')
+    # Arrival zone (F-04, R5): the reference price is departure × arrival zone × range
+    zone = models.CharField(max_length=20, choices=[(z, NOMS_ZONES[z]) for z in ZONES], default=GREATER_LOME,
+                            db_default=GREATER_LOME, db_index=True)
     prix = models.PositiveIntegerField(help_text='En FCFA, hors majoration de nuit')
     actif = models.BooleanField(default=True)
 
     class Meta:
         app_label = 'transferts'
         verbose_name = 'Tarif'
-        constraints = [models.UniqueConstraint(fields=['aeroport', 'categorie'], name='tarif_unique_par_categorie')]
+        constraints = [models.UniqueConstraint(fields=['aeroport', 'zone', 'categorie'], name='tarif_unique_par_trajet')]
 
     def __str__(self):
         return f"{self.aeroport_id} · {self.categorie} : {self.prix} FCFA"
@@ -148,6 +152,14 @@ class TransfertModel(models.Model):
     bagages = models.PositiveSmallIntegerField()
     categorie = models.CharField(max_length=20, help_text='Gamme du référentiel mobilité (code)')
     destination = models.CharField(max_length=255, help_text='Adresse de dépose')
+    # Arrival zone of the reference price (F-04); its price and the rules are frozen in `tarifs_snapshot` at booking
+    zone = models.CharField(max_length=20, choices=[(z, NOMS_ZONES[z]) for z in ZONES], default=GREATER_LOME,
+                            db_default=GREATER_LOME)
+    tarifs_snapshot = models.JSONField(default=dict, blank=True)
+    # Abroad (R7, F-08): board and lodging of the driver, set by an agent before the payment; added to the price paid
+    # and paid in full to the driver (Kwa-Ba's commission does not change)
+    logement_repas = models.PositiveIntegerField(default=0, db_default=0)
+    logement_fixe = models.BooleanField(default=False, db_default=False)
     telephone = models.CharField(max_length=20, help_text='Numéro du voyageur, joignable à l\'arrivée (WhatsApp)')
     message = models.TextField(blank=True)
 
@@ -287,6 +299,8 @@ class PrixVehiculeTransfertModel(models.Model):
     the fare of the range; the owner's part is computed on their price."""
     vehicule_id = models.BigIntegerField(db_index=True, help_text='Fiche Véhicule (module locations)')
     aeroport = models.ForeignKey(AeroportModel, on_delete=models.CASCADE, related_name='prix_vehicules')
+    zone = models.CharField(max_length=20, choices=[(z, NOMS_ZONES[z]) for z in ZONES], default=GREATER_LOME,
+                            db_default=GREATER_LOME)
     prix = models.PositiveIntegerField()
     maj_le = models.DateTimeField(auto_now=True)
 
@@ -294,7 +308,7 @@ class PrixVehiculeTransfertModel(models.Model):
         app_label = 'transferts'
         db_table = 'transferts_prix_vehicule'
         verbose_name = 'Prix de transfert d\'un véhicule'
-        constraints = [models.UniqueConstraint(fields=['vehicule_id', 'aeroport'], name='un_prix_par_vehicule_et_aeroport')]
+        constraints = [models.UniqueConstraint(fields=['vehicule_id', 'aeroport', 'zone'], name='un_prix_par_vehicule_et_trajet')]
 
 
 class AvisChauffeurModel(models.Model):
@@ -368,3 +382,24 @@ class NiveauChauffeurModel(models.Model):
         db_table = 'transferts_niveau_chauffeur'
         ordering = ['-le']
         verbose_name = 'Niveau de chauffeur'
+
+
+class ZoneTransfertModel(models.Model):
+    """Arrival zone of the transfers (F-04): the zones of the shared referential (shared/coastal_zones, the same codes
+    as Evasion, C-P1-10). The driver's part of a ride to the zone (F-07): Grand Lomé reads `transfert_part_chauffeur`;
+    another zone has its own part, entered by the team, and stays closed to booking without it."""
+
+    code = models.CharField(max_length=20, primary_key=True, choices=[(z, NOMS_ZONES[z]) for z in ZONES])
+    actif = models.BooleanField(default=True)
+    part_chauffeur = models.PositiveIntegerField(null=True, blank=True,
+                                                 help_text='FCFA par course (Grand Lomé : paramètre transfert_part_chauffeur)')
+    ordre = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        app_label = 'transferts'
+        ordering = ['ordre', 'code']
+        verbose_name = "Zone d'arrivée"
+        verbose_name_plural = "Zones d'arrivée"
+
+    def __str__(self):
+        return NOMS_ZONES.get(self.code, self.code)

@@ -215,6 +215,17 @@ def habilites(pays: str) -> set[int]:
     return candidats & passeports
 
 
+def piece_de_voyage_valide(chauffeur_id) -> bool:
+    """The driver has a travel document (passport or laissez-passer) checked by an agent and still valid (F-09)."""
+    from django.utils import timezone
+
+    from .models import DocumentPartenaireModel
+
+    return DocumentPartenaireModel.objects.filter(
+        objet_type='chauffeur', objet_id=chauffeur_id, type='passeport', actif=True, statut='verifie',
+        valide_jusqu_au__gte=timezone.localdate()).exists()
+
+
 def assurance_couvre(vehicule_id, pays: str) -> bool:
     """The checked insurance of the vehicle is valid and covers this country."""
     from django.utils import timezone

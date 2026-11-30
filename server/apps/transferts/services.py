@@ -39,10 +39,14 @@ def heure_locale(aeroport: AeroportModel, arrivee_naive: datetime) -> datetime:
     return arrivee_naive.replace(tzinfo=ZoneInfo(aeroport.fuseau))
 
 
-def devis(aeroport: AeroportModel, arrivee: datetime, passagers: int, bagages: int) -> list[dict]:
-    """Vehicle options with their price, for a given arrival (timezone-aware datetime)."""
+def devis(aeroport: AeroportModel, arrivee: datetime, passagers: int, bagages: int,
+          zone: str = tarifs.GREATER_LOME) -> list[dict]:
+    """Vehicle options with their price, for a given arrival (timezone-aware datetime) and arrival zone (F-04): none
+    when the zone is not open from this airport; a range without price is not offered."""
+    if not tarifs.zone_ouverte(aeroport, zone):
+        return []
     options = []
-    for tarif in TarifTransfertModel.objects.filter(aeroport=aeroport, actif=True):
+    for tarif in TarifTransfertModel.objects.filter(aeroport=aeroport, zone=zone, actif=True):
         cat = tarifs.vehicle(tarif.categorie)
         prix = tarifs.calculer(tarif.prix)
         motif = tarifs.capacite_suffisante(tarif.categorie, passagers, bagages)
@@ -55,11 +59,13 @@ def devis(aeroport: AeroportModel, arrivee: datetime, passagers: int, bagages: i
 
 
 def creer(*, voyageur, aeroport: AeroportModel, arrivee: datetime, categorie: str, passagers: int, bagages: int,
-          **champs) -> TransfertModel:
+          zone: str = tarifs.GREATER_LOME, **champs) -> TransfertModel:
     if arrivee - timezone.now() < tarifs.DELAI_MIN_RESERVATION:
         heures = int(tarifs.DELAI_MIN_RESERVATION.total_seconds() // 3600)
         raise TransfertErreur(t('transferts.book_hours_before', hours=heures))
-    tarif = TarifTransfertModel.objects.filter(aeroport=aeroport, categorie=categorie, actif=True).first()
+    if not tarifs.zone_ouverte(aeroport, zone):
+        raise TransfertErreur(t('transferts.zone_closed'))
+    tarif = TarifTransfertModel.objects.filter(aeroport=aeroport, zone=zone, categorie=categorie, actif=True).first()
     if not tarif:
         raise TransfertErreur(t('transferts.vehicle_not_at_airport'))
     motif = tarifs.capacite_suffisante(categorie, passagers, bagages)
@@ -70,19 +76,46 @@ def creer(*, voyageur, aeroport: AeroportModel, arrivee: datetime, categorie: st
         raise TransfertErreur(paiements.INDISPONIBLE)
     prix = tarifs.calculer(tarif.prix)
     en_ligne = paiements.paiement_actif()
+    etranger = (aeroport.pays or 'TG').upper() != PAYS_KWABA
+    # The amount is frozen at the booking (F-04): a price changed later never changes this transfer
+    snapshot = {'zone': zone, 'prix_reference': tarif.prix, 'commission_pct': float(tarifs.commission_chauffeur() * 100),
+                'part_chauffeur_zone': None if etranger else tarifs.part_chauffeur_zone(zone)}
     return TransfertModel.objects.create(
         voyageur_id=voyageur.pk, aeroport=aeroport, arrivee=arrivee, categorie=categorie, passagers=passagers,
-        bagages=bagages, prix=prix.prix, commission=prix.commission,
+        bagages=bagages, prix=prix.prix, commission=prix.commission, zone=zone, tarifs_snapshot=snapshot,
         statut='en_attente_paiement' if en_ligne else 'confirme',
-        expire_le=timezone.now() + paiements.delai_paiement() if en_ligne else None,
+        # Abroad, an agent sets the driver's board and lodging before the payment (F-08): no payment deadline yet
+        expire_le=timezone.now() + paiements.delai_paiement() if en_ligne and not etranger else None,
         **champs,
     )
+
+
+def fixer_logement(transfert: TransfertModel, *, nuitees: int, montant: int) -> TransfertModel:
+    """Abroad (R7, F-08): the agent sets the driver's nights and board and lodging before the payment. The amount is
+    added to the price paid by the traveller and goes in full to the driver; Kwa-Ba's commission does not change."""
+    with transaction.atomic():
+        transfert = TransfertModel.objects.select_for_update().get(pk=transfert.pk)
+        if not transfrontalier(transfert):
+            raise TransfertErreur("Le logement et les repas se fixent pour un trajet vers ou depuis l'étranger seulement.")
+        if transfert.statut != 'en_attente_paiement':
+            raise TransfertErreur("Le logement et les repas se fixent avant le paiement du voyageur.")
+        nuitees, montant = max(0, int(nuitees)), max(0, int(montant))
+        base = transfert.prix - transfert.logement_repas
+        transfert.prix, transfert.logement_repas, transfert.nuitees = base + montant, montant, nuitees
+        transfert.logement_fixe = True
+        transfert.expire_le = timezone.now() + paiements.delai_paiement()
+        transfert.tarifs_snapshot = {**(transfert.tarifs_snapshot or {}), 'logement_repas': montant, 'nuitees': nuitees}
+        transfert.save(update_fields=['prix', 'logement_repas', 'nuitees', 'logement_fixe', 'expire_le',
+                                      'tarifs_snapshot'])
+    return transfert
 
 
 def demarrer_paiement(transfert: TransfertModel, moyen: str, *, to_app: bool = False) -> str:
     """`to_app`: started from the mobile app, which the provider sends back to (ADR-041)."""
     if transfert.statut != 'en_attente_paiement':
         raise paiements.PaiementErreur(t('transferts.not_awaiting_payment'))
+    if transfrontalier(transfert) and not transfert.logement_fixe:
+        raise paiements.PaiementErreur(t('transferts.lodging_to_set'))
     if transfert.expire_le and transfert.expire_le <= timezone.now():
         raise paiements.PaiementErreur(t('transferts.payment_time_over'))
     if transfert.moyen != moyen:
@@ -132,20 +165,22 @@ def transfrontalier(transfert: TransfertModel) -> bool:
     return bool(pays) and pays.upper() != PAYS_KWABA
 
 
-def prix_vehicule(vehicule_id, aeroport) -> int | None:
-    """The owner's price of this vehicle for this airport (T-H25), or None: the fare of the booked range."""
+def prix_vehicule(vehicule_id, aeroport, zone: str = tarifs.GREATER_LOME) -> int | None:
+    """The owner's price of this vehicle for this route (T-H25, F-06), or None: the fare of the booked range."""
     if not vehicule_id:
         return None
-    return PrixVehiculeTransfertModel.objects.filter(vehicule_id=vehicule_id, aeroport=aeroport).values_list(
+    return PrixVehiculeTransfertModel.objects.filter(vehicule_id=vehicule_id, aeroport=aeroport, zone=zone).values_list(
         'prix', flat=True).first()
 
 
 def repartition(transfert: TransfertModel, chauffeur: ChauffeurModel, *, jours: int = 1,
                 nuitees: int = 0) -> tarifs.Repartition:
     """How the price of this transfer would be split if this driver (and their vehicle) drove it (T-H14)."""
-    return tarifs.repartir(transfert.prix, prix_vehicule=prix_vehicule(chauffeur.vehicule_id, transfert.aeroport),
+    return tarifs.repartir(transfert.prix,
+                           prix_vehicule=prix_vehicule(chauffeur.vehicule_id, transfert.aeroport, transfert.zone),
                            vehicule_lie=bool(chauffeur.vehicule_id), transfrontalier=transfrontalier(transfert),
-                           excellence=chauffeur.excellence, jours=jours, nuitees=nuitees)
+                           excellence=chauffeur.excellence, jours=jours, nuitees=nuitees, zone=transfert.zone,
+                           logement_repas=transfert.logement_repas)
 
 
 def assigner_chauffeur(transfert: TransfertModel, chauffeur: ChauffeurModel, *, jours: int | None = None,

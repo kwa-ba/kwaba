@@ -389,7 +389,8 @@ export interface AeroportAdmin {
   actif: boolean;
   /** Booking open to the travellers (the airports abroad stay closed until their prices are validated, T-H9) */
   reservation_ouverte?: boolean;
-  tarifs: { categorie: CategorieTransfert; prix: number; actif: boolean }[];
+  /** Reference prices: departure × arrival zone × range (F-04) */
+  tarifs: { zone: string; categorie: CategorieTransfert; prix: number; actif: boolean }[];
 }
 
 export interface ChauffeurAdmin {
@@ -449,6 +450,11 @@ export interface ChoixAttribution {
 export interface AdminTransfert {
   id: string;
   reference: string;
+  /** Arrival zone, board and lodging of the driver abroad (F-04, F-08) */
+  zone?: string;
+  logement_repas?: number;
+  logement_fixe?: boolean;
+  nuitees?: number;
   statut: "en_attente_paiement" | "confirme" | "chauffeur_assigne" | "termine" | "annule";
   statut_libelle: string;
   voyageur: { nom: string; email: string };
