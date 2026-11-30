@@ -217,18 +217,15 @@ def test_attribuer_proprietaire_et_chauffeur(admin, location, berline, lieu):
 
 def test_proprietaire_fondateur(admin, lieu):
     jour = timezone.localdate()
+    # F-03: the end of the programme is computed (start + 6 months), read only
     reponse = admin.post(B + 'loueurs/', {
         'nom': 'Ama Location', 'contact': 'Ama', 'telephone': '+22890000001', 'lieux': [lieu.id],
-        'fondateur_debut': jour.isoformat(), 'pays_versement': 'TG', 'operateur_versement': 'togocel',
-        'numero_versement': '90000001',
-    }, format='json')
-    assert reponse.status_code == 400  # start without end
-    reponse = admin.post(B + 'loueurs/', {
-        'nom': 'Ama Location', 'contact': 'Ama', 'telephone': '+22890000001', 'lieux': [lieu.id],
-        'fondateur_debut': jour.isoformat(), 'fondateur_fin': (jour + timedelta(days=180)).isoformat(),
-        'pays_versement': 'TG', 'operateur_versement': 'togocel', 'numero_versement': '90000001',
+        'fondateur_debut': '2026-11-18', 'fondateur_fin': '2026-12-01', 'pays_versement': 'TG',
+        'operateur_versement': 'togocel', 'numero_versement': '90000001',
     }, format='json')
     assert reponse.status_code == 201, reponse.data
+    assert reponse.data['fondateur_fin'] == '2027-05-18'
+    assert jour  # the fixture's day stays unused here
 
 
 def test_liste_et_annulation(admin, location):

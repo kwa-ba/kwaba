@@ -120,6 +120,7 @@ class ChauffeurSerializer(serializers.ModelSerializer):
     dossier = serializers.SerializerMethodField()
     # Consent to the processing of the personal data (T-H22), given by the driver: recorded with its date and text
     consentement = serializers.BooleanField(write_only=True, required=False)
+    vehicule_texte_libre = serializers.SerializerMethodField()
 
     class Meta:
         model = ChauffeurModel
@@ -129,10 +130,10 @@ class ChauffeurSerializer(serializers.ModelSerializer):
                   'contact_urgence_telephone', 'titulaire_mobile_money', 'consentement', 'consentement_donnees_le',
                   'consentement_donnees_version', 'dossier', 'actif', 'excellence', 'niveau', 'niveau_libelle', 'niveau_depuis', 'fondateur_debut', 'fondateur_fin',
                   'photo', 'photo_validee', 'pays_versement', 'operateur_versement', 'numero_versement',
-                  'nb_transferts']
+                  'nb_transferts', 'vehicule_texte_libre']
         # The level (and the Excellence pay that follows it) changes through the quarterly review only
         read_only_fields = ['excellence', 'niveau', 'niveau_depuis', 'photo_validee', 'consentement_donnees_le',
-                            'consentement_donnees_version']
+                            'consentement_donnees_version', 'fondateur_fin', 'vehicule', 'immatriculation']
         extra_kwargs = {'vehicule': {'required': False}, 'immatriculation': {'required': False},
                         'categorie': {'required': False}}
 
@@ -187,8 +188,14 @@ class ChauffeurSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({'compte_email': ['Ce compte est déjà celui d\'un autre chauffeur.']})
         data['compte_id'] = compte.id if compte else None
 
+    def get_vehicule_texte_libre(self, obj):
+        """A vehicle typed by hand before the vehicle records (F-01): to replace by its record."""
+        return bool(obj.vehicule and not obj.vehicule_id)
+
     def _suivre_vehicule(self, data):
-        """A linked vehicle record gives the range, the name and the plate; without it, they are typed."""
+        """The vehicle driven is a vehicle record (F-01): it gives the range, the name and the plate. Without one, the
+        driver has no vehicle of their own (they drive the owners' vehicles): nothing is typed by hand any more, only
+        their range is chosen."""
         vehicule_id = data.get('vehicule_id', getattr(self.instance, 'vehicule_id', None))
         if vehicule_id:
             v = locations.vehicule(vehicule_id)
@@ -196,11 +203,11 @@ class ChauffeurSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({'vehicule_id': ['Véhicule introuvable ou sans propriétaire.']})
             data.update(categorie=v['gamme'], vehicule=v['nom'], immatriculation=v['immatriculation'] or '-')
             return
-        manquants = [c for c in ('categorie', 'vehicule', 'immatriculation')
-                     if not data.get(c, getattr(self.instance, c, ''))]
-        if manquants:
-            raise serializers.ValidationError({c: ['Choisissez la fiche du véhicule, ou indiquez ce champ.']
-                                               for c in manquants})
+        if 'vehicule_id' in data and getattr(self.instance, 'vehicule_id', None):
+            # The record was unlinked: its name and plate go with it
+            data.update(vehicule='', immatriculation='')
+        if not data.get('categorie', getattr(self.instance, 'categorie', '')):
+            raise serializers.ValidationError({'categorie': ['Choisissez la gamme, ou la fiche du véhicule conduit.']})
 
     def validate(self, data):
         _garde_publication('chauffeur', self.instance, data)
@@ -212,11 +219,8 @@ class ChauffeurSerializer(serializers.ModelSerializer):
         operateur = data.get('operateur_versement', getattr(self.instance, 'operateur_versement', ''))
         if operateur not in operateurs_du_pays(pays):
             raise serializers.ValidationError({'operateur_versement': ["Cet opérateur n'existe pas dans ce pays."]})
-        debut = data.get('fondateur_debut', getattr(self.instance, 'fondateur_debut', None))
-        fin = data.get('fondateur_fin', getattr(self.instance, 'fondateur_fin', None))
-        if (debut is None) != (fin is None) or (debut and fin < debut):
-            raise serializers.ValidationError({'fondateur_fin': [
-                'Programme Fondateurs : indiquez les deux dates, la fin après le début (ou aucune).']})
+        if 'fondateur_debut' in data:
+            data['fondateur_fin'] = mobilite.fin_programme_fondateurs(data['fondateur_debut'])
         return data
 
 

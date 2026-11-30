@@ -94,8 +94,11 @@ def fin_de_grace() -> dict:
     gardes = suspendus = 0
     # Owners first: a vehicle needs its owner online
     ordre = {'proprietaire': 0, 'chauffeur': 1, 'vehicule': 2}
-    lignes = sorted(VerificationPartenaireModel.objects.filter(statut=verification.EN_LIGNE, grace_jusqu_au__lt=aujourd_hui),
-                    key=lambda v: ordre[v.objet_type])
+    # Without the grace period (R4, production), every record still under it is decided at once
+    sous_grace = VerificationPartenaireModel.objects.filter(statut=verification.EN_LIGNE, grace_jusqu_au__isnull=False)
+    if verification.grace_active():
+        sous_grace = sous_grace.filter(grace_jusqu_au__lt=aujourd_hui)
+    lignes = sorted(sous_grace, key=lambda v: ordre[v.objet_type])
     for v in lignes:
         try:
             verification._verifier_publiable(v)

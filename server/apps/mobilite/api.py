@@ -4,9 +4,25 @@ Transfers and rentals keep a range code (`gamme`), never a foreign key (ADR-019)
 transfer capacity here. The former transfer codes `confort` and `van` (before 28 November 2026, still sent by the
 published mobile app) are read as `suv` and `minibus`.
 """
+import calendar
+from datetime import date
+
 from shared.language.api import current_language
 
 from .models import GammeVehiculeModel
+
+# Founders Programme of the mobility partners (R10, F-03): its end is always the start + 6 months
+DUREE_FONDATEURS_MOIS = 6
+
+
+def fin_programme_fondateurs(debut: date | None) -> date | None:
+    """Last day of a partner's Founders Programme: the same day 6 months later (the last day of that month when it is
+    shorter). None without a start."""
+    if not debut:
+        return None
+    rang = debut.month - 1 + DUREE_FONDATEURS_MOIS
+    annee, mois = debut.year + rang // 12, rang % 12 + 1
+    return date(annee, mois, min(debut.day, calendar.monthrange(annee, mois)[1]))
 
 ALIAS = {'confort': 'suv', 'van': 'minibus'}
 # Version of the consent text to the processing of the personal data of the partners (law 2019-014, T-H22)

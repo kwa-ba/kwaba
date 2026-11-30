@@ -97,15 +97,31 @@ def fiche(v: VerificationPartenaireModel) -> dict:
                        for e in v.etapes.all()[:20]]}
 
 
+def grace_active() -> bool:
+    """The grace period counts only when switched on (R4: for the tests, `mobilite_delai_grace_actif`, off in
+    production). Off, a partner under grace is not online: only « Publié » without grace is."""
+    from apps.finance import api as finance
+
+    try:
+        return finance.parametre('mobilite_delai_grace_actif') > 0
+    except ValueError:
+        return False
+
+
 def hors_ligne(objet_type: str) -> set[int]:
-    """Partners whose workflow is not « Publié »: excluded from the offers (rides, catalogue, assignment)."""
-    return set(VerificationPartenaireModel.objects.filter(objet_type=objet_type).exclude(statut=EN_LIGNE)
-               .values_list('objet_id', flat=True))
+    """Partners whose workflow is not « Publié » (or still under a grace period that does not count): excluded from
+    the offers (rides, catalogue, assignment)."""
+    lignes = VerificationPartenaireModel.objects.filter(objet_type=objet_type)
+    if grace_active():
+        lignes = lignes.exclude(statut=EN_LIGNE)
+    else:
+        lignes = lignes.exclude(statut=EN_LIGNE, grace_jusqu_au__isnull=True)
+    return set(lignes.values_list('objet_id', flat=True))
 
 
 def en_ligne(objet_type: str, objet_id: int) -> bool:
     v = etat(objet_type, objet_id, creer=False)
-    return v is None or v.statut == EN_LIGNE
+    return v is None or (v.statut == EN_LIGNE and (v.grace_jusqu_au is None or grace_active()))
 
 
 def _passer(v: VerificationPartenaireModel, apres: str, *, par_id=None, motif: str = '', **champs) -> VerificationPartenaireModel:

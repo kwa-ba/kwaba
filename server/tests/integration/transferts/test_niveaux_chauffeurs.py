@@ -14,6 +14,7 @@ from django.utils import timezone
 from apps.finance.models import ParametreModel
 from apps.transferts import niveaux, notifications
 from apps.transferts.models import AvisChauffeurModel, ChauffeurModel, IncidentChauffeurModel, NiveauChauffeurModel
+from apps.mobilite import api as mobilite
 
 from .test_transferts_admin import _chauffeur, _client, _transfert, sans_paiement  # noqa: F401 (fixture)
 
@@ -231,13 +232,12 @@ def test_a_founder_driver_is_proposed_excellence_at_10_missions(sans_paiement, m
     _avis(chauffeur, 5, 5, voyageur.pk)
     aujourd_hui = timezone.localdate()
 
-    r = admin.patch(f'{ADMIN}{chauffeur.pk}/', {'fondateur_debut': f'{aujourd_hui - timedelta(days=30)}'},
-                    format='json')
-    assert r.status_code == 400  # both dates or none
-    r = admin.patch(f'{ADMIN}{chauffeur.pk}/', {'fondateur_debut': f'{aujourd_hui - timedelta(days=30)}',
-                                                'fondateur_fin': f'{aujourd_hui + timedelta(days=150)}'},
+    debut = aujourd_hui - timedelta(days=30)
+    # F-03: the end is computed (start + 6 months), a value sent for it is ignored
+    r = admin.patch(f'{ADMIN}{chauffeur.pk}/', {'fondateur_debut': f'{debut}', 'fondateur_fin': f'{debut}'},
                     format='json')
     assert r.status_code == 200
+    assert r.data['fondateur_fin'] == mobilite.fin_programme_fondateurs(debut).isoformat()
 
     [ligne] = [x for x in niveaux.revue()['chauffeurs'] if x['chauffeur_id'] == chauffeur.pk]
     assert (ligne['fondateur'], ligne['courses_requises'], ligne['propose']) == (True, 10, 'excellence')

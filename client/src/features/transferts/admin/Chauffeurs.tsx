@@ -164,20 +164,20 @@ export default function Chauffeurs() {
         </Champ>
         <Champ label="Véhicule conduit (fiche Véhicule)" aide="Sa gamme, son nom et sa plaque suivent la fiche" erreur={erreurs.vehicule_id}>
           <Liste value={form.vehicule_id ? String(form.vehicule_id) : ""} onChange={(e) => setForm({ ...form, vehicule_id: e.target.value ? Number(e.target.value) : null })}
-            options={[{ value: "", label: "Aucune fiche (saisie ci-dessous)" }, ...vehiculesAvecProprietaire.map((v) => ({ value: String(v.id), label: `${v.nom} · ${v.immatriculation || "sans plaque"} · ${v.proprietaire_nom ?? ""}` }))]} />
+            options={[{ value: "", label: "Aucun véhicule attitré (conduit les véhicules des propriétaires)" }, ...vehiculesAvecProprietaire.map((v) => ({ value: String(v.id), label: `${v.nom} · ${v.immatriculation || "sans plaque"} · ${v.proprietaire_nom ?? ""}` }))]} />
         </Champ>
         {!form.vehicule_id && (
           <>
-            <div className="grid grid-cols-2 gap-3">
-              <Champ label="Gamme" erreur={erreurs.categorie}><Liste value={form.categorie} onChange={(e) => setForm({ ...form, categorie: e.target.value })}
-                options={gammes.map((g) => ({ value: g.code, label: g.nom }))} /></Champ>
-              <Champ label="Immatriculation" erreur={erreurs.immatriculation}><Saisie value={form.immatriculation} onChange={(e) => setForm({ ...form, immatriculation: e.target.value })} required /></Champ>
-            </div>
-            <Champ label="Véhicule (marque, modèle, couleur)" erreur={erreurs.vehicule}><Saisie value={form.vehicule} onChange={(e) => setForm({ ...form, vehicule: e.target.value })} required placeholder="Toyota Corolla grise" /></Champ>
-            {edition && edition !== "nouveau" && (
-              <button type="button" onClick={() => creerFicheVehicule(edition)} className="px-3 py-2 rounded-xl border border-gray-200 text-sm font-semibold">
-                C&apos;est sa voiture : créer sa fiche Véhicule
-              </button>
+            <Champ label="Gamme" aide="Celle des véhicules qu'il conduit" erreur={erreurs.categorie}><Liste value={form.categorie} onChange={(e) => setForm({ ...form, categorie: e.target.value })}
+              options={gammes.map((g) => ({ value: g.code, label: g.nom }))} /></Champ>
+            {/* F-01: a vehicle typed by hand before the vehicle records is replaced by its record, never typed again */}
+            {form.vehicule && edition && edition !== "nouveau" && (
+              <div role="status" className="rounded-xl bg-amber-50 text-amber-900 text-sm p-3 space-y-2">
+                <p>Véhicule saisi à la main avant les fiches : <strong>{form.vehicule}</strong>{form.immatriculation ? ` (${form.immatriculation})` : ""}. Créez sa fiche Véhicule pour qu&apos;il puisse être proposé.</p>
+                <button type="button" onClick={() => creerFicheVehicule(edition)} className="px-3 py-2 rounded-xl bg-white border border-amber-300 text-sm font-semibold">
+                  C&apos;est sa voiture : créer sa fiche Véhicule
+                </button>
+              </div>
             )}
           </>
         )}
@@ -245,8 +245,8 @@ export default function Chauffeurs() {
         <div className="grid grid-cols-2 gap-3">
           <Champ label="Premier jour" erreur={erreurs.fondateur_debut}><Saisie type="date" value={form.fondateur_debut ?? ""}
             onChange={(e) => setForm({ ...form, fondateur_debut: e.target.value || null })} /></Champ>
-          <Champ label="Dernier jour (6 mois)" erreur={erreurs.fondateur_fin}><Saisie type="date" value={form.fondateur_fin ?? ""}
-            onChange={(e) => setForm({ ...form, fondateur_fin: e.target.value || null })} /></Champ>
+          <Champ label="Dernier jour (début + 6 mois)" aide="Calculé à l'enregistrement" erreur={erreurs.fondateur_fin}>
+            <Saisie type="date" value={form.fondateur_fin ?? ""} readOnly disabled /></Champ>
         </div>
         <p className="text-xs text-muted">Les 10 premiers chauffeurs, pendant 6 mois : niveau Excellence dès 10 missions au lieu de 20. Laissez vide hors programme.</p>
         <Interrupteur label="Actif (reçoit des courses et des missions : mis en ligne par « Publier » dans le dossier)" checked={form.actif} onChange={(v) => setForm({ ...form, actif: v })} />

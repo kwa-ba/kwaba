@@ -328,7 +328,7 @@ class PartenaireSerializer(serializers.ModelSerializer):
     categories = serializers.PrimaryKeyRelatedField(many=True, queryset=CategorieVehiculeModel.objects.all(), required=False)
     lieux = serializers.PrimaryKeyRelatedField(many=True, queryset=LieuRemiseModel.objects.all())
     nb_locations = serializers.IntegerField(source='locations.count', read_only=True)
-    nb_vehicules = serializers.IntegerField(source='vehicules.count', read_only=True)
+    nb_vehicules = serializers.SerializerMethodField()
     commission_pourcent = serializers.SerializerMethodField()
     # The owner's Kwa-Ba account (decision 3: the same account may be a partner driver)
     compte = serializers.SerializerMethodField()
@@ -345,7 +345,12 @@ class PartenaireSerializer(serializers.ModelSerializer):
                   'numero_versement', 'titulaire_mobile_money', 'type_partenaire', 'rccm', 'nif', 'representant',
                   'consentement', 'consentement_donnees_le', 'consentement_donnees_version', 'dossier', 'nb_locations',
                   'nb_vehicules', 'commission_pourcent']
-        read_only_fields = ['consentement_donnees_le', 'consentement_donnees_version']
+        read_only_fields = ['consentement_donnees_le', 'consentement_donnees_version', 'fondateur_fin']
+
+    def get_nb_vehicules(self, obj):
+        """Vehicles of the owner: their own records and the ones still linked through the former categories."""
+        ids = set(obj.vehicules.values_list('pk', flat=True)) | {c.pk for c in obj.categories.all()}
+        return len(ids)
 
     def get_commission_pourcent(self, obj):
         return float(services.taux_commission(obj))
@@ -378,10 +383,9 @@ class PartenaireSerializer(serializers.ModelSerializer):
                     pk=getattr(self.instance, 'pk', None)).exists():
                 raise serializers.ValidationError({'compte_email': ["Ce compte est déjà celui d'un autre propriétaire."]})
             data['compte_id'] = compte.id if compte else None
-        debut = data.get('fondateur_debut', getattr(self.instance, 'fondateur_debut', None))
-        fin = data.get('fondateur_fin', getattr(self.instance, 'fondateur_fin', None))
-        if bool(debut) != bool(fin) or (debut and fin <= debut):
-            raise serializers.ValidationError({'fondateur_fin': ['Indiquez le début et la fin du Programme Fondateurs (fin après le début).']})
+        if 'fondateur_debut' in data:
+            # R10, F-03: the end is always the start + 6 months
+            data['fondateur_fin'] = mobilite.fin_programme_fondateurs(data['fondateur_debut'])
         pays = data.get('pays_versement', getattr(self.instance, 'pays_versement', ''))
         operateur = data.get('operateur_versement', getattr(self.instance, 'operateur_versement', ''))
         if operateur not in operateurs_du_pays(pays):
