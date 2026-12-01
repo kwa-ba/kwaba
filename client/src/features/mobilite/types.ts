@@ -132,8 +132,14 @@ export interface VersementAConfirmer {
   quoi: string; partenaire: string; telephone_voyageur: string; montant: number; litige: string;
 }
 
+/** Decision of 1 December 2026: a checked document ending within 30 days, for the agent to call the partner. */
+export interface EcheanceProche {
+  objet_type: ObjetDossier; objet_id: number; libelle: string; piece: string; echeance: string; jours: number; telephone: string;
+}
+
 export interface ATraiter {
   versements_a_confirmer?: VersementAConfirmer[];
+  echeances?: EcheanceProche[];
   pieces: DocumentAControler[];
   a_verifier: LigneATraiter[];
   contrats_a_signer: LigneATraiter[];

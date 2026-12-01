@@ -13,7 +13,7 @@ import AControler from "./AControler";
 
 const ONGLETS: Record<ObjetDossier, string> = { chauffeur: "chauffeurs", vehicule: "vehicules", proprietaire: "proprietaires" };
 const OBJETS: Record<ObjetDossier, string> = { chauffeur: "Chauffeur", vehicule: "Véhicule", proprietaire: "Propriétaire" };
-const SECTIONS: { cle: Exclude<keyof Awaited<ReturnType<typeof lireATraiter>>, "pieces" | "versements_a_confirmer">; titre: string; aide: string }[] = [
+const SECTIONS: { cle: Exclude<keyof Awaited<ReturnType<typeof lireATraiter>>, "pieces" | "versements_a_confirmer" | "echeances">; titre: string; aide: string }[] = [
   { cle: "a_verifier", titre: "À vérifier", aide: "Dossier soumis : visite du véhicule, entretien et essai de conduite du chauffeur, puis « Valider la vérification »." },
   { cle: "contrats_a_signer", titre: "Contrats à signer", aide: "Vérifiés : émettez le contrat (B4 propriétaire, B5 chauffeur) dans Documents → Contrats." },
   { cle: "a_publier", titre: "À publier", aide: "Contrat signé : « Publier » met en ligne." },
@@ -85,6 +85,26 @@ export default function ATraiter() {
   return (
     <div className="space-y-6">
       <VersementsAConfirmer lignes={data.versements_a_confirmer ?? []} />
+      <section className="space-y-1">
+        <h2 className="font-heading font-bold text-dark">Échéances dans les 30 jours <span className="text-muted text-sm">({(data.echeances ?? []).length})</span></h2>
+        <p className="text-xs text-muted">Les alertes partent par email au partenaire (J-30, J-15, J-7) ; appelez-le ou écrivez-lui sur WhatsApp pour qu&apos;il apporte la nouvelle pièce. À l&apos;échéance, l&apos;assurance et le permis suspendent ; la visite technique, 7 jours après avec un rendez-vous.</p>
+        {(data.echeances ?? []).length === 0 ? <p className="text-sm text-muted">Rien pour l&apos;instant.</p> : (
+          <ul className="divide-y divide-gray-50">{data.echeances!.map((e) => (
+            <li key={`${e.objet_type}-${e.objet_id}-${e.piece}`} className="py-2 flex flex-wrap justify-between gap-3 text-sm">
+              <span>
+                <Pill ton={e.jours <= 7 ? "rouge" : e.jours <= 15 ? "orange" : "gris"}>J-{e.jours}</Pill>{" "}
+                <strong className="text-dark">{e.libelle}</strong> · {e.piece} · fin le {formatDate(e.echeance)}
+              </span>
+              {e.telephone && (
+                <span className="flex gap-3 shrink-0 text-xs font-semibold">
+                  <a href={`tel:${e.telephone.replace(/\s/g, "")}`} className="text-brand">Appeler</a>
+                  <a href={`https://wa.me/${e.telephone.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer" className="text-green-700">WhatsApp</a>
+                </span>
+              )}
+            </li>
+          ))}</ul>
+        )}
+      </section>
       <section className="space-y-2">
         <h2 className="font-heading font-bold text-dark">Pièces à contrôler <span className="text-muted text-sm">({data.pieces.length})</span></h2>
         <AControler />

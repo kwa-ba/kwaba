@@ -1334,7 +1334,7 @@
     "champRequis": "Required field.",
     "vehiculeApresVol": "First enter the airport, the arrival date and time to choose the vehicle.",
     "recapBloque": "Arrival too soon: choose a later date or time to see the price.",
-    "groupe": "More than 7 travellers? Book a second transfer, or <lien>write to us</lien> for a group.",
+    "groupe": "More than {nombre} travellers? Book a second transfer, or <lien>write to us</lien> for a group.",
     "groupeSujet": "Airport transfer for a group",
     "zoneArrivee": "Arrival zone",
     "zoneAide": "The price depends on the zone: give the exact address below.",

@@ -12,6 +12,8 @@ own `actif` flag (offered vehicle, driver receiving rides, active owner): publis
 the offers also exclude every partner whose workflow is not « Publié ». A partner without a workflow row predates it
 and is handled by the migration (grace period) — every record created since gets its row.
 """
+from datetime import timedelta
+
 from django.db import transaction
 from django.utils import timezone
 
@@ -78,6 +80,32 @@ def contacts(objet_type: str, objet_id: int) -> list[str]:
         proprietaire_id = objet_id if objet_type == 'proprietaire' else (locations.vehicule(objet_id) or {}).get('proprietaire_id')
         email = (locations.proprietaire(proprietaire_id) or {}).get('email') if proprietaire_id else ''
     return [email] if email else []
+
+
+def telephone(objet_type: str, objet_id: int) -> str:
+    """The partner's phone (WhatsApp), the owner's for a vehicle: the agent calls or writes about an expiry."""
+    _, locations, transferts = _modules()
+    if objet_type == 'chauffeur':
+        return (transferts.fiche_chauffeur(objet_id) or {}).get('telephone', '')
+    proprietaire_id = objet_id if objet_type == 'proprietaire' else (locations.vehicule(objet_id) or {}).get('proprietaire_id')
+    return (locations.proprietaire(proprietaire_id) or {}).get('telephone', '') if proprietaire_id else ''
+
+
+def echeances(jours: int = 30) -> list[dict]:
+    """Decision of 1 December 2026 (F-14): the documents checked ending within 30 days, for the agent who calls the
+    partner or writes on WhatsApp (the alerts go by email)."""
+    from .models import DocumentPartenaireModel
+
+    aujourd_hui = timezone.localdate()
+    lignes = []
+    for d in DocumentPartenaireModel.objects.filter(actif=True, statut='verifie', valide_jusqu_au__gte=aujourd_hui,
+                                                    valide_jusqu_au__lte=aujourd_hui + timedelta(days=jours)
+                                                    ).order_by('valide_jusqu_au'):
+        lignes.append({'objet_type': d.objet_type, 'objet_id': d.objet_id, 'libelle': libelle(d.objet_type, d.objet_id),
+                       'piece': d.get_type_display(), 'echeance': d.valide_jusqu_au,
+                       'jours': (d.valide_jusqu_au - aujourd_hui).days,
+                       'telephone': telephone(d.objet_type, d.objet_id)})
+    return lignes
 
 
 # --- State -------------------------------------------------------------------------------------------------------
@@ -265,4 +293,5 @@ def a_traiter() -> dict:
             elif v.derniere_verification_le and (aujourd_hui - v.derniere_verification_le).days >= REVERIFICATION_JOURS:
                 lignes['a_reverifier'].append(ligne)
     lignes['pieces'] = documents.a_controler()
+    lignes['echeances'] = echeances()
     return lignes
