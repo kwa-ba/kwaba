@@ -181,3 +181,35 @@ def fins_a_confirmer() -> list[dict]:
              'telephone_voyageur': t.telephone, 'montant': t.prix, 'litige': t.fin_litige}
             for t in TransfertModel.objects.filter(fin_a_confirmer=True).select_related('aeroport', 'chauffeur')
             .order_by('termine_le')]
+
+
+# --- Acceptance tests on the preprod (command mobilite creer_donnees_recette) ----------------------------------------
+
+CHAUFFEUR_RECETTE = {'prenom': 'Kossi', 'nom': 'Recette', 'telephone': '+22890009902', 'email': '',
+                     'pays_versement': 'TG', 'operateur_versement': 'togocel', 'numero_versement': '90009902',
+                     'titulaire_mobile_money': 'Kossi Recette', 'contact_urgence_nom': 'Ama Recette',
+                     'contact_urgence_telephone': '+22890009903', 'disponibilites': 'Tous les jours, 6 h – 22 h',
+                     'quartier': 'Tokoin', 'nationalite': 'Togolaise'}
+
+
+def chauffeur_recette(*, vehicule_id, gamme: str, compte_id=None) -> dict:
+    """The partner driver of the acceptance tests (idempotent, found again by phone): every kind of mission, the
+    airport of Lomé, the vehicle record given, photo validated. Their documents and publication are the mobility
+    module's. Returns {id, nom, cree}."""
+    from datetime import date
+
+    from django.utils import timezone
+
+    c, cree = ChauffeurModel.objects.get_or_create(
+        telephone=CHAUFFEUR_RECETTE['telephone'],
+        defaults={**CHAUFFEUR_RECETTE, 'categorie': gamme, 'date_naissance': date(1988, 5, 14), 'actif': True,
+                  'consentement_donnees_le': timezone.now()})
+    champs = {'actif': True, 'photo_validee': True, 'vehicule_id': vehicule_id, 'categorie': gamme,
+              'langues': ['fr', 'ee', 'en'], 'types_missions': [m for m, _ in ChauffeurModel.TYPES_MISSIONS]}
+    if compte_id and c.compte_id != compte_id and not ChauffeurModel.objects.filter(compte_id=compte_id).exclude(
+            pk=c.pk).exists():
+        champs['compte_id'] = compte_id
+    ChauffeurModel.objects.filter(pk=c.pk).update(**champs)
+    if AeroportModel.objects.filter(pk='LFW').exists():
+        c.aeroports.add('LFW')
+    return {'id': c.pk, 'nom': f'{c.prenom} {c.nom}', 'cree': cree}
