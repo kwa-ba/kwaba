@@ -1,0 +1,13 @@
+schemaVersion: 2
+manifestVersion: 279
+sourceRevision: 8dc879f6df88ecab753b4a589f8d71be7c877738
+createdAt: 2026-12-01T05:42:43Z
+services:
+  server:
+    kind: image
+    sourceRevision: 47678b2f4f0f6f7077b6035644f07cb707ff88fc
+    image: ghcr.io/kwa-ba/kwaba-server@sha256:1c2915c1e58a72ccce420df73132f0bd88deedf075b0ad50135c4cf80a63a867
+  client:
+    kind: image
+    sourceRevision: a5da5225c6dd943c2745a663758026ce54b19221
+    image: ghcr.io/kwa-ba/kwaba-client@sha256:0179cf10c1c50498c8fd29100b9cc7ba571f7bbe93bc042ecd24c148a3d0a981
