@@ -10,7 +10,12 @@ const ESPACE = "/v1/mobilite/espace";
 
 export interface LigneRevenu { objet: string; montant: number; statut: string; date: string }
 export interface Revenus { verse: number; a_venir: number; lignes: LigneRevenu[] }
-export interface Mission { produit: "transfert" | "location"; reference: string; debut: string; lieu: string; quoi: string; statut: string; montant: number }
+export interface Mission {
+  produit: "transfert" | "location"; id: string; reference: string; debut: string; lieu: string; quoi: string; statut: string;
+  montant: number;
+  /** F-12: running, the driver enters the code the traveller gives them */
+  a_terminer?: boolean;
+}
 
 export interface FicheChauffeur {
   id: number; prenom: string; nom: string; telephone: string; email: string; aeroports: string[];
@@ -49,7 +54,8 @@ export interface EspaceProprietaire {
   };
   fidelite?: { locations_sans_incident: number; seuil: number };
   vehicules?: VehiculeEspace[];
-  locations?: { reference: string; quoi: string; debut: string; fin: string; lieu: string; montant: number; statut: string }[];
+  locations?: { id: string; reference: string; quoi: string; debut: string; fin: string; lieu: string; montant: number; statut: string;
+    a_terminer?: boolean }[];
   revenus?: Revenus;
   verification?: Verification;
   dossier?: Dossier;

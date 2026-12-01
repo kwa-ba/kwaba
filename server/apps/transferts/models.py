@@ -186,6 +186,16 @@ class TransfertModel(models.Model):
     part_proprietaire = models.PositiveIntegerField(default=0, db_default=0)
     jours_mission = models.PositiveSmallIntegerField(default=1, db_default=1, help_text='Transfert transfrontalier')
     nuitees = models.PositiveSmallIntegerField(default=0, db_default=0, help_text='Transfert transfrontalier')
+    # End of the mission (F-12, decision 16): the traveller gives the code to the driver, who enters it → « Terminée »,
+    # invoice and payouts. Without it, closed automatically after the planned end; the payouts wait for an agent
+    code_fin = models.CharField(max_length=6, blank=True, default='', db_default='')
+    termine_le = models.DateTimeField(null=True, blank=True)
+    cloture = models.CharField(max_length=10, blank=True, default='', db_default='', choices=[
+        ('code', 'Code de fin de mission'), ('auto', 'Clôture automatique sans code'), ('agent', "Code saisi par l'agent")])
+    fin_a_confirmer = models.BooleanField(default=False, db_default=False, help_text='Versements bloqués : à confirmer')
+    fin_confirmee_le = models.DateTimeField(null=True, blank=True)
+    fin_confirmee_par_id = models.UUIDField(null=True, blank=True)
+    fin_litige = models.TextField(blank=True, default='', db_default='', help_text='Signalée en litige par un agent')
     # Emails sent by the worker (one flag per email: a failed sending is retried, never doubled)
     confirmation_notifiee = models.BooleanField(default=False, help_text='Paiement confirmé au voyageur')
     avis_chauffeur_demande = models.BooleanField(default=False, db_default=False,

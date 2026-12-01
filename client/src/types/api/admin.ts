@@ -386,6 +386,12 @@ export interface AdminLocation {
   permis_obtenu_le?: string | null;
   permis_verifie_le?: string | null;
   franchise?: number | null;
+  /** End of the mission (F-12): closed with the code, automatically (payouts to confirm) or by an agent */
+  termine_le?: string | null;
+  cloture?: "" | "code" | "auto" | "agent";
+  cloture_libelle?: string;
+  fin_a_confirmer?: boolean;
+  fin_litige?: string;
   /** Withholding proposed from the return check-in report, contestable 72 h by the traveller */
   retenues?: {
     proposee: number; detail: RetenuesDetail | Record<string, never>; proposee_le: string | null;
@@ -479,6 +485,12 @@ export interface AdminTransfert {
   logement_repas?: number;
   logement_fixe?: boolean;
   nuitees?: number;
+  /** End of the mission (F-12): closed with the code, automatically (payouts to confirm) or by an agent */
+  termine_le?: string | null;
+  cloture?: "" | "code" | "auto" | "agent";
+  cloture_libelle?: string;
+  fin_a_confirmer?: boolean;
+  fin_litige?: string;
   statut: "en_attente_paiement" | "confirme" | "chauffeur_assigne" | "termine" | "annule";
   statut_libelle: string;
   voyageur: { nom: string; email: string };

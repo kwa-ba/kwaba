@@ -75,7 +75,9 @@ def _fiche(c: ChauffeurModel) -> dict:
 def _missions(c: ChauffeurModel) -> list[dict]:
     from apps.locations import api as locations  # local import: the rental missions are in the module locations
 
-    transferts = [{'produit': 'transfert', 'reference': t.reference, 'debut': t.arrivee,
+    transferts = [{'produit': 'transfert', 'id': str(t.id), 'reference': t.reference, 'debut': t.arrivee,
+                   # F-12: the driver enters the code the traveller gives them at the end of the ride
+                   'a_terminer': t.statut == 'chauffeur_assigne' and t.arrivee <= timezone.now(),
                    'lieu': f'Aéroport de {t.aeroport.ville}', 'quoi': f'{tarifs.nom(t.categorie)} · vol {t.numero_vol}',
                    'statut': mobilite.LIBELLES_CYCLE[mobilite.statut_unifie(t.statut, t.arrivee)],
                    'montant': t.montant_chauffeur}
@@ -154,3 +156,33 @@ class EspacePrixVehiculeView(APIView):
 
         self._verifier(request, vehicule_id)
         return PrixVehiculeView().put(request, vehicule_id)
+
+
+class EspaceTerminerMissionView(APIView):
+    """POST {code}: the driver enters the mission end code given by the traveller (F-12): « Terminée », the invoice and
+    the payouts follow. `produit`: transfert or location (a rental with a driver)."""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, produit, pk):
+        from apps.locations import api as locations  # local import: the rental missions are in the module locations
+
+        from . import services
+
+        c = ChauffeurModel.objects.filter(compte_id=request.user.pk).first()
+        if c is None:
+            return Response({'detail': "Inscrivez-vous d'abord."}, status=status.HTTP_404_NOT_FOUND)
+        code = request.data.get('code', '')
+        try:
+            if produit == 'transfert':
+                transfert = TransfertModel.objects.filter(pk=pk, chauffeur=c).first()
+                if transfert is None:
+                    return Response({'detail': 'Mission introuvable.'}, status=status.HTTP_404_NOT_FOUND)
+                services.terminer(transfert, code)
+            elif produit == 'location':
+                if not locations.terminer_par_chauffeur(pk, c.pk, code):
+                    return Response({'detail': 'Mission introuvable.'}, status=status.HTTP_404_NOT_FOUND)
+            else:
+                return Response({'detail': 'Mission introuvable.'}, status=status.HTTP_404_NOT_FOUND)
+        except (services.TransfertErreur, ValueError) as exc:
+            return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(EspaceChauffeurView().get(request).data)

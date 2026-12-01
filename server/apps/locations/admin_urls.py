@@ -2,7 +2,7 @@ from django.urls import path
 
 from .admin_views import (
     CategorieView, CategoriesView, LieuView, LieuxView, LocationAnnulerView, LocationAttribuerView,
-    LocationCautionView, LocationPartenairesView, LocationsView, ParametresView, PartenaireView, PartenairesView,
+    LocationCautionView, LocationFinView, LocationPartenairesView, LocationsView, ParametresView, PartenaireView, PartenairesView,
     PhotoCategorieView, PhotosCategorieView, TarifsMobiliteView, IndisponibilitesView, IndisponibiliteView,
     EtatsDesLieuxView,
 )
@@ -28,6 +28,7 @@ urlpatterns = [
     path('location/locations/<uuid:pk>/attribuer/', LocationAttribuerView.as_view(), name='admin-location-attribuer'),
     path('location/locations/<uuid:pk>/annuler/', LocationAnnulerView.as_view(), name='admin-location-annuler'),
     path('location/locations/<uuid:pk>/caution/', LocationCautionView.as_view(), name='admin-location-caution'),
+    path('location/locations/<uuid:pk>/fin/', LocationFinView.as_view(), name='admin-location-fin'),
     path('location/locations/<uuid:pk>/etats-des-lieux/', EtatsDesLieuxView.as_view(),
          name='admin-location-etats-des-lieux'),
 ]

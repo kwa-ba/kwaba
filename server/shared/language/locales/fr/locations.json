@@ -44,5 +44,7 @@
   "nothing_to_contest": "Aucune retenue à contester sur cette caution.",
   "already_contested": "Vous avez déjà contesté cette retenue : Kwa-Ba l'examine.",
   "contest_too_late": "Le délai de contestation ({hours} heures) est passé.",
-  "contest_reason": "Expliquez pourquoi vous contestez la retenue (10 caractères au moins)."
+  "contest_reason": "Expliquez pourquoi vous contestez la retenue (10 caractères au moins).",
+  "end_code_wrong": "Code de fin de mission incorrect : demandez-le au voyageur.",
+  "not_in_progress": "Cette location n'est pas en cours : elle ne peut pas être terminée."
 }

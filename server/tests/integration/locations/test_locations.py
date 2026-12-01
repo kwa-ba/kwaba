@@ -268,11 +268,16 @@ def test_full_cycle_owner_and_driver_payouts(client_for, make_user, faux, catalo
     vc = VersementChauffeurLocationModel.objects.get(location=loc)
     assert (vc.montant_brut, vc.commission, vc.montant) == (28000, 4000, 24000)  # 6,000 per day for the driver
     _payes(loc)
-    paiements.passe()  # envoi
-    paiements.passe()  # FedaPay confirms: paid, rental finished
-    assert sorted(p['montant'] for p in faux.payouts) == [24000, 112000]
+    paiements.passe()
+    assert faux.payouts == []  # F-12: nothing goes before the mission end code
+    LocationModel.objects.filter(pk=loc.pk).update(debut=timezone.now() - timedelta(days=3))
+    loc.refresh_from_db()
+    services.terminer(loc, loc.code_fin)  # the code the traveller gives at the return
     loc.refresh_from_db()
     assert loc.statut == 'terminee'
+    paiements.passe()  # envoi
+    paiements.passe()  # FedaPay confirms
+    assert sorted(p['montant'] for p in faux.payouts) == [24000, 112000]
 
 
 def test_driver_only_for_the_customer_s_car(client_for, make_user, faux, catalogue, chauffeur):
@@ -455,6 +460,8 @@ def test_deposit_paid_online_then_refunded_minus_damages(client_for, make_user, 
     assert (finance.caution('location', loc.pk)['montant'], finance.caution('location', loc.pk)['statut']) == (
         60000, 'detenue')
     loc = _vehicule_rendu(loc, heures=2)
+    services.terminer(loc, loc.code_fin)  # F-12: the owner enters the code at the return
+    loc.refresh_from_db()
     with pytest.raises(services.LocationErreur, match='pièce justificative'):
         services.retenir_caution(loc, 30000, 'Rétroviseur cassé')
     services.retenir_caution(loc, 30000, 'Rétroviseur cassé', justificatifs=[photo()])

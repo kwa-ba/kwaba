@@ -148,6 +148,8 @@ class LocationSerializer(serializers.ModelSerializer):
 
     reservation = serializers.UUIDField(source='reservation_id', read_only=True)
     chauffeur_demande = serializers.IntegerField(source='chauffeur_demande_id', read_only=True)
+    # F-12: the code the traveller gives at the return (only while the rental is running)
+    code_fin = serializers.SerializerMethodField()
 
     class Meta:
         model = LocationModel
@@ -160,8 +162,12 @@ class LocationSerializer(serializers.ModelSerializer):
             'jours_hors_pays', 'chauffeur_demande', 'libelle', 'prix', 'caution', 'caution_reduite', 'caution_en_ligne', 'a_payer',
             'caution_etat', 'moyen', 'statut', 'expire_le', 'annulee_par', 'vehicule_attribue', 'avis_chauffeur',
             'paiement',
-            'remboursement', 'annulation_gratuite', 'rembourse_si_annulation', 'cree_le',
+            'remboursement', 'annulation_gratuite', 'rembourse_si_annulation', 'code_fin', 'cloture', 'termine_le',
+            'cree_le',
         ]
+
+    def get_code_fin(self, obj):
+        return obj.code_fin if obj.statut == 'partenaire_assigne' else None
 
     def get_categorie_detail(self, obj):
         return _categorie_json(self.context['request'], obj.categorie)

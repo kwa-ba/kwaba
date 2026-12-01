@@ -91,3 +91,19 @@ ASSISTANCE_CONTACT=+228 …   # contact d'assistance donné au voyageur avec les
 ## Tests
 
 `server/tests/unit/transferts/` (prix, nuit, capacité) et `server/tests/integration/transferts/` (devis, fuseaux, règles de création, cycle complet jusqu'au versement du chauffeur, annulations, expiration, accès).
+
+## Fin de mission (demande finale du 30 novembre 2026, F-12, décision 16)
+
+- Chaque transfert et chaque location a un **code de fin de mission** (4 chiffres, `code_fin`), montré au voyageur sur
+  sa page tant que la mission est en cours. Il le donne au chauffeur (ou au propriétaire au retour d'une voiture sans
+  chauffeur), qui le saisit dans `/chauffeur/espace` ou `/auto/espace` ; l'agent peut aussi le saisir au téléphone
+  (« Saisir le code de fin »). La réservation passe « Terminée », la facture et les versements suivent (prochaine passe
+  du worker, sous 48 h).
+- Sans code, le worker clôture la réservation `cloture_auto_heures` (24, Finance → Paramètres) après sa fin prévue :
+  « Terminée », alerte à l'équipe, versements **bloqués** dans Mobilité → À traiter → « Versements à confirmer ».
+  L'agent confirme (après un appel) ou signale un litige (versements gardés).
+- Aucun versement de chauffeur ou de propriétaire ne part sans le code ou la confirmation d'un agent. La caution d'une
+  location suit toujours son propre calendrier (48 h, retenues, contestation).
+- API : `POST /api/v1/transferts/espace-chauffeur/missions/<transfert|location>/<id>/terminer/`,
+  `POST /api/v1/locations/espace-proprietaire/locations/<id>/terminer/`, `POST /api/v1/admin/transferts/transferts/<id>/fin/`
+  et `POST /api/v1/admin/location/locations/<id>/fin/` (`action` : code, confirmer, litige).

@@ -126,7 +126,14 @@ export interface LigneATraiter {
   suspendu_motif: string;
 }
 
+/** F-12: a ride or a rental closed without its mission end code; its payouts wait for an agent. */
+export interface VersementAConfirmer {
+  produit: "transfert" | "location"; id: string; reference: string; fin_prevue: string; termine_le: string | null;
+  quoi: string; partenaire: string; telephone_voyageur: string; montant: number; litige: string;
+}
+
 export interface ATraiter {
+  versements_a_confirmer?: VersementAConfirmer[];
   pieces: DocumentAControler[];
   a_verifier: LigneATraiter[];
   contrats_a_signer: LigneATraiter[];

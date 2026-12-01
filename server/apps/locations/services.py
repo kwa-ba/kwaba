@@ -173,6 +173,12 @@ def heure_locale(lieu: LieuRemiseModel, naive: datetime) -> datetime:
     return naive.replace(tzinfo=ZoneInfo(lieu.fuseau))
 
 
+def _mobilite():
+    from apps.mobilite import api as mobilite  # local import: mobilite reads the vehicles of this module
+
+    return mobilite
+
+
 def nombre_de_jours(debut: datetime, fin: datetime) -> int:
     """Per started 24 h period (pick-up at 10 am, return the next day at 12 pm: 2 days)."""
     return max(1, math.ceil((fin - debut) / timedelta(hours=24)))
@@ -338,7 +344,7 @@ def creer(*, voyageur, categorie: CategorieVehiculeModel | None, formule: str, l
             franchise=categorie.franchise if formule == 'sans_chauffeur' else None,
             jours_hors_lome=jours_hors_lome if devis.prix_chauffeur else 0,
             jours_hors_pays=jours_hors_pays if devis.prix_chauffeur else 0, chauffeur_demande_id=chauffeur_demande_id,
-            statut='en_attente_paiement' if en_ligne else 'confirmee',
+            statut='en_attente_paiement' if en_ligne else 'confirmee', code_fin=_mobilite().code_fin(),
             expire_le=timezone.now() + paiements.delai_paiement() if en_ligne else None,
             **champs,
         )
@@ -584,7 +590,7 @@ def retenir_caution(location: LocationModel, montant: int, motif: str, cgv_artic
         location = LocationModel.objects.select_for_update().get(pk=location.pk)
         if not location.caution_gardee:
             raise LocationErreur("Cette location n'a pas de caution gardée par Kwa-Ba.")
-        if location.statut != 'partenaire_assigne' or location.caution_restituee_le:
+        if location.statut not in ('partenaire_assigne', 'terminee') or location.caution_restituee_le:
             raise LocationErreur("La caution a déjà été restituée, ou la location n'est plus en cours.")
         if location.debut > timezone.now():
             raise LocationErreur("Le véhicule n'a pas encore été remis : rien à retenir sur la caution.")
@@ -681,8 +687,8 @@ def restituer_cautions() -> int:
     # F-10: a proposed withholding waits for Kwa-Ba's decision; a contested one for the arbitration; a withholding
     # decided waits for the end of the contestation period
     a_restituer = (LocationModel.objects.filter(
-        statut='partenaire_assigne', caution_en_ligne=True, caution__gt=0, caution_restituee_le__isnull=True,
-        fin__lte=limite,
+        statut__in=('partenaire_assigne', 'terminee'), caution_en_ligne=True, caution__gt=0,
+        caution_restituee_le__isnull=True, fin__lte=limite,
     ).exclude(retenue_proposee__gt=0, retenue_decidee_le__isnull=True)
         .exclude(retenue_contestee_le__isnull=False, retenue_decidee_le__isnull=True)
         .exclude(retenue_contestee_le__gt=F('retenue_decidee_le'))
@@ -709,11 +715,11 @@ def envoyer_versements_partenaires() -> int:
         return 0
     envoyes = 0
     maintenant = timezone.now()
-    # Late cancellation: the rental is cancelled, but the kept share is still paid pro rata
-    statuts = ('partenaire_assigne', 'annulee')
+    # F-12: a finished rental (code, or confirmed by an agent); a late cancellation: the kept share, pro rata
+    statuts = ('terminee', 'annulee')
     # Online deposit: the owner is paid once the deposit is settled (any withheld amount is added)
     dus = VersementPartenaireModel.objects.filter(
-        statut='planifie', date_prevue__lte=maintenant, location__statut__in=statuts,
+        statut='planifie', date_prevue__lte=maintenant, location__statut__in=statuts, location__fin_a_confirmer=False,
     ).exclude(
         location__caution_en_ligne=True, location__caution__gt=0, location__caution_restituee_le__isnull=True,
     ).select_related('partenaire')[:50]
@@ -724,7 +730,7 @@ def envoyer_versements_partenaires() -> int:
             email=p.email or settings.DEFAULT_FROM_EMAIL, titulaire=p.contact,
         )
     chauffeurs = VersementChauffeurLocationModel.objects.filter(
-        statut='planifie', date_prevue__lte=maintenant, location__statut__in=statuts,
+        statut='planifie', date_prevue__lte=maintenant, location__statut__in=statuts, location__fin_a_confirmer=False,
     )[:50]
     fiches = transferts.fiches_chauffeurs(v.chauffeur_id for v in chauffeurs)
     for v in chauffeurs:
@@ -739,13 +745,65 @@ def envoyer_versements_partenaires() -> int:
     for modele in (VersementPartenaireModel, VersementChauffeurLocationModel):
         for v in modele.objects.filter(statut='en_cours').exclude(payout_id='')[:50]:
             paiements.synchroniser_payout(v)
-    # Owner and driver paid: the rental is finished
-    (LocationModel.objects.filter(statut='partenaire_assigne')
-     .filter(Q(versement__isnull=False) | Q(versement_chauffeur__isnull=False))
-     .exclude(Q(versement__isnull=False) & ~Q(versement__statut__in=('envoye', 'annule')))
-     .exclude(Q(versement_chauffeur__isnull=False) & ~Q(versement_chauffeur__statut__in=('envoye', 'annule')))
-     .update(statut='terminee'))
     return envoyes
+
+
+# --- End of the rental (F-12, decision 16) ---------------------------------------------------------------------
+
+def _liberer_versements(location: LocationModel) -> None:
+    maintenant = timezone.now()
+    for modele in (VersementPartenaireModel, VersementChauffeurLocationModel):
+        modele.objects.filter(location=location, statut='planifie', date_prevue__gt=maintenant).update(date_prevue=maintenant)
+
+
+def terminer(location: LocationModel, code, *, par_agent: bool = False) -> LocationModel:
+    """The mission end code, given by the traveller at the return: « Terminée », the invoice and the payouts follow
+    (the owner's payout still waits for the deposit to be settled)."""
+    with transaction.atomic():
+        location = LocationModel.objects.select_for_update().get(pk=location.pk)
+        if location.statut != 'partenaire_assigne' or location.debut > timezone.now():
+            raise LocationErreur(t('locations.not_in_progress'))
+        if not _mobilite().code_fin_valide(location.code_fin, code):
+            raise LocationErreur(t('locations.end_code_wrong'))
+        location.statut, location.termine_le = 'terminee', timezone.now()
+        location.cloture = 'agent' if par_agent else 'code'
+        location.save(update_fields=['statut', 'termine_le', 'cloture'])
+        _liberer_versements(location)
+    return location
+
+
+def cloturer_sans_code() -> int:
+    """A rental still running `cloture_auto_heures` (24) after its planned return is closed « Terminée » with an alert
+    to the team; its payouts wait in « Versements à confirmer » (decision 16)."""
+    from . import notifications
+
+    limite = timezone.now() - timedelta(hours=_mobilite().cloture_auto_heures())
+    closes = 0
+    for location in LocationModel.objects.filter(statut='partenaire_assigne', fin__lte=limite):
+        if LocationModel.objects.filter(pk=location.pk, statut='partenaire_assigne').update(
+                statut='terminee', termine_le=timezone.now(), cloture='auto', fin_a_confirmer=True):
+            closes += 1
+            try:
+                notifications.fin_a_confirmer(location)
+            except Exception:
+                logger.exception("Alerte de clôture automatique de la location %s en échec", location.reference)
+    return closes
+
+
+def confirmer_fin(location: LocationModel, *, par_id=None, litige: str = '') -> LocationModel:
+    with transaction.atomic():
+        location = LocationModel.objects.select_for_update().get(pk=location.pk)
+        if not location.fin_a_confirmer:
+            raise LocationErreur("Cette location n'a pas de versement à confirmer.")
+        if litige.strip():
+            location.fin_litige = litige.strip()[:2000]
+            location.save(update_fields=['fin_litige'])
+            return location
+        location.fin_a_confirmer, location.fin_litige = False, ''
+        location.fin_confirmee_le, location.fin_confirmee_par_id = timezone.now(), par_id
+        location.save(update_fields=['fin_a_confirmer', 'fin_litige', 'fin_confirmee_le', 'fin_confirmee_par_id'])
+        _liberer_versements(location)
+    return location
 
 
 def passe() -> dict:
@@ -753,6 +811,7 @@ def passe() -> dict:
 
     return {
         'locations_expirees': expirer(),
+        'locations_cloturees_sans_code': cloturer_sans_code(),
         'cautions_restituees': restituer_cautions(),
         'versements_loueurs': envoyer_versements_partenaires(),
         'emails_locations': notifications.envoyer_notifications(),

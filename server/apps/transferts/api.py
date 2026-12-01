@@ -170,3 +170,13 @@ def versements_du_proprietaire(proprietaire_id) -> list[dict]:
 def marge_proprio() -> float:
     """Band, in % of the Kwa-Ba fare, within which an owner sets their transfer price (T-H25)."""
     return float(tarifs.marge_proprio())
+
+
+def fins_a_confirmer() -> list[dict]:
+    """F-12: rides closed without their mission end code, payouts blocked until an agent confirms (« À traiter »)."""
+    return [{'produit': 'transfert', 'id': str(t.id), 'reference': t.reference, 'fin_prevue': t.arrivee,
+             'termine_le': t.termine_le, 'quoi': f'Aéroport de {t.aeroport.ville} → {t.destination[:60]}',
+             'partenaire': f'{t.chauffeur.prenom} {t.chauffeur.nom} ({t.chauffeur.telephone})' if t.chauffeur else '',
+             'telephone_voyageur': t.telephone, 'montant': t.prix, 'litige': t.fin_litige}
+            for t in TransfertModel.objects.filter(fin_a_confirmer=True).select_related('aeroport', 'chauffeur')
+            .order_by('termine_le')]

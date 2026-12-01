@@ -116,6 +116,8 @@ export interface Location {
     contestable_jusqu_au?: string | null; contestee?: boolean; decidee?: boolean;
   } | null;
   franchise?: number | null;
+  /** F-12: the code the traveller gives at the return (while the rental is running) */
+  code_fin?: string | null;
   statut: StatutLocation;
   expire_le: string | null;
   annulee_par: string;

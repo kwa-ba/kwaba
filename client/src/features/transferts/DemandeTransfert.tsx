@@ -35,7 +35,7 @@ const MOYENS: { id: MoyenPaiement; label: string; icon: typeof Smartphone }[] = 
 const champ = "w-full py-3 px-4 bg-surface border border-gray-200 rounded-xl text-base sm:text-sm text-dark focus:outline-hidden focus:ring-2 focus:ring-primary/20 focus:border-primary";
 
 function TransfertContent() {
-  const { formatFcfa, formatPrice } = useFormat();
+  const { dateVol, formatFcfa, formatPrice } = useFormat();
   const t = useTranslations("transfert");
   const tRes = useTranslations("reservation");
   const router = useRouter();
@@ -350,6 +350,8 @@ function TransfertContent() {
               <p className="text-sm text-red-700">{t("recapBloque")}</p>
             ) : choix ? (
               <dl className="text-sm space-y-2">
+                {/* F-13: the arrival in the format of the page's language */}
+                {arrivee && <div className="flex justify-between gap-3"><dt className="text-gray-600">{t("arriveeRecap")}</dt><dd className="font-medium text-dark text-right">{dateVol(arrivee)}</dd></div>}
                 <div className="flex justify-between gap-3"><dt className="text-gray-600">{t("vehicule")}</dt><dd className="font-medium text-dark">{choix.nom}</dd></div>
                 <div className="flex justify-between gap-3"><dt className="text-gray-600">{t("passagersBagages")}</dt><dd className="font-medium text-dark">{passagers} · {bagages}</dd></div>
                 <div className="flex justify-between items-center gap-3 pt-3 border-t border-gray-100">
@@ -378,8 +380,9 @@ function TransfertContent() {
 
             {erreurs.general && <p role="alert" className="text-sm text-red-700 bg-red-50 rounded-xl p-3">{erreurs.general}</p>}
 
-            <button type="submit" disabled={envoi}
-              className="w-full bg-secondary hover:bg-secondary-600 text-white font-bold py-4 rounded-2xl shadow-md disabled:opacity-60">
+            {/* F-13 (6-hour rule): no vehicle nor total, and the button stays off */}
+            <button type="submit" disabled={envoi || !!devis?.trop_tard}
+              className="w-full bg-secondary hover:bg-secondary-600 text-white font-bold py-4 rounded-2xl shadow-md disabled:opacity-60 disabled:cursor-not-allowed">
               {!connecte
                 ? t("seConnecterPourPayer")
                 : envoi

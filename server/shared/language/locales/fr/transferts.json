@@ -31,5 +31,7 @@
   "driver_level_standard": "Standard",
   "driver_level_excellence": "Excellence",
   "zone_closed": "Ce trajet n'est pas encore proposé : choisissez une autre zone d'arrivée ou écrivez-nous.",
-  "lodging_to_set": "L'équipe fixe d'abord le logement et les repas du chauffeur pour ce trajet à l'étranger : vous recevrez le montant à payer."
+  "lodging_to_set": "L'équipe fixe d'abord le logement et les repas du chauffeur pour ce trajet à l'étranger : vous recevrez le montant à payer.",
+  "end_code_wrong": "Code de fin de mission incorrect : demandez-le au voyageur.",
+  "not_in_progress": "Cette course n'est pas en cours : elle ne peut pas être terminée."
 }

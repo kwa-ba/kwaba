@@ -1345,7 +1345,8 @@
       "avepozo": "Avépozo",
       "agbodrafo": "Agbodrafo / lac Togo",
       "aneho": "Aného"
-    }
+    },
+    "arriveeRecap": "Arrivée"
   },
   "transfertDetail": {
     "statuts": {
@@ -1388,7 +1389,9 @@
     "photoChauffeur": "Photo de {nom}",
     "niveauChauffeur": "Chauffeur {niveau}",
     "dontLogement": "dont {montant} de logement et repas du chauffeur",
-    "logementAFixer": "L'équipe fixe le logement et les repas du chauffeur pour ce trajet à l'étranger : le montant à payer s'affichera ici."
+    "logementAFixer": "L'équipe fixe le logement et les repas du chauffeur pour ce trajet à l'étranger : le montant à payer s'affichera ici.",
+    "codeFin": "Code de fin de mission",
+    "codeFinAide": "Donnez ce code au chauffeur une fois arrivé à destination : il termine la course. Ne le communiquez pas avant."
   },
   "concierge": {
     "suggestions": {
@@ -1917,7 +1920,9 @@
       "contester": "Contester la retenue",
       "contestationEnvoyee": "Contestation envoyée : Kwa-Ba vous répond rapidement.",
       "contestee": "Vous avez contesté cette retenue : Kwa-Ba arbitre avant de rendre la caution.",
-      "contestationFermee": "Le délai de contestation est passé : Kwa-Ba valide la retenue avant de rendre la caution."
+      "contestationFermee": "Le délai de contestation est passé : Kwa-Ba valide la retenue avant de rendre la caution.",
+      "codeFin": "Code de fin de mission",
+      "codeFinAide": "Donnez ce code au chauffeur ou au propriétaire au retour du véhicule : il termine la location. Ne le communiquez pas avant."
     },
     "gammes": {
       "citadine": "Citadine",
@@ -2733,7 +2738,10 @@
       "verse": "Versé",
       "aVenir": "À venir",
       "aucunRevenu": "Pas encore de versement.",
-      "fcfa": "{montant} FCFA"
+      "fcfa": "{montant} FCFA",
+      "codeFin": "Code de fin",
+      "codeFinTerminer": "Terminer la mission",
+      "codeFinOk": "Mission terminée : votre versement part sous 48 h."
     },
     "statut": {
       "titre": "Ma vérification",

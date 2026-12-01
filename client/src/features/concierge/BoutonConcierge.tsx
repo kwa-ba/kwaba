@@ -7,7 +7,8 @@ import { useModule } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 /**
- * Access to the Concierge from every page of the site (except the conversation itself and the payments): a button
+ * Access to the Concierge from every page of the site (except the conversation itself and the booking and payment
+ * tunnels of the stays, transfers and rentals, where it would cover the summary or the button: F-13): a button
  * in the bottom right corner, like a chat, so that it never covers a form or a photo. Named on large screens,
  * the logo with an "AI" badge on phones. Raised above the booking bar of the listing pages on phones.
  * Nothing is shown (and no request is sent to the Concierge) while the module is hidden.
@@ -16,7 +17,8 @@ export default function BoutonConcierge() {
   const t = useTranslations("concierge");
   const pathname = usePathname();
   const affiche = useModule("concierge");
-  if (!affiche || pathname.startsWith("/concierge") || pathname.startsWith("/reservation")) return null;
+  const tunnel = ["/concierge", "/reservation", "/transfert", "/location"].some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  if (!affiche || tunnel) return null;
   const barreReservation = pathname.startsWith("/hebergements/");
   return (
     <aside aria-label="Concierge">

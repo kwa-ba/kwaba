@@ -1,0 +1,12 @@
+{% autoescape off %}Une course a été clôturée automatiquement : le code de fin de mission n'a pas été saisi.
+La facture est émise, mais les versements restent bloqués jusqu'à votre confirmation.
+
+  Référence : {{ reference }}
+  Aéroport : {{ aeroport }}, arrivée {{ arrivee }} (vol {{ vol }})
+  Destination : {{ destination }}
+  Voyageur : {{ voyageur }}, {{ telephone_voyageur }}
+  Chauffeur : {{ chauffeur }}
+
+Appelez le voyageur ou le chauffeur, puis confirmez la course ou signalez-la en litige :
+{{ url_admin }} (Mobilité → À traiter → Versements à confirmer)
+{% endautoescape %}

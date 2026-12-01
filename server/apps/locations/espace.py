@@ -149,7 +149,8 @@ def _tableau(request, p: PartenaireLocationModel) -> dict:
         # Loyal Owner: 12 % after 20 rentals without incident
         'fidelite': {'locations_sans_incident': sans_incident, 'seuil': services.LOCATIONS_FIDELE},
         'vehicules': [_fiche_vehicule(request, v) for v in vehicules],
-        'locations': [{'reference': x.reference, 'quoi': x.libelle, 'debut': x.debut, 'fin': x.fin,
+        'locations': [{'id': str(x.id), 'reference': x.reference, 'quoi': x.libelle, 'debut': x.debut, 'fin': x.fin,
+                       'a_terminer': x.statut == 'partenaire_assigne' and x.debut <= timezone.now(),
                        'lieu': x.lieu_prise.nom, 'montant': x.montant_partenaire,
                        'statut': mobilite.LIBELLES_CYCLE[mobilite.statut_unifie(x.statut, x.debut, x.fin)]}
                       for x in locations[:50]],
@@ -289,3 +290,19 @@ class EspaceIndisponibilitesView(APIView):
         v = _vehicule(request, pk)
         get_object_or_404(IndisponibiliteVehiculeModel, pk=periode_id, categorie=v).delete()
         return self.get(request, pk)
+
+
+class EspaceTerminerLocationView(APIView):
+    """POST {code}: the owner enters the mission end code the traveller gives at the return (F-12)."""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        p = _proprietaire(request)
+        location = LocationModel.objects.filter(pk=pk, partenaire=p).first() if p else None
+        if location is None:
+            return Response({'detail': 'Location introuvable.'}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            services.terminer(location, request.data.get('code', ''))
+        except services.LocationErreur as exc:
+            return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(_tableau(request, p))

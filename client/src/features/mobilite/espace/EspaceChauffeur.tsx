@@ -15,6 +15,7 @@ import { useFormat } from "@/lib/format";
 import api from "@/lib/api";
 import type { Revenus } from "./api";
 import { inscrireChauffeur, lireEspaceChauffeur } from "./api";
+import CodeFinMission from "./CodeFinMission";
 import DossierEspace from "./DossierEspace";
 import { ChampsVersement, PanneauInscription, Puces, Section, VERSEMENT_VIDE, type Versement } from "./Formulaire";
 import StatutPartenaire from "./StatutPartenaire";
@@ -163,7 +164,12 @@ export default function EspaceChauffeur() {
             <h3 className="font-heading font-bold text-dark">{t("chauffeur.missionsTitre")}</h3>
             {(data.missions ?? []).length === 0 ? <p className="text-sm text-gray-500">{t("chauffeur.aucuneMission")}</p> : (
               <ul className="divide-y divide-gray-100 text-sm">{data.missions!.map((m) => (
-                <li key={m.reference} className="py-2 flex justify-between gap-2"><span>{formatDate(m.debut)} · {m.quoi} · {m.lieu}<span className="block text-xs text-gray-500">{m.reference} · {m.statut}</span></span><strong className="tabular-nums">{formatFcfa(m.montant)}</strong></li>
+                <li key={m.reference} className="py-2 flex justify-between gap-2">
+                  <span>{formatDate(m.debut)} · {m.quoi} · {m.lieu}<span className="block text-xs text-gray-500">{m.reference} · {m.statut}</span>
+                    {m.a_terminer && <CodeFinMission url={`/v1/transferts/espace-chauffeur/missions/${m.produit}/${m.id}/terminer/`} onFait={rafraichir} />}
+                  </span>
+                  <strong className="tabular-nums">{formatFcfa(m.montant)}</strong>
+                </li>
               ))}</ul>
             )}
           </section>

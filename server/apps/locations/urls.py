@@ -1,7 +1,7 @@
 from django.urls import path
 
 from .espace import (
-    EspaceIndisponibilitesView, EspacePhotosView, EspaceProprietaireView, EspaceVehiculeView, EspaceVehiculesView,
+    EspaceIndisponibilitesView, EspacePhotosView, EspaceProprietaireView, EspaceTerminerLocationView, EspaceVehiculeView, EspaceVehiculesView,
 )
 from .views import (
     AvisChauffeurLocationView, CatalogueView, CompteRemboursementLocationView, DevisView, LocationsView, LocationView,
@@ -24,6 +24,8 @@ urlpatterns = [
          name='locations-espace-indisponibilites'),
     path('espace-proprietaire/vehicules/<int:pk>/indisponibilites/<int:periode_id>/',
          EspaceIndisponibilitesView.as_view(), name='locations-espace-indisponibilite'),
+    path('espace-proprietaire/locations/<uuid:pk>/terminer/', EspaceTerminerLocationView.as_view(),
+         name='locations-espace-terminer'),
     path('', LocationsView.as_view(), name='locations'),
     path('<uuid:pk>/', LocationView.as_view(), name='location'),
     path('<uuid:pk>/payer/', PayerLocationView.as_view(), name='location-payer'),
