@@ -17,8 +17,8 @@ import EtatsDesLieux from "./EtatsDesLieux";
 
 const STATUTS = [
   { value: "", label: "Tous les statuts" },
-  { value: "confirmee", label: "Payées, à attribuer" },
-  { value: "partenaire_assigne", label: "Attribuées" },
+  { value: "confirmee", label: "À attribuer" },
+  { value: "partenaire_assigne", label: "Attribuées (et en cours)" },
   { value: "en_attente_paiement", label: "En attente de paiement" },
   { value: "terminee", label: "Terminées" },
   { value: "annulee", label: "Annulées" },

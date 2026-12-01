@@ -2923,7 +2923,8 @@
       "franchiseAide": "Required to offer the vehicle without a driver: it is shown on the listing. The driver is liable up to this amount only, except in case of gross negligence.",
       "engagementAutreConducteur": "My insurance covers another driver",
       "engagementChauffeur": "My insurance covers driving by a partner driver and carrying my passengers",
-      "fourchette": "Market price: {min} to {max} per day (indication)"
+      "fourchette": "Market price: {min} to {max} per day (indication)",
+      "rdvVisite": "Appointment for the new roadworthiness test (if expired: 7 more days)"
     },
     "formulaire": {
       "sections": {

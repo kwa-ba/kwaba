@@ -58,7 +58,7 @@ export interface DocumentPartenaire {
   valide_jusqu_au: string | null;
   /** Permis: categories; assurance: type, passagers, pays; carte grise: titulaire */
   meta: { categories?: string[]; pays?: string[]; type?: string; passagers?: boolean; titulaire?: string; lien_titulaire?: string;
-    vu_en_original?: boolean };
+    vu_en_original?: boolean; categorie_d_vue?: boolean; recepisse?: boolean };
   statut: "soumis" | "verifie" | "refuse";
   motif_refus: string;
   /** The file is kept until the team decides (then deleted). */

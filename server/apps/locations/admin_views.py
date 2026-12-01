@@ -114,6 +114,7 @@ class CategorieSerializer(serializers.ModelSerializer):
                   'assurance_fin', 'visite_technique_fin', 'numero_chassis', 'premiere_circulation', 'couleur',
                   'kilometrage', 'equipements_securite', 'km_inclus_jour', 'sortie_territoire', 'zone_prise_en_charge',
                   'fumeur', 'animaux', 'franchise', 'assurance_autre_conducteur', 'assurance_chauffeur_passagers',
+                  'visite_technique_rdv',
                   'dossier', 'actif', 'ordre']
         read_only_fields = ['caution']
         # F-11: a vehicle registers with its range, make and model and seats; the name follows the model
@@ -369,6 +370,14 @@ class PartenaireSerializer(serializers.ModelSerializer):
     def get_dossier(self, obj):
         d = mobilite.dossier_partenaire('proprietaire', obj.pk)
         return {'complet': d['complet'], 'manquants': d['manquants']}
+
+    def validate_telephone(self, valeur):
+        """F-16: one record per phone number among the owners."""
+        cle = mobilite.cle_telephone(valeur)
+        autres = PartenaireLocationModel.objects.exclude(pk=getattr(self.instance, 'pk', None)).values_list('telephone', flat=True)
+        if cle and any(mobilite.cle_telephone(t) == cle for t in autres):
+            raise serializers.ValidationError('Un propriétaire a déjà ce numéro de téléphone : complétez sa fiche.')
+        return valeur
 
     def validate(self, data):
         _garde_publication('proprietaire', self.instance, data)

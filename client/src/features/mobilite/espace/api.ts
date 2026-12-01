@@ -40,7 +40,7 @@ export interface VehiculeEspace {
   annee: number | null; numero_chassis: string; premiere_circulation: string | null; couleur: string;
   kilometrage: number | null; equipements_securite: string[]; km_inclus_jour: number | null; sortie_territoire: boolean;
   zone_prise_en_charge: string; fumeur: boolean; animaux: boolean; actif: boolean; franchise: number | null;
-  assurance_autre_conducteur: boolean; assurance_chauffeur_passagers: boolean;
+  assurance_autre_conducteur: boolean; assurance_chauffeur_passagers: boolean; visite_technique_rdv?: string | null;
   photos: { id: number; url: string; angle: string }[];
   verification: Verification; dossier: Dossier;
 }

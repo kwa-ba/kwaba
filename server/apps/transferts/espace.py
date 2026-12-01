@@ -21,7 +21,7 @@ from .models import AeroportModel, ChauffeurModel, TransfertModel, VersementChau
 # publication stay with the team
 CHAMPS = ['prenom', 'nom', 'telephone', 'email', 'aeroports', 'date_naissance', 'langues', 'types_missions',
           'disponibilites', 'contact_urgence_nom', 'contact_urgence_telephone', 'pays_versement', 'operateur_versement',
-          'numero_versement', 'titulaire_mobile_money']
+          'numero_versement', 'titulaire_mobile_money', 'quartier', 'nationalite']
 
 
 class EspaceChauffeurSerializer(serializers.ModelSerializer):
@@ -37,6 +37,14 @@ class EspaceChauffeurSerializer(serializers.ModelSerializer):
     def validate_date_naissance(self, valeur):
         if not mobilite.majeur(valeur):
             raise serializers.ValidationError('18 ans au moins.')
+        return valeur
+
+    def validate_telephone(self, valeur):
+        """F-16: one record per phone number among the drivers (the same account may be an owner too)."""
+        cle = mobilite.cle_telephone(valeur)
+        autres = ChauffeurModel.objects.exclude(pk=getattr(self.instance, 'pk', None)).values_list('telephone', flat=True)
+        if cle and any(mobilite.cle_telephone(t) == cle for t in autres):
+            raise serializers.ValidationError('Ce numéro est déjà inscrit comme chauffeur : contactez Kwa-Ba.')
         return valeur
 
     def validate_types_missions(self, valeur):

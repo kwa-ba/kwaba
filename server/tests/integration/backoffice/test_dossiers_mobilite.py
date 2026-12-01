@@ -90,8 +90,9 @@ def test_les_controles_automatiques_du_permis(admin):
 
     r = _deposer(admin, 'chauffeur', c.pk, **base, delivre_le=f'{AUJOURD_HUI - timedelta(days=365 * 2)}')
     assert r.status_code == 400 and '3 ans' in r.data['delivre_le']
+    # F-16: only the date the licence was obtained is required (categories, number and validity are optional)
     r = _deposer(admin, 'chauffeur', c.pk, **{**base, 'meta': {}}, delivre_le='2015-01-10')
-    assert r.status_code == 400 and 'meta' in r.data
+    assert r.status_code == 201
     r = _deposer(admin, 'chauffeur', c.pk, **{**base, 'valide_jusqu_au': f'{AUJOURD_HUI - timedelta(days=1)}'},
                  delivre_le='2015-01-10')
     assert r.status_code == 400 and 'expiré' in r.data['valide_jusqu_au']

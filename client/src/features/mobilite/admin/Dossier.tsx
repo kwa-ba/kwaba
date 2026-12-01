@@ -20,7 +20,7 @@ const ETATS: Record<EtatPiece, { libelle: string; ton: "gris" | "orange" | "vert
 // What each document asks for (the server checks the rules: licence 3 years old, record of less than 3 months…)
 const CHAMPS: Record<TypeDocument, { numero?: string; delivre?: string; validite?: boolean }> = {
   identite: { numero: "Numéro (facultatif)", validite: true },
-  permis: { numero: "Numéro du permis", delivre: "Obtenu le (3 ans au moins)", validite: true },
+  permis: { numero: "Numéro (facultatif)", delivre: "Obtenu le (3 ans au moins, seule date exigée)", validite: true },
   casier: { delivre: "Délivré le (moins de 3 mois)" },
   formation: { delivre: "Date de la formation Kwa-Ba" },
   carte_grise: { numero: "Numéro de la carte grise" },
@@ -31,9 +31,9 @@ const CHAMPS: Record<TypeDocument, { numero?: string; delivre?: string; validite
 };
 
 type Formulaire = { numero: string; delivre_le: string; valide_jusqu_au: string; categories: string; pays: string; type: string; titulaire: string;
-  lien_titulaire: string; vu: boolean; fichier: File | null };
+  lien_titulaire: string; vu: boolean; categorieD: boolean; recepisse: boolean; fichier: File | null };
 const VIDE: Formulaire = { numero: "", delivre_le: "", valide_jusqu_au: "", categories: "B", pays: "TG", type: "", titulaire: "",
-  lien_titulaire: "", vu: false, fichier: null };
+  lien_titulaire: "", vu: false, categorieD: false, recepisse: false, fichier: null };
 const liste = (texte: string) => texte.split(/[,\s;]+/).map((x) => x.trim()).filter(Boolean);
 
 /** Opens the file of a document in a new tab, read with the agent's token (never a public URL); the API logs it. */
@@ -62,6 +62,8 @@ function details(d: DocumentPartenaire) {
     d.meta.titulaire && `titulaire ${d.meta.titulaire}`,
     d.meta.lien_titulaire && `lien : ${d.meta.lien_titulaire}`,
     d.meta.vu_en_original && "vu en original",
+    d.meta.categorie_d_vue && "catégorie D vue",
+    d.meta.recepisse && "récépissé (original sous 30 jours)",
   ];
   return morceaux.filter(Boolean).join(" · ");
 }
@@ -91,7 +93,8 @@ export default function Dossier({ objet, id }: { objet: ObjetDossier; id: number
     const corps = new FormData();
     corps.append("type", type);
     for (const champ of ["numero", "delivre_le", "valide_jusqu_au"] as const) if (form[champ]) corps.append(champ, form[champ]);
-    const meta = type === "permis" ? { categories: liste(form.categories) }
+    const meta = type === "permis" ? { categories: liste(form.categories), categorie_d_vue: form.categorieD }
+      : type === "casier" ? { recepisse: form.recepisse }
       : type === "assurance" ? { pays: liste(form.pays), type: form.type, passagers: true }
         : type === "carte_grise" ? { titulaire: form.titulaire, lien_titulaire: form.lien_titulaire } : {};
     // F-11: the agent photographs the document during the visit and ticks « vu en original »
@@ -160,7 +163,21 @@ export default function Dossier({ objet, id }: { objet: ObjetDossier; id: number
                 {CHAMPS[p.type].numero && <Champ label={CHAMPS[p.type].numero!} erreur={erreurs.numero}><Saisie value={form.numero} onChange={(e) => setForm({ ...form, numero: e.target.value })} /></Champ>}
                 {CHAMPS[p.type].delivre && <Champ label={CHAMPS[p.type].delivre!} erreur={erreurs.delivre_le}><Saisie type="date" value={form.delivre_le} onChange={(e) => setForm({ ...form, delivre_le: e.target.value })} /></Champ>}
                 {CHAMPS[p.type].validite && <Champ label="Valide jusqu'au" erreur={erreurs.valide_jusqu_au}><Saisie type="date" value={form.valide_jusqu_au} onChange={(e) => setForm({ ...form, valide_jusqu_au: e.target.value })} /></Champ>}
-                {p.type === "permis" && <Champ label="Catégories (B, D…)" erreur={erreurs.meta}><Saisie value={form.categories} onChange={(e) => setForm({ ...form, categories: e.target.value })} /></Champ>}
+                {p.type === "permis" && (
+                  <>
+                    <Champ label="Catégories (facultatif : B, D…)" erreur={erreurs.meta}><Saisie value={form.categories} onChange={(e) => setForm({ ...form, categories: e.target.value })} /></Champ>
+                    <label className="flex items-center gap-2 text-xs col-span-2">
+                      <input type="checkbox" checked={form.categorieD} onChange={(e) => setForm({ ...form, categorieD: e.target.checked })} className="accent-primary w-4 h-4" />
+                      Catégorie D vue (minibus de plus de 8 passagers)
+                    </label>
+                  </>
+                )}
+                {p.type === "casier" && (
+                  <label className="flex items-center gap-2 text-xs col-span-2">
+                    <input type="checkbox" checked={form.recepisse} onChange={(e) => setForm({ ...form, recepisse: e.target.checked })} className="accent-primary w-4 h-4" />
+                    Récépissé de demande (l&apos;original est attendu sous 30 jours ; relance automatique)
+                  </label>
+                )}
                 {p.type === "assurance" && (
                   <>
                     <Champ label="Type de couverture"><Saisie value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} placeholder="Tous risques" /></Champ>

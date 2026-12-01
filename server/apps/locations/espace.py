@@ -31,7 +31,7 @@ CHAMPS_VEHICULE = ['nom', 'gamme', 'exemple_modele', 'description', 'places', 'b
                    'climatisation', 'prix_jour', 'sans_chauffeur', 'avec_chauffeur', 'caution_jours', 'immatriculation',
                    'annee', 'numero_chassis', 'premiere_circulation', 'couleur', 'kilometrage', 'equipements_securite',
                    'km_inclus_jour', 'sortie_territoire', 'zone_prise_en_charge', 'fumeur', 'animaux', 'franchise',
-                   'assurance_autre_conducteur', 'assurance_chauffeur_passagers']
+                   'assurance_autre_conducteur', 'assurance_chauffeur_passagers', 'visite_technique_rdv']
 # Once checked by the team, what identifies the vehicle changes only through the team (T-H7)
 VERROUILLES = ['gamme', 'immatriculation', 'numero_chassis', 'premiere_circulation']
 
@@ -44,6 +44,14 @@ class EspaceProprietaireSerializer(serializers.ModelSerializer):
         model = PartenaireLocationModel
         fields = [*CHAMPS_PROPRIETAIRE, 'consentement']
         extra_kwargs = {'titulaire_mobile_money': {'required': True}}
+
+    def validate_telephone(self, valeur):
+        """F-16: one record per phone number among the owners."""
+        cle = mobilite.cle_telephone(valeur)
+        autres = PartenaireLocationModel.objects.exclude(pk=getattr(self.instance, 'pk', None)).values_list('telephone', flat=True)
+        if cle and any(mobilite.cle_telephone(t) == cle for t in autres):
+            raise serializers.ValidationError('Ce numéro est déjà inscrit comme propriétaire : contactez Kwa-Ba.')
+        return valeur
 
     def validate(self, data):
         if self.instance is None and not data.get('consentement'):

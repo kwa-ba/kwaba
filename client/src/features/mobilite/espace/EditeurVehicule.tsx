@@ -30,7 +30,7 @@ type Formulaire = {
   caution_jours: string; immatriculation: string; annee: string; numero_chassis: string; premiere_circulation: string;
   couleur: string; kilometrage: string; equipements_securite: string[]; km_inclus_jour: string; sortie_territoire: boolean;
   zone_prise_en_charge: string; fumeur: boolean; animaux: boolean; franchise: string; assurance_autre_conducteur: boolean;
-  assurance_chauffeur_passagers: boolean;
+  assurance_chauffeur_passagers: boolean; visite_technique_rdv: string;
 };
 
 const texte = (v: number | string | null | undefined) => (v === null || v === undefined ? "" : String(v));
@@ -46,7 +46,7 @@ function depuis(v?: VehiculeEspace): Formulaire {
     km_inclus_jour: texte(v?.km_inclus_jour), sortie_territoire: v?.sortie_territoire ?? false,
     zone_prise_en_charge: v?.zone_prise_en_charge ?? "", fumeur: v?.fumeur ?? false, animaux: v?.animaux ?? false,
     franchise: texte(v?.franchise), assurance_autre_conducteur: v?.assurance_autre_conducteur ?? false,
-    assurance_chauffeur_passagers: v?.assurance_chauffeur_passagers ?? false,
+    assurance_chauffeur_passagers: v?.assurance_chauffeur_passagers ?? false, visite_technique_rdv: v?.visite_technique_rdv ?? "",
   };
 }
 
@@ -54,7 +54,8 @@ function versApi(f: Formulaire) {
   const nombre = (s: string) => (s.trim() === "" ? null : Number(s));
   return { ...f, places: Number(f.places), bagages: Number(f.bagages), caution_jours: Number(f.caution_jours), prix_jour: nombre(f.prix_jour),
     annee: nombre(f.annee), kilometrage: nombre(f.kilometrage), km_inclus_jour: nombre(f.km_inclus_jour),
-    premiere_circulation: f.premiere_circulation || null, franchise: nombre(f.franchise) };
+    premiere_circulation: f.premiere_circulation || null, franchise: nombre(f.franchise),
+    visite_technique_rdv: f.visite_technique_rdv || null };
 }
 
 /** The 8 photos of the vehicle, one by angle (T-H5): each upload replaces the photo of its angle. */
@@ -267,6 +268,7 @@ export default function EditeurVehicule({ vehicule, onChange, onFermer, fourchet
         <p className="text-xs font-bold uppercase tracking-wide text-amber-700 pt-2">{t("niveauEnLigne")}</p>
         <div className="grid sm:grid-cols-2 gap-3">
           {saisie("immatriculation", t("immatriculation"))}
+          {saisie("visite_technique_rdv", t("rdvVisite"), "date")}
           <div>
             {saisie("prix_jour", t("prix"), "number")}
             {fourchette && <span className="block text-xs text-gray-500 mt-1">{t("fourchette", { min: formatFcfa(fourchette[0]), max: formatFcfa(fourchette[1]) })}</span>}

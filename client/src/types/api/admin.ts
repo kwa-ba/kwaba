@@ -267,6 +267,8 @@ export interface CategorieVehicule {
   annee: number | null;
   assurance_fin: string | null;
   visite_technique_fin: string | null;
+  /** Decision 15 (F-14): with an appointment, online 7 days after the end of the test */
+  visite_technique_rdv?: string | null;
   /** Record C4 (T-H5 / T-H20) */
   numero_chassis?: string;
   premiere_circulation?: string | null;
@@ -447,6 +449,9 @@ export interface ChauffeurAdmin {
   disponibilites?: string;
   contact_urgence_nom?: string;
   contact_urgence_telephone?: string;
+  /** F-16: optional (a district, never a precise address) */
+  quartier?: string;
+  nationalite?: string;
   titulaire_mobile_money?: string;
   /** Consent to the processing of the personal data (T-H22): written with `consentement: true` */
   consentement?: boolean;
@@ -468,6 +473,8 @@ export interface ChauffeurAdmin {
   pays_versement: string;
   operateur_versement: string;
   numero_versement: string;
+  /** F-15: finished missions of the review period, the figure of the review */
+  nb_missions?: number;
   nb_transferts: number;
 }
 

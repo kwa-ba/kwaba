@@ -210,9 +210,10 @@ def test_a_loss_is_covered_by_the_fund_with_its_decision(mois_paye, saisie):  # 
     assert (g02.compte_argent_id, g02.sens, g02.montant, g02.piece_reference) == ('GARANTIE', 'entree', 3_000,
                                                                                     sinistre['numero'])
     # The loss paid is the only charge (658); the reserve is taken back outside the result (118 / 1301)
-    mois = timezone.localdate().replace(day=1)
-    sinistre_paye = {e['compte_general']: (e['debit'], e['credit']) for e in _ecritures_de('D04', mois)}
-    reprise = {e['compte_general']: (e['debit'], e['credit']) for e in _ecritures_de('G02', mois)}
+    # The expense is dated the day before: on the 1st of a month, its lines are in the previous month
+    mois = {timezone.localdate().replace(day=1), (timezone.localdate() - timedelta(days=1)).replace(day=1)}
+    sinistre_paye = {e['compte_general']: (e['debit'], e['credit']) for m in mois for e in _ecritures_de('D04', m)}
+    reprise = {e['compte_general']: (e['debit'], e['credit']) for m in mois for e in _ecritures_de('G02', m)}
     assert sinistre_paye['658'] == (5_000, 0)
     assert reprise == {'118': (3_000, 0), '1301': (0, 3_000)}
     # Covered once; the expense is not cancelled while the fund covers it

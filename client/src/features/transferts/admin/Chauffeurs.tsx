@@ -20,7 +20,7 @@ import { DossierPartenaire, HabilitationTransfrontaliere, useGammes } from "@/fe
 import { useCategoriesAdmin } from "@/features/locations";
 import type { ChauffeurAdmin } from "@/types/api/admin";
 
-type Formulaire = Omit<ChauffeurAdmin, "id" | "nb_transferts" | "niveau" | "niveau_libelle" | "niveau_depuis" | "photo" | "photo_validee"
+type Formulaire = Omit<ChauffeurAdmin, "id" | "nb_transferts" | "nb_missions" | "niveau" | "niveau_libelle" | "niveau_depuis" | "photo" | "photo_validee"
   | "compte" | "vehicule_fiche" | "categorie_libelle" | "compte_email" | "vehicule_id" | "dossier" | "consentement_donnees_le"
   | "consentement_donnees_version"> & { compte_email: string; vehicule_id: number | null };
 const MISSIONS: [NonNullable<ChauffeurAdmin["types_missions"]>[number], string][] = [
@@ -38,7 +38,7 @@ const INCIDENTS: Record<TypeIncident, string> = {
 const VIDE: Formulaire = { prenom: "", nom: "", telephone: "", email: "", aeroports: [], categorie: "berline", vehicule: "", immatriculation: "",
   actif: true, excellence: false, fondateur_debut: null, fondateur_fin: null, pays_versement: "TG", operateur_versement: "", numero_versement: "",
   compte_email: "", vehicule_id: null, date_naissance: null, langues: ["fr"], types_missions: ["transfert"], disponibilites: "",
-  contact_urgence_nom: "", contact_urgence_telephone: "", titulaire_mobile_money: "", consentement: false };
+  contact_urgence_nom: "", contact_urgence_telephone: "", titulaire_mobile_money: "", quartier: "", nationalite: "", consentement: false };
 
 export default function Chauffeurs() {
   const queryClient = useQueryClient();
@@ -65,11 +65,11 @@ export default function Chauffeurs() {
       const { prenom, nom, telephone, email, aeroports, categorie, vehicule, immatriculation, actif, excellence, pays_versement,
         operateur_versement, numero_versement, fondateur_debut = null, fondateur_fin = null, compte, vehicule_id = null,
         date_naissance = null, langues = [], types_missions = [], disponibilites = "", contact_urgence_nom = "",
-        contact_urgence_telephone = "", titulaire_mobile_money = "" } = c;
+        contact_urgence_telephone = "", titulaire_mobile_money = "", quartier = "", nationalite = "" } = c;
       setForm({ prenom, nom, telephone, email, aeroports, categorie, vehicule, immatriculation, actif, excellence, pays_versement,
         operateur_versement, numero_versement, fondateur_debut, fondateur_fin, compte_email: compte?.email ?? "", vehicule_id,
         date_naissance, langues, types_missions, disponibilites, contact_urgence_nom, contact_urgence_telephone,
-        titulaire_mobile_money, consentement: false });
+        titulaire_mobile_money, quartier, nationalite, consentement: false });
     }
     setErreurs({});
   };
@@ -112,7 +112,8 @@ export default function Chauffeurs() {
     { titre: "Chauffeur", masquerMobile: true, cellule: (c) => <div><p className="font-semibold text-dark">{c.prenom} {c.nom}</p><p className="text-xs text-muted">{c.telephone}{c.compte && ` · compte ${c.compte.email}`}</p></div> },
     { titre: "Véhicule", cellule: (c) => <span className="text-xs">{nomCategorie(c.categorie)} · {c.vehicule} · {c.immatriculation}</span> },
     { titre: "Aéroports", cellule: (c) => <span className="text-xs">{c.aeroports.join(", ") || "-"}</span> },
-    { titre: "Courses", cellule: (c) => <span className="tabular-nums">{c.nb_transferts}</span> },
+    // F-15: the same figure as « Missions » in the review of the levels (finished missions of the period)
+    { titre: "Missions", cellule: (c) => <span className="tabular-nums" title="Missions terminées sur la période de la revue">{c.nb_missions ?? 0}</span> },
     { titre: "Niveau", cellule: (c) => <Pill ton={NIVEAUX[c.niveau ?? "standard"].ton}>{NIVEAUX[c.niveau ?? "standard"].libelle}</Pill> },
     { titre: "Dossier", cellule: (c) => c.dossier && <Pill ton={c.dossier.complet ? "vert" : "orange"}>{c.dossier.complet ? "Complet" : `${c.dossier.manquants.length} à compléter`}</Pill> },
     { titre: "Photo", cellule: (c) => c.photo_validee ? <Pill ton="vert">Validée</Pill>
@@ -203,6 +204,12 @@ export default function Chauffeurs() {
           </Champ>
           <Champ label="Langues parlées (fr, ee, en…)" erreur={erreurs.langues}>
             <Saisie value={(form.langues ?? []).join(", ")} onChange={(e) => setForm({ ...form, langues: e.target.value.split(/[,\s;]+/).filter(Boolean) })} />
+          </Champ>
+          <Champ label="Quartier (facultatif)" aide="Pas d'adresse précise" erreur={erreurs.quartier}>
+            <Saisie value={form.quartier ?? ""} maxLength={80} onChange={(e) => setForm({ ...form, quartier: e.target.value })} placeholder="Bè, Tokoin…" />
+          </Champ>
+          <Champ label="Nationalité (facultatif)" erreur={erreurs.nationalite}>
+            <Saisie value={form.nationalite ?? ""} maxLength={60} onChange={(e) => setForm({ ...form, nationalite: e.target.value })} />
           </Champ>
           <Champ label="Contact d'urgence" erreur={erreurs.contact_urgence_nom}>
             <Saisie value={form.contact_urgence_nom ?? ""} onChange={(e) => setForm({ ...form, contact_urgence_nom: e.target.value })} />
@@ -387,7 +394,7 @@ function RevueNiveaux() {
           <>
             <ActionButton onClick={() => garder(l, l.propose)}>Valider {NIVEAUX[l.propose].libelle}</ActionButton>
             {(["standard", "excellence"] as const).filter((n) => n !== l.propose).map((n) => (
-              <ActionButton key={n} onClick={() => garder(l, n)}>{NIVEAUX[n].libelle}</ActionButton>
+              <ActionButton key={n} onClick={() => garder(l, n)}>{NIVEAUX[n].libelle} (motif requis)</ActionButton>
             ))}
           </>
         )} />

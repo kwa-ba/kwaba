@@ -22,8 +22,9 @@ from .models import AlerteExpirationModel, DocumentPartenaireModel, Verification
 logger = logging.getLogger('apps.mobilite')
 
 PALIERS = (7, 15, 30)
-# Documents whose end takes the partner offline (the travel document only ends the cross-border clearance)
-SUSPENDENT = {'identite', 'permis', 'assurance', 'visite_technique'}
+# Documents whose end takes the partner offline at once (F-14: for safety, the insurance and the licence only); the
+# roadworthiness test is tolerated 7 days with an appointment (decision 15); the travel document ends the clearance
+SUSPENDENT = {'permis', 'assurance'}
 
 
 def _envoyer(gabarit: str, sujet: str, destinataires: list[str], contexte: dict) -> None:
@@ -70,10 +71,21 @@ def suspendre_expires() -> int:
     """A document past its date takes its partner offline, once (step 0 recorded)."""
     aujourd_hui = timezone.localdate()
     suspendus = 0
-    for doc in DocumentPartenaireModel.objects.filter(actif=True, type__in=SUSPENDENT, valide_jusqu_au__lt=aujourd_hui):
+    from . import api
+
+    tolerance = api.visite_technique_tolerance_jours()
+    for doc in DocumentPartenaireModel.objects.filter(actif=True, type__in={*SUSPENDENT, 'visite_technique', 'passeport'},
+                                                      valide_jusqu_au__lt=aujourd_hui):
         if AlerteExpirationModel.objects.filter(document=doc, palier=0).exists():
             continue
+        if doc.type == 'visite_technique':
+            rdv = (_vehicule(doc.objet_id) or {}).get('visite_technique_rdv')
+            if rdv and (aujourd_hui - doc.valide_jusqu_au).days <= tolerance:
+                continue  # online up to 7 days with an appointment
         AlerteExpirationModel.objects.create(document=doc, palier=0)
+        if doc.type == 'passeport':
+            _retirer_habilitation(doc)
+            continue
         if not verification.en_ligne(doc.objet_type, doc.objet_id):
             continue
         motif = f"{doc.get_type_display()} expirée le {doc.valide_jusqu_au:%d/%m/%Y}"
@@ -86,6 +98,49 @@ def suspendre_expires() -> int:
         except Exception:
             logger.exception('Email de suspension non envoyé (%s)', doc.pk)
     return suspendus
+
+
+def _vehicule(vehicule_id) -> dict | None:
+    from apps.locations import api as locations  # local import: the vehicles are in the module locations
+
+    return locations.vehicule(vehicule_id)
+
+
+def _retirer_habilitation(doc: DocumentPartenaireModel) -> None:
+    """F-14: an expired travel document deactivates the cross-border clearance; the driver stays active in Togo."""
+    from .models import HabilitationTransfrontaliereModel
+
+    if HabilitationTransfrontaliereModel.objects.filter(chauffeur_id=doc.objet_id, actif=True).update(actif=False):
+        contexte = {'partenaire': verification.libelle(doc.objet_type, doc.objet_id),
+                    'motif': f"Pièce de voyage expirée le {doc.valide_jusqu_au:%d/%m/%Y} : habilitation pour l'étranger "
+                             "désactivée (le chauffeur reste actif au Togo)"}
+        try:
+            _envoyer('suspension', f"[Kwa-Ba] Habilitation désactivée : {contexte['partenaire']}",
+                     verification.contacts(doc.objet_type, doc.objet_id) + _equipe(), contexte)
+        except Exception:
+            logger.exception("Email d'habilitation désactivée non envoyé (%s)", doc.pk)
+
+
+def relancer_recepisses() -> int:
+    """F-14 / F-16: a criminal record accepted on its receipt never suspends; the partner and the team are reminded
+    once, 30 days (setting) after it, to bring the original."""
+    from . import api
+
+    limite = timezone.now() - timedelta(days=api.casier_recepisse_delai_jours())
+    relances = 0
+    for doc in DocumentPartenaireModel.objects.filter(actif=True, type='casier', meta__recepisse=True, depose_le__lte=limite):
+        if not cache.add(f'mobilite:recepisse:{doc.pk}', 1, 400 * 86400):
+            continue
+        contexte = {'piece': "Casier judiciaire (récépissé de demande)",
+                    'partenaire': verification.libelle(doc.objet_type, doc.objet_id),
+                    'echeance': timezone.localtime(doc.depose_le).strftime('%d/%m/%Y'), 'jours': 0}
+        try:
+            _envoyer('echeance', f"[Kwa-Ba] Casier judiciaire : original attendu ({contexte['partenaire']})",
+                     verification.contacts(doc.objet_type, doc.objet_id) + _equipe(), contexte)
+            relances += 1
+        except Exception:
+            logger.exception('Relance du récépissé non envoyée (%s)', doc.pk)
+    return relances
 
 
 def fin_de_grace() -> dict:
@@ -130,7 +185,7 @@ def reverifier() -> int:
 def passe() -> dict:
     stats = {}
     for nom, etape in (('alertes_echeance', alerter), ('suspendus_echeance', suspendre_expires),
-                       ('a_reverifier', reverifier)):
+                       ('relances_recepisse', relancer_recepisses), ('a_reverifier', reverifier)):
         try:
             stats[nom] = etape()
         except Exception:

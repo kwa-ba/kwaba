@@ -2923,7 +2923,8 @@
       "franchiseAide": "Obligatoire pour proposer le véhicule sans chauffeur : elle est affichée sur l'annonce. Le conducteur n'est responsable qu'à hauteur de ce montant, sauf faute grave.",
       "engagementAutreConducteur": "Mon assurance couvre un autre conducteur",
       "engagementChauffeur": "Mon assurance couvre la conduite par un chauffeur partenaire et le transport de mes passagers",
-      "fourchette": "Prix du marché : {min} à {max} par jour (indication)"
+      "fourchette": "Prix du marché : {min} à {max} par jour (indication)",
+      "rdvVisite": "Rendez-vous de la nouvelle visite technique (si expirée : 7 jours de plus)"
     },
     "formulaire": {
       "sections": {
