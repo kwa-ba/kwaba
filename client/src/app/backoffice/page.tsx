@@ -3,7 +3,8 @@
 import { lireStatsAdmin, useDroitsAdmin } from "@/features/users";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { BadgeCheck, CalendarCheck, ChevronRight, Home, IdCard, Star, Users } from "lucide-react";
+import { lireATraiter } from "@/features/mobilite";
+import { Car, BadgeCheck, CalendarCheck, ChevronRight, Home, IdCard, Star, Users } from "lucide-react";
 import { useCompteursVerification } from "@/features/verifications";
 import { formatPrice } from "@/lib/utils";
 import CarteLancement from "@/features/hebergements/admin/CarteLancement";
@@ -33,6 +34,10 @@ export default function TableauDeBord() {
   // Same query as the menu badge (shared cache): refreshed every minute
   const { data: compteurs } = useCompteursVerification(ouverte("verifications"));
   const pieces = compteurs?.pieces ?? 0;
+  // F-17: the mobility queue (drivers, vehicles, contracts, payouts to confirm)
+  const { data: mobilite } = useQuery({ queryKey: ["admin", "mobilite", "a-traiter"], queryFn: lireATraiter, enabled: ouverte("mobilite") });
+  const aTraiterMobilite = (objet: "chauffeur" | "vehicule") => mobilite
+    ? [...mobilite.a_verifier, ...mobilite.a_publier, ...mobilite.a_reverifier].filter((l) => l.objet_type === objet).length : 0;
 
   return (
     <div className="space-y-6">
@@ -94,6 +99,17 @@ export default function TableauDeBord() {
                       ) : <span className="font-bold tabular-nums">0</span>}
                     </Link>
                   </li>
+                  {mobilite && (
+                    [["Chauffeurs à vérifier ou publier", aTraiterMobilite("chauffeur")], ["Véhicules à vérifier ou publier", aTraiterMobilite("vehicule")],
+                      ["Contrats mobilité à signer", mobilite.contrats_a_signer.length], ["Versements à confirmer", mobilite.versements_a_confirmer?.length ?? 0],
+                    ] as [string, number][]).map(([libelle, n]) => (
+                    <li key={libelle}>
+                      <Link href="/backoffice/mobilite?onglet=a-traiter" className="flex items-center justify-between hover:text-brand">
+                        <span className="flex items-center gap-2"><Car size={15} className="text-gray-400" /> {libelle}</span>
+                        <span className={n > 0 ? "font-bold tabular-nums text-orange-700" : "font-bold tabular-nums"}>{n}</span>
+                      </Link>
+                    </li>
+                  ))}
                   <li>
                     <Link href="/backoffice/annonces?statut=en_attente" className="flex items-center justify-between hover:text-brand">
                       <span className="flex items-center gap-2"><BadgeCheck size={15} className="text-gray-400" /> Annonces à vérifier</span>

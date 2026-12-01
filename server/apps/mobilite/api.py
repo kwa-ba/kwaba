@@ -152,14 +152,27 @@ def dossier_partenaire(objet_type: str, objet_id) -> dict:
         fiche = transferts.fiche_chauffeur(objet_id) or {}
         autres['Photo de profil validée'] = bool(fiche.get('photo_validee'))
         autres['18 ans au moins'] = documents.majeur(fiche.get('date_naissance'))
+        # F-16: a minibus of more than 8 passengers needs the licence category D, seen by the agent
+        vehicule_conduit = locations.vehicule(fiche['vehicule_id']) if fiche.get('vehicule_id') else None
+        if vehicule_conduit and vehicule_conduit.get('places', 0) > 8:
+            autres['Permis catégorie D vu (plus de 8 passagers)'] = _categorie_d_vue(int(objet_id))
     elif objet_type == 'vehicule':
         v = locations.vehicule(objet_id) or {}
         autres.update(_minimum_vehicule(objet_id, v))
     elif objet_type == 'proprietaire':
         entreprise = (locations.proprietaire(objet_id) or {}).get('type_partenaire') == 'entreprise'
     d = documents.dossier(objet_type, int(objet_id), entreprise=entreprise, autres=autres)
-    d['avertissements'] = _avertissements(objet_type, int(objet_id), v) if objet_type == 'vehicule' else []
+    d['avertissements'] = _avertissements(objet_type, int(objet_id), v)
     return d
+
+
+def _categorie_d_vue(chauffeur_id: int) -> bool:
+    from .models import DocumentPartenaireModel
+
+    permis = DocumentPartenaireModel.objects.filter(objet_type='chauffeur', objet_id=chauffeur_id, type='permis',
+                                                    actif=True).first()
+    meta = (permis.meta or {}) if permis else {}
+    return bool(meta.get('categorie_d_vue')) or 'D' in meta.get('categories', [])
 
 
 def _minimum_vehicule(vehicule_id, v: dict) -> dict[str, bool]:
@@ -200,8 +213,27 @@ def _mots(texte: str) -> set[str]:
 
 
 def _avertissements(objet_type: str, objet_id: int, v: dict) -> list[str]:
-    """Yellow warnings for the agent, never a refusal (§2 bis): a registration card in another name than the owner's."""
+    """Yellow warnings for the agent, never a refusal (§2 bis): a registration card or a Mobile Money account in another
+    name than the partner's (F-16)."""
+    from apps.locations import api as locations  # local imports: the partners are in their modules
+    from apps.transferts import api as transferts
+
     from .models import DocumentPartenaireModel
+
+    if objet_type in ('chauffeur', 'proprietaire'):
+        if objet_type == 'chauffeur':
+            fiche = transferts.fiche_chauffeur(objet_id) or {}
+            nom, titulaire = f"{fiche.get('prenom', '')} {fiche.get('nom', '')}", fiche.get('titulaire_mobile_money', '')
+        else:
+            fiche = locations.proprietaire(objet_id) or {}
+            nom = ' '.join(fiche.get(k, '') or '' for k in ('nom', 'contact', 'representant'))
+            titulaire = fiche.get('titulaire_mobile_money', '')
+        if titulaire and nom.strip() and not (_mots(titulaire) & _mots(nom)):
+            return [f"Mobile Money au nom de « {titulaire} », pas du partenaire : vérifiez le lien avant le premier "
+                    "versement."]
+        return []
+    if objet_type != 'vehicule':
+        return []
 
     carte = DocumentPartenaireModel.objects.filter(objet_type=objet_type, objet_id=objet_id, type='carte_grise',
                                                   actif=True).first()
@@ -253,6 +285,30 @@ def contrat_partenaire_signe(objet_type: str, objet_id) -> None:
 
 CLOTURES = [('code', 'Code de fin de mission'), ('auto', 'Clôture automatique sans code'),
             ('agent', "Code saisi par l'agent")]
+
+
+def cle_telephone(numero) -> str:
+    """The phone number read the same way whatever its writing (+228 90 11 22 33, 90112233…): its last 8 digits."""
+    chiffres = ''.join(c for c in str(numero or '') if c.isdigit())
+    return chiffres[-8:] if len(chiffres) >= 8 else chiffres
+
+
+def _parametre(cle: str, defaut: int) -> int:
+    from apps.finance import api as finance  # local import: finance is read at the call only
+
+    try:
+        return int(finance.parametre(cle))
+    except ValueError:
+        return defaut
+
+
+def visite_technique_tolerance_jours() -> int:
+    """Decision 15 (F-14): days a vehicle stays online after its roadworthiness test, with an appointment only."""
+    return _parametre('visite_technique_tolerance_jours', 7)
+
+
+def casier_recepisse_delai_jours() -> int:
+    return _parametre('casier_recepisse_delai_jours', 30)
 
 
 def code_fin() -> str:

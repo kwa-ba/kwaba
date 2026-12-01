@@ -136,6 +136,8 @@ class CategorieVehiculeModel(models.Model):
     annee = models.PositiveSmallIntegerField(null=True, blank=True)
     assurance_fin = models.DateField(null=True, blank=True, help_text="Fin de validité de l'assurance : véhicule retiré après")
     visite_technique_fin = models.DateField(null=True, blank=True, help_text='Fin de validité de la visite technique : véhicule retiré après')
+    # Decision 15 (F-14): with an appointment for the new test, the vehicle stays online 7 days after the end
+    visite_technique_rdv = models.DateField(null=True, blank=True, help_text='Rendez-vous de la nouvelle visite technique')
     # Vehicle record C4 / owner contract B4 (harmonisation of 26 November 2026, T-H5 / T-H20); the documents (registration
     # card, insurance, roadworthiness test) are in the module mobilite, their validity copied in the two dates above
     numero_chassis = models.CharField(max_length=30, blank=True, default='', db_default='', help_text='Numéro VIN')

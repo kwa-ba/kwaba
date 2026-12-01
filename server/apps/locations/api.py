@@ -62,6 +62,7 @@ def _vehicule(v) -> dict:
             'angles': sorted({p.angle for p in v.photos.all() if p.angle}), 'nb_photos': len(v.photos.all()),
             'prix_jour': v.prix_jour, 'sans_chauffeur': v.sans_chauffeur, 'avec_chauffeur': v.avec_chauffeur,
             'franchise': v.franchise, 'assurance_autre_conducteur': v.assurance_autre_conducteur,
+            'visite_technique_rdv': v.visite_technique_rdv,
             'assurance_chauffeur_passagers': v.assurance_chauffeur_passagers}
 
 
@@ -134,7 +135,9 @@ def proprietaire(proprietaire_id) -> dict | None:
         p = PartenaireLocationModel.objects.filter(pk=int(proprietaire_id)).first()
     except (TypeError, ValueError):
         return None
-    return {**_partie(p), 'type_partenaire': p.type_partenaire, 'compte_id': p.compte_id, 'actif': p.actif} if p else None
+    return {**_partie(p), 'type_partenaire': p.type_partenaire, 'compte_id': p.compte_id, 'actif': p.actif,
+            'contact': p.contact, 'representant': p.representant,
+            'titulaire_mobile_money': p.titulaire_mobile_money} if p else None
 
 
 def activer_vehicule(vehicule_id, actif: bool) -> None:

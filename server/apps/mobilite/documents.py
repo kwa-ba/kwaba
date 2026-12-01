@@ -84,24 +84,28 @@ def _verifier(objet_type: str, objet_id: int, type_: str, *, numero: str, delivr
     erreurs = {}
     if type_ not in PIECES_POSSIBLES.get(objet_type, set()):
         raise DocumentErreur({'type': 'Cette pièce ne concerne pas ce partenaire.'})
-    if type_ in ('identite', 'permis', 'assurance', 'visite_technique', 'passeport'):
+    # F-16: for the licence only the date it was obtained is required; number, categories and validity are optional
+    if type_ in ('identite', 'assurance', 'visite_technique', 'passeport'):
         if valide_jusqu_au is None:
             erreurs['valide_jusqu_au'] = 'Indiquez la date de fin de validité.'
         elif valide_jusqu_au < aujourd_hui:
             erreurs['valide_jusqu_au'] = 'Cette pièce a expiré : demandez-en une en cours de validité.'
-    if type_ in ('permis', 'carte_grise', 'rccm') and not numero:
+    if type_ == 'permis' and valide_jusqu_au is not None and valide_jusqu_au < aujourd_hui:
+        erreurs['valide_jusqu_au'] = 'Ce permis a expiré : demandez-en un en cours de validité.'
+    if type_ in ('carte_grise', 'rccm') and not numero:
         erreurs['numero'] = 'Indiquez le numéro.'
     meta = dict(meta or {})
     if type_ == 'permis':
-        categories = sorted({str(c).strip().upper() for c in meta.get('categories', []) if str(c).strip()})
-        if not categories:
-            erreurs['meta'] = 'Indiquez les catégories du permis (par ex. B).'
-        meta['categories'] = categories
+        meta['categories'] = sorted({str(c).strip().upper() for c in meta.get('categories', []) if str(c).strip()})
+        # Minibus of more than 8 passengers: the agent ticks « catégorie D vue » (F-16)
+        meta['categorie_d_vue'] = bool(meta.get('categorie_d_vue'))
         if delivre_le is None:
             erreurs['delivre_le'] = "Indiquez la date d'obtention du permis."
         elif delivre_le > _ans_avant(aujourd_hui, ANCIENNETE_PERMIS_ANS):
             erreurs['delivre_le'] = f'Le permis doit avoir {ANCIENNETE_PERMIS_ANS} ans au moins (contrat B5).'
     if type_ == 'casier':
+        # F-16: the receipt of the request is enough to go online; the original is expected within 30 days
+        meta['recepisse'] = bool(meta.get('recepisse'))
         if delivre_le is None:
             erreurs['delivre_le'] = 'Indiquez la date de délivrance.'
         elif delivre_le > aujourd_hui or delivre_le < aujourd_hui - timedelta(days=30 * CASIER_MOIS):

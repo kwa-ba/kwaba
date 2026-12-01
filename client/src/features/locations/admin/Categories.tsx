@@ -22,7 +22,7 @@ const CAUTIONS = [["0", "Sans caution (badge « Sans caution »)"], ["1", "Une j
 const opts = (l: string[][]) => l.map(([value, label]) => ({ value, label }));
 
 type Texte = "prix_jour" | "places" | "bagages" | "ordre" | "annee" | "proprietaire" | "caution_jours" | "assurance_fin" | "visite_technique_fin"
-  | "kilometrage" | "km_inclus_jour" | "premiere_circulation" | "franchise";
+  | "kilometrage" | "km_inclus_jour" | "premiere_circulation" | "franchise" | "visite_technique_rdv";
 type Formulaire = Omit<CategorieVehicule, "id" | "photos" | "caution" | "gamme_libelle" | "proprietaire_nom" | "chauffeurs" | "dossier" | Texte> & Record<Texte, string>;
 // Safety equipment of record C4 (T-H20)
 const EQUIPEMENTS: [string, string][] = [["ceintures_arriere", "Ceintures arrière"], ["airbags", "Airbags"], ["siege_enfant", "Siège enfant"],
@@ -33,7 +33,7 @@ const VIDE: Formulaire = {
   immatriculation: "", annee: "", assurance_fin: "", visite_technique_fin: "", actif: false, ordre: "0",
   numero_chassis: "", premiere_circulation: "", couleur: "", kilometrage: "", equipements_securite: [], km_inclus_jour: "",
   sortie_territoire: false, zone_prise_en_charge: "", fumeur: false, animaux: false,
-  franchise: "", assurance_autre_conducteur: false, assurance_chauffeur_passagers: false,
+  franchise: "", assurance_autre_conducteur: false, assurance_chauffeur_passagers: false, visite_technique_rdv: "",
 };
 const versFormulaire = ({ gamme_libelle: _g, proprietaire_nom: _p, chauffeurs: _c, dossier: _d, ...c }: CategorieVehicule): Formulaire => ({
   ...c, places: String(c.places), bagages: String(c.bagages), ordre: String(c.ordre), caution_jours: String(c.caution_jours),
@@ -41,6 +41,7 @@ const versFormulaire = ({ gamme_libelle: _g, proprietaire_nom: _p, chauffeurs: _
   annee: c.annee ? String(c.annee) : "", assurance_fin: c.assurance_fin ?? "", visite_technique_fin: c.visite_technique_fin ?? "",
   kilometrage: c.kilometrage != null ? String(c.kilometrage) : "", km_inclus_jour: c.km_inclus_jour != null ? String(c.km_inclus_jour) : "",
   premiere_circulation: c.premiere_circulation ?? "", franchise: c.franchise != null ? String(c.franchise) : "",
+  visite_technique_rdv: c.visite_technique_rdv ?? "",
   assurance_autre_conducteur: !!c.assurance_autre_conducteur, assurance_chauffeur_passagers: !!c.assurance_chauffeur_passagers,
 });
 
@@ -119,6 +120,7 @@ export default function Categories() {
       assurance_fin: form.assurance_fin || null, visite_technique_fin: form.visite_technique_fin || null,
       kilometrage: form.kilometrage ? Number(form.kilometrage) : null, km_inclus_jour: form.km_inclus_jour ? Number(form.km_inclus_jour) : null,
       premiere_circulation: form.premiere_circulation || null, franchise: form.franchise === "" ? null : Number(form.franchise),
+      visite_technique_rdv: form.visite_technique_rdv || null,
     };
     try {
       if (edition === "nouvelle") {
@@ -231,6 +233,9 @@ export default function Categories() {
             </Champ>
             <Champ label="Visite technique jusqu'au">
               <Saisie type="date" value={form.visite_technique_fin} onChange={(e) => champ("visite_technique_fin")(e.target.value)} />
+            </Champ>
+            <Champ label="Rendez-vous de la nouvelle visite" aide="Visite expirée : en ligne 7 jours de plus avec une date de rendez-vous, sinon retiré tout de suite">
+              <Saisie type="date" value={form.visite_technique_rdv} onChange={(e) => champ("visite_technique_rdv")(e.target.value)} />
             </Champ>
           </div>
           <Interrupteur label="Climatisation" checked={form.climatisation} onChange={champ("climatisation")} />

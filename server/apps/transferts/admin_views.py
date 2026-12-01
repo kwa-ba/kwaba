@@ -126,6 +126,8 @@ def _garde_publication(objet_type: str, instance, data: dict) -> None:
 class ChauffeurSerializer(serializers.ModelSerializer):
     aeroports = serializers.PrimaryKeyRelatedField(many=True, queryset=AeroportModel.objects.all())
     nb_transferts = serializers.IntegerField(source='transferts.count', read_only=True)
+    # F-15: finished missions of the review period, the same figure as « Missions » in the review
+    nb_missions = serializers.SerializerMethodField()
     niveau_libelle = serializers.CharField(source='get_niveau_display', read_only=True)
     categorie_libelle = serializers.SerializerMethodField()
     photo = serializers.SerializerMethodField()
@@ -144,10 +146,11 @@ class ChauffeurSerializer(serializers.ModelSerializer):
         fields = ['id', 'prenom', 'nom', 'telephone', 'email', 'aeroports', 'categorie', 'categorie_libelle',
                   'vehicule', 'immatriculation', 'vehicule_id', 'vehicule_fiche', 'compte', 'compte_email',
                   'date_naissance', 'langues', 'types_missions', 'disponibilites', 'contact_urgence_nom',
-                  'contact_urgence_telephone', 'titulaire_mobile_money', 'consentement', 'consentement_donnees_le',
+                  'contact_urgence_telephone', 'titulaire_mobile_money', 'quartier', 'nationalite', 'consentement',
+                  'consentement_donnees_le',
                   'consentement_donnees_version', 'dossier', 'actif', 'excellence', 'niveau', 'niveau_libelle', 'niveau_depuis', 'fondateur_debut', 'fondateur_fin',
                   'photo', 'photo_validee', 'pays_versement', 'operateur_versement', 'numero_versement',
-                  'nb_transferts', 'vehicule_texte_libre']
+                  'nb_transferts', 'nb_missions', 'vehicule_texte_libre']
         # The level (and the Excellence pay that follows it) changes through the quarterly review only
         read_only_fields = ['excellence', 'niveau', 'niveau_depuis', 'photo_validee', 'consentement_donnees_le',
                             'consentement_donnees_version', 'fondateur_fin', 'vehicule', 'immatriculation']
@@ -156,6 +159,16 @@ class ChauffeurSerializer(serializers.ModelSerializer):
 
     def get_photo(self, obj):
         return obj.photo.url if obj.photo else None
+
+    def get_nb_missions(self, obj):
+        from . import niveaux
+
+        cache = self.context.setdefault('_missions', {})
+        if obj.pk not in cache:
+            ids = [c.pk for c in self.parent.instance] if getattr(self, 'parent', None) is not None and getattr(
+                self.parent, 'instance', None) is not None else [obj.pk]
+            cache.update(niveaux.missions_terminees(ids))
+        return cache.get(obj.pk, 0)
 
     def get_categorie_libelle(self, obj):
         return mobilite.nom(obj.categorie)
@@ -167,6 +180,14 @@ class ChauffeurSerializer(serializers.ModelSerializer):
     def validate_date_naissance(self, valeur):
         if valeur and not mobilite.majeur(valeur):
             raise serializers.ValidationError('Le chauffeur doit avoir 18 ans au moins.')
+        return valeur
+
+    def validate_telephone(self, valeur):
+        """F-16: one record per phone number among the drivers (the same account may be an owner too)."""
+        cle = mobilite.cle_telephone(valeur)
+        autres = ChauffeurModel.objects.exclude(pk=getattr(self.instance, 'pk', None)).values_list('telephone', flat=True)
+        if cle and any(mobilite.cle_telephone(t) == cle for t in autres):
+            raise serializers.ValidationError('Un chauffeur a déjà ce numéro de téléphone : complétez sa fiche.')
         return valeur
 
     def validate_types_missions(self, valeur):

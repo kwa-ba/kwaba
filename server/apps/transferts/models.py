@@ -92,6 +92,9 @@ class ChauffeurModel(models.Model):
     pays_versement = models.CharField(max_length=2, choices=PAYS_CHOICES)
     operateur_versement = models.CharField(max_length=30, choices=OPERATEUR_CHOICES)
     numero_versement = models.CharField(max_length=15, help_text='Sans l\'indicatif')
+    # F-16: optional; a district, never a precise address
+    quartier = models.CharField(max_length=80, blank=True, default='', db_default='')
+    nationalite = models.CharField(max_length=60, blank=True, default='', db_default='')
     titulaire_mobile_money = models.CharField(max_length=120, blank=True, default='', db_default='',
                                               help_text='Nom du titulaire du compte Mobile Money')
     # Driver record C4 part 2 (harmonisation of 26 November 2026, T-H4 / T-H18); the documents (identity, licence,

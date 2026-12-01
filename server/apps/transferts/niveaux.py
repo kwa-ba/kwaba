@@ -62,6 +62,18 @@ def proposer(chiffres: dict, s: dict | None = None, *, fondateur: bool = False) 
     return 'standard'
 
 
+def missions_terminees(ids) -> dict:
+    """F-15: finished missions of the review period by driver (transfers and rentals with a driver): the figure of the
+    list of the drivers and of the review."""
+    from apps.locations import api as locations  # local import: rentals read the drivers of this module
+
+    depuis = timezone.now() - timedelta(days=30 * int(seuils()['chauffeur_niveau_periode_mois']))
+    transferts = dict(TransfertModel.objects.filter(chauffeur_id__in=ids, statut='termine', arrivee__gte=depuis)
+                      .values('chauffeur_id').annotate(n=Count('id')).values_list('chauffeur_id', 'n'))
+    missions = locations.missions_chauffeur(ids, depuis)
+    return {i: transferts.get(i, 0) + missions.get(i, 0) for i in ids}
+
+
 def revue() -> dict:
     """Every active driver with the figures of the period, the level in force and the level proposed."""
     from apps.locations import api as locations  # local import: rentals read the drivers of this module
