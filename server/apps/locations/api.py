@@ -292,3 +292,113 @@ def places_min_publiees(gamme: str) -> int | None:
     from .models import CategorieVehiculeModel
 
     return CategorieVehiculeModel.objects.filter(gamme=gamme, actif=True).aggregate(m=Min('places'))['m']
+
+
+# --- Acceptance tests on the preprod (command mobilite creer_donnees_recette) ----------------------------------------
+
+PROPRIETAIRE_RECETTE = {'nom': 'Propriétaire recette Kwa-Ba', 'contact': 'Recette Kwa-Ba', 'telephone': '+22890009901',
+                        'pays_versement': 'TG', 'operateur_versement': 'togocel', 'numero_versement': '90009901',
+                        'titulaire_mobile_money': 'Propriétaire recette Kwa-Ba'}
+VEHICULES_RECETTE = [
+    {'immatriculation': 'TG-0001-RC', 'nom': 'Toyota Yaris (recette)', 'gamme': 'citadine', 'exemple_modele': 'Toyota Yaris',
+     'places': 5, 'bagages': 2, 'boite': 'manuelle', 'carburant': 'essence', 'couleur': 'Blanche', 'prix_jour': 20000,
+     'caution_jours': 1, 'sans_chauffeur': True, 'avec_chauffeur': True, 'franchise': 100000},
+    {'immatriculation': 'TG-0002-RC', 'nom': 'Toyota Corolla (recette)', 'gamme': 'berline', 'exemple_modele': 'Toyota Corolla',
+     'places': 5, 'bagages': 3, 'boite': 'automatique', 'carburant': 'essence', 'couleur': 'Grise', 'prix_jour': 30000,
+     'caution_jours': 2, 'sans_chauffeur': True, 'avec_chauffeur': True, 'franchise': 150000},
+    {'immatriculation': 'TG-0003-RC', 'nom': 'Toyota RAV4 (recette)', 'gamme': 'suv', 'exemple_modele': 'Toyota RAV4',
+     'places': 5, 'bagages': 4, 'boite': 'automatique', 'carburant': 'essence', 'couleur': 'Noire', 'prix_jour': 45000,
+     'caution_jours': 0, 'sans_chauffeur': False, 'avec_chauffeur': True, 'franchise': None},
+    {'immatriculation': 'TG-0004-RC', 'nom': 'Toyota Land Cruiser (recette)', 'gamme': '4x4',
+     'exemple_modele': 'Toyota Land Cruiser', 'places': 7, 'bagages': 4, 'boite': 'automatique', 'carburant': 'diesel',
+     'couleur': 'Beige', 'prix_jour': 70000, 'caution_jours': 1, 'sans_chauffeur': True, 'avec_chauffeur': True,
+     'franchise': 0},
+    {'immatriculation': 'TG-0005-RC', 'nom': 'Toyota Hiace (recette)', 'gamme': 'minibus', 'exemple_modele': 'Toyota Hiace',
+     'places': 15, 'bagages': 10, 'boite': 'manuelle', 'carburant': 'diesel', 'couleur': 'Blanche', 'prix_jour': 80000,
+     'caution_jours': 0, 'sans_chauffeur': False, 'avec_chauffeur': True, 'franchise': None},
+]
+_ANGLES_RECETTE = [('avant', 'Avant'), ('arriere', 'Arrière'), ('interieur_avant', 'Intérieur'), ('gauche', 'Côté gauche')]
+_COULEURS_RECETTE = [(15, 92, 76), (40, 110, 160), (160, 90, 40), (110, 60, 140), (60, 130, 70)]
+
+
+def _photo_recette(titre: str, sous_titre: str, couleur):
+    """A plain JPEG with the name of the vehicle and the angle (a test photo, recognisable at once)."""
+    from io import BytesIO
+
+    from django.core.files.base import ContentFile
+    from PIL import Image, ImageDraw
+
+    img = Image.new('RGB', (1200, 800), couleur)
+    dessin = ImageDraw.Draw(img)
+    dessin.rectangle((40, 40, 1160, 760), outline=(255, 255, 255), width=6)
+    dessin.text((80, 340), titre, fill=(255, 255, 255))
+    dessin.text((80, 400), f'{sous_titre} · photo de recette', fill=(230, 230, 230))
+    sortie = BytesIO()
+    img.save(sortie, format='JPEG', quality=85)
+    return ContentFile(sortie.getvalue())
+
+
+def donnees_recette(*, compte_id=None) -> dict:
+    """The rental records of the acceptance tests (idempotent, found again by phone and plate): the rules and a
+    handover place if missing, a test owner, five vehicles of the five ranges (documents' dates, 4 photos, plate, price,
+    formulas, undertakings, excess for self-drive). Their documents and publication are the mobility module's.
+    Returns {'proprietaire': id, 'vehicules': [{id, nom, gamme, places, prix_jour, formules}], 'crees': [...]}."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from .models import CategorieVehiculeModel, LieuRemiseModel, PhotoVehiculeModel
+
+    dans_un_an = timezone.localdate() + timedelta(days=365)
+    crees = []
+    if ParametresLocationModel.courants() is None:
+        ParametresLocationModel.objects.create(
+            delai_min_jours=2, duree_max_jours=30, annulation_gratuite_heures=48,
+            conditions='Conducteur de 23 ans au moins, permis depuis 2 ans. Carburant rendu au même niveau.')
+        crees.append('règles de la location')
+    lieu = LieuRemiseModel.objects.filter(actif=True).order_by('ordre', 'pk').first()
+    if lieu is None:
+        lieu = LieuRemiseModel.objects.create(nom='Aéroport de Lomé', ville='Lomé', fuseau='Africa/Lome', aeroport_code='LFW')
+        crees.append('lieu Aéroport de Lomé')
+    p, cree = PartenaireLocationModel.objects.get_or_create(
+        telephone=PROPRIETAIRE_RECETTE['telephone'],
+        defaults={**PROPRIETAIRE_RECETTE, 'actif': True, 'consentement_donnees_le': timezone.now()})
+    if cree:
+        crees.append(f'propriétaire « {p.nom} »')
+    champs = {'actif': True}
+    if compte_id and p.compte_id != compte_id and not PartenaireLocationModel.objects.filter(compte_id=compte_id).exclude(
+            pk=p.pk).exists():
+        champs['compte_id'] = compte_id
+    PartenaireLocationModel.objects.filter(pk=p.pk).update(**champs)
+    p.lieux.add(lieu)
+    vehicules = []
+    for i, fiche in enumerate(VEHICULES_RECETTE):
+        donnees = {k: v for k, v in fiche.items() if k != 'immatriculation'}
+        v, cree = CategorieVehiculeModel.objects.get_or_create(immatriculation=fiche['immatriculation'],
+                                                              defaults={**donnees, 'proprietaire': p})
+        if cree:
+            crees.append(f'véhicule « {v.nom} »')
+        for cle, valeur in {**donnees, 'proprietaire': p, 'assurance_fin': dans_un_an, 'visite_technique_fin': dans_un_an,
+                            'actif': True, 'assurance_autre_conducteur': fiche['sans_chauffeur'],
+                            'assurance_chauffeur_passagers': True}.items():
+            setattr(v, cle, valeur)
+        v.save()
+        p.categories.add(v)
+        presents = set(v.photos.values_list('angle', flat=True))
+        for ordre, (angle, libelle) in enumerate(_ANGLES_RECETTE):
+            if angle not in presents:
+                photo = PhotoVehiculeModel(categorie=v, angle=angle, ordre=ordre)
+                photo.image.save(f'recette-{v.pk}-{angle}.jpg', _photo_recette(v.nom, libelle, _COULEURS_RECETTE[i]),
+                                 save=False)
+                photo.save()
+        vehicules.append({'id': v.pk, 'nom': v.nom, 'gamme': v.gamme, 'places': v.places, 'prix_jour': v.prix_jour,
+                          'formules': [f for f, ok in (('avec chauffeur', v.avec_chauffeur),
+                                                       ('sans chauffeur', v.sans_chauffeur)) if ok]})
+    return {'proprietaire': p.pk, 'proprietaire_nom': p.nom, 'vehicules': vehicules, 'crees': crees}
+
+
+def catalogue_recette(vehicule_ids) -> tuple[int, bool]:
+    """How many of these vehicles the travellers are offered, and whether the rental is open."""
+    from . import services
+
+    return services.categories_proposees().filter(pk__in=list(vehicule_ids)).count(), services.active()
