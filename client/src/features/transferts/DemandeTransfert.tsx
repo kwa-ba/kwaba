@@ -52,7 +52,7 @@ function TransfertContent() {
   const [date, setDate] = useState(searchParams.get("date") ?? "");
   const [heure, setHeure] = useState(searchParams.get("heure") ?? "");
   const [vol, setVol] = useState("");
-  const [passagers, setPassagers] = useState(Math.max(1, nombre("passagers", 1, 7)));
+  const [passagers, setPassagers] = useState(Math.max(1, nombre("passagers", 1, 50)));
   const [bagages, setBagages] = useState(nombre("bagages", 1, 10));
   const [categorie, setCategorie] = useState<CategorieVehicule | null>(null);
   const [destination, setDestination] = useState("");
@@ -100,6 +100,8 @@ function TransfertContent() {
 
   // Ranges offered in transfer (shared mobility referential): names and descriptions in the language of the page
   const { data: gammes = [] } = useGammes("transfert");
+  // F-17: the largest transfer capacity of the ranges, from the published vehicles (7 while there is none)
+  const capacite = Math.max(7, ...gammes.map((g) => g.places));
   const { data: aeroports = [] } = useQuery({
     queryKey: [...clesTransferts.tous, "aeroports"],
     queryFn: listerAeroports,
@@ -249,13 +251,14 @@ function TransfertContent() {
             </div>
             {erreurs.arrivee && <p role="alert" className="text-sm text-red-700">{erreurs.arrivee}</p>}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4 pt-2">
-              <Stepper label={t("passagers")} value={passagers} onChange={setPassagers} min={1} max={7} />
+              <Stepper label={t("passagers")} value={passagers} onChange={setPassagers} min={1} max={capacite} />
               <Stepper label={t("bagages")} hint={t("bagagesAide")} value={bagages} onChange={setBagages} min={0} max={10} />
             </div>
-            {/* A group larger than a minibus is not a dead end (M-09) */}
-            {passagers === 7 && (
+            {/* A group larger than the largest vehicle is not a dead end (M-09); the capacity follows the published
+                vehicles (F-17) */}
+            {passagers === capacite && (
               <p className="text-sm text-dark bg-primary/5 rounded-xl px-4 py-3">
-                {t.rich("groupe", { lien: (x) => <a href={`mailto:${contactEmail}?subject=${encodeURIComponent(t("groupeSujet"))}`} className="font-semibold text-brand underline underline-offset-2">{x}</a> })}
+                {t.rich("groupe", { nombre: capacite, lien: (x) => <a href={`mailto:${contactEmail}?subject=${encodeURIComponent(t("groupeSujet"))}`} className="font-semibold text-brand underline underline-offset-2">{x}</a> })}
               </p>
             )}
           </section>

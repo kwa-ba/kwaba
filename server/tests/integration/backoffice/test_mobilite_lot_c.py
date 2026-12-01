@@ -157,3 +157,29 @@ def test_a_minibus_of_more_than_8_passengers_needs_the_category_d():
 def test_the_labels_of_the_settings_have_their_accents():
     assert ParametreModel.objects.get(cle='transfert_part_chauffeur').libelle == 'Part du chauffeur partenaire, Grand Lomé'
     assert ParametreModel.objects.get(cle='visite_technique_tolerance_jours').valeur == 7
+
+
+def test_the_minibus_capacity_follows_the_published_vehicles():
+    """Decision of 1 December 2026: the smallest number of seats of the published minibuses, never under the
+    referential (7)."""
+    from apps.transferts import tarifs
+
+    assert tarifs.vehicle('minibus')['passagers'] == 7
+    v = _vehicule()
+    CategorieVehiculeModel.objects.filter(pk=v.pk).update(gamme='minibus', places=15)
+    assert tarifs.vehicle('minibus')['passagers'] == 15
+    w = _vehicule()
+    CategorieVehiculeModel.objects.filter(pk=w.pk).update(gamme='minibus', places=12)
+    assert tarifs.vehicle('minibus')['passagers'] == 12
+    CategorieVehiculeModel.objects.filter(pk=w.pk).update(actif=False)
+    assert tarifs.vehicle('minibus')['passagers'] == 15
+    assert tarifs.capacite_suffisante('minibus', 14, 2) is None
+
+
+def test_the_agent_sees_the_documents_ending_within_30_days(admin):
+    v = _vehicule()
+    _piece('vehicule', v.pk, 'assurance', AUJOURD_HUI + timedelta(days=10))
+    _piece('vehicule', v.pk, 'visite_technique', AUJOURD_HUI + timedelta(days=90))
+    echeances = admin.get(f'{M}a-traiter/').data['echeances']
+    assert [(e['piece'], e['jours'], e['telephone']) for e in echeances] == [
+        ("Attestation d'assurance", 10, '+22890112233')]

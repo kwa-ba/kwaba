@@ -35,11 +35,21 @@ def normaliser(code: str | None) -> str:
     return ALIAS.get(code, code)
 
 
+def capacite_transfert(g: GammeVehiculeModel) -> int:
+    """F-17 (decision of 1 December 2026): the passengers a transfer of this range takes follow the real vehicles: the
+    smallest number of seats among the published vehicles of the range (any of them can then be assigned), never less
+    than the referential (`places`, used while no vehicle of the range is published)."""
+    from apps.locations import api as locations  # local import: the vehicles are in the module locations
+
+    return max(g.places, locations.places_min_publiees(g.code) or 0)
+
+
 def _fiche(g: GammeVehiculeModel, langue: str) -> dict:
     en = langue == 'en'
     return {'code': g.code, 'nom': (g.libelle_en if en else g.libelle) or g.libelle,
             'description': (g.description_en if en else g.description) or g.description,
-            'places': g.places, 'bagages': g.bagages, 'propose_transfert': g.propose_transfert,
+            'places': capacite_transfert(g), 'places_referentiel': g.places, 'bagages': g.bagages,
+            'propose_transfert': g.propose_transfert,
             'propose_location': g.propose_location, 'ordre': g.ordre, 'actif': g.actif}
 
 

@@ -1334,7 +1334,7 @@
     "champRequis": "Champ requis.",
     "vehiculeApresVol": "Indiquez d'abord l'aéroport, la date et l'heure d'arrivée pour choisir le véhicule.",
     "recapBloque": "Arrivée trop proche : choisissez une date ou une heure plus tardive pour voir le prix.",
-    "groupe": "Plus de 7 voyageurs ? Réservez un second transfert, ou <lien>écrivez-nous</lien> pour un groupe.",
+    "groupe": "Plus de {nombre} voyageurs ? Réservez un second transfert, ou <lien>écrivez-nous</lien> pour un groupe.",
     "groupeSujet": "Transfert aéroport pour un groupe",
     "zoneArrivee": "Zone d'arrivée",
     "zoneAide": "Le prix dépend de la zone : précisez l'adresse exacte ci-dessous.",

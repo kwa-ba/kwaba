@@ -283,3 +283,12 @@ def fins_a_confirmer() -> list[dict]:
              'telephone_voyageur': x.telephone, 'montant': x.prix, 'litige': x.fin_litige}
             for x in LocationModel.objects.filter(fin_a_confirmer=True).select_related('partenaire', 'categorie')
             .order_by('termine_le')]
+
+
+def places_min_publiees(gamme: str) -> int | None:
+    """The smallest number of seats among the published vehicles of a range (None if there is none)."""
+    from django.db.models import Min
+
+    from .models import CategorieVehiculeModel
+
+    return CategorieVehiculeModel.objects.filter(gamme=gamme, actif=True).aggregate(m=Min('places'))['m']
