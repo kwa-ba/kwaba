@@ -23,10 +23,10 @@ MAX_BROUILLONS = 10
 TAILLE_MAX = 50_000  # characters of JSON: a full form is far below
 
 
-def erreurs(donnees: dict) -> dict:
+def erreurs(donnees: dict, request) -> dict:
     """What the API would refuse among the answers already given: shown early, never a reason not to save them."""
     remplis = {cle: valeur for cle, valeur in donnees.items() if valeur not in (None, '')}
-    controle = HebergementCreateSerializer(data=remplis, partial=True)
+    controle = HebergementCreateSerializer(data=remplis, partial=True, context={'request': request})
     controle.is_valid()
     return controle.errors
 
@@ -104,7 +104,7 @@ class BrouillonDetailView(APIView):
         serializer = BrouillonSerializer(brouillon, data=modifications, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()
-        return Response({**serializer.data, 'erreurs': erreurs(serializer.instance.donnees)})
+        return Response({**serializer.data, 'erreurs': erreurs(serializer.instance.donnees, request)})
 
     def delete(self, request, pk):
         brouillon = self._brouillon(request, pk)
@@ -149,7 +149,7 @@ class BrouillonSoumissionView(APIView):
         except verifications.VerificationErreur as exc:
             return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
 
-        serializer = HebergementCreateSerializer(data=brouillon.donnees)
+        serializer = HebergementCreateSerializer(data=brouillon.donnees, context={'request': request})
         if not serializer.is_valid():
             trouvailles = getattr(serializer, 'trouvailles', None)
             if trouvailles:
