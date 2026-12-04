@@ -223,7 +223,7 @@ class HebergementListView(APIView):
         except verifications.VerificationErreur as exc:
             return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
 
-        serializer = HebergementCreateSerializer(data=request.data)
+        serializer = HebergementCreateSerializer(data=request.data, context={'request': request})
         if not serializer.is_valid():
             _signaler_coordonnees(request, serializer, 'nouvelle')
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

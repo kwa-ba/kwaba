@@ -233,6 +233,8 @@ class HebergementCreateSerializer(serializers.ModelSerializer):
         self._legendes(data)
         # Deposit chosen by the host (ADR-036): checked against the referential, other options' fields emptied
         if {'deposit_option', 'deposit_rate', 'guarantee_fee'} & data.keys():
+            # A new listing has no host yet: every caller passes the request, read strictly so that
+            # a forgotten context fails loudly instead of skipping the host's rules (no deposit for a hotel)
             hote = getattr(self.instance, 'host_id', None) or self.context['request'].user.pk
             data.update(valider_caution(data, self.instance, hote))
         return data
