@@ -1,107 +1,28 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
-import { toast } from "sonner";
-import { Link } from "@/i18n/navigation";
-import { Building2, Handshake, UserRound } from "lucide-react";
-import { erreursApi } from "@/components/backoffice/Panneau";
-import PageHero from "@/components/layout/PageHero";
-import FormField from "@/components/ui/FormField";
-import PhoneInput from "@/components/ui/PhoneInput";
+import { Link, useRouter } from "@/i18n/navigation";
 import { useFormat } from "@/lib/format";
-import type { EspaceProprietaire as Espace, VehiculeEspace } from "./api";
-import { inscrireProprietaire, lireEspaceProprietaire } from "./api";
+import type { VehiculeEspace } from "./api";
+import { lireEspaceProprietaire } from "./api";
 import DossierEspace from "./DossierEspace";
 import CodeFinMission from "./CodeFinMission";
 import EditeurVehicule from "./EditeurVehicule";
-import { ChampsVersement, ChoixCartes, PanneauInscription, Puces, Section, VERSEMENT_VIDE, type Versement } from "./Formulaire";
 import { BlocRevenus } from "./EspaceChauffeur";
 import StatutPartenaire from "./StatutPartenaire";
 
 const CLE = ["espace-partenaire", "proprietaire"];
 
-function Inscription({ lieux, onFait }: { lieux: Espace["lieux_disponibles"]; onFait: () => void }) {
-  const t = useTranslations("espacePartenaire");
-  const [f, setF] = useState({ nom: "", contact: "", telephone: "", rccm: "", nif: "", representant: "" });
-  const [type, setType] = useState<"particulier" | "entreprise">("particulier");
-  const [versement, setVersement] = useState<Versement>(VERSEMENT_VIDE);
-  const [lieuxChoisis, setLieux] = useState<number[]>([]);
-  const [consentement, setConsentement] = useState(false);
-  const [erreurs, setErreurs] = useState<Record<string, string>>({});
-  const [envoi, setEnvoi] = useState(false);
-  const entreprise = type === "entreprise";
-
-  const inscrire = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setEnvoi(true);
-    setErreurs({});
-    try {
-      await inscrireProprietaire({ ...f, ...versement, type_partenaire: type, lieux: lieuxChoisis, consentement });
-      toast.success(t("proprietaire.inscrit"));
-      onFait();
-    } catch (err) {
-      const lues = erreursApi(err);
-      setErreurs(lues);
-      const premier = Object.keys(lues).find((k) => k !== "detail");
-      if (premier) document.getElementById(`p-${premier}`)?.focus();
-    } finally {
-      setEnvoi(false);
-    }
-  };
-  const champ = (cle: keyof typeof f, libelle: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
-    <FormField id={`p-${cle}`} label={libelle} value={f[cle]} onChange={(e) => setF({ ...f, [cle]: e.target.value })} error={erreurs[cle]} {...props} />
-  );
-  const aPreparer = (["a", "b", "c", "d", "e"] as const).map((l) => t(`devenir.aPreparer.voiture.${l}`));
-
-  return (
-    <div className="bg-light pb-16">
-      <PageHero surtitre={<><Handshake size={16} /> {t("devenir.surtitre")}</>} titre={t("proprietaire.inscriptionTitre")} sousTitre={t("proprietaire.inscriptionIntro")} />
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 grid lg:grid-cols-3 gap-6 lg:gap-10 items-start">
-        <form onSubmit={inscrire} noValidate className="lg:col-span-2 space-y-6">
-          {erreurs.detail && <p role="alert" className="text-sm text-red-700 bg-red-50 rounded-2xl p-4">{erreurs.detail}</p>}
-          <Section numero={1} titre={t("formulaire.sections.entreprise")}>
-            <ChoixCartes libelle={t("proprietaire.type")} valeur={type} onChange={setType} options={[
-              { valeur: "particulier", titre: t("proprietaire.particulier"), texte: t("formulaire.particulierAide"), Icone: UserRound },
-              { valeur: "entreprise", titre: t("proprietaire.entreprise"), texte: t("formulaire.entrepriseAide"), Icone: Building2 },
-            ]} />
-            <div className="grid sm:grid-cols-2 gap-4">
-              {champ("nom", t("proprietaire.nom"), { required: true })}
-              {champ("contact", t("proprietaire.contact"), { autoComplete: "name", required: true })}
-              <PhoneInput id="p-telephone" label={t("commun.telephone")} value={f.telephone} onChange={(v) => setF({ ...f, telephone: v })} error={erreurs.telephone} required />
-              {entreprise && champ("representant", t("proprietaire.representant"), { required: true })}
-              {entreprise && champ("rccm", t("proprietaire.rccm"), { required: true })}
-              {entreprise && champ("nif", t("proprietaire.nif"), { required: true })}
-            </div>
-          </Section>
-          <Section numero={2} titre={t("formulaire.sections.activite")}>
-            <Puces libelle={t("proprietaire.lieux")} options={lieux.map((l) => ({ valeur: l.id, libelle: `${l.nom} · ${l.ville}` }))}
-              valeurs={lieuxChoisis} onChange={setLieux} erreur={erreurs.lieux} />
-          </Section>
-          <Section numero={3} titre={t("formulaire.sections.versements")} aide={t("formulaire.versementsAide")}>
-            <ChampsVersement valeur={versement} onChange={setVersement} erreurs={erreurs} />
-          </Section>
-          <Section numero={4} titre={t("formulaire.sections.validation")}>
-            <label className="flex items-start gap-3 text-sm text-dark">
-              <input type="checkbox" className="accent-primary w-5 h-5 mt-0.5 shrink-0" checked={consentement} onChange={(e) => setConsentement(e.target.checked)} />
-              {t("commun.consentement")}
-            </label>
-            {erreurs.consentement && <p role="alert" className="text-xs text-red-600">{erreurs.consentement}</p>}
-            <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-              <button type="submit" disabled={envoi || !consentement}
-                className="px-8 py-4 rounded-2xl bg-secondary hover:bg-secondary-600 text-white font-bold shadow-md disabled:opacity-60">
-                {envoi ? t("commun.envoi") : t("proprietaire.inscrire")}
-              </button>
-              <Link href="/chauffeur/espace" className="text-sm font-semibold text-brand">{t("proprietaire.aussiChauffeur")}</Link>
-            </div>
-          </Section>
-        </form>
-        <PanneauInscription aPreparer={aPreparer} />
-      </div>
-    </div>
-  );
+/** Not an owner yet: the sign-up wizard, one question per screen. */
+function VersInscription() {
+  const router = useRouter();
+  useEffect(() => {
+    router.replace("/auto/inscription");
+  }, [router]);
+  return <div className="max-w-4xl mx-auto px-4 py-10"><div className="h-64 skeleton rounded-3xl" /></div>;
 }
 
 function CarteVehicule({ v, onOuvrir }: { v: VehiculeEspace; onOuvrir: () => void }) {
@@ -138,7 +59,7 @@ export default function EspaceProprietaire() {
 
   if (status === "unauthenticated") return <p className="max-w-3xl mx-auto px-4 py-10 text-gray-600">{t("proprietaire.connexion")}</p>;
   if (isLoading || !data) return <div className="max-w-4xl mx-auto px-4 py-10"><div className="h-64 skeleton rounded-3xl" /></div>;
-  if (!data.proprietaire) return <Inscription lieux={data.lieux_disponibles} onFait={rafraichir} />;
+  if (!data.proprietaire) return <VersInscription />;
   const p = data.proprietaire;
   const vehicules = data.vehicules ?? [];
   const vehiculeOuvert = typeof ouvert === "number" ? vehicules.find((v) => v.id === ouvert) : undefined;

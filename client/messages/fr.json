@@ -3485,5 +3485,88 @@
         "langues": "Langues"
       }
     }
+  },
+  "assistantProprietaire": {
+    "meta": "Louer ma voiture avec Kwa-Ba",
+    "quitter": "Enregistrer et quitter",
+    "retour": "Retour",
+    "suivant": "Suivant",
+    "passer": "Passer",
+    "commencer": "Commencer",
+    "envoyer": "Envoyer mon inscription",
+    "envoi": "Envoi…",
+    "progression": "Avancement de l’inscription",
+    "inscrit": "Inscription envoyée : ajoutez maintenant votre première voiture.",
+    "bienvenue": {
+      "titre": "Louez votre voiture avec Kwa-Ba",
+      "texte": "Cinq minutes, une question à la fois. Vos réponses restent sur cet appareil : vous pouvez vous arrêter et reprendre plus tard. Vos voitures s’ajoutent ensuite, depuis votre espace."
+    },
+    "phases": {
+      "1": {
+        "titre": "Vous",
+        "texte": "Particulier ou entreprise, et comment vous joindre"
+      },
+      "2": {
+        "titre": "Vos lieux",
+        "texte": "Où vos voitures sont remises aux voyageurs"
+      },
+      "3": {
+        "titre": "Finaliser",
+        "texte": "Vos versements et votre engagement"
+      }
+    },
+    "phase-1": {
+      "surtitre": "Étape 1",
+      "titre": "Qui loue ?",
+      "texte": "Un particulier qui loue sa voiture, ou une entreprise de location : les pièces demandées ne sont pas les mêmes."
+    },
+    "type": {
+      "titre": "Vous louez en tant que…",
+      "texte": "Vous pourrez le changer avec l’équipe avant la signature du contrat."
+    },
+    "coordonnees": {
+      "titre": "Vos coordonnées",
+      "texte": "Le nom affiché aux voyageurs et la personne que l’équipe appelle.",
+      "nomParticulier": "Votre nom, ou le nom sous lequel vous louez.",
+      "nomEntreprise": "La raison sociale, comme sur le RCCM."
+    },
+    "entreprise": {
+      "titre": "Votre entreprise",
+      "texte": "Ces informations figurent sur votre registre du commerce (RCCM) et votre carte d’identification fiscale."
+    },
+    "phase-2": {
+      "surtitre": "Étape 2",
+      "titre": "Où remettez-vous vos voitures ?",
+      "texte": "Les voyageurs ne verront vos voitures que pour ces lieux."
+    },
+    "lieux": {
+      "titre": "Vos lieux de remise",
+      "texte": "Choisissez-en un ou plusieurs."
+    },
+    "phase-3": {
+      "surtitre": "Étape 3",
+      "titre": "Presque fini",
+      "texte": "Le compte où vous recevrez vos gains, puis votre accord. Ensuite, vous ajoutez vos voitures."
+    },
+    "versement": {
+      "titre": "Où recevoir vos gains ?",
+      "texte": "Votre compte Mobile Money : le prix de chaque location y est versé. Pour votre sécurité, ce numéro n’est pas gardé sur l’appareil."
+    },
+    "engagement": {
+      "titre": "Vérifiez et envoyez",
+      "texte": "Voici ce que vous envoyez. Vous pourrez tout modifier depuis votre espace propriétaire.",
+      "recap": {
+        "type": "Statut",
+        "nom": "Nom",
+        "contact": "Contact",
+        "entreprise": "RCCM · NIF",
+        "lieux": "Lieux de remise"
+      },
+      "apres": {
+        "a": "Vous ajoutez vos voitures, leurs photos et leurs prix depuis votre espace",
+        "b": "L’équipe vérifie vos pièces et inspecte chaque voiture",
+        "c": "Vous signez le contrat, puis vos voitures sont proposées aux voyageurs"
+      }
+    }
   }
 }

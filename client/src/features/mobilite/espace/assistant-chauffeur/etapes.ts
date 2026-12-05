@@ -71,8 +71,3 @@ export const ETAPES: Etape[] = [
     pret: (d) => rempli(d.operateur_versement) && rempli(d.numero_versement) && rempli(d.titulaire_mobile_money) },
   { cle: "engagement", phase: 3, picto: ShieldCheck, champs: ["consentement"], pret: (d) => d.consentement },
 ];
-
-/** First screen holding one of the fields the API refused: the driver corrects it there. */
-export function etapeDesErreurs(erreurs: Record<string, unknown>): Etape | undefined {
-  return ETAPES.find((e) => e.champs?.some((c) => c in erreurs));
-}

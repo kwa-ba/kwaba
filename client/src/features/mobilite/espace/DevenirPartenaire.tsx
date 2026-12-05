@@ -11,7 +11,7 @@ import { lireConditions } from "./api";
 
 const ROLES = [
   { cle: "logement", href: "/hote", Icone: Home },
-  { cle: "voiture", href: "/auto/espace", Icone: Car },
+  { cle: "voiture", href: "/auto/inscription", Icone: Car },
   { cle: "chauffeur", href: "/chauffeur/inscription", Icone: UserRound },
 ] as const;
 const ETAPES = [

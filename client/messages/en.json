@@ -3485,5 +3485,88 @@
         "langues": "Languages"
       }
     }
+  },
+  "assistantProprietaire": {
+    "meta": "Rent out my car with Kwa-Ba",
+    "quitter": "Save and quit",
+    "retour": "Back",
+    "suivant": "Next",
+    "passer": "Skip",
+    "commencer": "Get started",
+    "envoyer": "Send my application",
+    "envoi": "Sending…",
+    "progression": "Sign-up progress",
+    "inscrit": "Application sent: now add your first car.",
+    "bienvenue": {
+      "titre": "Rent out your car with Kwa-Ba",
+      "texte": "Five minutes, one question at a time. Your answers stay on this device: you can stop and come back later. Your cars are added afterwards, from your space."
+    },
+    "phases": {
+      "1": {
+        "titre": "You",
+        "texte": "Private owner or company, and how to reach you"
+      },
+      "2": {
+        "titre": "Your places",
+        "texte": "Where your cars are handed over to travellers"
+      },
+      "3": {
+        "titre": "Finish",
+        "texte": "Your payouts and your agreement"
+      }
+    },
+    "phase-1": {
+      "surtitre": "Step 1",
+      "titre": "Who is renting?",
+      "texte": "A private owner renting out their car, or a rental company: the documents asked for are not the same."
+    },
+    "type": {
+      "titre": "You rent out as…",
+      "texte": "You can change it with the team before signing the contract."
+    },
+    "coordonnees": {
+      "titre": "Your contact details",
+      "texte": "The name shown to travellers and the person the team calls.",
+      "nomParticulier": "Your name, or the name you rent under.",
+      "nomEntreprise": "The company name, as on the trade register."
+    },
+    "entreprise": {
+      "titre": "Your company",
+      "texte": "This is on your trade register (RCCM) and your tax identification card."
+    },
+    "phase-2": {
+      "surtitre": "Step 2",
+      "titre": "Where do you hand over your cars?",
+      "texte": "Travellers will only see your cars for these places."
+    },
+    "lieux": {
+      "titre": "Your handover places",
+      "texte": "Choose one or more."
+    },
+    "phase-3": {
+      "surtitre": "Step 3",
+      "titre": "Almost done",
+      "texte": "The account where you receive your earnings, then your agreement. Then you add your cars."
+    },
+    "versement": {
+      "titre": "Where should we pay you?",
+      "texte": "Your Mobile Money account: the price of each rental is paid there. For your safety, this number is not kept on the device."
+    },
+    "engagement": {
+      "titre": "Check and send",
+      "texte": "This is what you are sending. You can change everything from your owner space.",
+      "recap": {
+        "type": "Status",
+        "nom": "Name",
+        "contact": "Contact",
+        "entreprise": "RCCM · Tax ID",
+        "lieux": "Handover places"
+      },
+      "apres": {
+        "a": "You add your cars, their photos and prices from your space",
+        "b": "The team checks your documents and inspects each car",
+        "c": "You sign the contract, then your cars are offered to travellers"
+      }
+    }
   }
 }
