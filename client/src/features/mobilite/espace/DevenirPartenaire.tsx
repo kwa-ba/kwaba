@@ -12,7 +12,7 @@ import { lireConditions } from "./api";
 const ROLES = [
   { cle: "logement", href: "/hote", Icone: Home },
   { cle: "voiture", href: "/auto/espace", Icone: Car },
-  { cle: "chauffeur", href: "/chauffeur/espace", Icone: UserRound },
+  { cle: "chauffeur", href: "/chauffeur/inscription", Icone: UserRound },
 ] as const;
 const ETAPES = [
   { cle: "inscription", Icone: UserRoundPlus },

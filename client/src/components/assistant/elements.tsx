@@ -28,13 +28,16 @@ export function Compteur({ valeur, max }: { valeur: number; max: number }) {
   return <p className={cn("text-xs text-right mt-1.5", valeur > max ? "text-red-700 font-semibold" : "text-gray-500")}>{valeur} / {max}</p>;
 }
 
-/** Big choice with its pictogram, one per option: the question is answered with one touch. Inside a `radiogroup`. */
-export function CarteChoix({ picto: Picto, titre, texte, note, choisi, onChoisir }: {
-  picto: LucideIcon; titre: string; texte: string; note?: string; choisi: boolean; onChoisir: () => void;
+/**
+ * Big choice with its pictogram, one per option: the question is answered with one touch. Inside a `radiogroup`, or a
+ * `group` of checkboxes when several can be chosen (`multiple`).
+ */
+export function CarteChoix({ picto: Picto, titre, texte, note, choisi, onChoisir, multiple }: {
+  picto: LucideIcon; titre: string; texte: string; note?: string; choisi: boolean; onChoisir: () => void; multiple?: boolean;
 }) {
   return (
     <button
-      type="button" role="radio" aria-checked={choisi} onClick={onChoisir}
+      type="button" role={multiple ? "checkbox" : "radio"} aria-checked={choisi} onClick={onChoisir}
       className={cn(
         "group relative text-left rounded-3xl border-2 p-2 transition-all duration-200 motion-safe:hover:-translate-y-0.5",
         "focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40",

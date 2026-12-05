@@ -3398,5 +3398,105 @@
     "supprimer": "Retirer le calendrier",
     "supprimerQuestion": "Retirer le calendrier « {nom} » ? Les nuits qu'il fermait redeviennent réservables.",
     "supprime": "Calendrier retiré."
+  },
+  "assistantChauffeur": {
+    "meta": "Devenir chauffeur partenaire · Kwa-Ba",
+    "quitter": "Enregistrer et quitter",
+    "retour": "Retour",
+    "suivant": "Suivant",
+    "passer": "Passer",
+    "commencer": "Commencer",
+    "envoyer": "Envoyer mon inscription",
+    "envoi": "Envoi…",
+    "progression": "Avancement de l’inscription",
+    "inscrit": "Inscription envoyée : bienvenue chez Kwa-Ba !",
+    "bienvenue": {
+      "titre": "Conduisez avec Kwa-Ba",
+      "texte": "Une dizaine de minutes, une question à la fois. Vos réponses restent sur cet appareil : vous pouvez vous arrêter et reprendre plus tard."
+    },
+    "phases": {
+      "1": {
+        "titre": "Vous",
+        "texte": "Votre identité et comment vous joindre"
+      },
+      "2": {
+        "titre": "Votre activité",
+        "texte": "Vos missions, vos aéroports, vos langues"
+      },
+      "3": {
+        "titre": "Finaliser",
+        "texte": "Vos versements et votre engagement"
+      }
+    },
+    "phase-1": {
+      "surtitre": "Étape 1",
+      "titre": "Faisons connaissance",
+      "texte": "Votre nom tel qu’il figure sur votre permis, et le numéro où l’équipe et les voyageurs vous joindront."
+    },
+    "identite": {
+      "titre": "Comment vous appelez-vous ?",
+      "texte": "Comme sur votre permis de conduire : l’équipe le vérifiera.",
+      "majeur": "Il faut avoir 18 ans au moins pour conduire avec Kwa-Ba."
+    },
+    "telephone": {
+      "titre": "Votre numéro de téléphone",
+      "texte": "Le numéro où l’équipe vous propose les missions, par appel ou WhatsApp."
+    },
+    "urgence": {
+      "titre": "Une personne à prévenir en cas d’urgence",
+      "texte": "Un proche que l’équipe peut appeler si quelque chose vous arrive pendant une mission."
+    },
+    "phase-2": {
+      "surtitre": "Étape 2",
+      "titre": "Votre activité",
+      "texte": "Dites-nous quelles missions vous voulez faire : vous ne recevrez que celles-là."
+    },
+    "missions": {
+      "titre": "Quelles missions voulez-vous faire ?",
+      "texte": "Choisissez-en une ou plusieurs.",
+      "aide": {
+        "transfert": "Accueillir les voyageurs à l’aéroport et les conduire à leur logement",
+        "avec_chauffeur": "Conduire une voiture louée avec chauffeur, à la journée",
+        "chauffeur_seul": "Conduire la voiture du voyageur"
+      }
+    },
+    "aeroports": {
+      "titre": "Depuis quels aéroports ?",
+      "texte": "Les aéroports où vous pouvez accueillir les voyageurs."
+    },
+    "langues": {
+      "titre": "Quelles langues parlez-vous ?",
+      "texte": "Les voyageurs choisissent souvent un chauffeur qui parle leur langue."
+    },
+    "disponibilites": {
+      "titre": "Quand êtes-vous disponible ?",
+      "texte": "Facultatif : jours, horaires, périodes. Vous pourrez le changer depuis votre espace.",
+      "exemple": "Ex. : du lundi au samedi, de 6 h à 20 h ; pas le dimanche."
+    },
+    "phase-3": {
+      "surtitre": "Étape 3",
+      "titre": "Presque fini",
+      "texte": "Le compte où vous recevrez vos gains, puis votre accord. Ensuite, l’équipe prend le relais."
+    },
+    "versement": {
+      "titre": "Où recevoir vos gains ?",
+      "texte": "Votre compte Mobile Money : vos gains y sont versés après chaque mission. Pour votre sécurité, ce numéro n’est pas gardé sur l’appareil."
+    },
+    "engagement": {
+      "titre": "Vérifiez et envoyez",
+      "texte": "Voici ce que vous envoyez. Vous pourrez tout modifier depuis votre espace chauffeur.",
+      "apres": {
+        "a": "Vous déposez vos pièces (permis, pièce d’identité, photo) dans votre espace",
+        "b": "L’équipe vérifie votre dossier et vous rencontre",
+        "c": "Vous signez le contrat, puis vous recevez vos premières missions"
+      },
+      "recap": {
+        "nom": "Nom",
+        "telephone": "Téléphone",
+        "missions": "Missions",
+        "aeroports": "Aéroports",
+        "langues": "Langues"
+      }
+    }
   }
 }
