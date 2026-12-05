@@ -4,6 +4,7 @@ import type { ComponentType } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Car, CheckCircle2, Plane, UserRound } from "lucide-react";
+import type { EcranPartenaireProps } from "@/components/assistant/ParcoursPartenaire";
 import { CarteChoix, champClass, Erreur, libelleClass, Pastilles, Question as QuestionAssistant } from "@/components/assistant/elements";
 import PhoneInput from "@/components/ui/PhoneInput";
 import api from "@/lib/api";
@@ -11,12 +12,7 @@ import { cn } from "@/lib/utils";
 import { ChampsVersement } from "../Formulaire";
 import { LANGUES, MISSIONS, languesEnvoyees, majeur, type CleEtape, type DonneesChauffeur } from "./etapes";
 
-export interface EcranProps {
-  d: DonneesChauffeur;
-  modifier: (champs: Partial<DonneesChauffeur>) => void;
-  /** Messages of the API, by field */
-  erreurs: Record<string, string>;
-}
+export type EcranProps = EcranPartenaireProps<DonneesChauffeur>;
 
 const PICTOS_MISSIONS = { transfert: Plane, avec_chauffeur: Car, chauffeur_seul: UserRound } as const;
 
