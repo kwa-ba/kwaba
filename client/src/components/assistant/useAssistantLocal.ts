@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { mesurerEtape } from "@/lib/mesure-audience";
@@ -31,7 +31,11 @@ export function useAssistantLocal<D extends object, E extends EtapeAssistant<str
   const [sens, setSens] = useState<"avant" | "arriere">("avant");
   const etape = etapeAfficheeDans(etapes, searchParams.get("etape") ?? depart?.etape, donnees);
 
+  // Once sent, the draft is gone for good: the leaving screen (its step changes with the redirect) must not save it again
+  const termine = useRef(false);
+
   useEffect(() => {
+    if (termine.current) return;
     try {
       ecrireBrouillonLocal(localStorage, parcours, compte, { donnees, etape: etape.cle }, sensibles);
     } catch { /* storage unavailable: the answers live as long as the page */ }
@@ -50,6 +54,7 @@ export function useAssistantLocal<D extends object, E extends EtapeAssistant<str
   }, [pathname, router]);
 
   const effacer = useCallback(() => {
+    termine.current = true;
     try {
       effacerBrouillonLocal(localStorage, parcours, compte);
     } catch { /* nothing was kept */ }

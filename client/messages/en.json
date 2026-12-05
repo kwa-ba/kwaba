@@ -3581,5 +3581,121 @@
         "c": "You sign the contract, then your cars are offered to travellers"
       }
     }
+  },
+  "assistantVehicule": {
+    "meta": "Add a car",
+    "quitter": "Save and quit",
+    "retour": "Back",
+    "suivant": "Next",
+    "passer": "Skip",
+    "commencer": "Start",
+    "envoyer": "Create my car",
+    "envoi": "Creating…",
+    "progression": "Progress",
+    "inscrit": "Car created: now add its photos and papers.",
+    "bienvenue": {
+      "titre": "Let’s add your car",
+      "texte": "Three minutes, one question at a time. Your answers stay on this device: you can stop and pick up later. The photos and papers come right after."
+    },
+    "phases": {
+      "1": {
+        "titre": "The car",
+        "texte": "Its range, model and plate"
+      },
+      "2": {
+        "titre": "Its comfort",
+        "texte": "Seats, gearbox, equipment"
+      },
+      "3": {
+        "titre": "Your terms",
+        "texte": "With or without a driver, your price, your rules"
+      }
+    },
+    "phase-1": {
+      "surtitre": "Step 1",
+      "titre": "Tell us about your car",
+      "texte": "The range decides which travellers see it, and the market price that guides you."
+    },
+    "gamme": {
+      "titre": "Which range is it in?",
+      "texte": "The price under each range is the market’s, per day."
+    },
+    "modele": {
+      "titre": "Which model?",
+      "texte": "The name travellers will see.",
+      "exemple": "Toyota RAV4",
+      "anneeInvalide": "This year is not valid."
+    },
+    "immatriculation": {
+      "titre": "Its number plate",
+      "texte": "Needed to put it online. Registration card not at hand? Skip: you’ll add it from your space."
+    },
+    "phase-2": {
+      "surtitre": "Step 2",
+      "titre": "Its comfort",
+      "texte": "What travellers look at first: seats, cases and gearbox."
+    },
+    "caracteristiques": {
+      "titre": "How is it fitted?",
+      "texte": "Seats and cases start from the range: adjust if needed."
+    },
+    "equipements": {
+      "titre": "Its safety equipment",
+      "texte": "It reassures families. None of these? Skip."
+    },
+    "phase-3": {
+      "surtitre": "Step 3",
+      "titre": "Your terms",
+      "texte": "How you rent it, at what price, and your rules."
+    },
+    "formules": {
+      "titre": "How do you offer it?",
+      "texte": "One or both.",
+      "sans": "Self-drive",
+      "sansAide": "The traveller drives: a deposit and an excess make them careful.",
+      "avec": "With a driver",
+      "avecAide": "A Kwa-Ba partner driver drives it for the traveller."
+    },
+    "conditions": {
+      "titre": "Deposit and excess",
+      "texte": "For self-drive rentals. The deposit is held, then released when the car comes back."
+    },
+    "prix": {
+      "titre": "Your price per day",
+      "texte": "The car alone: the driver’s fee is added when one drives. You can change it at any time.",
+      "parJour": "FCFA / day",
+      "bas": "Below the market: you’ll often be chosen.",
+      "dans": "Within the market price.",
+      "haut": "Above the market: take great photos."
+    },
+    "regles": {
+      "titre": "Your rules",
+      "texte": "Shown to travellers before they book.",
+      "km": "Kilometres included per day",
+      "kmAide": "Empty: unlimited.",
+      "zoneExemple": "Lomé and around"
+    },
+    "recap": {
+      "titre": "Check and create",
+      "texte": "Here is your car. Everything can be changed later from your owner space.",
+      "capacite": "Capacity",
+      "capaciteValeur": "{places} seats · {bagages} cases",
+      "conduite": "Driving",
+      "sansCourt": "Self-drive",
+      "avecCourt": "With a driver",
+      "franchise": "Excess",
+      "prix": "Price",
+      "parJour": "/ day",
+      "km": "Kilometres / day",
+      "illimite": "Unlimited",
+      "plusTard": "Later",
+      "oui": "Yes",
+      "non": "No",
+      "apres": {
+        "a": "You add its photos (4 at least, 8 advised) and papers.",
+        "b": "The Kwa-Ba team checks the car and plans its inspection.",
+        "c": "It goes online: you receive rental requests."
+      }
+    }
   }
 }

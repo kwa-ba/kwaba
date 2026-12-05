@@ -39,7 +39,7 @@ export function CarteChoix({ picto: Picto, titre, texte, note, choisi, onChoisir
     <button
       type="button" role={multiple ? "checkbox" : "radio"} aria-checked={choisi} onClick={onChoisir}
       className={cn(
-        "group relative text-left rounded-3xl border-2 p-2 transition-all duration-200 motion-safe:hover:-translate-y-0.5",
+        "group relative flex flex-col justify-start text-left rounded-3xl border-2 p-2 transition-all duration-200 motion-safe:hover:-translate-y-0.5",
         "focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40",
         choisi ? "border-primary bg-primary-50 shadow-md" : "border-gray-100 bg-surface hover:border-primary/40 hover:shadow-md",
       )}

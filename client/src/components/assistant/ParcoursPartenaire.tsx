@@ -23,16 +23,16 @@ export interface EcranPartenaireProps<D> {
  * go from the last screen. The texts come from one namespace (welcome, phases, buttons); a field the API refuses brings
  * the partner back to its screen.
  */
-export default function ParcoursPartenaire<C extends string, D extends object>({
+export default function ParcoursPartenaire<C extends string, D extends object, R = unknown>({
   parcours, compte, etapes, initial, sensibles, espaceDeNoms, ecrans, pictosPhases, facultatives = [], envoyer, destination, quitterVers, cleEspace,
 }: {
   parcours: string; compte: string; etapes: EtapeAssistant<C, D>[]; initial: D; sensibles: readonly (keyof D)[];
   espaceDeNoms: string; ecrans: Partial<Record<C, ComponentType<EcranPartenaireProps<D>>>>; pictosPhases: Record<1 | 2 | 3, LucideIcon>;
   /** Screens that can be left empty: their button says "Skip" while they are */
   facultatives?: { cle: C; vide: (d: D) => boolean }[];
-  envoyer: (d: D) => Promise<unknown>;
-  /** Where the partner lands once registered, and where "quit" leads */
-  destination: string; quitterVers: string;
+  envoyer: (d: D) => Promise<R>;
+  /** Where the partner lands once registered (from what the API sent back), and where "quit" leads */
+  destination: string | ((resultat: R) => string); quitterVers: string;
   /** Query read again after the sign-up (the partner's space) */
   cleEspace: readonly unknown[];
 }) {
@@ -59,11 +59,11 @@ export default function ParcoursPartenaire<C extends string, D extends object>({
     setEnvoi(true);
     setErreurs({});
     try {
-      await envoyer(d);
+      const resultat = await envoyer(d);
       a.effacer();
       toast.success(t("inscrit"));
       await queryClient.invalidateQueries({ queryKey: cleEspace });
-      router.replace(destination);
+      router.replace(typeof destination === "function" ? destination(resultat) : destination);
     } catch (err) {
       const lues = erreursApi(err);
       setErreurs(lues);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
@@ -54,21 +55,28 @@ export default function EspaceProprietaire() {
   const { status } = useSession();
   const queryClient = useQueryClient();
   const { data, isLoading } = useQuery({ queryKey: CLE, queryFn: lireEspaceProprietaire, enabled: status === "authenticated" });
-  const [ouvert, setOuvert] = useState<number | "nouveau" | null>(null);
+  const parametres = useSearchParams();
+  const router = useRouter();
+  // A car just created by the wizard comes back opened, for its photos and its papers
+  const [ouvert, setOuvert] = useState<number | null>(() => Number(parametres.get("vehicule")) || null);
   const rafraichir = () => queryClient.invalidateQueries({ queryKey: CLE });
+  const fermer = () => {
+    setOuvert(null);
+    if (parametres.has("vehicule")) router.replace("/auto/espace");
+  };
 
   if (status === "unauthenticated") return <p className="max-w-3xl mx-auto px-4 py-10 text-gray-600">{t("proprietaire.connexion")}</p>;
   if (isLoading || !data) return <div className="max-w-4xl mx-auto px-4 py-10"><div className="h-64 skeleton rounded-3xl" /></div>;
   if (!data.proprietaire) return <VersInscription />;
   const p = data.proprietaire;
   const vehicules = data.vehicules ?? [];
-  const vehiculeOuvert = typeof ouvert === "number" ? vehicules.find((v) => v.id === ouvert) : undefined;
+  const vehiculeOuvert = vehicules.find((v) => v.id === ouvert);
   const pretASoumettre = !!data.dossier?.pieces.every((x) => !["manquant", "refuse", "expire"].includes(x.etat));
 
-  if (ouvert !== null && (ouvert === "nouveau" || vehiculeOuvert)) {
+  if (vehiculeOuvert) {
     return (
       <div className="max-w-5xl mx-auto px-4 py-8">
-        <EditeurVehicule key={vehiculeOuvert?.id ?? "nouveau"} vehicule={vehiculeOuvert} onFermer={() => setOuvert(null)} fourchettes={data.fourchettes_prix}
+        <EditeurVehicule key={vehiculeOuvert.id} vehicule={vehiculeOuvert} onFermer={fermer} fourchettes={data.fourchettes_prix}
           onChange={(v) => { setOuvert(v.id); rafraichir(); }} />
       </div>
     );
@@ -81,7 +89,7 @@ export default function EspaceProprietaire() {
           <section className="rounded-2xl border border-gray-100 bg-surface p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-heading font-bold text-dark">{t("proprietaire.vehicules")}</h2>
-              <button type="button" onClick={() => setOuvert("nouveau")} className="px-3 py-2 rounded-xl bg-primary text-white text-sm font-bold">{t("proprietaire.ajouter")}</button>
+              <Link href="/auto/vehicule/nouveau" className="px-3 py-2 rounded-xl bg-primary text-white text-sm font-bold">{t("proprietaire.ajouter")}</Link>
             </div>
             {vehicules.length === 0 ? <p className="text-sm text-gray-500">{t("proprietaire.aucunVehicule")}</p> : (
               <ul className="space-y-2">{vehicules.map((v) => <CarteVehicule key={v.id} v={v} onOuvrir={() => setOuvert(v.id)} />)}</ul>
