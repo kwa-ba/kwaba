@@ -1,7 +1,8 @@
 import {
   Banknote, BedDouble, Building2, Camera, ClipboardCheck, Coffee, FilePen, House, IdCard, Images, KeyRound, ListChecks,
-  Map as Carte, MapPin, NotebookPen, ScrollText, ShieldCheck, Signpost, Smartphone, Users, Wallet, Wifi, type LucideIcon,
+  Map as Carte, MapPin, NotebookPen, ScrollText, ShieldCheck, Signpost, Smartphone, Users, Wallet, Wifi,
 } from "lucide-react";
+import { etapeAfficheeDans, etapeVoisineDans, peutContinuerEtape, progressionDans, type EtapeAssistant } from "@/components/assistant/parcours";
 import { estEtablissement, type DonneesAnnonce } from "../brouillons";
 
 export const MIN_PHOTOS = 5;
@@ -27,25 +28,8 @@ export interface Conditions {
   bloquants: string[];
 }
 
-export interface Etape {
-  cle: CleEtape;
-  /** 0: welcome screen, before the first phase */
-  phase: 0 | 1 | 2 | 3;
-  picto: LucideIcon;
-  /** Large pictogram and short text, nothing to fill in */
-  intro?: boolean;
-  /** Screens that need the whole height on a phone (map, photos) show no visual there */
-  sansVisuelMobile?: boolean;
-  /** Can the host go on, from their answers? Screens without a rule can be skipped. */
-  pret?: (d: DonneesAnnonce) => boolean;
-  /** Can the host go on, from what the API knows: phone, identity document, payout account */
-  fait?: (c: Conditions) => boolean;
-  /** Nothing to do on this screen for this host */
-  sauter?: (c: Conditions) => boolean;
-  /** Fields the API checks: while it refuses one of them, the host corrects it here rather than at the very end */
+export interface Etape extends EtapeAssistant<CleEtape, DonneesAnnonce, Conditions> {
   champs?: (keyof DonneesAnnonce)[];
-  /** Only for some listings: a hotel gives its room types instead of the beds of a house */
-  pour?: (d: DonneesAnnonce) => boolean;
 }
 
 const maison = (d: DonneesAnnonce) => !estEtablissement(d.type);
@@ -101,33 +85,20 @@ export const ETAPES: Etape[] = [
  * bookmarked, and a draft resumed: nobody lands past a question left empty.
  */
 export function etapeAffichee(demandee: string | null | undefined, d: DonneesAnnonce): Etape {
-  const cible = ETAPES.findIndex((e) => e.cle === demandee);
-  let fin = cible === -1 ? 0 : cible;
-  // A screen that does not concern this listing (the beds of a house for a hotel): the next one
-  while (ETAPES[fin].pour && !ETAPES[fin].pour!(d)) fin += 1;
-  return ETAPES.slice(0, fin).find((e) => (!e.pour || e.pour(d)) && e.pret && !e.pret(d)) ?? ETAPES[fin];
+  return etapeAfficheeDans(ETAPES, demandee, d);
 }
 
 /** The screen before or after this one, without those that do not concern this host or this listing. */
 export function etapeVoisine(etape: Etape, sens: 1 | -1, c?: Conditions, d?: DonneesAnnonce): Etape | undefined {
-  let i = ETAPES.indexOf(etape) + sens;
-  while (ETAPES[i] && ((c && ETAPES[i].sauter?.(c)) || (d && ETAPES[i].pour && !ETAPES[i].pour!(d)))) i += sens;
-  return ETAPES[i];
+  return etapeVoisineDans(ETAPES, etape, sens, c, d);
 }
 
 /** Can the host leave this screen? Answered, done, and nothing the API would refuse. */
 export function peutContinuer(etape: Etape, d: DonneesAnnonce, erreurs: Record<string, string[]>, c?: Conditions): boolean {
-  if (etape.pret && !etape.pret(d)) return false;
-  if (etape.fait && !(c && etape.fait(c))) return false;
-  return !etape.champs?.some((champ) => erreurs[champ]?.length);
+  return peutContinuerEtape(etape, d, erreurs, c);
 }
 
 /** Share of each of the three phases already done (0 to 1), for the progress bar. */
 export function progressionPhases(cle: CleEtape): [number, number, number] {
-  const courante = ETAPES.findIndex((e) => e.cle === cle);
-  const part = (phase: number) => {
-    const etapes = ETAPES.filter((e) => e.phase === phase);
-    return etapes.filter((e) => ETAPES.indexOf(e) < courante).length / etapes.length;
-  };
-  return [part(1), part(2), part(3)];
+  return progressionDans(ETAPES, cle) as [number, number, number];
 }
