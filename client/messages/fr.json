@@ -3568,5 +3568,121 @@
         "c": "Vous signez le contrat, puis vos voitures sont proposées aux voyageurs"
       }
     }
+  },
+  "assistantVehicule": {
+    "meta": "Ajouter une voiture",
+    "quitter": "Enregistrer et quitter",
+    "retour": "Retour",
+    "suivant": "Suivant",
+    "passer": "Passer",
+    "commencer": "Commencer",
+    "envoyer": "Créer ma voiture",
+    "envoi": "Création…",
+    "progression": "Avancement de l’ajout",
+    "inscrit": "Voiture créée : ajoutez maintenant ses photos et ses papiers.",
+    "bienvenue": {
+      "titre": "Ajoutons votre voiture",
+      "texte": "Trois minutes, une question à la fois. Vos réponses restent sur cet appareil : vous pouvez vous arrêter et reprendre plus tard. Les photos et les papiers viennent juste après."
+    },
+    "phases": {
+      "1": {
+        "titre": "La voiture",
+        "texte": "Sa gamme, son modèle et sa plaque"
+      },
+      "2": {
+        "titre": "Son confort",
+        "texte": "Places, boîte, équipements"
+      },
+      "3": {
+        "titre": "Vos conditions",
+        "texte": "Avec ou sans chauffeur, votre prix, vos règles"
+      }
+    },
+    "phase-1": {
+      "surtitre": "Étape 1",
+      "titre": "Parlez-nous de votre voiture",
+      "texte": "La gamme décide à quels voyageurs elle est proposée, et le prix du marché qui vous guide."
+    },
+    "gamme": {
+      "titre": "Dans quelle gamme est-elle ?",
+      "texte": "Le prix sous chaque gamme est celui du marché, par jour."
+    },
+    "modele": {
+      "titre": "Quel modèle ?",
+      "texte": "Le nom que verront les voyageurs.",
+      "exemple": "Toyota RAV4",
+      "anneeInvalide": "Cette année n’est pas valable."
+    },
+    "immatriculation": {
+      "titre": "Sa plaque d’immatriculation",
+      "texte": "Nécessaire pour la mettre en ligne. Vous n’avez pas la carte grise sous la main ? Passez : vous l’ajouterez depuis votre espace."
+    },
+    "phase-2": {
+      "surtitre": "Étape 2",
+      "titre": "Son confort",
+      "texte": "Ce que le voyageur regarde en premier : les places, les valises et la boîte."
+    },
+    "caracteristiques": {
+      "titre": "Comment est-elle équipée ?",
+      "texte": "Les places et les valises partent de la gamme : ajustez si besoin."
+    },
+    "equipements": {
+      "titre": "Ses équipements de sécurité",
+      "texte": "Ils rassurent les familles. Rien de tout cela ? Passez."
+    },
+    "phase-3": {
+      "surtitre": "Étape 3",
+      "titre": "Vos conditions",
+      "texte": "Comment vous la louez, à quel prix, et vos règles."
+    },
+    "formules": {
+      "titre": "Comment la proposez-vous ?",
+      "texte": "Une seule ou les deux.",
+      "sans": "Sans chauffeur",
+      "sansAide": "Le voyageur conduit lui-même : une caution et une franchise le responsabilisent.",
+      "avec": "Avec chauffeur",
+      "avecAide": "Un chauffeur partenaire Kwa-Ba la conduit pour le voyageur."
+    },
+    "conditions": {
+      "titre": "Caution et franchise",
+      "texte": "Pour la location sans chauffeur. La caution est bloquée puis rendue au retour de la voiture."
+    },
+    "prix": {
+      "titre": "Votre prix par jour",
+      "texte": "Le prix de la voiture seule : celui du chauffeur s’ajoute quand il conduit. Vous pourrez le changer à tout moment.",
+      "parJour": "FCFA / jour",
+      "bas": "En dessous du marché : vous serez souvent choisi.",
+      "dans": "Dans le prix du marché.",
+      "haut": "Au-dessus du marché : soignez les photos."
+    },
+    "regles": {
+      "titre": "Vos règles",
+      "texte": "Elles sont affichées aux voyageurs avant la réservation.",
+      "km": "Kilomètres inclus par jour",
+      "kmAide": "Vide : illimité.",
+      "zoneExemple": "Lomé et environs"
+    },
+    "recap": {
+      "titre": "Vérifiez et créez",
+      "texte": "Voici votre voiture. Tout se modifie ensuite depuis votre espace propriétaire.",
+      "capacite": "Capacité",
+      "capaciteValeur": "{places} places · {bagages} valises",
+      "conduite": "Conduite",
+      "sansCourt": "Sans chauffeur",
+      "avecCourt": "Avec chauffeur",
+      "franchise": "Franchise",
+      "prix": "Prix",
+      "parJour": "/ jour",
+      "km": "Kilomètres / jour",
+      "illimite": "Illimités",
+      "plusTard": "Plus tard",
+      "oui": "Oui",
+      "non": "Non",
+      "apres": {
+        "a": "Vous ajoutez ses photos (4 au moins, 8 conseillées) et ses papiers.",
+        "b": "L’équipe Kwa-Ba vérifie la voiture et planifie sa visite.",
+        "c": "Elle est mise en ligne : vous recevez les demandes de location."
+      }
+    }
   }
 }
