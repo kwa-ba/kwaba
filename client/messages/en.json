@@ -1991,7 +1991,20 @@
     "permisObtenu": "Licence obtained on",
     "conducteurAide": "At least {age} years old and {ans} years of licence on the pick-up day. The licence number and original are checked when the keys are handed over.",
     "franchise": "Excess: {montant}",
-    "franchiseRecap": "Excess charged to the driver: {montant}. Your liability is limited to this amount, except in case of gross negligence."
+    "franchiseRecap": "Excess charged to the driver: {montant}. Your liability is limited to this amount, except in case of gross negligence.",
+    "etapes": {
+      "libelle": "Booking steps",
+      "vehicule": "Vehicle",
+      "location": "Your rental",
+      "confirmer": "Confirm"
+    },
+    "locationTitre": "When and where?",
+    "missionTitre": "Your assignment",
+    "confirmerTitre": "Confirm your rental",
+    "confirmerTexte": "Your number and your details: the partner gets everything ready before you arrive.",
+    "continuer": "Continue",
+    "champRequis": "Required field.",
+    "precisionsCourtes": "A few more words, please (at least {nombre} characters)."
   },
   "suggestions": {
     "populaires": "Popular destinations",
