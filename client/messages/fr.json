@@ -1352,7 +1352,21 @@
       "agbodrafo": "Agbodrafo / lac Togo",
       "aneho": "Aného"
     },
-    "arriveeRecap": "Arrivée"
+    "arriveeRecap": "Arrivée",
+    "etapes": {
+      "libelle": "Étapes de la réservation",
+      "trajet": "Trajet",
+      "vehicule": "Véhicule",
+      "confirmer": "Confirmer"
+    },
+    "trajetTitre": "Votre arrivée",
+    "trajetTexte": "Votre vol et votre adresse : votre chauffeur suit l’heure réelle d’atterrissage.",
+    "vehiculeTitre": "Choisissez votre véhicule",
+    "vehiculeTexte": "Prix fixe pour {passagers, plural, one {# passager} other {# passagers}} et {bagages, plural, =0 {aucun bagage} one {# bagage} other {# bagages}}, attente incluse.",
+    "confirmerTitre": "Confirmez et payez",
+    "confirmerTexte": "Le numéro où votre chauffeur vous joindra à l’arrivée.",
+    "voirVehicules": "Voir les véhicules",
+    "continuer": "Continuer"
   },
   "transfertDetail": {
     "statuts": {

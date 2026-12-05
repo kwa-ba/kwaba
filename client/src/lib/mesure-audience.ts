@@ -88,3 +88,11 @@ export function couperMesure(id: string) {
     for (const domaine of domaines) document.cookie = `${nom}=; Max-Age=0; path=/; domain=${domaine}`;
   }
 }
+
+/**
+ * A step of a booking or sign-up flow reached (transfer, rental, partner wizards): shows where people give up. Only
+ * the flow and the step leave, never what was typed; nothing at all without consent (no gtag then).
+ */
+export function mesurerEtape(parcours: string, etape: string) {
+  window.gtag?.("event", "etape_parcours", { parcours, etape });
+}

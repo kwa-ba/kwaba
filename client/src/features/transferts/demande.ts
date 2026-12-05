@@ -1,6 +1,6 @@
 /** Rules of the transfer request form (recette mobilité du 25/11: M-06 input kept, M-07 explicit required fields). */
 
-export const CHAMPS_REQUIS = ["aeroport", "date", "heure", "vol", "vehicule", "destination", "telephone"] as const;
+export const CHAMPS_REQUIS = ["aeroport", "date", "heure", "vol", "destination", "vehicule", "telephone"] as const;
 export type ChampRequis = (typeof CHAMPS_REQUIS)[number];
 
 /** Element focused for each missing field, in the order of the page. */
@@ -27,6 +27,28 @@ export function champsManquants(s: Saisie): ChampRequis[] {
 /** Errors to show for the missing fields (same message everywhere, under each field). */
 export function erreursManquants(manquants: ChampRequis[], message: string): Record<string, string> {
   return Object.fromEntries(manquants.map((c) => [CLE_ERREUR[c], message]));
+}
+
+// --- Steps: the trip, the vehicle, then the contact and the payment -----------------------------------------------
+
+export const ETAPES = ["trajet", "vehicule", "confirmer"] as const;
+export type EtapeTransfert = (typeof ETAPES)[number];
+
+/** Step where each required field is filled in. */
+export const ETAPE_DU_CHAMP: Record<ChampRequis, EtapeTransfert> = {
+  aeroport: "trajet", date: "trajet", heure: "trajet", vol: "trajet", destination: "trajet",
+  vehicule: "vehicule", telephone: "confirmer",
+};
+
+/** The required fields of one step still empty, in the order of the page. */
+export function manquantsEtape(s: Saisie, etape: EtapeTransfert): ChampRequis[] {
+  return champsManquants(s).filter((c) => ETAPE_DU_CHAMP[c] === etape);
+}
+
+/** The furthest step the traveller can open: the first one with a field left empty (the last one when all are filled). */
+export function etapeAccessible(s: Saisie): EtapeTransfert {
+  const premier = champsManquants(s).find((c) => ETAPE_DU_CHAMP[c] !== "confirmer");
+  return premier ? ETAPE_DU_CHAMP[premier] : "confirmer";
 }
 
 // --- Draft: what was typed survives a language or currency change and the sign-in -------------------------------
