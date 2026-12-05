@@ -9,3 +9,11 @@ class MobiliteConfig(AppConfig):
     name = 'apps.mobilite'
     label = 'mobilite'
     verbose_name = 'Mobilité'
+
+    def ready(self):
+        from apps.users.api import register_account_deletion
+
+        from . import account_deletion
+
+        # Account deletion (ADR-039)
+        register_account_deletion('mobilite', erase=account_deletion.erase)

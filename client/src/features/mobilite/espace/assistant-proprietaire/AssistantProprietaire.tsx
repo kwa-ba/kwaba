@@ -6,7 +6,7 @@ import { useSession } from "next-auth/react";
 import ParcoursPartenaire from "@/components/assistant/ParcoursPartenaire";
 import { useMoi } from "@/features/users";
 import { usePathname, useRouter } from "@/i18n/navigation";
-import { inscrireProprietaire, lireEspaceProprietaire } from "../api";
+import { brouillonsParcours, inscrireProprietaire, lireEspaceProprietaire } from "../api";
 import { ecransAvecLieux } from "./Ecrans";
 import { estEntreprise, ETAPES, PICTOS_PHASES, SENSIBLES, VIDE, type DonneesProprietaire } from "./etapes";
 
@@ -41,6 +41,6 @@ export default function AssistantProprietaire() {
     <ParcoursPartenaire parcours="proprietaire" compte={moi.id} etapes={ETAPES} sensibles={SENSIBLES} espaceDeNoms="assistantProprietaire"
       initial={{ ...VIDE, nom: contact, contact, telephone: moi.phone ?? "" }}
       ecrans={ecrans} pictosPhases={PICTOS_PHASES} envoyer={envoyer}
-      destination="/auto/espace" quitterVers="/partenaire" cleEspace={CLE} />
+      destination="/auto/espace" quitterVers="/partenaire" cleEspace={CLE} brouillonDistant={brouillonsParcours} />
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DUREE_BROUILLON_LOCAL_MS, effacerBrouillonLocal, ecrireBrouillonLocal, lireBrouillonLocal } from "./brouillonLocal";
+import { DUREE_BROUILLON_LOCAL_MS, effacerBrouillonLocal, ecrireBrouillonLocal, lireBrouillonLocal, plusRecent } from "./brouillonLocal";
 
 function stockage() {
   const m = new Map<string, string>();
@@ -12,7 +12,7 @@ describe("brouillon local d'un assistant partenaire", () => {
   it("se relit pour le même compte, avec l'étape", () => {
     const s = stockage();
     ecrireBrouillonLocal<D>(s, "chauffeur", "u1", { donnees: { prenom: "Kofi" }, etape: "langues" }, [], 1000);
-    expect(lireBrouillonLocal<D>(s, "chauffeur", "u1", 2000)).toEqual({ donnees: { prenom: "Kofi" }, etape: "langues" });
+    expect(lireBrouillonLocal<D>(s, "chauffeur", "u1", 2000)).toEqual({ donnees: { prenom: "Kofi" }, etape: "langues", enregistreLe: 1000 });
     expect(lireBrouillonLocal<D>(s, "chauffeur", "u2", 2000)).toBeNull();
   });
 
@@ -30,5 +30,14 @@ describe("brouillon local d'un assistant partenaire", () => {
     ecrireBrouillonLocal<D>(s, "chauffeur", "u1", { donnees: { prenom: "Kofi" } }, [], 0);
     effacerBrouillonLocal(s, "chauffeur", "u1");
     expect(s.m.size).toBe(0);
+  });
+
+  it("reprend le plus récent, de cet appareil ou du compte", () => {
+    const ici = { donnees: { prenom: "Kofi" }, enregistreLe: 2000 };
+    const ailleurs = { donnees: { prenom: "Kofi", nom: "Mensah" }, enregistreLe: 3000 };
+    expect(plusRecent(ici, ailleurs)).toBe(ailleurs);
+    expect(plusRecent({ ...ici, enregistreLe: 4000 }, ailleurs)?.enregistreLe).toBe(4000);
+    expect(plusRecent(null, ailleurs)).toBe(ailleurs);
+    expect(plusRecent(ici, null)).toBe(ici);
   });
 });

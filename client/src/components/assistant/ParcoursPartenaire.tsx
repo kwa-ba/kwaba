@@ -1,12 +1,14 @@
 "use client";
 
 import { useState, type ComponentType } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import type { LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { erreursApi } from "@/components/backoffice/Panneau";
 import { useRouter } from "@/i18n/navigation";
+import type { BrouillonDistant } from "./brouillonDistant";
+import type { BrouillonLocal } from "./brouillonLocal";
 import CadreAssistant, { Bienvenue, BoutonQuitter, IntroPhase } from "./CadreAssistant";
 import type { EtapeAssistant } from "./parcours";
 import { useAssistantLocal } from "./useAssistantLocal";
@@ -18,14 +20,7 @@ export interface EcranPartenaireProps<D> {
   erreurs: Record<string, string>;
 }
 
-/**
- * A partner's sign-up wizard (driver, car owner): one question per screen, the answers kept on the device, sent in one
- * go from the last screen. The texts come from one namespace (welcome, phases, buttons); a field the API refuses brings
- * the partner back to its screen.
- */
-export default function ParcoursPartenaire<C extends string, D extends object, R = unknown>({
-  parcours, compte, etapes, initial, sensibles, espaceDeNoms, ecrans, pictosPhases, facultatives = [], envoyer, destination, quitterVers, cleEspace,
-}: {
+type Props<C extends string, D extends object, R> = {
   parcours: string; compte: string; etapes: EtapeAssistant<C, D>[]; initial: D; sensibles: readonly (keyof D)[];
   espaceDeNoms: string; ecrans: Partial<Record<C, ComponentType<EcranPartenaireProps<D>>>>; pictosPhases: Record<1 | 2 | 3, LucideIcon>;
   /** Screens that can be left empty: their button says "Skip" while they are */
@@ -35,12 +30,34 @@ export default function ParcoursPartenaire<C extends string, D extends object, R
   destination: string | ((resultat: R) => string); quitterVers: string;
   /** Query read again after the sign-up (the partner's space) */
   cleEspace: readonly unknown[];
-}) {
+  /** Where the draft is also kept on the account (resumed on another device) */
+  brouillonDistant: BrouillonDistant;
+};
+
+/**
+ * A partner's sign-up wizard (driver, car owner, new vehicle): one question per screen, the answers kept on the device
+ * and on the account, sent in one go from the last screen. The texts come from one namespace (welcome, phases,
+ * buttons); a field the API refuses brings the partner back to its screen.
+ */
+export default function ParcoursPartenaire<C extends string, D extends object, R = unknown>(props: Props<C, D, R>) {
+  // The account's draft is read first (another device): unreachable, the wizard starts from the device's alone
+  const { data: distant, isPending } = useQuery({
+    queryKey: ["assistant-brouillon", props.parcours, props.compte],
+    queryFn: () => props.brouillonDistant.lire<D>(props.parcours),
+    retry: false, staleTime: Infinity, gcTime: 0, refetchOnWindowFocus: false,
+  });
+  if (isPending) return <div className="min-h-dvh bg-light-muted" />;
+  return <Parcours {...props} distant={distant ?? null} />;
+}
+
+function Parcours<C extends string, D extends object, R>({
+  parcours, compte, etapes, initial, sensibles, espaceDeNoms, ecrans, pictosPhases, facultatives = [], envoyer, destination, quitterVers, cleEspace, brouillonDistant, distant,
+}: Props<C, D, R> & { distant: BrouillonLocal<D> | null }) {
   // The namespace is chosen by the wizard: its keys are checked by the wizard's own texts, not here
   const t = useTranslations(espaceDeNoms as never) as unknown as (cle: string) => string;
   const router = useRouter();
   const queryClient = useQueryClient();
-  const a = useAssistantLocal({ parcours, compte, etapes, initial, sensibles });
+  const a = useAssistantLocal({ parcours, compte, etapes, initial, sensibles, distant: { stockage: brouillonDistant, brouillon: distant } });
   const [erreurs, setErreurs] = useState<Record<string, string>>({});
   const [envoi, setEnvoi] = useState(false);
   const { etape, donnees: d } = a;

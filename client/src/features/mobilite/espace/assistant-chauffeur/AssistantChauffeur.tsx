@@ -6,7 +6,7 @@ import { useSession } from "next-auth/react";
 import ParcoursPartenaire from "@/components/assistant/ParcoursPartenaire";
 import { useMoi } from "@/features/users";
 import { usePathname, useRouter } from "@/i18n/navigation";
-import { inscrireChauffeur, lireEspaceChauffeur } from "../api";
+import { brouillonsParcours, inscrireChauffeur, lireEspaceChauffeur } from "../api";
 import { ECRANS } from "./Ecrans";
 import { ETAPES, languesEnvoyees, PICTOS_PHASES, SENSIBLES, VIDE, type DonneesChauffeur } from "./etapes";
 
@@ -39,6 +39,6 @@ export default function AssistantChauffeur() {
     <ParcoursPartenaire parcours="chauffeur" compte={moi.id} etapes={ETAPES} sensibles={SENSIBLES} espaceDeNoms="assistantChauffeur"
       initial={{ ...VIDE, prenom: moi.first_name ?? "", nom: moi.last_name ?? "", telephone: moi.phone ?? "" }}
       ecrans={ECRANS} pictosPhases={PICTOS_PHASES} facultatives={FACULTATIVES} envoyer={envoyer}
-      destination="/chauffeur/espace" quitterVers="/partenaire" cleEspace={CLE} />
+      destination="/chauffeur/espace" quitterVers="/partenaire" cleEspace={CLE} brouillonDistant={brouillonsParcours} />
   );
 }

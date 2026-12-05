@@ -1,4 +1,5 @@
-import api from "@/lib/api";
+import type { BrouillonDistant } from "@/components/assistant/brouillonDistant";
+import api, { estErreurApi } from "@/lib/api";
 import type { Dossier, ObjetDossier, Verification } from "../types";
 
 const MULTIPART = { headers: { "Content-Type": "multipart/form-data" } };
@@ -156,3 +157,23 @@ export async function deposerDocumentEspace(objet: ObjetDossier, id: number, doc
 export async function soumettreEspace(objet: ObjetDossier, id: number) {
   return (await api.post<Verification>(`${ESPACE}/verification/${objet}/${id}/soumettre/`, {})).data;
 }
+
+// --- Drafts of the partners' wizards, kept on the account -------------------------------------------------------------
+
+const BROUILLONS = "/v1/mobilite/brouillons";
+
+/** The account's copy of a wizard's draft (30 days, never the payout number nor the consent). */
+export const brouillonsParcours: BrouillonDistant = {
+  async lire<D>(parcours: string) {
+    try {
+      const { data } = await api.get<{ donnees: Partial<D>; etape: string; modifie_le: string }>(`${BROUILLONS}/${parcours}/`);
+      return { donnees: data.donnees, etape: data.etape || undefined, enregistreLe: Date.parse(data.modifie_le) };
+    } catch (err) {
+      if (estErreurApi(err) && err.response?.status === 404) return null;
+      throw err;
+    }
+  },
+  ecrire: (parcours, { donnees, etape }) => api.put(`${BROUILLONS}/${parcours}/`, { donnees, etape: etape ?? "" }),
+  effacer: (parcours) => api.delete(`${BROUILLONS}/${parcours}/`),
+};
+
