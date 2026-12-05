@@ -178,3 +178,26 @@ class AlerteExpirationModel(models.Model):
     class Meta:
         db_table = 'mobilite_alerte_expiration'
         constraints = [models.UniqueConstraint(fields=['document', 'palier'], name='une_alerte_par_palier')]
+
+
+class BrouillonParcoursModel(models.Model):
+    """The answers of a partner's wizard not sent yet (driver, owner, new vehicle), kept for the account so that the
+    partner resumes on another device. One per account and wizard; deleted once the wizard is sent. Never the payout
+    number nor the consent: they are typed again (see brouillons.SENSIBLES)."""
+    PARCOURS = [('chauffeur', 'Chauffeur'), ('proprietaire', 'Propriétaire'), ('vehicule', 'Véhicule')]
+
+    id = models.BigAutoField(primary_key=True)
+    compte_id = models.UUIDField()
+    parcours = models.CharField(max_length=12, choices=PARCOURS)
+    donnees = models.JSONField(default=dict, blank=True)
+    # Key of the screen to resume from (client/src/features/mobilite/espace/assistant-*/etapes.ts)
+    etape = models.CharField(max_length=30, blank=True, default='')
+    modifie_le = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'mobilite_brouillon_parcours'
+        constraints = [models.UniqueConstraint(fields=['compte_id', 'parcours'], name='brouillon_parcours_unique')]
+        verbose_name = 'Brouillon de parcours partenaire'
+
+    def __str__(self):
+        return f'{self.parcours} · {self.compte_id}'

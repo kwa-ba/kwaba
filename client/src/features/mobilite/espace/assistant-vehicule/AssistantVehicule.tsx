@@ -7,7 +7,7 @@ import ParcoursPartenaire from "@/components/assistant/ParcoursPartenaire";
 import { useMoi } from "@/features/users";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { useGammes } from "../../hooks";
-import { creerVehiculeEspace, lireEspaceProprietaire, type VehiculeEspace } from "../api";
+import { brouillonsParcours, creerVehiculeEspace, lireEspaceProprietaire, type VehiculeEspace } from "../api";
 import { ecransAvecGammes } from "./Ecrans";
 import { ETAPES, PICTOS_PHASES, SENSIBLES, VIDE, versApi, type DonneesVehicule } from "./etapes";
 
@@ -44,6 +44,6 @@ export default function AssistantVehicule() {
   return (
     <ParcoursPartenaire parcours="vehicule" compte={moi.id} etapes={ETAPES} sensibles={SENSIBLES} espaceDeNoms="assistantVehicule"
       initial={VIDE} ecrans={ecrans} pictosPhases={PICTOS_PHASES} facultatives={FACULTATIVES} envoyer={envoyer}
-      destination={destination} quitterVers="/auto/espace" cleEspace={CLE} />
+      destination={destination} quitterVers="/auto/espace" cleEspace={CLE} brouillonDistant={brouillonsParcours} />
   );
 }

@@ -13,6 +13,15 @@ const cle = (parcours: string, compte: string) => `kwaba_assistant_${parcours}_$
 export interface BrouillonLocal<D> {
   donnees: Partial<D>;
   etape?: string;
+  /** When it was saved (ms): the most recent of the device's and the account's drafts wins */
+  enregistreLe?: number;
+}
+
+/** The draft to resume from: the most recent of this device's and the account's (another device). */
+export function plusRecent<D>(local: BrouillonLocal<D> | null, distant: BrouillonLocal<D> | null | undefined): BrouillonLocal<D> | null {
+  if (!distant) return local;
+  if (!local) return distant;
+  return (distant.enregistreLe ?? 0) > (local.enregistreLe ?? 0) ? distant : local;
 }
 
 export function ecrireBrouillonLocal<D extends object>(stockage: Stockage, parcours: string, compte: string, brouillon: BrouillonLocal<D>,
@@ -28,7 +37,7 @@ export function lireBrouillonLocal<D>(stockage: Stockage, parcours: string, comp
   try {
     const { enregistreLe, donnees, etape } = JSON.parse(brut) as BrouillonLocal<D> & { enregistreLe?: number };
     if (typeof enregistreLe === "number" && maintenant - enregistreLe < DUREE_BROUILLON_LOCAL_MS && donnees && typeof donnees === "object") {
-      return { donnees, etape };
+      return { donnees, etape, enregistreLe };
     }
   } catch { /* unreadable: deleted below */ }
   stockage.removeItem(cle(parcours, compte));

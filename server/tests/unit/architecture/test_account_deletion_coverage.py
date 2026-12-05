@@ -68,6 +68,7 @@ DECISIONS = {
     'locations.EtatDesLieuxModel.par_id': STAFF,
     'locations.LocationModel.fin_confirmee_par_id': STAFF,
     'locations.LocationModel.voyageur_id': BLOCKS,
+    'mobilite.BrouillonParcoursModel.compte_id': ERASED,
     'mobilite.DocumentPartenaireModel.depose_par_id': 'kept: who deposited the document (team or partner), history of the record',
     'mobilite.DocumentPartenaireModel.verifie_par_id': STAFF,
     'mobilite.EtapeVerificationModel.par_id': STAFF,
