@@ -25,9 +25,14 @@ export function useEtapeCourte<C extends string>(parcours: string, etapes: reado
     mesurerEtape(parcours, etape);
   }, [parcours, etape]);
 
-  const aller = useCallback((cible: C) => {
+  /** Opens a step; `autres` changes other parameters of the address at the same time (null removes one). */
+  const aller = useCallback((cible: C, autres: Record<string, string | null> = {}) => {
     const params = new URLSearchParams(searchParams.toString());
     params.set("etape", cible);
+    for (const [cle, valeur] of Object.entries(autres)) {
+      if (valeur === null) params.delete(cle);
+      else params.set(cle, valeur);
+    }
     router.push(`${pathname}?${params.toString()}`, { scroll: false });
     document.getElementById("etapes-courtes")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [pathname, router, searchParams]);

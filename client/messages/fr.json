@@ -1991,7 +1991,20 @@
     "permisObtenu": "Permis obtenu le",
     "conducteurAide": "Au moins {age} ans et {ans} ans de permis le jour de la prise. Le numéro et l'original du permis sont vérifiés à la remise des clés.",
     "franchise": "Franchise : {montant}",
-    "franchiseRecap": "Franchise à la charge du conducteur : {montant}. Votre responsabilité est limitée à ce montant, sauf faute grave."
+    "franchiseRecap": "Franchise à la charge du conducteur : {montant}. Votre responsabilité est limitée à ce montant, sauf faute grave.",
+    "etapes": {
+      "libelle": "Étapes de la réservation",
+      "vehicule": "Véhicule",
+      "location": "Votre location",
+      "confirmer": "Confirmer"
+    },
+    "locationTitre": "Quand et où ?",
+    "missionTitre": "Votre mission",
+    "confirmerTitre": "Confirmez votre location",
+    "confirmerTexte": "Votre numéro et vos précisions : le partenaire prépare tout avant votre arrivée.",
+    "continuer": "Continuer",
+    "champRequis": "Champ requis.",
+    "precisionsCourtes": "Quelques mots de plus, s’il vous plaît ({nombre} caractères au moins)."
   },
   "suggestions": {
     "populaires": "Destinations populaires",
