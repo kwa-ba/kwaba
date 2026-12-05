@@ -3385,5 +3385,105 @@
     "supprimer": "Remove the calendar",
     "supprimerQuestion": "Remove the calendar “{nom}”? The nights it closed become bookable again.",
     "supprime": "Calendar removed."
+  },
+  "assistantChauffeur": {
+    "meta": "Become a partner driver · Kwa-Ba",
+    "quitter": "Save and quit",
+    "retour": "Back",
+    "suivant": "Next",
+    "passer": "Skip",
+    "commencer": "Get started",
+    "envoyer": "Send my application",
+    "envoi": "Sending…",
+    "progression": "Sign-up progress",
+    "inscrit": "Application sent: welcome to Kwa-Ba!",
+    "bienvenue": {
+      "titre": "Drive with Kwa-Ba",
+      "texte": "About ten minutes, one question at a time. Your answers stay on this device: you can stop and come back later."
+    },
+    "phases": {
+      "1": {
+        "titre": "You",
+        "texte": "Who you are and how to reach you"
+      },
+      "2": {
+        "titre": "Your work",
+        "texte": "Your assignments, airports and languages"
+      },
+      "3": {
+        "titre": "Finish",
+        "texte": "Your payouts and your agreement"
+      }
+    },
+    "phase-1": {
+      "surtitre": "Step 1",
+      "titre": "Let’s get to know you",
+      "texte": "Your name as on your driving licence, and the number where the team and travellers will reach you."
+    },
+    "identite": {
+      "titre": "What is your name?",
+      "texte": "As on your driving licence: the team will check it.",
+      "majeur": "You must be at least 18 to drive with Kwa-Ba."
+    },
+    "telephone": {
+      "titre": "Your phone number",
+      "texte": "The number where the team offers you assignments, by call or WhatsApp."
+    },
+    "urgence": {
+      "titre": "Someone to call in an emergency",
+      "texte": "A relative the team can call if something happens to you during an assignment."
+    },
+    "phase-2": {
+      "surtitre": "Step 2",
+      "titre": "Your work",
+      "texte": "Tell us which assignments you want: you will only receive those."
+    },
+    "missions": {
+      "titre": "Which assignments do you want?",
+      "texte": "Choose one or more.",
+      "aide": {
+        "transfert": "Meet travellers at the airport and drive them to their stay",
+        "avec_chauffeur": "Drive a car hired with a driver, by the day",
+        "chauffeur_seul": "Drive the traveller’s own car"
+      }
+    },
+    "aeroports": {
+      "titre": "From which airports?",
+      "texte": "The airports where you can meet travellers."
+    },
+    "langues": {
+      "titre": "Which languages do you speak?",
+      "texte": "Travellers often choose a driver who speaks their language."
+    },
+    "disponibilites": {
+      "titre": "When are you available?",
+      "texte": "Optional: days, hours, periods. You can change it from your space.",
+      "exemple": "E.g. Monday to Saturday, 6 am to 8 pm; not on Sundays."
+    },
+    "phase-3": {
+      "surtitre": "Step 3",
+      "titre": "Almost done",
+      "texte": "The account where you receive your earnings, then your agreement. Then the team takes over."
+    },
+    "versement": {
+      "titre": "Where should we pay you?",
+      "texte": "Your Mobile Money account: your earnings are paid there after each assignment. For your safety, this number is not kept on the device."
+    },
+    "engagement": {
+      "titre": "Check and send",
+      "texte": "This is what you are sending. You can change everything from your driver space.",
+      "apres": {
+        "a": "You upload your documents (licence, ID, photo) in your space",
+        "b": "The team checks your record and meets you",
+        "c": "You sign the contract, then you receive your first assignments"
+      },
+      "recap": {
+        "nom": "Name",
+        "telephone": "Phone",
+        "missions": "Assignments",
+        "aeroports": "Airports",
+        "langues": "Languages"
+      }
+    }
   }
 }
