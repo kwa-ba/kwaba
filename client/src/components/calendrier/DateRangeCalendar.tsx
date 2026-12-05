@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { addMonths } from "date-fns";
 import MonthGrid from "@/components/calendrier/MonthGrid";
+import { etatJour, finDePeriode } from "@/components/calendrier/etatJour";
 import { addDays, cn, isoDate } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 
@@ -52,19 +53,28 @@ export default function DateRangeCalendar({ checkIn, checkOut, onChange, indispo
     const debut = iso === checkIn;
     const fin = iso === finAffichee;
     const dedans = !!checkIn && !!finAffichee && iso > checkIn && iso < finAffichee;
+    const choisi = debut || fin || dedans;
+    const etat = etatJour(iso, indisponibles, today, maxDate);
+    const arriveeAutre = etat === "arriveeAutre";
+    const reserve = etat === "reserve";
+    const finPeriode = reserve && finDePeriode(iso, indisponibles);
 
     return {
       disabled: bloque && !debut,
-      title: prise && !passe ? t("indisponible") : departPossible && prise ? t("departPossible") : undefined,
+      title: reserve ? t("dejaReserve") : arriveeAutre ? t("departPossible") : undefined,
       className: cn(
         dedans && "bg-primary/10 text-dark",
         (debut || fin) && "bg-primary text-white font-bold",
         debut && finAffichee && "rounded-l-full",
         fin && "rounded-r-full",
         debut && !finAffichee && "rounded-full",
-        !debut && !fin && !dedans && !bloque && "rounded-full hover:bg-gray-100 text-dark font-medium",
-        bloque && !debut && "text-gray-300 cursor-not-allowed",
-        prise && !passe && !departPossible && !debut && "line-through decoration-gray-300",
+        !choisi && !bloque && !prise && "rounded-full hover:bg-gray-100 text-dark font-medium",
+        passe && !debut && "text-gray-300 cursor-not-allowed",
+        !choisi && reserve && "hachures text-red-800/70 font-medium line-through decoration-red-500 decoration-2 cursor-not-allowed",
+        !choisi && finPeriode && "rounded-r-lg",
+        !choisi && arriveeAutre && "hachures-depart text-dark font-medium",
+        !choisi && arriveeAutre && !departPossible && "cursor-not-allowed",
+        !choisi && arriveeAutre && departPossible && "hover:ring-2 hover:ring-primary/40 hover:ring-inset",
       ),
     };
   };
@@ -85,6 +95,12 @@ export default function DateRangeCalendar({ checkIn, checkOut, onChange, indispo
         minMonth={new Date()} maxMonth={addMonths(new Date(), 12)}
         renderDay={renderDay} onDayClick={clic} onDayHover={setSurvol}
       />
+      <ul aria-label={t("legende")} className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-4 pt-3 border-t border-gray-100 text-xs text-muted">
+        <li className="flex items-center gap-1.5"><span aria-hidden className="w-4 h-4 rounded border border-gray-300 bg-surface" />{t("legendeDisponible")}</li>
+        <li className="flex items-center gap-1.5"><span aria-hidden className="w-4 h-4 rounded border border-red-200 hachures" />{t("legendeReserve")}</li>
+        <li className="flex items-center gap-1.5"><span aria-hidden className="w-4 h-4 rounded border border-red-200 hachures-depart" />{t("legendeDepartSeul")}</li>
+        <li className="flex items-center gap-1.5"><span aria-hidden className="w-4 h-4 rounded bg-primary" />{t("legendeSejour")}</li>
+      </ul>
       <div className="flex items-center justify-between mt-3 text-xs text-muted">
         <span>{!checkIn ? t("choisirArrivee") : !checkOut ? t("choisirDepart") : t("datesChoisies")}</span>
         {(checkIn || checkOut) && (
