@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  BROUILLON, champsManquants, DUREE_BROUILLON_MS, effacerBrouillon, ecrireBrouillon, erreursManquants, lireBrouillon,
+  BROUILLON, champsManquants, DUREE_BROUILLON_MS, effacerBrouillon, ecrireBrouillon, erreursManquants, etapeAccessible, lireBrouillon,
+  manquantsEtape,
 } from "./demande";
 
 function stockage() {
@@ -55,5 +56,30 @@ describe("demande de transfert : brouillon (M-06)", () => {
     ecrireBrouillon(s, { vol: "AF 520" });
     effacerBrouillon(s);
     expect(lireBrouillon(s)).toBeNull();
+  });
+});
+
+describe("demande de transfert : étapes (trajet, véhicule, confirmer)", () => {
+  it("tout rempli : les trois étapes s'ouvrent", () => {
+    expect(etapeAccessible(complet)).toBe("confirmer");
+  });
+
+  it("un champ du trajet vide : on reste sur le trajet", () => {
+    expect(etapeAccessible({ ...complet, destination: "" })).toBe("trajet");
+  });
+
+  it("trajet rempli sans véhicule choisi : le véhicule, pas la confirmation", () => {
+    expect(etapeAccessible({ ...complet, vehicule: false })).toBe("vehicule");
+  });
+
+  it("le téléphone vide n'empêche pas d'ouvrir la confirmation, où il se saisit", () => {
+    expect(etapeAccessible({ ...complet, telephone: "" })).toBe("confirmer");
+  });
+
+  it("les champs manquants d'une étape seulement, dans l'ordre de la page", () => {
+    const vide = { ...complet, vol: "", destination: "", telephone: "" };
+    expect(manquantsEtape(vide, "trajet")).toEqual(["vol", "destination"]);
+    expect(manquantsEtape(vide, "vehicule")).toEqual([]);
+    expect(manquantsEtape(vide, "confirmer")).toEqual(["telephone"]);
   });
 });

@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { ArrowRight, Send } from "lucide-react";
 import { Link } from "@/i18n/navigation";
-import { Motif, TuileFlottante } from "./Decor";
+import { Motif, TuileFlottante } from "@/components/assistant/Decor";
 
 /** End of the wizard: what happens now, so that the wait for the agent's visit is not a surprise. */
 export default function AnnonceEnvoyee() {

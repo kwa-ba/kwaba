@@ -1352,7 +1352,21 @@
       "agbodrafo": "Agbodrafo / Lake Togo",
       "aneho": "Aného"
     },
-    "arriveeRecap": "Arrival"
+    "arriveeRecap": "Arrival",
+    "etapes": {
+      "libelle": "Booking steps",
+      "trajet": "Trip",
+      "vehicule": "Vehicle",
+      "confirmer": "Confirm"
+    },
+    "trajetTitre": "Your arrival",
+    "trajetTexte": "Your flight and your address: your driver follows the actual landing time.",
+    "vehiculeTitre": "Choose your vehicle",
+    "vehiculeTexte": "Fixed price for {passagers, plural, one {# passenger} other {# passengers}} and {bagages, plural, =0 {no luggage} one {# bag} other {# bags}}, waiting included.",
+    "confirmerTitre": "Confirm and pay",
+    "confirmerTexte": "The number your driver will call you on when you land.",
+    "voirVehicules": "See the vehicles",
+    "continuer": "Continue"
   },
   "transfertDetail": {
     "statuts": {
