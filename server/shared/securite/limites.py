@@ -20,16 +20,33 @@ _INCREMENTER = """
     RETURNING valeur, expire_le
 """
 
+# Sliding window: every increment pushes the end of the window back
+_INCREMENTER_GLISSANT = """
+    INSERT INTO securite_compteur (cle, valeur, expire_le)
+    VALUES (%s, 1, now() + make_interval(secs => %s))
+    ON CONFLICT (cle) DO UPDATE SET
+        valeur = CASE WHEN securite_compteur.expire_le <= now() THEN 1 ELSE securite_compteur.valeur + 1 END,
+        expire_le = EXCLUDED.expire_le
+    RETURNING valeur, expire_le
+"""
 
-def incrementer(cle: str, fenetre_secondes: int) -> tuple[int, datetime]:
-    """Adds 1 to the `cle` counter (fixed window) and returns (new value, end of the window)."""
+
+def incrementer(cle: str, fenetre_secondes: int, *, glissante: bool = False) -> tuple[int, datetime]:
+    """Adds 1 to the `cle` counter and returns (new value, end of the window). Fixed window by default; `glissante`:
+    the window ends `fenetre_secondes` after the last increment."""
     with connection.cursor() as cursor:
-        cursor.execute(_INCREMENTER, [cle[:200], fenetre_secondes])
+        cursor.execute(_INCREMENTER_GLISSANT if glissante else _INCREMENTER, [cle[:200], fenetre_secondes])
         valeur, expire_le = cursor.fetchone()
     if random.random() < 0.01:
         # Occasional cleanup: expired counters are no longer useful
         CompteurModel.objects.filter(expire_le__lte=timezone.now()).delete()
     return valeur, expire_le
+
+
+def valeur_courante(cle: str) -> int:
+    """Current value of the `cle` counter, without changing it (0 once its window is over)."""
+    return CompteurModel.objects.filter(cle=cle[:200], expire_le__gt=timezone.now()).values_list(
+        'valeur', flat=True).first() or 0
 
 
 def reinitialiser(cle: str) -> None:
@@ -78,17 +95,18 @@ class Tentatives:
     """Attempt counter of a resource (email, code…): every try is counted BEFORE being checked,
     which makes the limit exact even with simultaneous requests. A success resets the counter."""
 
-    def __init__(self, cle: str, maximum: int, fenetre_secondes: int):
-        self.cle, self.maximum, self.fenetre = cle, maximum, fenetre_secondes
+    def __init__(self, cle: str, maximum: int, fenetre_secondes: int, *, glissante: bool = False):
+        self.cle, self.maximum, self.fenetre, self.glissante = cle, maximum, fenetre_secondes, glissante
         self.attente = 0
+        self.valeur = 0
 
     def essayer(self) -> bool:
         """Counts an attempt. False if the limit is exceeded (self.attente: seconds before trying again)."""
         if not settings.LIMITES_ACTIVES:
             return True
-        valeur, expire_le = incrementer(self.cle, self.fenetre)
+        self.valeur, expire_le = incrementer(self.cle, self.fenetre, glissante=self.glissante)
         self.attente = secondes_restantes(expire_le)
-        return valeur <= self.maximum
+        return self.valeur <= self.maximum
 
     def reussite(self) -> None:
         reinitialiser(self.cle)

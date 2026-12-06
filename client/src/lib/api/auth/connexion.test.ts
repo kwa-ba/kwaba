@@ -51,6 +51,9 @@ describe("ouvrirSession", () => {
     [429, { detail: "Request was throttled." }, "too_many_attempts"],
     [429, { code: "too_many_attempts" }, "too_many_attempts"],
     [401, { detail: "Identifiants invalides." }, "refus"],
+    [401, { code: "invalid_credentials", captcha_required: false }, "invalid_credentials"],
+    [401, { code: "invalid_credentials", captcha_required: true }, "invalid_credentials_captcha"],
+    [400, { code: "captcha", captcha_required: true }, "captcha"],
     [200, {}, "serveur"],
   ])("réponse %i %j : code %s pour le formulaire", async (statut, corps, code) => {
     reponseApi(statut, corps);

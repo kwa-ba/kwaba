@@ -34,9 +34,15 @@ export async function ouvrirSession(chemin: string, corps: Record<string, unknow
     throw refus("serveur");
   }
 
-  const data = (await res.json().catch(() => ({}))) as Partial<BackendAuthResponse> & { code?: string };
+  const data = (await res.json().catch(() => ({}))) as Partial<BackendAuthResponse> & {
+    code?: string;
+    captcha_required?: boolean;
+  };
   // 429: limit per address (DRF, without a code) or per email
-  if (!res.ok) throw refus(res.status === 429 ? "too_many_attempts" : (data.code ?? "refus"));
+  if (res.status === 429) throw refus("too_many_attempts");
+  // Wrong password, and the next attempt needs the captcha (ADR-053 of kwaba): the form shows it
+  if (res.status === 401 && data.captcha_required) throw refus("invalid_credentials_captcha");
+  if (!res.ok) throw refus(data.code ?? "refus");
   if (!data.access || !data.refresh || !data.user) throw refus("serveur");
 
   return {

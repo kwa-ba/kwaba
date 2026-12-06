@@ -13,7 +13,7 @@ from rest_framework_simplejwt.views import TokenRefreshView
 
 from shared.securite import captcha
 from shared.activity import api as activity
-from shared.securite.limites import Tentatives, incrementer, limite_ip
+from shared.securite.limites import Tentatives, incrementer, ip_client, limite_ip
 from apps.users.api import revoquer_jetons
 from apps.users.application.dto.dto import GoogleAuthDTO, RegisterDTO, UserRole
 from apps.users.application.service.UserService import UserService
@@ -23,6 +23,7 @@ from apps.users.infrastructure.persistence.DjangoUserRepository import DjangoUse
 from apps.users.infrastructure.messaging.FallbackEventBus import FallbackEventBus
 from apps.users.infrastructure.http.account_language import remember_language
 from apps.users.infrastructure.http.device import device_of
+from apps.users.infrastructure.http.login_attempts import LoginAttempts
 from apps.users.infrastructure.http.session_tokens import asks_long_session, tokens_for
 from apps.users.infrastructure.http.serializers.auth_serializers import (
     RegisterSerializer, LoginSerializer, PasswordResetConfirmSerializer, RefreshWithGracePeriodSerializer,
@@ -38,9 +39,6 @@ RESEND_COOLDOWN = timedelta(seconds=60)
 # attempts per day out of 900,000 possible codes.
 MAX_ESSAIS_PAR_CODE = 5
 MAX_ESSAIS_PAR_HEURE = 10
-# Sign-in: 10 attempts per email address per quarter of an hour (a success resets the counter)
-MAX_ESSAIS_CONNEXION = 10
-FENETRE_CONNEXION = 15 * 60
 
 # Fingerprint computed once: checking the password even when the account does not exist evens out the response
 # time (otherwise the duration reveals which addresses have an account)
@@ -120,6 +118,13 @@ def _captcha_refuse() -> Response:
     return Response({'detail': captcha.MESSAGE, 'code': 'captcha'}, status=status.HTTP_400_BAD_REQUEST)
 
 
+def _identifiants_incorrects(attempts: LoginAttempts) -> Response:
+    """Wrong email or password. `captcha_required`: the client shows the captcha for the next attempt (ADR-053)."""
+    attempts.failed()
+    return Response({'detail': t('users.invalid_credentials'), 'code': 'invalid_credentials',
+                     'captcha_required': attempts.captcha_required_next()}, status=status.HTTP_401_UNAUTHORIZED)
+
+
 class CaptchaView(APIView):
     """Public captcha key for the widget (empty: captcha disabled). Read on load, without rebuilding the frontend."""
     authentication_classes = []
@@ -175,25 +180,25 @@ class LoginView(APIView):
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
         data = serializer.validated_data
-        if not captcha.valide(request.data.get('captcha')):
-            return _captcha_refuse()
-
-        # Counted before the check: simultaneous attempts cannot exceed the limit
-        essais = Tentatives(f"connexion:{_cle(data['email'])}", MAX_ESSAIS_CONNEXION, FENETRE_CONNEXION)
-        if not essais.essayer():
+        attempts = LoginAttempts(_cle(data['email']), ip_client(request))
+        if not attempts.start():
             activity.record('connexion_bloquee', request, email=data['email'])
-            return _trop_d_essais(essais.attente, code='too_many_attempts')
+            return _trop_d_essais(attempts.wait_seconds, code='too_many_attempts')
+
+        if attempts.captcha_required() and not captcha.valide(request.data.get('captcha')):
+            return Response({'detail': captcha.MESSAGE, 'code': 'captcha', 'captcha_required': True},
+                            status=status.HTTP_400_BAD_REQUEST)
 
         try:
             user = _service().find_for_authentication(data['email'])
         except UserNotFoundException:
             check_password(data['password'], _EMPREINTE_FACTICE)
             activity.record('connexion_echec', request, email=data['email'])
-            return Response({'detail': t('users.invalid_credentials')}, status=status.HTTP_401_UNAUTHORIZED)
+            return _identifiants_incorrects(attempts)
 
         if not check_password(data['password'], str(user.password_hash)):
             activity.record('connexion_echec', request, actor=user.id, email=data['email'])
-            return Response({'detail': t('users.invalid_credentials')}, status=status.HTTP_401_UNAUTHORIZED)
+            return _identifiants_incorrects(attempts)
 
         if not user.is_active:
             return Response({'detail': t('users.account_disabled'), 'code': 'inactive'}, status=status.HTTP_403_FORBIDDEN)
@@ -204,7 +209,7 @@ class LoginView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        essais.reussite()
+        attempts.succeeded()
         activity.record('connexion', request, actor=user.id, email=data['email'])
         return Response({**_tokens_for(user.id, request), 'user': _user_payload(user)}, status=status.HTTP_200_OK)
 
