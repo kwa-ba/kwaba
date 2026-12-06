@@ -136,3 +136,12 @@ def test_a_session_opened_before_devices_existed_is_listed_at_its_renewal(make_u
 
 def test_requires_an_account(api_client):
     assert api_client.get(SESSIONS).status_code == 401
+
+
+def test_the_tokens_of_a_session_deleted_after_its_end_are_refused(make_user, password):
+    user = make_user()
+    tokens = _sign_in(user, password)
+    UserSessionModel.objects.filter(user=user).delete()
+
+    assert _client(tokens).get(SESSIONS).status_code == 401
+    assert _refresh(tokens).status_code == 401
