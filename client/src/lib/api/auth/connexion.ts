@@ -1,6 +1,12 @@
 import { CredentialsSignin } from "next-auth";
+import { cookies } from "next/headers";
 import { getApiBaseUrl } from "@/lib/api-url";
 import type { BackendAuthResponse } from "@/types/api/auth";
+
+/** Device token created by the API at the first sign-in of this browser (ADR-055 of kwaba): a sign-in from a browser it
+ *  has never seen emails the account. HttpOnly: no script of the page can read it. */
+export const COOKIE_APPAREIL = "kwaba_device";
+const DUREE_COOKIE_APPAREIL = 400 * 24 * 60 * 60;
 
 /** Refused sign-in: only `code` reaches the browser, the sign-in forms turn it into a message. */
 function refus(code: string) {
@@ -18,6 +24,7 @@ export async function ouvrirSession(chemin: string, corps: Record<string, unknow
   const adressesClient = request.headers.get("x-forwarded-for");
   // The browser's User-Agent names the device in "My devices" (ADR-054 of kwaba)
   const navigateur = request.headers.get("user-agent");
+  const magasinCookies = await cookies();
   let res: Response;
   try {
     res = await fetch(`${getApiBaseUrl()}${chemin}`, {
@@ -26,6 +33,8 @@ export async function ouvrirSession(chemin: string, corps: Record<string, unknow
         "Content-Type": "application/json",
         ...(adressesClient ? { "X-Forwarded-For": adressesClient } : {}),
         ...(navigateur ? { "User-Agent": navigateur } : {}),
+        // Always sent, empty for a browser without a token yet: the API then knows this client keeps one
+        "X-Kwaba-Device": magasinCookies.get(COOKIE_APPAREIL)?.value ?? "",
       },
       body: JSON.stringify(corps),
       cache: "no-store",
@@ -34,10 +43,15 @@ export async function ouvrirSession(chemin: string, corps: Record<string, unknow
     throw refus("serveur");
   }
 
-  const data = (await res.json().catch(() => ({}))) as Partial<BackendAuthResponse> & { code?: string };
+  const data = (await res.json().catch(() => ({}))) as Partial<BackendAuthResponse> & { code?: string; device_token?: string };
   // 429: limit per address (DRF, without a code) or per email
   if (!res.ok) throw refus(res.status === 429 ? "too_many_attempts" : (data.code ?? "refus"));
   if (!data.access || !data.refresh || !data.user) throw refus("serveur");
+  if (data.device_token) {
+    magasinCookies.set(COOKIE_APPAREIL, data.device_token, {
+      httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: DUREE_COOKIE_APPAREIL,
+    });
+  }
 
   return {
     id: data.user.id,

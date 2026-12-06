@@ -3,6 +3,15 @@ import { ouvrirSession } from "./connexion";
 
 // next-auth imports next/server, which only resolves inside Next
 vi.mock("next-auth", () => ({ CredentialsSignin: class extends Error { code = "credentials"; } }));
+// Cookies of the request handled by Auth.js: the device token of this browser (ADR-055 of kwaba)
+const cookiesNavigateur = new Map<string, string>();
+const cookiePose = vi.fn();
+vi.mock("next/headers", () => ({
+  cookies: async () => ({
+    get: (nom: string) => (cookiesNavigateur.has(nom) ? { value: cookiesNavigateur.get(nom) } : undefined),
+    set: cookiePose,
+  }),
+}));
 
 const requete = (entetes: Record<string, string> = {}) => new Request("https://kwa-ba.com/api/auth/callback/google-id-token", { headers: entetes });
 
@@ -21,6 +30,23 @@ const JETONS = {
 describe("ouvrirSession", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    cookiesNavigateur.clear();
+    cookiePose.mockClear();
+  });
+
+  it("présente le jeton d'appareil du navigateur, vide s'il n'en a pas encore", async () => {
+    const appel = reponseApi(200, JETONS);
+    await ouvrirSession("/v1/auth/login/", {}, requete());
+    cookiesNavigateur.set("kwaba_device", "appareil-connu");
+    await ouvrirSession("/v1/auth/login/", {}, requete());
+    const entetes = appel.mock.calls.map((c) => ((c[1] as RequestInit).headers as Record<string, string>)["X-Kwaba-Device"]);
+    expect(entetes).toEqual(["", "appareil-connu"]);
+  });
+
+  it("garde le jeton d'appareil créé par l'API dans un cookie HttpOnly", async () => {
+    reponseApi(200, { ...JETONS, device_token: "nouveau" });
+    await ouvrirSession("/v1/auth/login/", {}, requete());
+    expect(cookiePose).toHaveBeenCalledWith("kwaba_device", "nouveau", expect.objectContaining({ httpOnly: true, sameSite: "lax" }));
   });
 
   it("garde les jetons pour la session et l'identité lue dans la réponse de l'API", async () => {
