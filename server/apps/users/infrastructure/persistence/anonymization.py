@@ -7,6 +7,7 @@ from django.utils import timezone
 from apps.users.infrastructure.external import AppleSignIn
 from shared.media.files import delete_after_commit
 
+from .known_device_models import AccountAlertModel, KnownDeviceModel
 from .account_deletion_models import AccountDeletionCodeModel
 from .models import UserModel, VerificationCode
 from .two_factor_models import BackupCodeModel, TwoFactorModel
@@ -50,6 +51,8 @@ def anonymize_account(user_id: uuid.UUID) -> None:
     AccountDeletionCodeModel.objects.filter(user_id=user_id).delete()
     BackupCodeModel.objects.filter(user_id=user_id).delete()
     TwoFactorModel.objects.filter(user_id=user_id).delete()
+    KnownDeviceModel.objects.filter(user_id=user_id).delete()
+    AccountAlertModel.objects.filter(user_id=user_id).delete()
     revoquer_jetons(user_id)
 
 

@@ -1,0 +1,15 @@
+{% autoescape off %}Hello {{ first_name }},
+
+Your Kwa-Ba account has just been opened from a device we did not know.
+
+Device: {{ device }}
+Time: {{ time }} (Lomé time)
+
+If it was you, there is nothing to do.
+
+If it was not you, someone may know your password. This link closes every session of your account, then you will choose a new password (it is valid for {{ hours }} hours):
+
+It was not me: {{ url }}
+
+The Kwa-Ba team
+{% endautoescape %}

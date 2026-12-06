@@ -8,6 +8,7 @@ from apps.users.infrastructure.http.controllers.TwoFactorController import (
 )
 from apps.users.infrastructure.http.controllers.AccountDeletionController import AccountDeletionCodeView
 from apps.users.infrastructure.http.controllers.AppleAuthController import AppleAuthView
+from apps.users.infrastructure.http.controllers.NotMeController import NotMeView
 from apps.users.infrastructure.http.controllers.PasswordChangeController import PasswordChangeView
 from apps.users.infrastructure.http.controllers.SessionsController import (
     LogoutView, OtherSessionsView, SessionsView, SessionView,
@@ -33,6 +34,7 @@ urlpatterns = [
     path('auth/apple/',       AppleAuthView.as_view(),   name='auth-apple'),
     path('auth/password-reset/',         PasswordResetRequestView.as_view(), name='auth-password-reset'),
     path('auth/password-reset/confirm/', PasswordResetConfirmView.as_view(), name='auth-password-reset-confirm'),
+    path('auth/not-me/', NotMeView.as_view(), name='auth-not-me'),
     path('auth/password-change/', PasswordChangeView.as_view(), name='auth-password-change'),
     # Back-office second factor (ADR-028)
     path('auth/two-factor/',          TwoFactorStatusView.as_view(),  name='two-factor-status'),

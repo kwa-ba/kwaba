@@ -23,6 +23,7 @@ from apps.users.infrastructure.persistence.DjangoUserRepository import DjangoUse
 from apps.users.infrastructure.messaging.FallbackEventBus import FallbackEventBus
 from apps.users.infrastructure.http.account_language import remember_language
 from apps.users.infrastructure.http.device import device_of
+from apps.users.infrastructure.known_devices import recognise_device
 from apps.users.infrastructure.http.session_tokens import asks_long_session, tokens_for
 from apps.users.infrastructure.http.serializers.auth_serializers import (
     RegisterSerializer, LoginSerializer, PasswordResetConfirmSerializer, RefreshWithGracePeriodSerializer,
@@ -84,6 +85,14 @@ def _tokens_for(user_id, request) -> dict:
     remember_language(user_id)
     return tokens_for(UserModel.objects.get(id=user_id), device_of(request),
                       long_session=asks_long_session(request))
+
+
+def _signed_in(user_id, request, *, alert: bool = True) -> dict:
+    """Tokens of a new session, and the device token the client keeps (ADR-055), when it keeps one. `alert=False`:
+    no "new sign-in" email (the code that follows the sign-up)."""
+    payload = _tokens_for(user_id, request)
+    device_token = recognise_device(UserModel.objects.get(id=user_id), request, alert=alert)
+    return {**payload, 'device_token': device_token} if device_token else payload
 
 
 def _cle(email: str) -> str:
@@ -206,7 +215,7 @@ class LoginView(APIView):
 
         essais.reussite()
         activity.record('connexion', request, actor=user.id, email=data['email'])
-        return Response({**_tokens_for(user.id, request), 'user': _user_payload(user)}, status=status.HTTP_200_OK)
+        return Response({**_signed_in(user.id, request), 'user': _user_payload(user)}, status=status.HTTP_200_OK)
 
 
 class GoogleAuthView(APIView):
@@ -227,7 +236,7 @@ class GoogleAuthView(APIView):
             return Response({'detail': t('users.account_disabled'), 'code': 'inactive'}, status=status.HTTP_403_FORBIDDEN)
 
         activity.record('connexion_google', request, actor=result.id, email=str(result.email))
-        return Response({**_tokens_for(result.id, request), 'user': _user_payload(result)}, status=status.HTTP_200_OK)
+        return Response({**_signed_in(result.id, request), 'user': _user_payload(result)}, status=status.HTTP_200_OK)
 
 
 class VerifyEmailView(APIView):
@@ -266,7 +275,7 @@ class VerifyEmailView(APIView):
         user = _service().get_by_id(user_id)
         return Response({
             "detail": t('users.account_verified'),
-            **_tokens_for(user_id, request),
+            **_signed_in(user_id, request, alert=False),
             "user": _user_payload(user),
         }, status=status.HTTP_200_OK)
 

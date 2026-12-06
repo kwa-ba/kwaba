@@ -80,6 +80,7 @@ pgAdmin et la console de gestion RabbitMQ (`compose.yaml` sert au développement
   - les jetons portent une empreinte du mot de passe, donc en changer invalide tous les jetons d'accès émis avant ;
   - une réinitialisation ou une désactivation met tous les refresh tokens sur liste noire et ferme toutes les sessions ;
   - chaque connexion est une session identifiée (claim `sid`, ADR-054), listée dans « Mes appareils ». Une session fermée y est refusée tout de suite, jeton d'accès compris ;
+  - une connexion depuis un appareil jamais vu sur le compte envoie un email avec un lien « Ce n'était pas moi », qui ferme toutes les sessions et rend le mot de passe inutilisable (ADR-055). L'appareil est reconnu par un jeton créé par le serveur, jamais par l'adresse IP ;
   - la déconnexion met le refresh token de la session sur liste noire (`POST /v1/auth/logout/`, appelé par le serveur Next.js). Le jeton d'accès reste valable jusqu'à son expiration, 15 minutes au plus. Une lecture de session encore en cours peut remettre le cookie juste après son effacement : le serveur Next.js garde la session en mémoire (`lib/sessions-fermees.ts`) et la lecture suivante la referme.
 - **Session NextAuth** : l'identité et le rôle viennent toujours de l'API (`/users/me/`), jamais du navigateur.
 - **Aucun jeton dans le navigateur** : les jetons de l'API restent dans le cookie de session chiffré, `HttpOnly`, et `/api/auth/session` n'en renvoie aucun.
