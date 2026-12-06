@@ -37,6 +37,13 @@ describe("ouvrirSession", () => {
     expect((init.headers as Record<string, string>)["X-Forwarded-For"]).toBe("1.2.3.4, 41.207.0.1");
   });
 
+  it("transmet le navigateur, qui nomme l'appareil", async () => {
+    const appel = reponseApi(200, JETONS);
+    await ouvrirSession("/v1/auth/login/", {}, requete({ "user-agent": "Mozilla/5.0 (Windows NT 10.0) Chrome/131.0" }));
+    const init = appel.mock.calls[0][1] as RequestInit;
+    expect((init.headers as Record<string, string>)["User-Agent"]).toBe("Mozilla/5.0 (Windows NT 10.0) Chrome/131.0");
+  });
+
   it.each([
     [403, { code: "inactive" }, "inactive"],
     [400, { code: "invalid_code" }, "invalid_code"],
