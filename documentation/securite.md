@@ -64,7 +64,11 @@ pgAdmin et la console de gestion RabbitMQ (`compose.yaml` sert au développement
 
 ### Authentification
 
-- **Connexion** : 10 essais par adresse email par quart d'heure, comptés avant la vérification du mot de passe (exact même avec des requêtes simultanées). Le temps de réponse est le même que le compte existe ou non.
+- **Connexion** (ADR-053) : les essais sont comptés avant la vérification du mot de passe (exact même avec des requêtes simultanées), par couple (email, adresse IP), sur une fenêtre glissante de 15 minutes que chaque essai repousse :
+  - le captcha est demandé à partir du 4ᵉ essai (`401` avec `captcha_required: true` après le 3ᵉ échec, puis `400 {"code": "captcha"}` sans jeton valable) ;
+  - le 10ᵉ échec bloque le couple (`429`, `code: "too_many_attempts"`) ; le titulaire se connecte toujours depuis son adresse ;
+  - 30 échecs en une heure sur un compte, toutes adresses confondues, imposent le captcha à chaque connexion de ce compte jusqu'à la fin de l'heure ;
+  - une connexion réussie remet le couple à zéro. Le temps de réponse est le même que le compte existe ou non.
 - **Codes à 6 chiffres** (vérification d'email, réinitialisation) :
   - stockés sous forme d'empreinte HMAC ;
   - un code est invalidé après 5 échecs ;
