@@ -21,7 +21,7 @@ from django.utils import timezone
 from apps.users import api as users
 from config import prelancement
 
-from . import fedapay, grand_livre, paypal, tarifs, versements
+from . import fedapay, grand_livre, host_payout_profile, payout_changes, paypal, tarifs, versements
 from .models import PaiementModel, ProfilVersementModel, RemboursementModel, VersementModel
 from .registre import PRODUITS
 from shared.language.api import t
@@ -469,6 +469,16 @@ def envoyer_versements_dus() -> int:
                 versement.derniere_erreur = "L'hôte n'a pas encore indiqué où recevoir son argent."
                 versement.save(update_fields=['derniere_erreur', 'mis_a_jour_le'])
             continue
+        attente = payout_changes.pending_change(host_payout_profile.HOST, versement.hote_id)
+        if attente is not None:
+            # A new number waits for its delay (ADR-056): the money goes neither to the old one nor to the new one
+            message = (f"Changement de numéro en attente jusqu'au "
+                       f"{timezone.localtime(attente.effective_at):%d/%m/%Y %H:%M} : le versement part ensuite vers "
+                       f"le nouveau numéro.")
+            if versement.derniere_erreur != message:
+                versement.derniere_erreur = message
+                versement.save(update_fields=['derniere_erreur', 'mis_a_jour_le'])
+            continue
         # What the host still owes on a stay cancelled after its payout is withheld first (GL-23)
         if not versements.retenir(versement):
             continue
@@ -595,6 +605,8 @@ def passe() -> dict:
     from . import damage_payouts  # local import: damage_payouts sends through this module
 
     stats = {
+        # Before the payouts: a number whose delay is over serves in this same pass (ADR-056)
+        'changements_numero': payout_changes.apply_due_changes(),
         'versements_envoyes': envoyer_versements_dus(),
         'remboursements_envoyes': envoyer_remboursements(),
         **damage_payouts.passe(),

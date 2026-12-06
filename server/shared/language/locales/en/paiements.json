@@ -27,5 +27,9 @@
   "policy_strict": "Strict policy: full refund until 30 days before arrival; 50% of the nights until 7 days before; no refund after that.",
   "policy_common": "Service fees are only returned with a full refund. Free cancellation within 48 hours of booking if arrival is 7 days or more away.",
   "policy_deposit_returned": "The deposit is always returned in full in case of cancellation.",
-  "policy_guarantee_kept": "The enhanced guarantee fee is kept, unless the host cancels."
+  "policy_guarantee_kept": "The enhanced guarantee fee is kept, unless the host cancels.",
+  "subject_payout_number_change": "Change of your Kwa-Ba payout number",
+  "confirmation_required": "Confirm this change with your password.",
+  "confirmation_code_required": "Confirm this change with the code received by email.",
+  "confirmation_refused": "Wrong confirmation."
 }

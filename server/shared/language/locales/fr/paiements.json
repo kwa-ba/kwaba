@@ -27,5 +27,9 @@
   "policy_strict": "Politique Ferme : remboursement intégral jusqu'à 30 jours avant l'arrivée ; 50 % des nuits jusqu'à 7 jours avant ; aucun remboursement ensuite.",
   "policy_common": "Les frais de service ne sont rendus qu'avec un remboursement intégral. Annulation gratuite dans les 48 heures suivant la réservation si l'arrivée est dans 7 jours ou plus.",
   "policy_deposit_returned": "La caution est toujours rendue en entier en cas d'annulation.",
-  "policy_guarantee_kept": "Le forfait de la garantie renforcée reste acquis, sauf annulation par l'hôte."
+  "policy_guarantee_kept": "Le forfait de la garantie renforcée reste acquis, sauf annulation par l'hôte.",
+  "subject_payout_number_change": "Changement de votre numéro de versement Kwa-Ba",
+  "confirmation_required": "Confirmez ce changement avec votre mot de passe.",
+  "confirmation_code_required": "Confirmez ce changement avec le code reçu par email.",
+  "confirmation_refused": "Confirmation incorrecte."
 }

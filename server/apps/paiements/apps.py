@@ -19,3 +19,9 @@ class PaiementsConfig(AppConfig):
         declarer_operation('versement_hote', "Versement à l'hôte", autoriser_versement)
         # Account deletion (ADR-039)
         register_account_deletion('paiements', blockers=account_deletion.blockers, erase=account_deletion.erase)
+        # Change of payout number (ADR-056): hosts are paid here, and "it was not me" freezes any waiting change
+        from apps.users.api import register_compromise_handler
+
+        from . import host_payout_profile, payout_changes
+        payout_changes.register_payout_beneficiary(host_payout_profile.HOST, host_payout_profile.save_host_account)
+        register_compromise_handler('paiements', payout_changes.freeze_account_changes)

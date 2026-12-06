@@ -10,8 +10,10 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 
-from apps.paiements import fedapay, services
-from apps.paiements.models import PaiementModel, ProfilVersementModel, RemboursementModel, VersementModel
+from apps.paiements import fedapay, payout_changes, services
+from apps.paiements.models import (
+    PaiementModel, PayoutAccountChangeModel, ProfilVersementModel, RemboursementModel, VersementModel,
+)
 
 FEDAPAY_TEST = {'SECRET_KEY': 'sk_sandbox_test', 'ENV': 'sandbox', 'WEBHOOK_SECRET': '', 'EXPIRATION_MINUTES': 30}
 PROFIL = '/api/v1/paiements/profil-versement/'
@@ -74,6 +76,12 @@ def _attendre(ligne):
 
 def _hote(client_for, versement):
     return client_for(get_user_model().objects.get(pk=versement.hote_id))
+
+
+def _changement_echu():
+    """The 48 hours of a change of number are over and the worker's pass applies it (ADR-056)."""
+    PayoutAccountChangeModel.objects.update(effective_at=timezone.now() - timedelta(seconds=1))
+    payout_changes.apply_due_changes()
 
 
 # --- Lead 2: a lost answer must not pay twice ---------------------------------------------------------------------
@@ -139,12 +147,16 @@ def test_remboursement_reponse_perdue_ne_rembourse_pas_deux_fois(fedapay_etat, m
 
 # --- Lead 5: saving the payout profile again relaunches nothing by itself ------------------------------------------
 
-@pytest.mark.parametrize('compte', [COMPTE, {**COMPTE, 'numero': '90000002'}], ids=['meme_compte', 'nouveau_numero'])
-def test_profil_enregistre_ne_relance_pas_un_versement_echoue(fedapay_etat, versement_du, client_for, compte):
+@pytest.mark.parametrize('compte, attendu', [(COMPTE, 200), ({**COMPTE, 'numero': '90000002'}, 202)],
+                         ids=['meme_compte', 'nouveau_numero'])
+def test_profil_enregistre_ne_relance_pas_un_versement_echoue(
+        fedapay_etat, versement_du, client_for, password, compte, attendu):
     # A failed payout is in the hands of the administrators: they may have paid it by hand
     VersementModel.objects.filter(pk=versement_du.pk).update(
         statut='echoue', tentatives=services.MAX_TENTATIVES, derniere_erreur='Numéro invalide', notifie=True)
-    assert _hote(client_for, versement_du).put(PROFIL, compte, format='json').status_code == 200
+    reponse = _hote(client_for, versement_du).put(PROFIL, {**compte, 'password': password}, format='json')
+    assert reponse.status_code == attendu
+    _changement_echu()
 
     versement_du.refresh_from_db()
     assert (versement_du.statut, versement_du.tentatives) == ('echoue', services.MAX_TENTATIVES)
@@ -160,11 +172,17 @@ def test_profil_reenregistre_ne_saute_pas_l_attente(fedapay_etat, versement_du, 
     assert fedapay_etat.payouts == {}  # the second try was just now: the next one waits 30 minutes
 
 
-def test_nouveau_numero_relance_aussitot_un_versement_en_attente(fedapay_etat, versement_du, client_for):
+def test_nouveau_numero_attend_son_delai_puis_relance_le_versement(fedapay_etat, versement_du, client_for, password):
     VersementModel.objects.filter(pk=versement_du.pk).update(tentatives=2, derniere_erreur='Numéro invalide')
-    nouveau = {**COMPTE, 'numero': '90000002'}
-    assert _hote(client_for, versement_du).put(PROFIL, nouveau, format='json').status_code == 200
+    nouveau = {**COMPTE, 'numero': '90000002', 'password': password}
+    assert _hote(client_for, versement_du).put(PROFIL, nouveau, format='json').status_code == 202
 
+    # ADR-056: during the delay, neither toward the old number nor toward the new one
+    _attendre(versement_du)
+    assert services.envoyer_versements_dus() == 0
+    assert fedapay_etat.payouts == {}
+
+    _changement_echu()
     assert services.envoyer_versements_dus() == 1
     assert fedapay_etat.payouts['P1']['numero'] == '90000002'
 

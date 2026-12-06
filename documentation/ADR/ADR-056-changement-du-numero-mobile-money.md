@@ -26,7 +26,7 @@ Nous retenons l'option 3 (décision de Godwin du 6 décembre 2026), pour les hô
 
 - **Confirmation** : le mot de passe est redemandé. Un compte Google ou Apple sans mot de passe reçoit un code à 6 chiffres par email (10 minutes, 5 essais), distinct des autres codes.
 - **Notification** :
-  - un email part au titulaire du compte, avec l'ancien et le nouveau numéro masqués (`90 •• •• 12`), la date d'effet et le lien « Ce n'était pas moi » (ADR-055) ;
+  - un email part au titulaire du compte, avec l'ancien et le nouveau numéro masqués (`90 •••• 12`), la date d'effet et le lien « Ce n'était pas moi » (ADR-055) ;
   - ce lien ferme toutes les sessions et gèle le changement : `paiements` et `locations` s'inscrivent dans `users.api.register_compromise_handler`.
 - **Délai de 48 heures** :
   - le nouveau numéro est gardé dans un changement en attente (`PayoutAccountChangeModel`) ; le numéro actif ne change pas ;
