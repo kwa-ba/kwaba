@@ -8,6 +8,7 @@ from apps.users.infrastructure.http.controllers.TwoFactorController import (
 )
 from apps.users.infrastructure.http.controllers.AccountDeletionController import AccountDeletionCodeView
 from apps.users.infrastructure.http.controllers.AppleAuthController import AppleAuthView
+from apps.users.infrastructure.http.controllers.ConfirmationCodeController import ConfirmationCodeView
 from apps.users.infrastructure.http.controllers.NotMeController import NotMeView
 from apps.users.infrastructure.http.controllers.PasswordChangeController import PasswordChangeView
 from apps.users.infrastructure.http.controllers.SessionsController import (
@@ -29,6 +30,7 @@ urlpatterns = [
     path('users/me/sessions/', SessionsView.as_view(), name='user-sessions'),
     path('users/me/sessions/revoke-others/', OtherSessionsView.as_view(), name='user-sessions-revoke-others'),
     path('users/me/sessions/<uuid:session_id>/', SessionView.as_view(), name='user-session'),
+    path('users/me/confirmation-code/', ConfirmationCodeView.as_view(), name='user-confirmation-code'),
     path('users/me/deletion-code/', AccountDeletionCodeView.as_view(), name='user-deletion-code'),
     path('auth/google/',      GoogleAuthView.as_view(),  name='auth-google'),
     path('auth/apple/',       AppleAuthView.as_view(),   name='auth-apple'),

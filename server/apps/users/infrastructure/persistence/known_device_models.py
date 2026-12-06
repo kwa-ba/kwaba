@@ -32,3 +32,4 @@ class AccountAlertModel(models.Model):
         db_table = 'users_account_alert'
         verbose_name = 'Alerte de sécurité'
         verbose_name_plural = 'Alertes de sécurité'
+

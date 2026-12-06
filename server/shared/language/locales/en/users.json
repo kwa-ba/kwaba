@@ -49,5 +49,8 @@
   "device_app_android": "Android app",
   "device_unknown": "unknown device",
   "not_me_link_invalid": "This link is no longer valid. If you think someone is using your account, change your password with \"Forgot your password\".",
-  "not_me_done": "Every session of your account is closed. Choose a new password with \"Forgot your password\"."
+  "not_me_done": "Every session of your account is closed. Choose a new password with \"Forgot your password\".",
+  "subject_confirmation_code": "Your Kwa-Ba confirmation code",
+  "confirmation_code_sent": "A code has been sent to you by email. It is valid for 10 minutes.",
+  "confirm_with_password": "Confirm with your password."
 }

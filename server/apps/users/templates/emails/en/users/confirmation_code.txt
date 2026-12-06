@@ -1,0 +1,8 @@
+{% autoescape off %}Hello {{ first_name }},
+
+Here is your code to confirm the change asked on your Kwa-Ba account: {{ code }}
+
+It is valid for {{ minutes }} minutes. If you did not ask for anything, ignore this message and change your password: someone may be using your account.
+
+The Kwa-Ba team
+{% endautoescape %}

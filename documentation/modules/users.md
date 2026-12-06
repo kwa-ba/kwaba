@@ -58,6 +58,10 @@ Chaque connexion ouvre une ligne `UserSessionModel` (table `users_session`). Son
   - `POST /api/v1/auth/not-me/` appelle `report_compromise` : sessions fermées, mot de passe inutilisable, appareils oubliés, modules inscrits prévenus. Journal : `account_compromise_reported`.
 - **Inscrire un module** : `users.api.register_compromise_handler('<module>', handler)` dans `AppConfig.ready`. `handler(user_id)` est appelé dans la transaction du signalement.
 
+### Code de confirmation (ADR-056)
+
+Une action sensible demande le mot de passe à nouveau (`users.api.confirm_identity`). Un compte Google ou Apple sans mot de passe demande un code à 6 chiffres par `POST /api/v1/users/me/confirmation-code/` (10 minutes, 5 essais, `ConfirmationCodeModel`), distinct des codes de vérification et de réinitialisation. Un compte avec mot de passe reçoit `400 has_password`.
+
 ## Se connecter avec Apple (ADR-045)
 
 `POST /api/v1/auth/apple/`, appelé par l'application après le bouton Apple :

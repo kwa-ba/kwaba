@@ -49,5 +49,8 @@
   "device_app_android": "application Android",
   "device_unknown": "appareil inconnu",
   "not_me_link_invalid": "Ce lien n'est plus valable. Si vous pensez que quelqu'un utilise votre compte, changez votre mot de passe avec « Mot de passe oublié ».",
-  "not_me_done": "Toutes les sessions de votre compte sont fermées. Choisissez un nouveau mot de passe avec « Mot de passe oublié »."
+  "not_me_done": "Toutes les sessions de votre compte sont fermées. Choisissez un nouveau mot de passe avec « Mot de passe oublié ».",
+  "subject_confirmation_code": "Votre code de confirmation Kwa-Ba",
+  "confirmation_code_sent": "Un code vous a été envoyé par email. Il est valable 10 minutes.",
+  "confirm_with_password": "Confirmez avec votre mot de passe."
 }
