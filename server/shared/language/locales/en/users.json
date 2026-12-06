@@ -42,5 +42,6 @@
   "apple_no_email": "Apple did not share an email address.",
   "apple_email_not_verified": "The Apple email address is not verified.",
   "google_email_not_verified": "The Google email address is not verified.",
-  "staff_account_blocker": "An administrator or field agent account is closed by the super administrators."
+  "staff_account_blocker": "An administrator or field agent account is closed by the super administrators.",
+  "session_not_found": "This session does not exist or is already closed."
 }

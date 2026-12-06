@@ -787,7 +787,9 @@
       "aide": "Help & support",
       "aideTexte": "FAQ, cancellation, contact",
       "candidature": "My application",
-      "candidatureTexte": "Pick up where you left off"
+      "candidatureTexte": "Pick up where you left off",
+      "appareils": "My devices",
+      "appareilsTexte": "See and sign out your sessions"
     },
     "verifie": "Email confirmed",
     "membreDepuis": "Member since {date}",
@@ -3696,6 +3698,25 @@
         "b": "The Kwa-Ba team checks the car and plans its inspection.",
         "c": "It goes online: you receive rental requests."
       }
+    }
+  },
+  "appareils": {
+    "titre": "My devices",
+    "sousTitre": "The devices signed in to your account. Sign out the ones you do not recognise.",
+    "chargement": "Loading…",
+    "erreur": "Your devices could not be loaded. Try again later.",
+    "erreurDeconnexion": "Signing out failed. Try again.",
+    "cetAppareil": "This device",
+    "derniereActivite": "Last activity: {date}",
+    "application": "Kwa-Ba app",
+    "deconnecter": "Sign out",
+    "deconnecterAppareil": "Sign out {nom}",
+    "toutDeconnecter": "Sign out all other devices",
+    "toutDeconnecterQuestion": "Sign out {nombre, plural, one {the other device} other {the # other devices}}?",
+    "inconnu": {
+      "web": "Browser",
+      "ios": "iPhone",
+      "android": "Android"
     }
   }
 }

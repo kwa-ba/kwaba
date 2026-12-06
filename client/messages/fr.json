@@ -787,7 +787,9 @@
       "aide": "Aide & support",
       "aideTexte": "FAQ, annulation, contact",
       "candidature": "Ma candidature",
-      "candidatureTexte": "Reprenez là où vous en étiez"
+      "candidatureTexte": "Reprenez là où vous en étiez",
+      "appareils": "Mes appareils",
+      "appareilsTexte": "Voir et déconnecter vos sessions"
     },
     "verifie": "Email confirmé",
     "membreDepuis": "Membre depuis {date}",
@@ -3696,6 +3698,25 @@
         "b": "L’équipe Kwa-Ba vérifie la voiture et planifie sa visite.",
         "c": "Elle est mise en ligne : vous recevez les demandes de location."
       }
+    }
+  },
+  "appareils": {
+    "titre": "Mes appareils",
+    "sousTitre": "Les appareils connectés à votre compte. Déconnectez ceux que vous ne reconnaissez pas.",
+    "chargement": "Chargement…",
+    "erreur": "Impossible de charger vos appareils. Réessayez plus tard.",
+    "erreurDeconnexion": "La déconnexion a échoué. Réessayez.",
+    "cetAppareil": "Cet appareil",
+    "derniereActivite": "Dernière activité : {date}",
+    "application": "application Kwa-Ba",
+    "deconnecter": "Déconnecter",
+    "deconnecterAppareil": "Déconnecter {nom}",
+    "toutDeconnecter": "Déconnecter tous les autres appareils",
+    "toutDeconnecterQuestion": "Déconnecter {nombre, plural, one {l'autre appareil} other {les # autres appareils}} ?",
+    "inconnu": {
+      "web": "Navigateur",
+      "ios": "iPhone",
+      "android": "Android"
     }
   }
 }

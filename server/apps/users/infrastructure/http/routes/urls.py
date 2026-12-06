@@ -1,5 +1,4 @@
 from django.urls import path
-from rest_framework_simplejwt.views import TokenBlacklistView
 from apps.users.infrastructure.http.controllers.AuthController import (
     CaptchaView, RegisterView, LoginView, GoogleAuthView, VerifyEmailView, ResendCodeView,
     PasswordResetRequestView, PasswordResetConfirmView, RefreshView,
@@ -10,6 +9,9 @@ from apps.users.infrastructure.http.controllers.TwoFactorController import (
 from apps.users.infrastructure.http.controllers.AccountDeletionController import AccountDeletionCodeView
 from apps.users.infrastructure.http.controllers.AppleAuthController import AppleAuthView
 from apps.users.infrastructure.http.controllers.PasswordChangeController import PasswordChangeView
+from apps.users.infrastructure.http.controllers.SessionsController import (
+    LogoutView, OtherSessionsView, SessionsView, SessionView,
+)
 from apps.users.infrastructure.http.controllers.UserController import CandidatureHoteView, MeView
 
 urlpatterns = [
@@ -17,11 +19,15 @@ urlpatterns = [
     path('auth/captcha/',     CaptchaView.as_view(),     name='auth-captcha'),
     path('auth/login/',       LoginView.as_view(),       name='auth-login'),
     path('auth/refresh/',     RefreshView.as_view(),     name='token-refresh'),
-    path('auth/logout/',      TokenBlacklistView.as_view(), name='auth-logout'),
+    path('auth/logout/',      LogoutView.as_view(),       name='auth-logout'),
     path('auth/verify/',      VerifyEmailView.as_view(), name='auth-verify'),
     path('auth/resend-code/', ResendCodeView.as_view(),  name='auth-resend-code'),
     path('users/me/',         MeView.as_view(),          name='user-me'),
     path('users/me/candidature/', CandidatureHoteView.as_view(), name='user-candidature'),
+    # Connected devices (ADR-054)
+    path('users/me/sessions/', SessionsView.as_view(), name='user-sessions'),
+    path('users/me/sessions/revoke-others/', OtherSessionsView.as_view(), name='user-sessions-revoke-others'),
+    path('users/me/sessions/<uuid:session_id>/', SessionView.as_view(), name='user-session'),
     path('users/me/deletion-code/', AccountDeletionCodeView.as_view(), name='user-deletion-code'),
     path('auth/google/',      GoogleAuthView.as_view(),  name='auth-google'),
     path('auth/apple/',       AppleAuthView.as_view(),   name='auth-apple'),

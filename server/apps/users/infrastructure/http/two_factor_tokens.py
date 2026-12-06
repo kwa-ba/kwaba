@@ -10,6 +10,8 @@ from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.settings import api_settings
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from apps.users.infrastructure.http.session_tokens import SESSION_CLAIM, SessionRefreshToken
+
 from shared.securite.two_factor import CLAIM
 
 from .refresh_lock import remember_replacing_pair
@@ -22,7 +24,7 @@ class InvalidSessionToken(Exception):
 def session_refresh(user, refresh: str) -> RefreshToken:
     """The session's refresh token, checked: valid and of this account."""
     try:
-        token = RefreshToken(refresh)
+        token = SessionRefreshToken(refresh)
     except TokenError as exc:
         raise InvalidSessionToken() from exc
     if str(token.get(api_settings.USER_ID_CLAIM)) != str(user.pk):
@@ -36,6 +38,9 @@ def replace_with_marked_pair(user, old: RefreshToken, old_raw: str, verified_at:
     old.blacklist()
     refresh = RefreshToken.for_user(user)
     refresh[CLAIM] = int(verified_at.timestamp())
+    if old.get(SESSION_CLAIM):
+        # Same session (ADR-054): the verification does not open a new device in the list
+        refresh[SESSION_CLAIM] = old[SESSION_CLAIM]
     pair = {'access': str(refresh.access_token), 'refresh': str(refresh)}
     remember_replacing_pair(old_raw, pair)
     return pair

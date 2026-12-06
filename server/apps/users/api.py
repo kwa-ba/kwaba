@@ -8,6 +8,7 @@ from django.utils import timezone
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 
 from .account_deletion import DeletionParticipant, register
+from .infrastructure import user_sessions
 from .infrastructure.persistence.models import UserModel
 
 __all__ = [
@@ -186,12 +187,13 @@ def statistiques(depuis: datetime) -> dict:
 
 
 def revoquer_jetons(user_id) -> None:
-    """Blacklists all the user's refresh tokens: all their sessions are closed.
+    """Blacklists all the user's refresh tokens and closes their sessions (ADR-054): every device is signed out.
 
     Access tokens issued before a password change are refused by CHECK_REVOKE_TOKEN.
     """
     for jeton in OutstandingToken.objects.filter(user_id=user_id).exclude(blacklistedtoken__isnull=False):
         BlacklistedToken.objects.get_or_create(token=jeton)
+    user_sessions.close_all(user_id)
 
 
 def register_account_deletion(module: str, *, blockers: Callable[[uuid.UUID], dict[str, str]] | None = None,

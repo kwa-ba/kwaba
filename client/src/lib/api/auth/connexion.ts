@@ -16,6 +16,8 @@ function refus(code: string) {
  */
 export async function ouvrirSession(chemin: string, corps: Record<string, unknown>, request: Request) {
   const adressesClient = request.headers.get("x-forwarded-for");
+  // The browser's User-Agent names the device in "My devices" (ADR-054 of kwaba)
+  const navigateur = request.headers.get("user-agent");
   let res: Response;
   try {
     res = await fetch(`${getApiBaseUrl()}${chemin}`, {
@@ -23,6 +25,7 @@ export async function ouvrirSession(chemin: string, corps: Record<string, unknow
       headers: {
         "Content-Type": "application/json",
         ...(adressesClient ? { "X-Forwarded-For": adressesClient } : {}),
+        ...(navigateur ? { "User-Agent": navigateur } : {}),
       },
       body: JSON.stringify(corps),
       cache: "no-store",

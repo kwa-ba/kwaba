@@ -2,7 +2,7 @@
 
 import { Link } from "@/i18n/navigation";
 import { signOut, useSession } from "next-auth/react";
-import { ChevronRight, User, CalendarCheck, Heart, CreditCard, Bell, Globe, HelpCircle, LogOut, Home, MessageCircle, BadgeCheck, Star, ShieldCheck, Plane, Users, Sparkles, HandHeart } from "lucide-react";
+import { ChevronRight, User, CalendarCheck, Heart, CreditCard, Bell, Globe, MonitorSmartphone, HelpCircle, LogOut, Home, MessageCircle, BadgeCheck, Star, ShieldCheck, Plane, Users, Sparkles, HandHeart } from "lucide-react";
 import { useReglagesSite, filtrerLiens } from "@/lib/site";
 import { FALLBACK_IMAGE, initials } from "@/lib/utils";
 import { useLocale, useTranslations } from "next-intl";
@@ -55,6 +55,7 @@ export default function ProfilPage() {
         { icon: CreditCard, label: t("menu.paiement"), href: "/profil/paiement", desc: t("menu.paiementTexte") },
         { icon: Bell, label: t("menu.notifications"), href: "/profil/notifications", desc: t("menu.notificationsTexte") },
         { icon: Globe, label: t("menu.langue"), href: "/profil/langue", desc: t("menu.langueTexte") },
+        { icon: MonitorSmartphone, label: t("menu.appareils"), href: "/profil/appareils", desc: t("menu.appareilsTexte") },
       ],
     },
     {
