@@ -158,6 +158,7 @@ AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'},
     {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
     {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
+    {'NAME': 'shared.securite.pwned_passwords.PwnedPasswordValidator'},
 ]
 
 
@@ -491,6 +492,8 @@ APPLE_TOKEN_ENCRYPTION_KEY = os.getenv('APPLE_TOKEN_ENCRYPTION_KEY') or base64.u
 # Cloudflare dashboard (Turnstile), without hosting the domain at Cloudflare. Without a secret key: disabled.
 TURNSTILE_SITE_KEY = os.getenv('TURNSTILE_SITE_KEY', '')
 TURNSTILE_SECRET_KEY = os.getenv('TURNSTILE_SECRET_KEY', '')
+# Leaked passwords (ADR-052): k-anonymity range API. Empty: no check
+PWNED_PASSWORDS_URL = os.getenv('PWNED_PASSWORDS_URL', 'https://api.pwnedpasswords.com/range/')
 
 # Delay during which a refresh token that was just renewed still returns the same new pair.
 # NextAuth renews the same token in parallel when a page loads: without this delay, only the first

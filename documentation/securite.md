@@ -64,11 +64,16 @@ pgAdmin et la console de gestion RabbitMQ (`compose.yaml` sert au développement
 
 ### Authentification
 
-- **Connexion** : 10 essais par adresse email par quart d'heure, comptés avant la vérification du mot de passe (exact même avec des requêtes simultanées). Le temps de réponse est le même que le compte existe ou non.
+- **Connexion** (ADR-053) : les essais sont comptés avant la vérification du mot de passe (exact même avec des requêtes simultanées), par couple (email, adresse IP), sur une fenêtre glissante de 15 minutes que chaque essai repousse :
+  - le captcha est demandé à partir du 4ᵉ essai (`401` avec `captcha_required: true` après le 3ᵉ échec, puis `400 {"code": "captcha"}` sans jeton valable) ;
+  - le 10ᵉ échec bloque le couple (`429`, `code: "too_many_attempts"`) ; le titulaire se connecte toujours depuis son adresse ;
+  - 30 échecs en une heure sur un compte, toutes adresses confondues, imposent le captcha à chaque connexion de ce compte jusqu'à la fin de l'heure ;
+  - une connexion réussie remet le couple à zéro. Le temps de réponse est le même que le compte existe ou non.
 - **Codes à 6 chiffres** (vérification d'email, réinitialisation) :
   - stockés sous forme d'empreinte HMAC ;
   - un code est invalidé après 5 échecs ;
   - 10 essais par heure et par adresse, nouveaux codes compris : redemander un code ne donne pas d'essais supplémentaires.
+- **Mots de passe fuités** (ADR-052) : à l'inscription, à la réinitialisation et au changement, le validateur `shared.securite.pwned_passwords` envoie les 5 premiers caractères de l'empreinte SHA-1 à Have I Been Pwned (avec `Add-Padding`) et refuse un mot de passe déjà vu dans une fuite. Si le service ne répond pas dans les 2 s, le mot de passe est accepté et l'incident journalisé. `PWNED_PASSWORDS_URL` vide désactive le contrôle (c'est le cas dans les tests).
 - **Une seule adresse par compteur** : les compteurs par adresse email prennent sa forme en majuscules, celle que la base compare (`iexact`). Toutes les orthographes qui trouvent le même compte (« ı » sans point, « ſ ») partagent donc les mêmes essais.
 - **Connexion Google sur un compte jamais vérifié** : n'importe qui peut créer un compte avec l'adresse d'un autre, sans pouvoir la vérifier. Quand Google prouve l'adresse, le mot de passe choisi avant est effacé et les sessions sont fermées : la connexion se fait par Google, ou par un mot de passe créé avec « Mot de passe oublié ».
 - **Modification du profil** : elle n'écrit que le nom et le téléphone (`DjangoUserRepository.update(…, champs=…)`). Le rôle et l'activation, qu'un administrateur peut changer en même temps, ne sont jamais réécrits par une lecture plus ancienne.
