@@ -51,6 +51,18 @@ describe("paiements", () => {
     await paiements.enregistrerProfilVersement(profil);
     expect(api.put).toHaveBeenLastCalledWith("/v1/paiements/profil-versement/", profil);
   });
+
+  it("confirme un nouveau numéro de versement et signale son attente (ADR-056)", async () => {
+    const profil = { pays: "TG" as const, operateur: "moov", numero: "90", titulaire: "K" };
+    vi.mocked(api.put).mockResolvedValueOnce({ status: 202, data: profil });
+
+    const resultat = await paiements.enregistrerProfilVersement(profil, { password: "secret" });
+
+    expect(api.put).toHaveBeenLastCalledWith("/v1/paiements/profil-versement/", { ...profil, password: "secret" });
+    expect(resultat).toEqual({ profil, enAttente: true });
+    await paiements.demanderCodeConfirmation();
+    expect(api.post).toHaveBeenLastCalledWith("/v1/users/me/confirmation-code/", {});
+  });
 });
 
 describe("remboursements au back-office (GL-9)", () => {

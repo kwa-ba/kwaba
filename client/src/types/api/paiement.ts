@@ -87,6 +87,23 @@ export interface ProfilVersement {
   numero: string;
   titulaire: string;
   mis_a_jour_le?: string;
+  /** New number confirmed, waiting for its delay before it serves (ADR-056) */
+  changement_en_attente?: ChangementVersement | null;
+}
+
+export interface ChangementVersement {
+  operateur: string;
+  numero_masque: string;
+  titulaire: string;
+  effective_at: string;
+}
+
+/** A new payout number is confirmed by the password, or by an emailed code for an account without one. */
+export type MethodeConfirmation = "password" | "code";
+
+export interface ConfirmationIdentite {
+  password?: string;
+  code?: string;
 }
 
 export type StatutVersement = "planifie" | "en_cours" | "envoye" | "echoue";

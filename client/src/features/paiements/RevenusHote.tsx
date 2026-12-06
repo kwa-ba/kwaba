@@ -6,6 +6,7 @@ import { AlertTriangle, CheckCircle, Clock, Loader2, Smartphone, Wallet } from "
 import { toast } from "sonner";
 import { apiErrorMessage } from "@/lib/api";
 import { enregistrerProfilVersement, lireProfilVersement } from "./api";
+import ConfirmationVersement from "./ConfirmationVersement";
 import { CLE_REVENUS, useConfigPaiement, useRevenus } from "./paiement";
 import { cn } from "@/lib/utils";
 import Select from "@/components/ui/Select";
@@ -13,7 +14,7 @@ import FormField from "@/components/ui/FormField";
 import PhoneInput, { useErreurTelephone } from "@/components/ui/PhoneInput";
 import { PAYS_PAR_DEFAUT } from "@/lib/telephone/countries";
 import { composerTelephone, decomposerTelephone, estCodePays, formaterTelephone } from "@/lib/telephone/telephone";
-import type { ProfilVersement, StatutVersement } from "@/types/api/paiement";
+import type { ChangementVersement, ConfirmationIdentite, MethodeConfirmation, ProfilVersement, StatutVersement } from "@/types/api/paiement";
 import { useTranslations } from "next-intl";
 import { useFormat } from "@/lib/format";
 
@@ -89,8 +90,22 @@ export default function RevenusHote() {
   );
 }
 
+/** The server asks who is changing the payout number (403, ADR-056): which proof, and why. */
+interface DemandeConfirmation {
+  methode: MethodeConfirmation;
+  message: string;
+}
+
+function demandeConfirmation(err: unknown): DemandeConfirmation | null {
+  const reponse = (err as { response?: { status?: number; data?: { code?: string; method?: MethodeConfirmation; detail?: string } } }).response;
+  const data = reponse?.data;
+  if (reponse?.status !== 403 || !data?.method || !["confirmation_required", "confirmation_refused"].includes(data.code ?? "")) return null;
+  return { methode: data.method, message: data.detail ?? "" };
+}
+
 export function ProfilVersementForm({ manquant }: { manquant: boolean }) {
   const t = useTranslations("revenus");
+  const { formatDate } = useFormat();
   const tD = useTranslations("remboursementDialog");
   const queryClient = useQueryClient();
   const { data: config } = useConfigPaiement();
@@ -105,11 +120,15 @@ export function ProfilVersementForm({ manquant }: { manquant: boolean }) {
   const [erreurs, setErreurs] = useState<Record<string, string>>({});
   const [envoi, setEnvoi] = useState(false);
   const [edition, setEdition] = useState(false);
+  const [confirmation, setConfirmation] = useState<DemandeConfirmation | null>(null);
+  const [preuve, setPreuve] = useState<ConfirmationIdentite>({});
   const erreurTelephone = useErreurTelephone();
 
   const reprendre = (p: ProfilVersement) => {
     setForm(p);
     setTelephone(composerTelephone(p.pays, p.numero));
+    setConfirmation(null);
+    setPreuve({});
   };
 
   useEffect(() => {
@@ -134,11 +153,20 @@ export function ProfilVersementForm({ manquant }: { manquant: boolean }) {
     setErreurs({});
     try {
       const numero = decomposerTelephone(telephone, paysTel).numero;
-      queryClient.setQueryData(["paiements", "profil-versement"], await enregistrerProfilVersement({ ...form, operateur, numero }));
+      const { profil: enregistre, enAttente } = await enregistrerProfilVersement({ ...form, operateur, numero }, preuve);
+      queryClient.setQueryData(["paiements", "profil-versement"], enregistre);
       queryClient.invalidateQueries({ queryKey: CLE_REVENUS });
-      toast.success(t("enregistrees"));
+      const changement = enregistre.changement_en_attente;
+      toast.success(enAttente && changement ? t("changementEnregistre", { date: formatDate(changement.effective_at) }) : t("enregistrees"));
       setEdition(false);
+      setConfirmation(null);
+      setPreuve({});
     } catch (err) {
+      const demande = demandeConfirmation(err);
+      if (demande) {
+        setConfirmation(demande);
+        return;
+      }
       const data = (err as { response?: { data?: Record<string, string[] | string> } }).response?.data;
       if (data && typeof data === "object" && !("detail" in data)) {
         setErreurs(Object.fromEntries(Object.entries(data).map(([k, v]) => [k, Array.isArray(v) ? v[0] : String(v)])));
@@ -165,6 +193,7 @@ export function ProfilVersementForm({ manquant }: { manquant: boolean }) {
             {nomOperateur(profil.operateur)} · {formaterTelephone(composerTelephone(profil.pays, profil.numero)) || `+${indicatif} ${profil.numero}`} · {profil.titulaire}
           </p>
         </div>
+        {profil.changement_en_attente && <ChangementEnAttente changement={profil.changement_en_attente} nomOperateur={nomOperateur} />}
         <button onClick={() => setEdition(true)} className="px-5 py-2.5 rounded-full border border-gray-200 text-sm font-bold text-dark hover:bg-gray-50">{t("modifier")}</button>
       </section>
     );
@@ -200,6 +229,9 @@ export function ProfilVersementForm({ manquant }: { manquant: boolean }) {
           value={form.titulaire} onChange={(e) => setForm({ ...form, titulaire: e.target.value })}
           error={erreurs.titulaire} hint={t("titulaireAide")} required
         />
+        {confirmation && (
+          <ConfirmationVersement methode={confirmation.methode} valeur={preuve} onChange={setPreuve} message={confirmation.message} />
+        )}
         <div className="sm:col-span-2 flex flex-wrap gap-3 justify-end">
           {profil && (
             <button type="button" onClick={() => { reprendre(profil); setEdition(false); setErreurs({}); }} className="px-5 py-3 rounded-xl border border-gray-200 text-sm font-bold text-dark">
@@ -212,5 +244,20 @@ export function ProfilVersementForm({ manquant }: { manquant: boolean }) {
         </div>
       </form>
     </section>
+  );
+}
+
+/** A new number confirmed and announced by email: it serves once its delay is over (ADR-056). */
+function ChangementEnAttente({ changement, nomOperateur }: { changement: ChangementVersement; nomOperateur: (code: string) => string }) {
+  const t = useTranslations("revenus");
+  const { formatDate } = useFormat();
+  return (
+    <p className="sm:max-w-xs flex items-start gap-2 text-xs text-amber-900 bg-amber-50 rounded-xl p-3">
+      <Clock size={14} className="shrink-0 mt-0.5" />
+      {t("changementEnAttente", {
+        compte: `${nomOperateur(changement.operateur)} ${changement.numero_masque}`,
+        date: formatDate(changement.effective_at),
+      })}
+    </p>
   );
 }

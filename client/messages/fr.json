@@ -1803,7 +1803,16 @@
     "titulaireAide": "Tel qu'enregistré chez l'opérateur",
     "annuler": "Annuler",
     "enregistrement": "Enregistrement…",
-    "enregistrer": "Enregistrer"
+    "enregistrer": "Enregistrer",
+    "changementEnregistre": "Nouveau numéro enregistré. Par sécurité, il servira à partir du {date} : un email de confirmation vient de vous être envoyé.",
+    "changementEnAttente": "Nouveau compte {compte} à partir du {date}. D'ici là, vos versements attendent.",
+    "confirmation": {
+      "motDePasse": "Votre mot de passe",
+      "code": "Code reçu par email",
+      "recevoirCode": "Recevoir un code",
+      "renvoyerCode": "Renvoyer un code",
+      "codeEnvoye": "Code envoyé à votre adresse email"
+    }
   },
   "calendrierHote": {
     "selectionInvalide": "La sélection ne peut pas inclure de nuit déjà réservée ou fermée.",
