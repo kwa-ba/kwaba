@@ -48,6 +48,16 @@ Chaque connexion ouvre une ligne `UserSessionModel` (table `users_session`). Son
 
 Écrans : `/profil/appareils` sur le site (`features/users/devices`), Paramètres › Mes appareils dans l'application.
 
+### Email « nouvelle connexion » (ADR-055)
+
+- **Jeton d'appareil** : créé par le serveur à la première connexion d'un appareil et renvoyé dans `device_token`. Le serveur n'en garde que l'empreinte SHA-256 (`KnownDeviceModel`). L'application le garde dans le trousseau, le site dans le cookie `HttpOnly` `kwaba_device` posé par le serveur Next. Il est présenté dans `X-Kwaba-Device` à chaque connexion (`apps/users/infrastructure/known_devices.py`).
+- **Email** : il part quand l'en-tête est présent, que le jeton est inconnu du compte et que le compte connaît déjà un appareil. Il ne part donc ni à l'inscription, ni à la première connexion d'un compte, ni pour une ancienne application qui n'envoie pas l'en-tête. Connexions concernées : mot de passe, Google, Apple. Le code qui suit l'inscription enregistre l'appareil sans email. Journal : `new_device_sign_in`.
+- **« Ce n'était pas moi »** :
+  - le lien mène à `/securite/ce-n-etait-pas-moi/<jeton>` sur le site ; il est signé, valable 24 h et à usage unique (`AccountAlertModel`) ;
+  - rien ne se passe avant le clic sur le bouton de la page, parce que les messageries ouvrent les liens toutes seules ;
+  - `POST /api/v1/auth/not-me/` appelle `report_compromise` : sessions fermées, mot de passe inutilisable, appareils oubliés, modules inscrits prévenus. Journal : `account_compromise_reported`.
+- **Inscrire un module** : `users.api.register_compromise_handler('<module>', handler)` dans `AppConfig.ready`. `handler(user_id)` est appelé dans la transaction du signalement.
+
 ## Se connecter avec Apple (ADR-045)
 
 `POST /api/v1/auth/apple/`, appelé par l'application après le bouton Apple :

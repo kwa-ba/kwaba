@@ -120,6 +120,9 @@ ACTIONS: dict[str, ActionSpec] = {
     'mdp_change': ActionSpec('Mot de passe changé', CONNECTIONS, IMPORTANT),
     # A renewed token of the mobile app presented again (ADR-043): every session closed
     'refresh_reused': ActionSpec('Jeton de session réutilisé', CONNECTIONS, SENSITIVE),
+    # "It was not me" in a security email (ADR-055): sessions closed, password to choose again
+    'account_compromise_reported': ActionSpec('Compte signalé comme piraté', CONNECTIONS, SENSITIVE),
+    'new_device_sign_in': ActionSpec('Connexion depuis un nouvel appareil', CONNECTIONS, IMPORTANT, summary=_email),
     # Connected devices (ADR-054): a session closed by the person, or all their other sessions
     'session_closed': ActionSpec('Appareil déconnecté', CONNECTIONS, IMPORTANT),
     'other_sessions_closed': ActionSpec('Autres appareils déconnectés', CONNECTIONS, IMPORTANT,

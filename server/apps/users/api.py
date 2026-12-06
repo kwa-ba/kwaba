@@ -9,11 +9,13 @@ from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, Ou
 
 from .account_deletion import DeletionParticipant, register
 from .infrastructure import user_sessions
+from .infrastructure.compromise import register_compromise_handler, report_compromise
 from .infrastructure.persistence.models import UserModel
 
 __all__ = [
     'Compte', 'ROLES', 'attacher', 'candidatures_refusees', 'compte', 'comptes', 'comptes_actifs', 'comptes_de_role',
-    'compte_demo', 'condition_compte_actif', 'register_account_deletion', 'emails_actifs', 'emails_admins_section', 'hote_ou_candidat',
+    'compte_demo', 'condition_compte_actif', 'register_account_deletion', 'register_compromise_handler',
+    'report_compromise', 'emails_actifs', 'emails_admins_section', 'hote_ou_candidat',
     'hotes_et_candidats', 'ids_actifs', 'ids_par_recherche', 'passer_hote', 'peut_gerer_annonces', 'retirer_role_hote',
     'revoquer_jetons', 'statistiques',
 ]

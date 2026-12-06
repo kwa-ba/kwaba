@@ -43,5 +43,11 @@
   "apple_email_not_verified": "The Apple email address is not verified.",
   "google_email_not_verified": "The Google email address is not verified.",
   "staff_account_blocker": "An administrator or field agent account is closed by the super administrators.",
-  "session_not_found": "This session does not exist or is already closed."
+  "session_not_found": "This session does not exist or is already closed.",
+  "subject_new_sign_in": "New sign-in to your Kwa-Ba account",
+  "device_app_ios": "iPhone app",
+  "device_app_android": "Android app",
+  "device_unknown": "unknown device",
+  "not_me_link_invalid": "This link is no longer valid. If you think someone is using your account, change your password with \"Forgot your password\".",
+  "not_me_done": "Every session of your account is closed. Choose a new password with \"Forgot your password\"."
 }

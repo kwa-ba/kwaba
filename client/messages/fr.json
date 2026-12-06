@@ -3718,5 +3718,16 @@
       "ios": "iPhone",
       "android": "Android"
     }
+  },
+  "pasMoi": {
+    "titre": "Ce n'était pas moi",
+    "texte": "Si quelqu'un s'est connecté à votre compte sans vous, ce bouton ferme toutes les sessions ouvertes, sur tous les appareils, et désactive votre mot de passe. Vous en choisirez ensuite un nouveau.",
+    "confirmer": "Fermer toutes les sessions",
+    "envoi": "Fermeture…",
+    "fait": "Toutes les sessions de votre compte sont fermées. Choisissez un nouveau mot de passe.",
+    "erreur": "Impossible de fermer les sessions. Changez votre mot de passe avec « Mot de passe oublié ».",
+    "nouveauMotDePasse": "Choisir un nouveau mot de passe",
+    "visuelTitre": "Votre compte reste à vous",
+    "visuelTexte": "Un clic suffit pour couper l'accès à toute personne qui se serait connectée à votre place."
   }
 }

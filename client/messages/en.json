@@ -3718,5 +3718,16 @@
       "ios": "iPhone",
       "android": "Android"
     }
+  },
+  "pasMoi": {
+    "titre": "It was not me",
+    "texte": "If someone signed in to your account without you, this button closes every open session, on every device, and disables your password. You will then choose a new one.",
+    "confirmer": "Close every session",
+    "envoi": "Closing…",
+    "fait": "Every session of your account is closed. Choose a new password.",
+    "erreur": "The sessions could not be closed. Change your password with \"Forgot your password\".",
+    "nouveauMotDePasse": "Choose a new password",
+    "visuelTitre": "Your account stays yours",
+    "visuelTexte": "One click cuts off anyone who signed in in your place."
   }
 }

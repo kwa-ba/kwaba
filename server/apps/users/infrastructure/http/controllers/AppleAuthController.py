@@ -6,7 +6,7 @@ from rest_framework.views import APIView
 
 from apps.users.application.service.UserService import UserService
 from apps.users.infrastructure.external import AppleSignIn
-from apps.users.infrastructure.http.controllers.AuthController import LimiteGoogle, _tokens_for, _user_payload
+from apps.users.infrastructure.http.controllers.AuthController import LimiteGoogle, _signed_in, _user_payload
 from apps.users.infrastructure.persistence.DjangoUserRepository import DjangoUserRepository
 from apps.users.infrastructure.persistence.models import UserModel
 from shared.activity import api as activity
@@ -37,4 +37,4 @@ class AppleAuthView(APIView):
         if encrypted:
             UserModel.objects.filter(pk=result.id).update(apple_refresh_token=encrypted)
         activity.record('connexion_apple', request, actor=result.id, email=str(result.email))
-        return Response({**_tokens_for(result.id, request), 'user': _user_payload(result)}, status=status.HTTP_200_OK)
+        return Response({**_signed_in(result.id, request), 'user': _user_payload(result)}, status=status.HTTP_200_OK)
