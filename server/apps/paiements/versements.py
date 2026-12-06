@@ -16,9 +16,9 @@ from django.utils import timezone
 
 from apps.users import api as users
 
-from . import host_payout_profile
+from . import holder_names, host_payout_profile, payout_changes
 from .models import (
-    DamagePayoutModel, PayoutAccountChangeModel, ProfilVersementModel, RecuperationModel, RetenueVersementModel,
+    DamagePayoutModel, ProfilVersementModel, RecuperationModel, RetenueVersementModel,
     VersementModel,
 )
 from .registre import PRODUITS
@@ -186,14 +186,12 @@ def _alertes_compte_hote(hote_ids: set, hotes: dict) -> dict:
     """ADR-056: a Mobile Money holder whose name differs from the account's, and a change of number waiting for its
     delay. Read in two queries for the whole page."""
     profils = {p.hote_id: p for p in ProfilVersementModel.objects.filter(hote_id__in=hote_ids)}
-    attentes = {c.beneficiary_id: c for c in PayoutAccountChangeModel.objects.filter(
-        beneficiary_type=host_payout_profile.HOST, beneficiary_id__in=hote_ids, applied_at__isnull=True,
-        cancelled_at__isnull=True)}
+    attentes = payout_changes.pending_changes(host_payout_profile.HOST, hote_ids)
     alertes = {}
     for hote_id in hote_ids:
         profil, compte, attente = profils.get(hote_id), hotes.get(hote_id), attentes.get(hote_id)
         alertes[hote_id] = {
-            'titulaire_different': bool(profil and compte and host_payout_profile.holder_differs(
+            'titulaire_different': bool(profil and compte and holder_names.holder_differs(
                 profil.titulaire, f'{compte.first_name} {compte.last_name}')),
             'titulaire': profil.titulaire if profil else '',
             'changement_numero_le': attente.effective_at if attente else None,

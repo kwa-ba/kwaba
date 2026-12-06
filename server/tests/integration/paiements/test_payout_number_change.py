@@ -151,6 +151,6 @@ def test_the_payouts_page_flags_a_different_holder_and_a_waiting_change(host, cl
     ('Éléonore Dossou', 'Eleonore Dossou', False),
 ])
 def test_holder_names_are_compared_without_case_nor_accents(holder, account, differs):
-    from apps.paiements.host_payout_profile import holder_differs
+    from apps.paiements.holder_names import holder_differs
 
     assert holder_differs(holder, account) is differs

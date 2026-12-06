@@ -469,15 +469,7 @@ def envoyer_versements_dus() -> int:
                 versement.derniere_erreur = "L'hôte n'a pas encore indiqué où recevoir son argent."
                 versement.save(update_fields=['derniere_erreur', 'mis_a_jour_le'])
             continue
-        attente = payout_changes.pending_change(host_payout_profile.HOST, versement.hote_id)
-        if attente is not None:
-            # A new number waits for its delay (ADR-056): the money goes neither to the old one nor to the new one
-            message = (f"Changement de numéro en attente jusqu'au "
-                       f"{timezone.localtime(attente.effective_at):%d/%m/%Y %H:%M} : le versement part ensuite vers "
-                       f"le nouveau numéro.")
-            if versement.derniere_erreur != message:
-                versement.derniere_erreur = message
-                versement.save(update_fields=['derniere_erreur', 'mis_a_jour_le'])
+        if payout_changes.holds_payout(versement, host_payout_profile.HOST, versement.hote_id):
             continue
         # What the host still owes on a stay cancelled after its payout is withheld first (GL-23)
         if not versements.retenir(versement):

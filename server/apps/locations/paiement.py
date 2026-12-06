@@ -8,7 +8,7 @@ from django.db.models import Q
 
 from apps.paiements.api import ProduitPaye, Relance, VersementErreur, ligne_a_verser, remettre_en_route
 
-from . import services
+from . import owner_payout_account, services
 from .models import LocationModel, VersementChauffeurLocationModel, VersementPartenaireModel
 from shared.language.api import t
 
@@ -62,9 +62,12 @@ def _a_verser(statut=None) -> list[dict]:
     def filtre(qs):
         return qs.filter(statut=statut) if statut else qs.filter(statut__in=A_VERSER)
 
-    lignes = [ligne_a_verser(v, categorie='Propriétaire de véhicule', beneficiaire=str(v.partenaire),
-                             objet=v.location.reference)
-              for v in filtre(VersementPartenaireModel.objects.select_related('partenaire', 'location'))[:500]]
+    proprietaires = list(filtre(VersementPartenaireModel.objects.select_related('partenaire', 'location'))[:500])
+    # ADR-056: a holder whose name differs, a new number waiting for its delay
+    alertes = owner_payout_account.back_office_flags({v.partenaire for v in proprietaires})
+    lignes = [{**ligne_a_verser(v, categorie='Propriétaire de véhicule', beneficiaire=str(v.partenaire),
+                                objet=v.location.reference), **alertes[v.partenaire_id]}
+              for v in proprietaires]
     lignes += [ligne_a_verser(v, categorie='Chauffeur (location)', beneficiaire=f'Chauffeur {v.chauffeur_id}',
                               objet=v.location.reference)
                for v in filtre(VersementChauffeurLocationModel.objects.select_related('location'))[:500]]

@@ -15,6 +15,13 @@ from .services import (
     reservation_possible,
     synchroniser_paiement, synchroniser_payout,
 )
+from .holder_names import holder_differs
+from .payout_changes import (
+    PayoutAccount, describe as describe_payout_change, holds_payout, needs_delay as payout_change_needs_delay,
+    pending_change as pending_payout_change, pending_changes as pending_payout_changes,
+    register_payout_beneficiary, request_change as request_payout_change,
+)
+from .payout_confirmation import refused_confirmation
 from .return_address import asked_from_app, return_address
 from .versements import VersementErreur, remettre_en_route
 from .views import CompteRemboursementSerializer
@@ -32,6 +39,9 @@ __all__ = [
     'paye_par_un_tiers', 'statut_paiement_de', 'settle_stay_deposit', 'give_back_stay_deposit_part',
     # Payouts page (GL-11): a failed payout row of a product planned again
     'VersementErreur', 'remettre_en_route', 'ligne_a_verser',
+    # Change of a payout number (ADR-056): confirmed, announced, applied after its delay
+    'PayoutAccount', 'describe_payout_change', 'holder_differs', 'holds_payout', 'payout_change_needs_delay',
+    'pending_payout_change', 'pending_payout_changes', 'refused_confirmation', 'register_payout_beneficiary', 'request_payout_change',
     # Ledger of the finance module (grand_livre.py)
     'arrivee', 'commission_a_l_arrivee', 'encaisser_sejour', 'frais_rectifies', 'offre_sejour',
 ]

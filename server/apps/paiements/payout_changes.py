@@ -59,6 +59,13 @@ def pending_change(beneficiary_type: str, beneficiary_id) -> PayoutAccountChange
         cancelled_at__isnull=True).first()
 
 
+def pending_changes(beneficiary_type: str, beneficiary_ids) -> dict:
+    """The waiting changes of several beneficiaries, by beneficiary id: for the payouts page."""
+    return {c.beneficiary_id: c for c in PayoutAccountChangeModel.objects.filter(
+        beneficiary_type=beneficiary_type, beneficiary_id__in=beneficiary_ids, applied_at__isnull=True,
+        cancelled_at__isnull=True)}
+
+
 def request_change(beneficiary_type: str, beneficiary_id, account_id, current: PayoutAccount,
                    new: PayoutAccount, request=None) -> PayoutAccountChangeModel:
     """Records the change for PAYOUT_CHANGE_DELAY_HOURS and emails the account. A change already waiting is replaced
@@ -75,6 +82,20 @@ def request_change(beneficiary_type: str, beneficiary_id, account_id, current: P
         activity.record('payout_number_change_requested', request, actor=account_id,
                         beneficiaire=beneficiary_type, operateur=new.operateur, numero_fin=new.numero[-2:])
     return change
+
+
+def holds_payout(versement, beneficiary_type: str, beneficiary_id) -> bool:
+    """True when the beneficiary's new number waits for its delay: the money goes neither to the old number nor to the
+    new one, and the payout row says why in the back-office."""
+    waiting = pending_change(beneficiary_type, beneficiary_id) if beneficiary_id else None
+    if waiting is None:
+        return False
+    message = (f"Changement de numéro en attente jusqu'au {timezone.localtime(waiting.effective_at):%d/%m/%Y %H:%M} : "
+               f"le versement part ensuite vers le nouveau numéro.")
+    if versement.derniere_erreur != message:
+        versement.derniere_erreur = message
+        versement.save(update_fields=['derniere_erreur', 'mis_a_jour_le'])
+    return True
 
 
 def apply_due_changes() -> int:
