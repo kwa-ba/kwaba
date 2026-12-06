@@ -30,6 +30,24 @@ Jetons JWT : accès de 15 minutes, renouvellement (`POST /api/v1/auth/refresh/`)
 
 La session longue (ADR-043) est donnée à la connexion par mot de passe, par Google, par le code de vérification et au changement du mot de passe. Un refresh de session longue déjà renouvelé, présenté de nouveau après le délai de grâce (`JWT_REFRESH_GRACE_SECONDS`, 60 s), ferme toutes les sessions du compte (journal : `refresh_reused`). Pendant le délai de grâce, la même paire revient, sans rien fermer.
 
+### Appareils connectés (ADR-054)
+
+Chaque connexion ouvre une ligne `UserSessionModel` (table `users_session`). Son identifiant voyage dans la claim `sid` du refresh, que la rotation conserve, et dans chaque jeton d'accès (`apps/users/infrastructure/user_sessions.py`, `session_tokens.py`).
+
+- **Ce qui est gardé** : client (`web`, `ios`, `android`), navigateur et système lus dans le User-Agent (`http/device.py`), modèle envoyé par l'application (`X-Kwaba-Device-Name`), date de connexion, dernière activité (mise à jour à chaque renouvellement) et fin prévue. L'adresse IP n'est pas gardée. Le serveur Next transmet le User-Agent du navigateur à la connexion.
+- **Session fermée** : son refresh est refusé (`SessionRefreshToken.verify`) et ses jetons d'accès aussi, dès la requête suivante (`AuthentificationJWT`).
+- **Ce qui ferme une session** : la page « Mes appareils », la déconnexion (`POST /api/v1/auth/logout/`) ; `revoquer_jetons` ferme toutes les sessions (changement ou réinitialisation du mot de passe, suppression du compte, réutilisation d'un refresh).
+- **Anciens jetons** : un refresh sans `sid` reçoit une session à son premier renouvellement.
+- **Nettoyage** : les sessions terminées depuis 30 jours sont supprimées quand le compte en ouvre une nouvelle.
+
+| Route | Effet |
+|---|---|
+| `GET /api/v1/users/me/sessions/` | Sessions ouvertes, celle de la requête marquée `current` |
+| `DELETE /api/v1/users/me/sessions/<id>/` | Ferme une session (`404` si elle n'est pas au compte ou déjà fermée) ; journal `session_closed` |
+| `POST /api/v1/users/me/sessions/revoke-others/` | Ferme toutes les autres ; renvoie `{"closed": n}` ; journal `other_sessions_closed` |
+
+Écrans : `/profil/appareils` sur le site (`features/users/devices`), Paramètres › Mes appareils dans l'application.
+
 ## Se connecter avec Apple (ADR-045)
 
 `POST /api/v1/auth/apple/`, appelé par l'application après le bouton Apple :

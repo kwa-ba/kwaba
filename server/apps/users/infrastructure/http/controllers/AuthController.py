@@ -22,6 +22,7 @@ from apps.users.application.events.PasswordResetRequested import PasswordResetRe
 from apps.users.infrastructure.persistence.DjangoUserRepository import DjangoUserRepository
 from apps.users.infrastructure.messaging.FallbackEventBus import FallbackEventBus
 from apps.users.infrastructure.http.account_language import remember_language
+from apps.users.infrastructure.http.device import device_of
 from apps.users.infrastructure.http.session_tokens import asks_long_session, tokens_for
 from apps.users.infrastructure.http.serializers.auth_serializers import (
     RegisterSerializer, LoginSerializer, PasswordResetConfirmSerializer, RefreshWithGracePeriodSerializer,
@@ -77,13 +78,12 @@ def _user_payload(user) -> dict:
     }
 
 
-def _tokens_for(user_id, request=None) -> dict:
-    """`request`: a sign-in from the mobile app gets a long session (ADR-043), and its language becomes the account's
-    (ADR-046)."""
-    if request is not None:
-        remember_language(user_id)
-    return tokens_for(UserModel.objects.get(id=user_id),
-                      long_session=request is not None and asks_long_session(request))
+def _tokens_for(user_id, request) -> dict:
+    """Opens a session on the requesting device (ADR-054). A sign-in from the mobile app gets a long session
+    (ADR-043), and its language becomes the account's (ADR-046)."""
+    remember_language(user_id)
+    return tokens_for(UserModel.objects.get(id=user_id), device_of(request),
+                      long_session=asks_long_session(request))
 
 
 def _cle(email: str) -> str:

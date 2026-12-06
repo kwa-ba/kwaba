@@ -9,12 +9,15 @@ from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework_simplejwt.exceptions import TokenBackendError, TokenError
 from rest_framework_simplejwt.settings import api_settings
 from rest_framework_simplejwt.state import token_backend
-from rest_framework_simplejwt.tokens import RefreshToken
 
 from shared.activity import api as activity
 
 from apps.users.infrastructure.http.refresh_lock import locked_refresh, remember_replacing_pair, replacing_pair
-from apps.users.infrastructure.http.session_tokens import SessionRefreshToken, was_renewed_already
+from apps.users.infrastructure import user_sessions
+from apps.users.infrastructure.http.device import device_of
+from apps.users.infrastructure.http.session_tokens import (
+    SESSION_CLAIM, SessionRefreshToken, attach_new_session, was_renewed_already,
+)
 from shared.language.api import t, t_lazy
 
 
@@ -126,12 +129,22 @@ class RefreshWithGracePeriodSerializer(TokenRefreshSerializer):
         with locked_refresh(attrs['refresh']):
             deja_renouvele = replacing_pair(attrs['refresh'])
             if deja_renouvele is not None:
-                # Reading the new token fails if it is blacklisted: a session closed in the meantime stays closed
-                RefreshToken(deja_renouvele['refresh'])
+                # Reading the new token fails if it is blacklisted or its session closed: a session closed in the
+                # meantime stays closed
+                SessionRefreshToken(deja_renouvele['refresh'])
                 return deja_renouvele
-            data = super().validate(attrs)
+            data = self._with_session(super().validate(attrs))
             remember_replacing_pair(attrs['refresh'], data)
             return data
+
+    def _with_session(self, pair: dict) -> dict:
+        """Records the session's activity (ADR-054); a token issued before sessions existed gets one."""
+        refresh = SessionRefreshToken(pair['refresh'])
+        session_id = refresh.get(SESSION_CLAIM)
+        if session_id is None:
+            return attach_new_session(pair, refresh[api_settings.USER_ID_CLAIM], device_of(self.context['request']))
+        user_sessions.renewed(session_id, refresh.expires_at)
+        return pair
 
 
 def _close_every_session_if_reused(refresh: str) -> None:

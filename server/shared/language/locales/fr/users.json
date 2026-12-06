@@ -42,5 +42,6 @@
   "apple_no_email": "Apple n'a pas transmis d'adresse email.",
   "apple_email_not_verified": "L'adresse email Apple n'est pas vérifiée.",
   "google_email_not_verified": "L'adresse email Google n'est pas vérifiée.",
-  "staff_account_blocker": "Un compte d'administration ou d'agent se ferme auprès des super administrateurs."
+  "staff_account_blocker": "Un compte d'administration ou d'agent se ferme auprès des super administrateurs.",
+  "session_not_found": "Cette session n'existe pas ou est déjà fermée."
 }

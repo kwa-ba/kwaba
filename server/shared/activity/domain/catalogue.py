@@ -120,6 +120,10 @@ ACTIONS: dict[str, ActionSpec] = {
     'mdp_change': ActionSpec('Mot de passe changé', CONNECTIONS, IMPORTANT),
     # A renewed token of the mobile app presented again (ADR-043): every session closed
     'refresh_reused': ActionSpec('Jeton de session réutilisé', CONNECTIONS, SENSITIVE),
+    # Connected devices (ADR-054): a session closed by the person, or all their other sessions
+    'session_closed': ActionSpec('Appareil déconnecté', CONNECTIONS, IMPORTANT),
+    'other_sessions_closed': ActionSpec('Autres appareils déconnectés', CONNECTIONS, IMPORTANT,
+                                        summary=lambda d, t: f"{d.get('count', 0)} session(s)"),
     'connexion_bloquee': ActionSpec('Compte bloqué', CONNECTIONS, SENSITIVE,
                                     summary=lambda d, t: _join(d.get('email', ''), 'trop de tentatives')),
     'code_bloque': ActionSpec('Code bloqué', CONNECTIONS, SENSITIVE,
