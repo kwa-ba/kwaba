@@ -1803,7 +1803,16 @@
     "titulaireAide": "As registered with the operator",
     "annuler": "Cancel",
     "enregistrement": "Saving…",
-    "enregistrer": "Save"
+    "enregistrer": "Save",
+    "changementEnregistre": "New number saved. For your security, it will be used from {date}: a confirmation email has just been sent to you.",
+    "changementEnAttente": "New account {compte} from {date}. Until then, your payouts are on hold.",
+    "confirmation": {
+      "motDePasse": "Your password",
+      "code": "Code received by email",
+      "recevoirCode": "Get a code",
+      "renvoyerCode": "Send another code",
+      "codeEnvoye": "Code sent to your email address"
+    }
   },
   "calendrierHote": {
     "selectionInvalide": "The selection can't include nights that are already booked or closed.",

@@ -41,6 +41,7 @@ Les catégories types de la migration initiale restent inactives et sans prix : 
 - **Pack Séjour + Chauffeur** : une formule avec chauffeur payée avec un séjour Kwa-Ba à venir ramène les frais de service du séjour à 3 % ; la différence est remboursée (`services.appliquer_pack_sejour`).
 - **Annulation par le voyageur** (`services.retenue_si_annulation`) : intégral jusqu'à 48 h avant (et dans les 48 h suivant la réservation si la prise est dans 7 jours ou plus), 50 % jusqu'à 24 h avant, rien ensuite. La part retenue est versée au propriétaire et au chauffeur au prorata ; la caution est toujours rendue.
 - **Annulation par Kwa-Ba** : remboursement intégral (Suivi → Annuler).
+- **Nouveau numéro de versement d'un propriétaire** ([ADR-056](../ADR/ADR-056-changement-du-numero-mobile-money.md), `owner_payout_account.py`) : changé par le propriétaire lui-même (`PATCH /api/v1/locations/espace-proprietaire/`), il demande son mot de passe ou un code par email, est annoncé par email et ne sert qu'après 48 heures. La réponse est alors `202` et `proprietaire.changement_en_attente` le décrit. Ses versements attendent pendant ce délai. Le changement est rangé sous son compte Kwa-Ba (`compte_id`). Sans délai : l'inscription et une modification par l'équipe dans le back-office. La page Versements signale un titulaire Mobile Money dont le nom diffère de celui du propriétaire.
 
 ## Migration
 

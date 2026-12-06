@@ -15,11 +15,11 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.mobilite import api as mobilite
-from apps.paiements.api import operateurs_du_pays
+from apps.paiements import api as paiements
 from shared.activity import api as activity
 from shared.backoffice_kit.views import ChampPhoto
 
-from . import services
+from . import owner_payout_account, services
 from .models import (
     CategorieVehiculeModel, IndisponibiliteVehiculeModel, LieuRemiseModel, LocationModel, ParametresLocationModel,
     PartenaireLocationModel, PhotoVehiculeModel, VersementPartenaireModel,
@@ -67,7 +67,7 @@ class EspaceProprietaireSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError(manquants)
         pays = data.get('pays_versement', getattr(self.instance, 'pays_versement', ''))
         operateur = data.get('operateur_versement', getattr(self.instance, 'operateur_versement', ''))
-        if operateur not in operateurs_du_pays(pays):
+        if operateur not in paiements.operateurs_du_pays(pays):
             raise serializers.ValidationError({'operateur_versement': ["Cet opérateur n'existe pas dans ce pays."]})
         return data
 
@@ -153,7 +153,8 @@ def _tableau(request, p: PartenaireLocationModel) -> dict:
         'proprietaire': {'id': p.pk, **{k: getattr(p, k) for k in CHAMPS_PROPRIETAIRE if k != 'lieux'},
                          'lieux': list(p.lieux.values_list('pk', flat=True)), 'actif': p.actif,
                          'commission_pourcent': float(services.taux_commission(p)),
-                         'fondateur_fin': p.fondateur_fin, 'consentement_donnees_le': p.consentement_donnees_le},
+                         'fondateur_fin': p.fondateur_fin, 'consentement_donnees_le': p.consentement_donnees_le,
+                         'changement_en_attente': owner_payout_account.pending_change(p)},
         # Loyal Owner: 12 % after 20 rentals without incident
         'fidelite': {'locations_sans_incident': sans_incident, 'seuil': services.LOCATIONS_FIDELE},
         'vehicules': [_fiche_vehicule(request, v) for v in vehicules],
@@ -201,8 +202,17 @@ class EspaceProprietaireView(APIView):
             return Response({'detail': "Inscrivez-vous d'abord."}, status=status.HTTP_404_NOT_FOUND)
         donnees = EspaceProprietaireSerializer(p, data=request.data, partial=True)
         donnees.is_valid(raise_exception=True)
-        donnees.save()
-        return Response(_tableau(request, p))
+        # A new payout number waits for its delay once confirmed (ADR-056); the rest applies at once
+        nouveau = owner_payout_account.new_destination(p, donnees.validated_data)
+        if nouveau is not None:
+            refus = paiements.refused_confirmation(request)
+            if refus is not None:
+                return refus
+        with transaction.atomic():
+            if nouveau is not None:
+                owner_payout_account.hold(request, p, donnees.validated_data, nouveau)
+            donnees.save()
+        return Response(_tableau(request, p), status=status.HTTP_202_ACCEPTED if nouveau else status.HTTP_200_OK)
 
 
 class EspaceVehiculesView(APIView):

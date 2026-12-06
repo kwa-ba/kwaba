@@ -39,7 +39,7 @@ from apps.reservations import api as reservations
 from apps.transferts import api as transferts
 from config.site import module_actif
 
-from . import cautions
+from . import cautions, owner_payout_account
 from .models import (
     CategorieVehiculeModel, LieuRemiseModel, LocationModel, ParametresLocationModel, PartenaireLocationModel,
     VersementChauffeurLocationModel, VersementPartenaireModel,
@@ -729,6 +729,8 @@ def envoyer_versements_partenaires() -> int:
     ).select_related('partenaire')[:50]
     for v in dus:
         p = v.partenaire
+        if owner_payout_account.holds_payout(v):
+            continue
         envoyes += paiements.envoyer_payout(
             v, mode=p.operateur_versement, numero=p.numero_versement, pays=p.pays_versement,
             email=p.email or settings.DEFAULT_FROM_EMAIL, titulaire=p.contact,

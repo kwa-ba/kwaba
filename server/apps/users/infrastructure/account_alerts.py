@@ -41,6 +41,11 @@ def alert_new_sign_in(user, device: Device) -> None:
     transaction.on_commit(lambda: _send(subject, body, user.email))
 
 
+def security_alert_link(user) -> str:
+    """A new "it was not me" link, for a security email written by another module (change of payout number)."""
+    return not_me_link(AccountAlertModel.objects.create(user=user), user.language or 'fr')
+
+
 def not_me_link(alert: AccountAlertModel, language: str) -> str:
     token = signing.dumps(str(alert.id), salt=SIGNING_SALT)
     prefix = '/en' if language == 'en' else ''

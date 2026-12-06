@@ -1,5 +1,5 @@
 import api from "@/lib/api";
-import type { ConfigPaiement, DevisSejour, MoyenPaiement, ProfilVersement, Revenus, StatutPaiementReservation } from "@/types/api/paiement";
+import type { ConfigPaiement, ConfirmationIdentite, DevisSejour, MoyenPaiement, ProfilVersement, Revenus, StatutPaiementReservation } from "@/types/api/paiement";
 
 const PAIEMENTS = "/v1/paiements";
 
@@ -43,8 +43,15 @@ export async function lireProfilVersement() {
   return (await api.get<ProfilVersement | null>(`${PAIEMENTS}/profil-versement/`)).data;
 }
 
-export async function enregistrerProfilVersement(profil: ProfilVersement) {
-  return (await api.put<ProfilVersement>(`${PAIEMENTS}/profil-versement/`, profil)).data;
+/** A new number answers 202: it is kept waiting for its delay, the profile returned is still the current one. */
+export async function enregistrerProfilVersement(profil: ProfilVersement, confirmation: ConfirmationIdentite = {}) {
+  const reponse = await api.put<ProfilVersement>(`${PAIEMENTS}/profil-versement/`, { ...profil, ...confirmation });
+  return { profil: reponse.data, enAttente: reponse.status === 202 };
+}
+
+/** Emails a confirmation code to an account without a password (Google or Apple). */
+export async function demanderCodeConfirmation() {
+  await api.post("/v1/users/me/confirmation-code/", {});
 }
 
 // --- Back-office: rates (AN-B1) and finances of a period (AN-B2)
@@ -179,6 +186,11 @@ export interface VersementPartenaire {
   derniere_erreur: string;
   en_retard: boolean;
   relancable: boolean;
+  /** Hosts (ADR-056): the Mobile Money holder shares no name with the account, shown without blocking */
+  titulaire_different?: boolean;
+  titulaire?: string;
+  /** Hosts: a new number confirmed, payouts wait until then */
+  changement_numero_le?: string | null;
 }
 
 export interface RecuperationHote {

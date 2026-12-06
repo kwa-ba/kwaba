@@ -442,6 +442,8 @@ JWT_SIGNING_KEY = os.getenv('JWT_SIGNING_KEY') or hmac.new(
 
 # Back-office two-factor authentication (ADR-028): a verification is valid this many hours, then asked again
 TWO_FACTOR_VALIDITY_HOURS = int(os.getenv('TWO_FACTOR_VALIDITY_HOURS', '12'))
+# A new payout number serves only after this delay (ADR-056): the holder has time to say "it was not me"
+PAYOUT_CHANGE_DELAY_HOURS = int(os.getenv('PAYOUT_CHANGE_DELAY_HOURS', '48'))
 # Name shown by the authenticator app: one per environment ("Kwa-Ba Prod", "Kwa-Ba Préprod"), so that an admin with
 # an account on each one tells their codes apart
 TWO_FACTOR_ISSUER = os.getenv('TWO_FACTOR_ISSUER', 'Kwa-Ba Dev')

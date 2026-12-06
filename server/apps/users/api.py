@@ -9,13 +9,14 @@ from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, Ou
 
 from .account_deletion import DeletionParticipant, register
 from .infrastructure import user_sessions
+from .infrastructure import account_alerts, identity_confirmation
 from .infrastructure.compromise import register_compromise_handler, report_compromise
 from .infrastructure.persistence.models import UserModel
 
 __all__ = [
     'Compte', 'ROLES', 'attacher', 'candidatures_refusees', 'compte', 'comptes', 'comptes_actifs', 'comptes_de_role',
     'compte_demo', 'condition_compte_actif', 'register_account_deletion', 'register_compromise_handler',
-    'report_compromise', 'emails_actifs', 'emails_admins_section', 'hote_ou_candidat',
+    'report_compromise', 'confirm_identity', 'has_password', 'security_alert_link', 'emails_actifs', 'emails_admins_section', 'hote_ou_candidat',
     'hotes_et_candidats', 'ids_actifs', 'ids_par_recherche', 'passer_hote', 'peut_gerer_annonces', 'retirer_role_hote',
     'revoquer_jetons', 'statistiques',
 ]
@@ -206,3 +207,20 @@ def register_account_deletion(module: str, *, blockers: Callable[[uuid.UUID], di
     `erase(user_id)`: erases or detaches what the module keeps, inside the deletion's transaction.
     """
     register(DeletionParticipant(module, blockers=blockers, erase=erase))
+
+
+# --- Sensitive actions (ADR-056) ------------------------------------------------------------------------------------
+
+def has_password(user_id) -> bool:
+    """False for an account created with Google or Apple: it confirms with an emailed code instead."""
+    return identity_confirmation.has_password(user_id)
+
+
+def confirm_identity(user_id, *, password: str = '', code: str = '') -> bool:
+    """The account's password, or for an account without one, the code sent by POST users/me/confirmation-code/."""
+    return identity_confirmation.confirm_identity(user_id, password=password, code=code)
+
+
+def security_alert_link(user_id) -> str:
+    """A "Ce n'était pas moi" link, valid 24 hours and usable once, for a security email of another module."""
+    return account_alerts.security_alert_link(UserModel.objects.get(pk=user_id))

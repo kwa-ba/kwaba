@@ -120,6 +120,13 @@ ACTIONS: dict[str, ActionSpec] = {
     'mdp_change': ActionSpec('Mot de passe changé', CONNECTIONS, IMPORTANT),
     # A renewed token of the mobile app presented again (ADR-043): every session closed
     'refresh_reused': ActionSpec('Jeton de session réutilisé', CONNECTIONS, SENSITIVE),
+    # Change of payout number (ADR-056): asked (waits for its delay), then applied by the payments worker
+    'payout_number_change_requested': ActionSpec('Changement de numéro de versement demandé', MONEY, SENSITIVE,
+                                                 summary=lambda d, t: _join(d.get('beneficiaire', ''),
+                                                                            f"…{d.get('numero_fin', '')}")),
+    'payout_number_change_applied': ActionSpec('Changement de numéro de versement appliqué', MONEY, IMPORTANT,
+                                               summary=lambda d, t: _join(d.get('beneficiaire', ''),
+                                                                          f"…{d.get('numero_fin', '')}")),
     # "It was not me" in a security email (ADR-055): sessions closed, password to choose again
     'account_compromise_reported': ActionSpec('Compte signalé comme piraté', CONNECTIONS, SENSITIVE),
     'new_device_sign_in': ActionSpec('Connexion depuis un nouvel appareil', CONNECTIONS, IMPORTANT, summary=_email),

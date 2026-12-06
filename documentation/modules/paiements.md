@@ -114,6 +114,21 @@ L'annulation par l'hôte ou par Kwa-Ba (`services.annuler(r, par='hote' | 'plate
 
 Après un échec chez FedaPay, le nouvel essai attend 15 min, puis 30 min, 1 h, 2 h ; au 5e échec la ligne passe en « Échoué » (versement) ou « À traiter manuellement » (remboursement) et les administrateurs sont prévenus par email.
 
+## Changement du numéro de versement (ADR-056)
+
+Le numéro Mobile Money qui reçoit les versements d'un hôte (`ProfilVersementModel`) ne change pas tout de suite quand il vise un nouveau compte (pays, opérateur ou numéro différent) :
+
+- **Confirmation** (`payout_confirmation.py`) : `PUT /api/v1/paiements/profil-versement/` répond `403` avec `code: confirmation_required` et `method` :
+  - `password` : renvoyer le formulaire avec `password` ;
+  - `code` (compte Google ou Apple sans mot de passe) : demander un code par `POST /api/v1/users/me/confirmation-code/`, puis renvoyer avec `code`.
+
+  Un mot de passe ou un code faux répond `confirmation_refused` ; 10 essais par quart d'heure.
+- **Changement en attente** (`payout_changes.py`, `PayoutAccountChangeModel`) : la réponse est `202`, le profil renvoyé reste l'actuel et porte `changement_en_attente` (opérateur, numéro masqué, date d'effet). Un email part au titulaire avec les deux numéros masqués et le lien « Ce n'était pas moi » (ADR-055), qui gèle le changement.
+- **Délai** : `PAYOUT_CHANGE_DELAY_HOURS` (48). Le worker applique les changements échus au début de chaque passe. Entre-temps, les versements de l'hôte attendent (`derniere_erreur` l'explique dans le back-office).
+- **Sans délai** : la première saisie, un changement du nom du titulaire seul, une modification par un administrateur.
+- **Back-office** (Finances → Versements) : chaque ligne d'hôte indique `titulaire_different` (le nom du titulaire ne partage aucun mot avec le nom du compte, sans blocage) et `changement_numero_le`.
+- **Autres bénéficiaires** : un module qui paie des partenaires inscrit dans son `AppConfig.ready` la fonction qui applique un changement échu (`payout_changes.register_payout_beneficiary`).
+
 ## Emails
 
 Envoyés par le worker (`notifications.py`, gabarits dans `templates/emails/paiements/`), jamais pendant une requête web ; un envoi raté est retenté à la passe suivante, sans doublon (champs `notifie`, et `notifie_hote` pour l'email de l'hôte).
