@@ -26,7 +26,8 @@ def open_session(user_id, device: Device, expires_at: datetime.datetime) -> uuid
 
 
 def is_closed(session_id) -> bool:
-    return UserSessionModel.objects.filter(pk=session_id, closed_at__isnull=False).exists()
+    """Closed, or no longer known (deleted after its end): its tokens are refused either way."""
+    return not UserSessionModel.objects.filter(pk=session_id, closed_at__isnull=True).exists()
 
 
 def renewed(session_id, expires_at: datetime.datetime) -> None:
