@@ -27,7 +27,7 @@ db.sqlite3-journal
 /server/mediafiles/
 /server/prive/
 *.log
-server/.venv/
+server/.venv
 server/.env
 documentation/diagrammes/
 docs/
