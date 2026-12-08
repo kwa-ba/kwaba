@@ -23,6 +23,7 @@ Nous retenons l'option 2 (décision de Godwin du 27 novembre 2026).
 - **Langue d'une réponse** : celle de `Accept-Language`, parmi les langues qui ont des fichiers ; le français sinon. Le même intergiciel active les traductions intégrées de Django et de DRF (« Ce champ est obligatoire »…).
 - **Langue d'un e-mail** : celle de son destinataire, gardée sur le compte (`language`), mise à jour à l'inscription et à chaque connexion d'après `Accept-Language`, et modifiable par `PATCH /api/v1/users/me/`. Les gabarits d'e-mails ont un dossier par langue.
 - **Hors du périmètre** : le back-office, l'espace agent, les commandes `manage.py`, les journaux et les e-mails destinés à l'équipe restent en français.
+- **Textes saisis en base** (complément du 9 décembre 2026, ADR-058) : le module couvre aussi les textes que l'équipe saisit dans le back-office (collections Évasion, avis de zone…). Ils sont stockés comme un dictionnaire langue → texte et résolus par `shared/language/translated.py`, avec le même repli sur le français. Les clés des messages d'erreur restent dans `locales/`.
 - **Garde-fous** (tests) : toute clé utilisée dans le code existe en français ; chaque autre langue a les mêmes clés et les mêmes variables que le français.
 
 # Conséquences :
