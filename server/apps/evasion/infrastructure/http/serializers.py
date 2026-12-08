@@ -2,8 +2,8 @@ from rest_framework import serializers
 
 from shared.language.api import t
 
-from .catalog import INCLUSIONS, MAX_SWIMMING_RULES_LENGTH
-from .models import EvasionOfferModel
+from apps.evasion.domain.collections.seaside import INCLUSIONS, MAX_SWIMMING_RULES_LENGTH
+from apps.evasion.infrastructure.persistence.models import EvasionOfferModel
 
 
 class OfferSerializer(serializers.ModelSerializer):

@@ -1,13 +1,14 @@
 from rest_framework.response import Response
 
-from apps.hebergements import api as hebergements
+from apps.evasion import api
+from apps.evasion.domain.collections.seaside import BOARD_TYPES
+from apps.evasion.infrastructure.container import evasion_service
+from apps.evasion.infrastructure.lookups.backoffice import (
+    accounts, listing_ids_by_name, listing_name, listings_and_hosts, short_name,
+)
+from apps.evasion.infrastructure.persistence.models import EvasionOfferModel
 from shared.activity import api as activity
 from shared.backoffice_kit.views import VueAdmin, booleen, introuvable, motif, paginer
-
-from . import api, team
-from .admin_format import accounts, listings_and_hosts, short_name
-from .catalog import BOARD_TYPES
-from .models import EvasionOfferModel
 
 
 def _rows(offers: list[EvasionOfferModel]) -> list[dict]:
@@ -49,7 +50,7 @@ class OffersAdminView(VueAdmin):
             offers = offers.exclude(coastal_zone__in=api.switched_open_zones())
         text = (request.query_params.get('q') or '').strip()[:100]
         if text:
-            offers = offers.filter(listing_id__in=hebergements.ids_par_nom(text))
+            offers = offers.filter(listing_id__in=listing_ids_by_name(text))
         response = paginer(request, offers, _rows, en_lot=True)
         response.data['totals'] = totals
         return response
@@ -76,9 +77,8 @@ class OfferAdminView(VueAdmin):
 
 
 def _trace(action: str, request, offer: EvasionOfferModel, **details) -> None:
-    listing = hebergements.resumes([offer.listing_id]).get(offer.listing_id) or {}
     activity.record(action, request, actor=request.user, annonce_id=str(offer.listing_id),
-                    annonce=listing.get('name', ''), **details)
+                    annonce=listing_name(offer.listing_id), **details)
 
 
 class OfferRemovalView(VueAdmin):
@@ -92,7 +92,8 @@ class OfferRemovalView(VueAdmin):
         reason, refusal = motif(request.data.get('motif'))
         if refusal:
             return refusal
-        team.remove_offer(offer, reason, request.user.pk)
+        evasion_service().remove_offer(listing_id, reason, request.user.pk)
+        offer.refresh_from_db()
         _trace('evasion_offer_removed', request, offer, motif=reason)
         return Response(_detail(offer))
 
@@ -100,6 +101,7 @@ class OfferRemovalView(VueAdmin):
         offer = EvasionOfferModel.objects.filter(listing_id=listing_id).first()
         if offer is None:
             return introuvable('Formule')
-        team.restore_offer(offer)
+        evasion_service().restore_offer(listing_id)
+        offer.refresh_from_db()
         _trace('evasion_offer_restored', request, offer)
         return Response(_detail(offer))

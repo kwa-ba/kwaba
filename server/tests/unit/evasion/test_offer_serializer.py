@@ -1,4 +1,4 @@
-from apps.evasion.serializers import OfferSerializer
+from apps.evasion.infrastructure.http.serializers import OfferSerializer
 
 
 def _errors(**data):

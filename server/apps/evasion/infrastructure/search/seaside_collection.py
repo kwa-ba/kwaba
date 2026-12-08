@@ -3,8 +3,8 @@ filters coastal_zone, view and board_type. Pool and capacity use the search's ow
 guests)."""
 from collections.abc import Mapping
 
-from .api import open_zones
-from .models import EvasionOfferModel
+from apps.evasion.infrastructure.container import evasion_service
+from apps.evasion.infrastructure.persistence.models import EvasionOfferModel
 
 NAME = 'seaside'
 
@@ -12,7 +12,7 @@ FILTERS = ('coastal_zone', 'view', 'board_type')
 
 
 def listing_ids(query_params: Mapping[str, str]):
-    offers = EvasionOfferModel.objects.in_collection().filter(coastal_zone__in=open_zones())
+    offers = EvasionOfferModel.objects.in_collection().filter(coastal_zone__in=evasion_service().open_zones())
     for name in FILTERS:
         value = query_params.get(name)
         if value:

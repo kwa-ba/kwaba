@@ -2,13 +2,17 @@ from django.db.models import Count
 from rest_framework import status
 from rest_framework.response import Response
 
+from apps.evasion import api
+from apps.evasion.infrastructure.container import evasion_service
+from apps.evasion.infrastructure.lookups.backoffice import accounts, short_name
+from apps.evasion.infrastructure.persistence.models import EvasionOfferModel, EvasionZoneModel
 from shared.activity import api as activity
 from shared.backoffice_kit.views import VueAdmin, introuvable
-from shared.coastal_zones.api import SEASIDE_ZONES
+from shared.coastal_zones.api import FRENCH_NAMES, SEASIDE_ZONES
 
-from . import api, team
-from .admin_format import accounts, short_name
-from .models import EvasionOfferModel, EvasionZoneModel
+
+def zone_name(code: str) -> str:
+    return FRENCH_NAMES.get(code, code)
 
 
 def _zones_json(request) -> dict:
@@ -20,7 +24,7 @@ def _zones_json(request) -> dict:
         zone = zones.get(code)
         rows.append({
             'code': code,
-            'name': team.zone_name(code),
+            'name': zone_name(code),
             'is_open': bool(zone and zone.is_open),
             'offers_count': counts.get(code, 0),
             'updated_at': zone.updated_at if zone else None,
@@ -46,9 +50,9 @@ class ZoneAdminView(VueAdmin):
         is_open = request.data.get('is_open')
         if not isinstance(is_open, bool):
             return Response({'is_open': ['Valeur booléenne attendue.']}, status=status.HTTP_400_BAD_REQUEST)
-        zone = team.switch_zone(code, is_open, request.user.pk)
+        zone = evasion_service().switch_zone(code, is_open, request.user.pk)
         if zone is None:
             return introuvable('Zone')
-        activity.record('evasion_zone_toggled', request, actor=request.user, zone=code, zone_nom=team.zone_name(code),
-                        ouverte=is_open, target=activity.Target('settings', f'evasion:{code}', team.zone_name(code)))
+        activity.record('evasion_zone_toggled', request, actor=request.user, zone=code, zone_nom=zone_name(code),
+                        ouverte=is_open, target=activity.Target('settings', f'evasion:{code}', zone_name(code)))
         return Response(_zones_json(request))

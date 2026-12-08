@@ -1,4 +1,6 @@
-"""What an Evasion offer is made of (ADR-049): codes only, the website and the app translate them."""
+"""What a seaside board (Bord de mer) is made of, and its rules (ADR-049): codes only, the website and the app
+translate them."""
+from apps.evasion.domain.exceptions import OfferRefused
 
 VIEWS = ('sea', 'lagoon', 'garden')
 
@@ -25,3 +27,12 @@ INCLUSIONS = (
 ELIGIBLE_LISTING_TYPES = ('chambre_hotel', 'residence')
 
 MAX_SWIMMING_RULES_LENGTH = 1000
+
+
+def check_listing(listing_type: str, breakfast: str, board_type: str) -> None:
+    """A seaside board needs a structured establishment, and a board with breakfast a listing whose breakfast is
+    included."""
+    if listing_type not in ELIGIBLE_LISTING_TYPES:
+        raise OfferRefused('evasion.listing_type_not_eligible')
+    if board_type in BOARD_TYPES_WITH_BREAKFAST and breakfast != 'inclus':
+        raise OfferRefused('evasion.breakfast_must_be_included')
