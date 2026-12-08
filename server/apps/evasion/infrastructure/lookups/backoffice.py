@@ -1,4 +1,5 @@
-"""How the back-office shows the people and listings of a seaside board (French only, like the back-office)."""
+"""How the back-office shows the people and listings of a seaside board (French only, like the back-office): accounts
+and listings read through the interfaces of the users and hebergements modules (ADR-019)."""
 from apps.hebergements import api as hebergements
 from apps.users import api as users
 
@@ -20,3 +21,11 @@ def listings_and_hosts(listing_ids) -> tuple[dict, dict]:
 
 def accounts(account_ids) -> dict:
     return users.comptes(account_ids)
+
+
+def listing_ids_by_name(text: str):
+    return hebergements.ids_par_nom(text)
+
+
+def listing_name(listing_id) -> str:
+    return (hebergements.resumes([listing_id]).get(listing_id) or {}).get('name', '')

@@ -4,7 +4,7 @@ from django.db import models
 
 from shared.coastal_zones.api import FRENCH_NAMES, SEASIDE_ZONES
 
-from .catalog import BOARD_TYPES, VIEWS
+from apps.evasion.domain.collections.seaside import BOARD_TYPES, VIEWS
 
 
 class EvasionOfferQuerySet(models.QuerySet):

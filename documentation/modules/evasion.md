@@ -2,7 +2,18 @@
 
 Un établissement du littoral, de Lomé-plage à Aného, publie une formule de séjour à un seul prix : de la nuitée sèche au tout compris. Kwa-Ba reste intermédiaire (Modèle A) : l'établissement opère tout ce qui est inclus, Kwa-Ba référence, vérifie, encaisse et verse comme pour n'importe quel séjour.
 
-Décisions : [ADR-049](../ADR/ADR-049-evasion-lot-0.md) (Lot 0), [ADR-050](../ADR/ADR-050-zones-evasion-dans-le-back-office.md) (zones et retrait dans le back-office). Code : `server/apps/evasion/`, `server/shared/coastal_zones/` (zones), `client/src/features/evasion/`.
+Décisions : [ADR-049](../ADR/ADR-049-evasion-lot-0.md) (Lot 0), [ADR-050](../ADR/ADR-050-zones-evasion-dans-le-back-office.md) (zones et retrait dans le back-office), [ADR-057](../ADR/ADR-057-evasion-en-couches.md) (découpage en couches). Code : `server/apps/evasion/`, `server/shared/coastal_zones/` (zones), `client/src/features/evasion/`.
+
+## Organisation du code (ADR-057)
+
+| Dossier | Contenu |
+|---|---|
+| `api.py` | interface publique du module, seule importée par les autres modules (ADR-019) |
+| `domain/` | Python pur : entités (`Offer`, `Zone`), règles (`rules.py`), règles de Bord de mer (`collections/seaside.py`), exceptions |
+| `application/` | ports (dépôts, `ListingLookup`, `Clock`) et cas d'usage (`EvasionService`) |
+| `infrastructure/` | modèles et dépôts Django (`persistence/`), vues DRF publiques et du back-office (`http/`), accès à `hebergements.api` et `users.api` (`lookups/`), collection de recherche (`search/`), `container.py` qui assemble le service |
+
+Le contrat `evasion-couches` de `server/.importlinter` interdit au domaine et à l'application de dépendre de l'infrastructure. Les règles se testent sans base dans `tests/unit/evasion/` (adaptateurs en mémoire dans `fakes.py`).
 
 ## Lot 0 : ce qui existe
 

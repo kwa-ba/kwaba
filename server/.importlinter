@@ -105,3 +105,13 @@ layers =
     infrastructure
     application
     domain
+
+[importlinter:contract:evasion-couches]
+name = Module evasion : le domaine et l'application ne dépendent pas de l'infrastructure (ADR-057)
+type = layers
+containers =
+    apps.evasion
+layers =
+    infrastructure
+    application
+    domain

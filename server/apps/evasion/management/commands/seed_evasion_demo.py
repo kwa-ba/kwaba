@@ -2,10 +2,9 @@
 views and swimming answers, to try every filter of the collection. Run seed_demo first: it creates the listings."""
 from django.core.management.base import BaseCommand, CommandError
 
-from apps.hebergements import api as hebergements
+from apps.evasion.infrastructure.container import evasion_service
+from apps.evasion.infrastructure.lookups.backoffice import listing_ids_by_name
 from config.demo import refuser_en_production
-
-from ... import services
 
 # Listing of seed_demo → its board
 DEMO_OFFERS = {
@@ -47,8 +46,8 @@ DEMO_OFFERS = {
 
 def _demo_listing(name: str) -> dict | None:
     """The listing of seed_demo with exactly this name."""
-    for listing_id in hebergements.ids_par_nom(name):
-        listing = hebergements.fiche(listing_id)
+    for listing_id in listing_ids_by_name(name):
+        listing = evasion_service().listings.listing(listing_id)
         if listing and listing['name'] == name:
             return listing
     return None
@@ -62,6 +61,7 @@ class Command(BaseCommand):
         missing = [name for name in DEMO_OFFERS if _demo_listing(name) is None]
         if missing:
             raise CommandError(f"Annonces de démonstration absentes ({', '.join(missing)}) : lancez seed_demo d'abord.")
+        service = evasion_service()
         for name, offer in DEMO_OFFERS.items():
-            services.save_offer(_demo_listing(name), offer)
+            service.save_offer(_demo_listing(name), offer)
         self.stdout.write(self.style.SUCCESS(f"{len(DEMO_OFFERS)} formule(s) « Bord de mer » prêtes."))
