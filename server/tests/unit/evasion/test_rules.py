@@ -13,10 +13,6 @@ def _offer(**fields):
     return Offer(listing_id=uuid.uuid4(), coastal_zone='aneho', board_type='room_only', **fields)
 
 
-def test_selected_codes_keep_the_reference_order():
-    assert rules.in_order(('a', 'b', 'c'), ['c', 'a', 'x']) == ['a', 'c']
-
-
 def test_a_visible_offer_needs_an_open_zone_and_a_published_listing():
     offer = _offer()
     assert rules.is_visible_to_traveller(offer, zone_open=True, listing_published=True)

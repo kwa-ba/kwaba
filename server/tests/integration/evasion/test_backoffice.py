@@ -1,8 +1,10 @@
 """ADR-050: the « Kwa-Ba Évasion » section of the back-office."""
 import pytest
 
-from apps.evasion.models import EvasionOfferModel, EvasionZoneModel
+from apps.evasion.models import EvasionOfferModel, EvasionZoneOpeningModel
 from shared.activity.infrastructure.persistence.models import ActivityEntryModel
+
+from .conftest import close_for_seaside
 
 ADMIN = '/api/v1/admin/evasion/'
 
@@ -35,9 +37,13 @@ def test_zones_from_west_to_east_with_their_boards(admin, boards):
     response = admin.get(f'{ADMIN}zones/')
 
     assert response.status_code == 200
-    assert [z['code'] for z in response.data['zones']] == ['lome_beach', 'baguida', 'avepozo', 'agbodrafo', 'aneho']
-    assert _zone(response, 'aneho') == {'code': 'aneho', 'name': 'Aného', 'is_open': True, 'offers_count': 1,
-                                        'updated_at': None, 'updated_by': ''}
+    assert [z['code'] for z in response.data['zones']] == ['lome_beach', 'baguida', 'avepozo', 'agbodrafo', 'aneho',
+                                                          'plateaux', 'centrale', 'kara', 'savanes']
+    aneho = _zone(response, 'aneho')
+    assert {k: aneho[k] for k in ('code', 'name', 'is_open', 'offers_count', 'updated_at', 'updated_by')} == \
+        {'code': 'aneho', 'name': 'Aného', 'is_open': True, 'offers_count': 1, 'updated_at': None, 'updated_by': ''}
+    assert (aneho['country'], aneho['localities'], aneho['notice']) == ('TG', ['aneho', 'glidji'], None)
+    assert _zone(response, 'plateaux')['is_open'] is False
     assert response.data['module_active'] is True
     assert response.data['can_edit'] is False
 
@@ -50,7 +56,7 @@ def test_only_a_super_admin_switches_a_zone(admin, super_admin, boards):
     assert response.status_code == 200
     assert _zone(response, 'aneho')['is_open'] is False
     assert _zone(response, 'aneho')['updated_by'] == 'Godwin K.'
-    assert not EvasionZoneModel.objects.get(code='aneho').is_open
+    assert not EvasionZoneOpeningModel.objects.get(collection_id='seaside', zone_id='aneho').is_open
     assert ActivityEntryModel.objects.filter(action='evasion_zone_toggled').count() == 1
 
 
@@ -60,7 +66,7 @@ def test_switching_a_zone_checks_its_value(super_admin):
 
 
 def test_boards_with_their_listing_host_and_zone(admin, boards):
-    EvasionZoneModel.objects.filter(code='aneho').update(is_open=False)
+    close_for_seaside('aneho')
 
     response = admin.get(f'{ADMIN}offers/')
 
@@ -78,7 +84,7 @@ def test_boards_with_their_listing_host_and_zone(admin, boards):
     ({'zone_fermee': 'true'}, {'Aného Bay Resort'}),
 ])
 def test_filters_of_the_boards(admin, boards, params, expected):
-    EvasionZoneModel.objects.filter(code='aneho').update(is_open=False)
+    close_for_seaside('aneho')
 
     names = {r['listing_name'] for r in admin.get(f'{ADMIN}offers/', params).data['results']}
 

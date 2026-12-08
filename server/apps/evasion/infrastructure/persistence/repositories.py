@@ -1,10 +1,10 @@
 import uuid
 from collections.abc import Iterable
 
-from apps.evasion.application.ports import OfferRepository, ZoneRepository
-from apps.evasion.domain.entities import Offer, Zone
+from apps.evasion.application.ports import OfferRepository
+from apps.evasion.domain.entities import Offer
 
-from .models import EvasionOfferModel, EvasionZoneModel
+from .models import EvasionOfferModel
 
 OFFER_FIELDS = ('coastal_zone', 'board_type', 'view', 'inclusions', 'supervised_beach', 'swimming_rules', 'removed_at',
                 'removed_by_id', 'removal_reason')
@@ -32,19 +32,3 @@ class DjangoOfferRepository(OfferRepository):
 
     def delete_for_listing(self, listing_id: uuid.UUID) -> None:
         EvasionOfferModel.objects.filter(listing_id=listing_id).delete()
-
-
-class DjangoZoneRepository(ZoneRepository):
-    def get(self, code: str) -> Zone | None:
-        model = EvasionZoneModel.objects.filter(code=code).first()
-        if model is None:
-            return None
-        return Zone(code=model.code, is_open=model.is_open, updated_at=model.updated_at,
-                    updated_by_id=model.updated_by_id)
-
-    def open_codes(self) -> list[str]:
-        return list(EvasionZoneModel.objects.filter(is_open=True).values_list('code', flat=True))
-
-    def save(self, zone: Zone) -> None:
-        EvasionZoneModel.objects.filter(code=zone.code).update(
-            is_open=zone.is_open, updated_at=zone.updated_at, updated_by_id=zone.updated_by_id)

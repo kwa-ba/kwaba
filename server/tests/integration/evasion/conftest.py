@@ -1,6 +1,6 @@
 import pytest
 
-from apps.evasion.models import EvasionOfferModel
+from apps.evasion.models import EvasionOfferModel, EvasionZoneOpeningModel
 
 OFFERS = '/api/v1/evasion/listings/'
 LISTINGS = '/api/v1/hebergements/'
@@ -31,3 +31,8 @@ def make_offer():
         return EvasionOfferModel.objects.create(listing_id=listing.id, **fields)
 
     return _make
+
+
+def close_for_seaside(*zones):
+    """Closes these zones for Bord de mer, as a super administrator would in the back-office."""
+    EvasionZoneOpeningModel.objects.filter(collection_id='seaside', zone_id__in=zones).update(is_open=False)

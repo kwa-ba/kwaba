@@ -22,9 +22,10 @@ def test_switching_a_zone_records_who_and_when():
     service = make_service()
     admin = uuid.uuid4()
 
-    zone = service.switch_zone('aneho', False, admin)
+    opening = service.switch_zone('aneho', False, admin)
 
-    assert (zone.is_open, zone.updated_by_id, zone.updated_at) == (False, admin, NOW)
+    assert (opening.collection, opening.is_open, opening.updated_by_id, opening.updated_at) == \
+        ('seaside', False, admin, NOW)
     assert 'aneho' not in service.switched_open_zones()
     assert service.switch_zone('unknown', True, admin) is None
 
