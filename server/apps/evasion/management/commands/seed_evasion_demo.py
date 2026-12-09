@@ -1,12 +1,15 @@
-"""Seaside boards of the demo establishments (Kwa-Ba Evasion, ADR-049): one per coastal zone, with varied boards,
-views and swimming answers, to try every filter of the collection. Run seed_demo first: it creates the listings."""
+"""Bord de mer offers of the demo establishments (Kwa-Ba Evasion, ADR-049, ADR-059): one per coastal zone, with
+varied boards, views and swimming answers, to try every filter of the collection. They are created as a host would,
+then marked verified as an agent would. Run seed_demo first: it creates the listings."""
 from django.core.management.base import BaseCommand, CommandError
 
+from apps.evasion.application.service import SEASIDE
+from apps.evasion.domain.entities import VERIFIED
 from apps.evasion.infrastructure.container import evasion_service
 from apps.evasion.infrastructure.lookups.backoffice import listing_ids_by_name
 from config.demo import refuser_en_production
 
-# Listing of seed_demo → its board
+# Listing of seed_demo → its zone and its answers
 DEMO_OFFERS = {
     'Hôtel Sarakawa View': {
         'coastal_zone': 'lome_beach', 'view': 'sea', 'board_type': 'breakfast',
@@ -62,6 +65,10 @@ class Command(BaseCommand):
         if missing:
             raise CommandError(f"Annonces de démonstration absentes ({', '.join(missing)}) : lancez seed_demo d'abord.")
         service = evasion_service()
-        for name, offer in DEMO_OFFERS.items():
-            service.save_offer(_demo_listing(name), offer)
+        for name, board in DEMO_OFFERS.items():
+            answers = {'beach_access_on_foot': True, **{k: v for k, v in board.items() if k != 'coastal_zone'}}
+            answers = {k: v for k, v in answers.items() if v not in (None, '')}
+            offer = service.save_offer(_demo_listing(name), SEASIDE, answers, board['coastal_zone'])
+            offer.status, offer.recheck_mode = VERIFIED, ''
+            service.offers.save(offer)
         self.stdout.write(self.style.SUCCESS(f"{len(DEMO_OFFERS)} formule(s) « Bord de mer » prêtes."))

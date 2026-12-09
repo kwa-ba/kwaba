@@ -31,6 +31,8 @@ SPECIAL_PERMISSIONS = {
     'activity_log': "Journal d'activité",
     # Refunds decided in the back-office, approval of a second person (GL-9, GL-10)
     'finance_operations': 'Opérations financières (remboursements, validations)',
+    # Field definitions of the Evasion collections (ADR-059)
+    'evasion_fields': 'Champs des collections Évasion',
 }
 
 # Start of the path after /api/v1/admin/ → section. A route listed nowhere is refused to a limited admin

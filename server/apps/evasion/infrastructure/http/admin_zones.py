@@ -23,7 +23,8 @@ def _zones_json(request) -> dict:
     catalog = catalog_service()
     zones = catalog.zones.all()
     seaside = {o.zone: o for o in catalog.openings.for_collection(SEASIDE)}
-    counts = dict(EvasionOfferModel.objects.in_collection().values_list('coastal_zone').annotate(n=Count('id')))
+    counts = dict(EvasionOfferModel.objects.in_collection().filter(collection_id=SEASIDE)
+                  .values_list('zone_id').annotate(n=Count('id')))
     names = accounts([o.updated_by_id for o in seaside.values()]
                      + [z.notice.updated_by_id for z in zones if z.notice])
     rows = []

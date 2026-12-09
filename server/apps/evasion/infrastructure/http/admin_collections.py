@@ -6,7 +6,7 @@ from rest_framework.response import Response
 from apps.evasion.domain.catalog import Collection
 from apps.evasion.domain.exceptions import CatalogRefused
 from apps.evasion.infrastructure.catalog_presenters import collection_for_team
-from apps.evasion.infrastructure.container import catalog_service
+from apps.evasion.infrastructure.container import catalog_service, evasion_service
 from apps.evasion.infrastructure.lookups.backoffice import accounts, short_name
 from shared.activity import api as activity
 from shared.backoffice_kit.views import VueAdmin, introuvable
@@ -60,6 +60,9 @@ class CollectionAdminView(VueAdmin):
         if collection is None:
             return introuvable('Collection')
         _trace(request, collection)
+        if 'accepted_listing_types' in request.data:
+            # Taking a type out deletes no offer: those of that type are marked to review
+            evasion_service().review_collection(collection)
         return Response(_team_json([collection])[0])
 
 

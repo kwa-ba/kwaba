@@ -4,7 +4,6 @@ import uuid
 from collections.abc import Iterable
 
 from apps.evasion.infrastructure.container import evasion_service
-from apps.evasion.infrastructure.presenters import offer_data
 from config.site import module_actif
 
 __all__ = ['is_active', 'is_zone_open', 'offers', 'open_zones', 'switched_open_zones']
@@ -28,7 +27,9 @@ def is_zone_open(zone: str) -> bool:
     return zone in open_zones()
 
 
-def offers(listing_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, dict]:
-    """Offers of these listings in the collection and in the open zones (one query)."""
-    found = evasion_service().offers_for_travellers(listing_ids)
-    return {offer.listing_id: offer_data(offer) for offer in found}
+def offers(listing_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, list[dict]]:
+    """Offers travellers see for these listings, by listing: collection and zone."""
+    found: dict[uuid.UUID, list[dict]] = {}
+    for offer in evasion_service().visible_offers(listing_ids):
+        found.setdefault(offer.listing_id, []).append({'collection': offer.collection, 'zone': offer.zone})
+    return found

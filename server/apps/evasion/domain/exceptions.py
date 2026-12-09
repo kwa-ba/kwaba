@@ -16,3 +16,17 @@ class CatalogRefused(Exception):
     def __init__(self, errors: dict[str, list[str]]):
         super().__init__(errors)
         self.errors = errors
+
+
+class AnswersRefused(Exception):
+    """The answers of an offer are refused: field code → key of shared.language (evasion.<key>)."""
+
+    def __init__(self, errors: dict[str, str]):
+        super().__init__(errors)
+        self.errors = errors
+
+
+class FileRefused(Exception):
+    def __init__(self, key: str):
+        super().__init__(key)
+        self.key = key

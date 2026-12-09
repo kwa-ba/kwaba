@@ -1,7 +1,7 @@
 """EVA-10: with the module hidden, as in production, the offer 1 is strictly unchanged."""
 import pytest
 
-from .conftest import LISTINGS, OFFERS, offer_url
+from .conftest import LISTINGS, OFFERS, SEASIDE_ANSWERS, offer_url
 
 
 @pytest.fixture
@@ -16,9 +16,11 @@ def test_hidden_module_answers_as_if_it_did_not_exist(api_client, client_for, ev
 
     host = client_for(compte(seaside_hotel.host_id))
     assert api_client.get(OFFERS, {'ids': str(seaside_hotel.id)}).status_code == 404
-    assert api_client.get(offer_url(seaside_hotel)).status_code == 404
-    assert host.put(offer_url(seaside_hotel), {'coastal_zone': 'aneho', 'board_type': 'room_only'},
+    assert api_client.get(f'{OFFERS}{seaside_hotel.id}/').status_code == 404
+    assert host.get(f'{OFFERS}{seaside_hotel.id}/proposals/').status_code == 404
+    assert host.put(offer_url(seaside_hotel), {'zone': 'aneho', 'data': SEASIDE_ANSWERS},
                     format='json').status_code == 404
+    assert host.put(f'{OFFERS}{seaside_hotel.id}/drafts/seaside/', {'data': {}}, format='json').status_code == 404
     assert host.delete(offer_url(seaside_hotel)).status_code == 404
 
 
