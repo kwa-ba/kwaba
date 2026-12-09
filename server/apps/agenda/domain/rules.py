@@ -32,12 +32,13 @@ def covers(agenda: Agenda, city: str) -> bool:
     return bool(wanted) and any(normalize_city(c) == wanted for c in agenda.cities)
 
 
-def duration(listing_count: int, rules: Rules) -> timedelta:
+def duration(listing_count: int, rules: Rules, extra_minutes: int = 0) -> timedelta:
+    """Visit of these listings, plus the minutes the products ask for (offers to check on site, ADR-060)."""
     if listing_count < 1:
         raise InvalidRule(t('agenda.choose_a_listing'))
     if listing_count > rules.max_listings:
         raise InvalidRule(t('agenda.max_grouped_listings', count=rules.max_listings))
-    return rules.visit_duration + (listing_count - 1) * rules.extra_listing
+    return rules.visit_duration + (listing_count - 1) * rules.extra_listing + timedelta(minutes=max(extra_minutes, 0))
 
 
 def distance_m(a: tuple[float, float], b: tuple[float, float]) -> float:

@@ -1,5 +1,6 @@
 from django.urls import path
 
+from .agent_views import AgentFileView
 from .catalog_views import CollectionsView, CollectionZonesView
 from .host_views import DraftView, FilesView, FileView, OfferView, ProposalsView
 from .views import ListingOffersView, OffersView
@@ -14,4 +15,5 @@ urlpatterns = [
     path('listings/<uuid:listing_id>/drafts/<slug:collection>/', DraftView.as_view(), name='evasion-draft'),
     path('listings/<uuid:listing_id>/files/', FilesView.as_view(), name='evasion-files'),
     path('listings/<uuid:listing_id>/files/<uuid:file_id>/', FileView.as_view(), name='evasion-file'),
+    path('agent/listings/<uuid:listing_id>/files/<uuid:file_id>/', AgentFileView.as_view(), name='evasion-agent-file'),
 ]

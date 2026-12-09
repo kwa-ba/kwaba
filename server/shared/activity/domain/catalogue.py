@@ -182,6 +182,7 @@ ACTIONS: dict[str, ActionSpec] = {
     'annonce_modifiee': ActionSpec('Annonce modifiée', LISTINGS, IMPORTANT, LISTING_RULES),
     'annonce_supprimee': ActionSpec('Annonce supprimée', LISTINGS, SENSITIVE, LISTING_RULES, _reason),
     'annonce_restauree': ActionSpec('Annonce restaurée', LISTINGS, IMPORTANT, LISTING_RULES),
+    'controle_produit': ActionSpec('Offres contrôlées par un agent', LISTINGS, IMPORTANT, LISTING_RULES),
     'photos_controlees': ActionSpec('Photos contrôlées', LISTINGS, IMPORTANT, LISTING_RULES,
                                     lambda d, t: _join(t, f"{d.get('retirees', 0)} retirée(s)")),
     'position_corrigee': ActionSpec('Position corrigée', LISTINGS, IMPORTANT, LISTING_RULES,

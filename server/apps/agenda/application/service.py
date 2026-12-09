@@ -36,6 +36,8 @@ class BookingRequest:
     address: str = ''
     agent_id: uuid.UUID | None = None
     waiting_since: datetime | None = None
+    # Asked by the products for what the agent checks on site (ADR-060)
+    extra_minutes: int = 0
 
 
 @dataclass(frozen=True)
@@ -143,8 +145,16 @@ class AgendaService:
         return [(a, [x for x in found if x.agenda_id == a.id]) for a in agendas]
 
     def free_slots(self, city: str, listing_count: int, agent_id: uuid.UUID | None = None,
-                   exclude: uuid.UUID | None = None) -> list[datetime]:
-        length = r.duration(listing_count, self.rules)
+                   exclude: uuid.UUID | None = None, extra_minutes: int = 0) -> list[datetime]:
+        return self._free_slots(city, r.duration(listing_count, self.rules, extra_minutes), agent_id, exclude)
+
+    def free_slots_to_move(self, appointment: Appointment) -> list[datetime]:
+        """Slots where this appointment fits with its own length, which may be longer than a new visit's."""
+        return self._free_slots(appointment.city, appointment.end - appointment.start, appointment.agent_id,
+                                appointment.id)
+
+    def _free_slots(self, city: str, length: timedelta, agent_id: uuid.UUID | None,
+                    exclude: uuid.UUID | None) -> list[datetime]:
         now = self.clock.now()
         found = set()
         for agenda, appointments in self._with_appointments(self._candidates(city, agent_id)):
@@ -170,7 +180,7 @@ class AgendaService:
             raise AlreadyBooked(t('agenda.already_booked'))
 
     def book(self, request: BookingRequest) -> Appointment:
-        length = r.duration(len(request.targets), self.rules)
+        length = r.duration(len(request.targets), self.rules, request.extra_minutes)
         r.check_same_site(request.targets, self.rules)
         now = self.clock.now()
         with self.tx.atomic():
@@ -195,7 +205,7 @@ class AgendaService:
         return appointment
 
     def book_by_phone(self, agent_id: uuid.UUID, request: BookingRequest) -> Appointment:
-        length = r.duration(len(request.targets), self.rules)
+        length = r.duration(len(request.targets), self.rules, request.extra_minutes)
         r.check_same_site(request.targets, self.rules)
         now = self.clock.now()
         if request.start <= now:

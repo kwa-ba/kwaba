@@ -45,6 +45,9 @@ class MemoryOffers(OfferRepository):
     def of_collection(self, collection):
         return [copy.deepcopy(o) for o in self.by_key.values() if o.collection == collection]
 
+    def to_check(self):
+        return [copy.deepcopy(o) for o in self.by_key.values() if o.is_to_check]
+
     def save(self, offer):
         self.by_key[(offer.listing_id, offer.collection)] = copy.deepcopy(offer)
         return copy.deepcopy(offer)

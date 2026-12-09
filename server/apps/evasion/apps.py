@@ -8,9 +8,13 @@ class EvasionConfig(AppConfig):
 
     def ready(self):
         from apps.evasion import api
+        from apps.evasion.infrastructure import listing_changes, visit_checks
         from apps.evasion.infrastructure.search import seaside_collection
         from apps.hebergements.api import Collection, register_collection
 
         # Seaside collection of the listing search: GET /api/v1/hebergements/?collection=seaside
         register_collection(seaside_collection.NAME,
                             Collection(is_open=api.is_active, listing_ids=seaside_collection.listing_ids))
+        # The agent checks the offers at the visit (ADR-060); a changed listing puts its offers to review
+        visit_checks.register()
+        listing_changes.register()

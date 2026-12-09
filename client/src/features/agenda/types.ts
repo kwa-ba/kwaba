@@ -140,6 +140,7 @@ export interface AgendaSettingsValues {
   decision_alert_hours: number;
   host_reminder_days: number;
   host_alert_days: number;
+  evasion_offer_minutes: number;
 }
 
 export interface AgendaSettings {

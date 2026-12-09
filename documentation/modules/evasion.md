@@ -61,8 +61,8 @@ Transition : `PATCH zones/<code>/ {is_open}` ouvre ou ferme encore la zone **pou
 - **Une offre par annonce et par collection** (`EvasionOfferModel`, unique sur `listing_id` + `collection`), deux collections au plus par annonce (`MAX_COLLECTIONS_PER_LISTING`). Une annonce entre dans une collection si son type y est accepté, si la collection est active, si elle a des champs publiés et si sa zone y est ouverte.
 - **Zone** : déduite de la ville de l'annonce (localités de la zone) ; sinon l'hôte la choisit parmi les zones ouvertes de la collection.
 - **Réponses** : `data` (JSON, index GIN) est vérifié par le domaine contre les définitions de la version du formulaire de l'offre (`domain/answers.py`) : obligatoire, choix connus, bornes, téléphone (indicatif et 8 chiffres pour le Togo), fichiers de l'annonce. Une réponse éliminatoire masque le reste du formulaire : elle est alors la seule erreur. Les règles croisées d'une collection (Bord de mer : formule avec petit-déjeuner ⇒ petit-déjeuner « inclus » sur l'annonce) sont dans `domain/collections/`.
-- **Statuts** : `declared` à la création, `verified` ou `non_compliant` après l'agent (lot 4). Changer un champ vérifié par l'agent remet une offre vérifiée à `declared`, avec une revérification `remote` si tous les champs changés se vérifient à distance, `visit` sinon.
-- **À revoir** (`needs_review`, motif `type_not_accepted`, `zone_closed` ou `form_changed`) : un indicateur, pas un statut. L'offre sort de ce que voient les voyageurs jusqu'à ce que l'hôte l'enregistre de nouveau.
+- **Statuts** : `declared` à la création, `verified` ou `non_compliant` après le contrôle de l'agent (ADR-060), qui garde qui l'a fait, quand, et la note montrée à l'hôte. Une offre non conforme que l'hôte corrige revient au contrôle. Changer un champ vérifié par l'agent remet une offre vérifiée à `declared`, avec une revérification `remote` si tous les champs changés se vérifient à distance, `visit` sinon.
+- **À revoir** (`needs_review`, motif `type_not_accepted`, `zone_closed`, `zone_changed` ou `form_changed`) : un indicateur, pas un statut. L'offre sort de ce que voient les voyageurs jusqu'à ce que l'hôte l'enregistre de nouveau.
 - **Brouillons** (`EvasionOfferDraftModel`) : ce que l'hôte a saisi avant que l'offre soit complète. Un brouillon n'est pas une offre ; il disparaît quand l'offre est créée.
 - **Fichiers** (`EvasionOfferFileModel`) : photos publiques normalisées, documents dans le stockage privé, jamais servis aux voyageurs. Rangés par annonce et par collection.
 - **Ce que voient les voyageurs** : offres vérifiées, pas à revoir, pas retirées, dans une collection active et une zone ouverte, d'une annonce publiée. Les notes de l'hôte sont à part, jamais présentées comme incluses dans le prix.
@@ -110,6 +110,13 @@ Changer les types d'annonce acceptés d'une collection marque à revoir les offr
 
 L'équipe ne modifie jamais une offre. Retirée, elle sort de la recherche et de la fiche ; l'annonce reste publiée et ce que l'hôte a saisi reste. L'hôte voit le retrait et son motif, peut corriger son offre, mais ne peut ni la supprimer ni la remettre lui-même.
 
+## Contrôle par l'agent (ADR-060)
+
+- Évasion se déclare dans le registre de contrôles du module des vérifications (`infrastructure/visit_checks.py`) : minutes par offre (réglage `evasion_offer_minutes` de l'agenda), grille des champs dont `agent_check` vaut `visit` ou `remote`, annonces qui attendent un contrôle, verdicts.
+- Une offre est à contrôler si elle est `declared`, ni retirée ni à revoir. Seules celles à contrôler sur place allongent la visite.
+- Annonce enregistrée : `hebergements.api.enregistrer_suivi` prévient Évasion, qui met à revoir les offres dont le type n'est plus accepté ou dont la ville est passée dans une autre zone, ou dans une zone fermée.
+- `GET /api/v1/evasion/agent/listings/<id>/files/<fichier>/` : un document de l'offre, pour les vérificateurs.
+
 ## Recherche
 
 `GET /api/v1/hebergements/?collection=seaside` : offres visibles de Bord de mer, avec les filtres `coastal_zone`, `view`, `board_type` et ceux de la recherche (`equipements=piscine`, `guests`…). Sans `collection`, la recherche est celle de l'offre 1. La recherche par collection et par champ filtrable arrive au lot 5.
@@ -127,7 +134,6 @@ Les inclus sont des étiquettes : aucun n'est un produit réservable ni payé à
 ## En attente
 
 - **Clause des CGV** « Responsabilité et assurance de l'établissement » : relecture juriste. Le site n'affiche qu'un emplacement « à compléter ».
-- **Vérification par l'agent** des offres (lot 4) : durée de visite, revérifications à distance, verdicts, et annonce modifiée remise à revoir.
 - **Plafonds de caution** Évasion (`caution_evasion_*` du référentiel finance) : hors Lot 0.
 - **Modèle B** (prestataires, expériences, créneaux, répartition) : après le webhook FedaPay, les sous-comptes et une finance stable.
 

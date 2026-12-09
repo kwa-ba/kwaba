@@ -32,7 +32,7 @@ def form_data(version: FormVersion, language: str) -> dict:
     return {'number': version.number, 'fields': [field_data(d, language) for d in version.fields]}
 
 
-def _shown_value(definition: FieldDefinition, value, files: dict[str, StoredFile], language: str):
+def shown_value(definition: FieldDefinition, value, files: dict[str, StoredFile], language: str):
     if definition.type == CHOICE:
         labels = {c['code']: resolve(c.get('label'), language) for c in definition.options.get('choices', [])}
         return [labels.get(v, v) for v in value] if isinstance(value, list) else labels.get(value, value)
@@ -56,7 +56,7 @@ def offer_for_travellers(offer: Offer, version: FormVersion, files: dict[str, St
             continue
         answers.append({'code': definition.code, 'label': resolve(definition.label, language), 'type': definition.type,
                         'display_role': definition.display_role, 'value': value,
-                        'shown': _shown_value(definition, value, files, language)})
+                        'shown': shown_value(definition, value, files, language)})
     data = {'listing_id': str(offer.listing_id), 'collection': offer.collection, 'zone': offer.zone,
             'country': offer.country, 'answers': answers, 'host_notes': host_notes}
     if offer.collection == 'seaside':

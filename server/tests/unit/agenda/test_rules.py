@@ -239,3 +239,8 @@ class TestClosedVisits:
         done.done_at = utc(MONDAY, 10)
         with pytest.raises(SlotUnavailable):
             check(agenda, [done], utc(MONDAY, 9, 30), check_availability=False)
+
+
+def test_the_products_lengthen_a_visit():
+    assert r.duration(1, RULES, extra_minutes=40) == timedelta(minutes=100)
+    assert r.duration(1, RULES, extra_minutes=-5) == timedelta(minutes=60)
