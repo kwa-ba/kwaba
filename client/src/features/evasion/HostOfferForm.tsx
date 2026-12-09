@@ -7,12 +7,12 @@ import { cn } from "@/lib/utils";
 import { BOARD_TYPES, COASTAL_ZONES, MAX_SWIMMING_RULES_LENGTH, VIEWS } from "./catalog";
 import InclusionsPicker from "./InclusionsPicker";
 import { initialOffer, toInput } from "./offerForm";
-import type { EvasionOffer, OfferInput } from "./types";
+import type { SeasideBoard, OfferInput } from "./types";
 
 const SUPERVISED = [["unknown", null], ["yes", true], ["no", false]] as const;
 
 interface HostOfferFormProps {
-  saved: EvasionOffer | null;
+  saved: SeasideBoard | null;
   saving: boolean;
   onSave: (offer: OfferInput) => void;
   onRemove: () => void;

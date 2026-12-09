@@ -1,8 +1,8 @@
 import { MAX_SWIMMING_RULES_LENGTH } from "./catalog";
-import type { EvasionOffer, OfferInput } from "./types";
+import type { SeasideBoard, OfferInput } from "./types";
 
 /** What the host starts from: their saved offer, or an empty one at Lomé-plage, room only. */
-export function initialOffer(saved: EvasionOffer | null | undefined): OfferInput {
+export function initialOffer(saved: SeasideBoard | null | undefined): OfferInput {
   if (!saved) {
     return { coastal_zone: "lome_beach", view: "", board_type: "room_only", inclusions: [],
       supervised_beach: null, swimming_rules: "" };

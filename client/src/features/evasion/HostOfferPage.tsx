@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import SubPageHeader from "@/components/layout/SubPageHeader";
 import { apiErrorMessage } from "@/lib/api";
 import { deleteOffer, saveOffer } from "./api";
-import { evasionKeys, useEvasionActive, useEvasionOffer } from "./hooks";
+import { evasionKeys, useEvasionActive, useSeasideBoard } from "./hooks";
 import HostOfferForm from "./HostOfferForm";
 import type { OfferInput } from "./types";
 
@@ -21,7 +21,7 @@ export default function HostOfferPage() {
   const { id } = useParams<{ id: string }>();
   const queryClient = useQueryClient();
   const active = useEvasionActive();
-  const { data: saved, isLoading } = useEvasionOffer(id);
+  const { data: saved, isLoading } = useSeasideBoard(id);
   const [saving, setSaving] = useState(false);
 
   const run = async (action: () => Promise<unknown>, success: string) => {
