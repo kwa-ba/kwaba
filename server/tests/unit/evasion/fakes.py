@@ -1,13 +1,16 @@
 """In-memory adapters of the Evasion ports, for the use cases without a database."""
 import copy
+import uuid
 from datetime import datetime, timezone
 
 from apps.evasion.application.catalog_service import CatalogService
 from apps.evasion.application.ports import (
-    Clock, CollectionRepository, ListingLookup, OfferRepository, OpeningRepository, ZoneRepository,
+    Clock, CollectionRepository, DraftRepository, FileStore, FormRepository, ListingLookup, OfferRepository,
+    OpeningRepository, StoredFile, ZoneRepository,
 )
 from apps.evasion.application.service import EvasionService
 from apps.evasion.domain.catalog import Collection
+from apps.evasion.domain.fields import FieldDefinition, FormVersion
 from apps.evasion.domain.places import Opening, Zone
 
 NOW = datetime(2026, 12, 9, 10, 0, tzinfo=timezone.utc)
@@ -23,22 +26,82 @@ class FixedClock(Clock):
 
 class MemoryOffers(OfferRepository):
     def __init__(self):
-        self.by_listing = {}
+        self.by_key = {}
 
-    def for_listing(self, listing_id):
-        return copy.deepcopy(self.by_listing.get(listing_id))
+    def get(self, listing_id, collection):
+        return copy.deepcopy(self.by_key.get((listing_id, collection)))
 
-    def in_collection(self, listing_ids, zones):
-        ids, zones = set(listing_ids), set(zones)
-        return [o for o in self.by_listing.values() if o.listing_id in ids and o.coastal_zone in zones
-                and not o.is_removed]
+    def of_listing(self, listing_id):
+        return [copy.deepcopy(o) for (lid, _), o in self.by_key.items() if lid == listing_id]
+
+    def of_listings(self, listing_ids):
+        ids = set(listing_ids)
+        return [copy.deepcopy(o) for (lid, _), o in self.by_key.items() if lid in ids]
+
+    def on_older_versions(self, collection, current):
+        return [copy.deepcopy(o) for o in self.by_key.values() if o.collection == collection
+                and o.form_version < current]
+
+    def of_collection(self, collection):
+        return [copy.deepcopy(o) for o in self.by_key.values() if o.collection == collection]
 
     def save(self, offer):
-        self.by_listing[offer.listing_id] = copy.deepcopy(offer)
-        return offer
+        self.by_key[(offer.listing_id, offer.collection)] = copy.deepcopy(offer)
+        return copy.deepcopy(offer)
 
-    def delete_for_listing(self, listing_id):
-        self.by_listing.pop(listing_id, None)
+    def delete(self, listing_id, collection):
+        self.by_key.pop((listing_id, collection), None)
+
+
+class MemoryDrafts(DraftRepository):
+    def __init__(self):
+        self.by_key = {}
+
+    def get(self, listing_id, collection):
+        return self.by_key.get((listing_id, collection))
+
+    def of_listing(self, listing_id):
+        return [d for (lid, _), d in self.by_key.items() if lid == listing_id]
+
+    def save(self, draft):
+        self.by_key[(draft.listing_id, draft.collection)] = draft
+        return draft
+
+    def delete(self, listing_id, collection):
+        self.by_key.pop((listing_id, collection), None)
+
+
+class MemoryForms(FormRepository):
+    def __init__(self, *versions):
+        self.versions = list(versions)
+
+    def current(self, collection):
+        found = [v for v in self.versions if v.collection == collection]
+        return max(found, key=lambda v: v.number) if found else None
+
+    def get(self, collection, number):
+        return next((v for v in self.versions if v.collection == collection and v.number == number), None)
+
+    def numbers(self, collection):
+        return [v.number for v in self.versions if v.collection == collection]
+
+    def publish(self, version):
+        self.versions.append(version)
+        return version
+
+
+class MemoryFiles(FileStore):
+    def __init__(self):
+        self.files = {}
+
+    def add(self, listing_id, collection, field, kind, upload):
+        stored = StoredFile(id=uuid.uuid4(), listing_id=listing_id, collection=collection, field=field, kind=kind,
+                            name='file', url='/media/file.jpg' if kind == 'photo' else '')
+        self.files[str(stored.id)] = stored
+        return stored
+
+    def of_listing(self, listing_id, ids):
+        return {i: self.files[i] for i in ids if i in self.files and self.files[i].listing_id == listing_id}
 
 
 class MemoryCollections(CollectionRepository):
@@ -101,14 +164,20 @@ class MemoryOpenings(OpeningRepository):
 
 class MemoryListings(ListingLookup):
     def __init__(self, *listings, published=True):
-        self.listings = {listing['id']: listing for listing in listings}
-        self.published = published
+        self.listings_by_id = {listing['id']: listing for listing in listings}
+        self.is_listed_published = published
 
     def listing(self, listing_id):
-        return self.listings.get(listing_id)
+        return self.listings_by_id.get(listing_id)
 
     def is_published(self, listing_id):
-        return self.published and listing_id in self.listings
+        return self.is_listed_published and listing_id in self.listings_by_id
+
+    def listings(self, listing_ids):
+        return {i: self.listings_by_id[i] for i in listing_ids if i in self.listings_by_id}
+
+    def published(self, listing_ids):
+        return {i for i in listing_ids if self.is_published(i)}
 
     def listing_types(self):
         return LISTING_TYPES
@@ -136,8 +205,35 @@ def make_catalog(*, collections=None, zones=None, open_codes=SEASIDE_ZONES, modu
                           clock=FixedClock(), is_module_active=lambda: module_active)
 
 
-def make_service(*listings, open_codes=SEASIDE_ZONES, module_active=True, published=True) -> EvasionService:
+SEASIDE_FORM = FormVersion(collection='seaside', number=1, fields=[
+    FieldDefinition(code='beach_access_on_foot', label={'fr': 'Plage à pied'}, type='yes_no', required=True,
+                    disqualifying=True, agent_check='visit', position=0),
+    FieldDefinition(code='board_type', label={'fr': 'Formule'}, type='choice', required=True, agent_check='visit',
+                    traveller_visible=True, filterable=True, position=1,
+                    options={'choices': [{'code': c, 'label': {'fr': c}} for c in
+                                         ('room_only', 'breakfast', 'half_board', 'full_board', 'all_inclusive')]}),
+    FieldDefinition(code='host_notes', label={'fr': 'Précisions'}, type='text', display_role='host_notes', position=2),
+])
+NATURE_FORM = FormVersion(collection='nature_forest', number=1, fields=[
+    FieldDefinition(code='first_aid_kit', label={'fr': 'Trousse'}, type='yes_no', required=True, disqualifying=True,
+                    agent_check='visit', position=0),
+    FieldDefinition(code='guide_included', label={'fr': 'Guide'}, type='yes_no', agent_check='visit', position=1),
+    FieldDefinition(code='guide_name', label={'fr': 'Nom'}, type='text', required=True, depends_on='guide_included',
+                    agent_check='remote', position=2),
+    FieldDefinition(code='guide_phone', label={'fr': 'Téléphone'}, type='phone', required=True,
+                    depends_on='guide_included', agent_check='remote', position=3),
+    FieldDefinition(code='trail_photos', label={'fr': 'Photos'}, type='photo', required=True, agent_check='remote',
+                    traveller_visible=True, position=4),
+])
+
+
+def make_service(*listings, open_codes=SEASIDE_ZONES, module_active=True, published=True, collections=None,
+                 zones=None, forms=(SEASIDE_FORM,), openings=()) -> EvasionService:
     lookup = MemoryListings(*listings, published=published)
-    catalog = make_catalog(open_codes=open_codes, module_active=module_active, listings=lookup)
-    return EvasionService(offers=MemoryOffers(), catalog=catalog, listings=lookup, clock=FixedClock(),
+    catalog = make_catalog(open_codes=open_codes, module_active=module_active, listings=lookup,
+                           collections=collections, zones=zones)
+    for collection, zone in openings:
+        catalog.openings.save(Opening(collection=collection, zone=zone, is_open=True))
+    return EvasionService(offers=MemoryOffers(), drafts=MemoryDrafts(), forms=MemoryForms(*forms),
+                          files=MemoryFiles(), catalog=catalog, listings=lookup, clock=FixedClock(),
                           is_module_active=lambda: module_active)

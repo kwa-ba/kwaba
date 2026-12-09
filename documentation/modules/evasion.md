@@ -55,55 +55,70 @@ Back-office (`/api/v1/admin/evasion/`) :
 
 Transition : `PATCH zones/<code>/ {is_open}` ouvre ou ferme encore la zone **pour Bord de mer** (écran actuel du back-office), et chaque ligne de `GET zones/` garde les champs de cet écran. `GET /api/v1/site/` (`evasion_zones`) donne les zones ouvertes pour Bord de mer.
 
-## Lot 0 : ce qui existe
+## Offres et champs (ADR-059)
 
 - **Interrupteur** : `MODULE_EVASION` (masqué par défaut). Masqué, le module répond 404 partout, la collection est vide et le site n'affiche aucun bloc.
-- **Zones ouvertes** : basculées dans le back-office (section « Kwa-Ba Évasion », super administrateurs seulement), par collection depuis l'ADR-058. Une zone n'est ouverte aux voyageurs que si le module est affiché. Le site les lit sur `GET /api/v1/site/` (`evasion_zones`).
-- **Une formule par annonce** (`EvasionOfferModel`, liée par `listing_id`), pour les chambres d'hôtel et les résidences hôtelières seulement.
-- **Recherche** : `GET /api/v1/hebergements/?collection=seaside`, avec les filtres de la collection (`coastal_zone`, `view`, `board_type`) et ceux de la recherche (`equipements=piscine`, `guests`…). Sans `collection`, la recherche est celle de l'offre 1.
+- **Une offre par annonce et par collection** (`EvasionOfferModel`, unique sur `listing_id` + `collection`), deux collections au plus par annonce (`MAX_COLLECTIONS_PER_LISTING`). Une annonce entre dans une collection si son type y est accepté, si la collection est active, si elle a des champs publiés et si sa zone y est ouverte.
+- **Zone** : déduite de la ville de l'annonce (localités de la zone) ; sinon l'hôte la choisit parmi les zones ouvertes de la collection.
+- **Réponses** : `data` (JSON, index GIN) est vérifié par le domaine contre les définitions de la version du formulaire de l'offre (`domain/answers.py`) : obligatoire, choix connus, bornes, téléphone (indicatif et 8 chiffres pour le Togo), fichiers de l'annonce. Une réponse éliminatoire masque le reste du formulaire : elle est alors la seule erreur. Les règles croisées d'une collection (Bord de mer : formule avec petit-déjeuner ⇒ petit-déjeuner « inclus » sur l'annonce) sont dans `domain/collections/`.
+- **Statuts** : `declared` à la création, `verified` ou `non_compliant` après l'agent (lot 4). Changer un champ vérifié par l'agent remet une offre vérifiée à `declared`, avec une revérification `remote` si tous les champs changés se vérifient à distance, `visit` sinon.
+- **À revoir** (`needs_review`, motif `type_not_accepted`, `zone_closed` ou `form_changed`) : un indicateur, pas un statut. L'offre sort de ce que voient les voyageurs jusqu'à ce que l'hôte l'enregistre de nouveau.
+- **Brouillons** (`EvasionOfferDraftModel`) : ce que l'hôte a saisi avant que l'offre soit complète. Un brouillon n'est pas une offre ; il disparaît quand l'offre est créée.
+- **Fichiers** (`EvasionOfferFileModel`) : photos publiques normalisées, documents dans le stockage privé, jamais servis aux voyageurs. Rangés par annonce et par collection.
+- **Ce que voient les voyageurs** : offres vérifiées, pas à revoir, pas retirées, dans une collection active et une zone ouverte, d'une annonce publiée. Les notes de l'hôte sont à part, jamais présentées comme incluses dans le prix.
 
-## Ce qui ne change pas
+### Formulaires versionnés
 
-Le paiement, la caution et la finance. Le prix est celui de l'annonce (l'hôte y saisit le prix du package), les frais voyageur (6 %, 3 % pour un client fidèle) et la commission (12 % pour un hôtel) sont ceux de tous les séjours. Les séjours se paient déjà en totalité en ligne.
+Chaque collection a des versions de formulaire (`EvasionFormVersionModel`, `EvasionFieldDefinitionModel`). Types : `text`, `number`, `yes_no`, `choice`, `photo`, `document`, `phone`. Une définition porte aussi : obligatoire, visible des voyageurs, vérification de l'agent (`none`, `visit`, `remote`), filtrable, éliminatoire, dépendance (`depends_on`) et rôle d'affichage.
 
-## Les données d'une formule
+Publier une version ne touche que les nouvelles offres. « Appliquer aux offres existantes » est une action explicite : les offres passent à la version courante en gardant leurs réponses, et celles qui ne sont plus complètes sont marquées à revoir (`form_changed`).
 
-| Champ | Valeurs |
-|---|---|
-| `coastal_zone` | `lome_beach`, `baguida`, `avepozo`, `agbodrafo`, `aneho` |
-| `view` | `sea`, `lagoon`, `garden`, ou vide |
-| `board_type` | `room_only`, `breakfast`, `half_board`, `full_board`, `all_inclusive` |
-| `inclusions` | codes du catalogue (`apps/evasion/catalog.py`) : activités, confort, restauration |
-| `supervised_beach` | oui, non, ou non renseigné |
-| `swimming_rules` | texte libre, 1 000 caractères au plus |
-
-La piscine est l'équipement `piscine` de l'annonce. Une formule qui comprend le petit-déjeuner (à partir de `breakfast`) demande une annonce dont le petit-déjeuner est « inclus ».
-
-Les inclus sont des étiquettes : aucun n'est un produit réservable ni payé à part (ce serait le Modèle B).
+La migration 0004 crée la version 1 des trois collections : Bord de mer reprend l'ancienne formule ; Nature et forêt et Culture et traditions suivent la maquette du 9 décembre 2026. Elles restent en brouillon : l'équipe les active. Les anciennes formules Bord de mer ne sont pas reprises : la migration vérifie qu'il n'y a que celles de la démonstration avant de les supprimer, et refuse sinon.
 
 ## Routes
 
 | Route | Qui | Rôle |
 |---|---|---|
-| `GET /api/v1/evasion/listings/?ids=…` | tous | formules de 100 annonces au plus, dans les zones ouvertes (cartes des résultats) |
-| `GET /api/v1/evasion/listings/<id>/` | tous ; l'hôte même avant publication | formule d'une annonce publiée, dans une zone ouverte |
-| `PUT /api/v1/evasion/listings/<id>/` | l'hôte de l'annonce | crée ou remplace toute la formule |
-| `DELETE /api/v1/evasion/listings/<id>/` | l'hôte de l'annonce | retire l'annonce de la collection |
+| `GET /api/v1/evasion/listings/?ids=…` | tous | offres visibles de 100 annonces au plus (cartes des résultats) |
+| `GET /api/v1/evasion/listings/<id>/` | tous | offres visibles d'une annonce, avec l'avis de leur zone |
+| `GET /api/v1/evasion/listings/<id>/proposals/?zone=` | l'hôte de l'annonce | zone, collections possibles avec leur formulaire, offres et brouillons |
+| `PUT /api/v1/evasion/listings/<id>/offers/<collection>/` `{zone?, data}` | l'hôte | crée l'offre une fois complète ou remplace ses réponses (400 avec un code par champ) |
+| `DELETE /api/v1/evasion/listings/<id>/offers/<collection>/` | l'hôte | retire l'annonce de la collection (409 si l'équipe l'a retirée) |
+| `PUT /api/v1/evasion/listings/<id>/drafts/<collection>/` `{data}` | l'hôte | garde le brouillon et dit ce qui manque |
+| `POST /api/v1/evasion/listings/<id>/files/` (multipart `collection`, `field`, `file`) | l'hôte | photo ou document d'un champ |
+| `GET /api/v1/evasion/listings/<id>/files/<file>/` | l'hôte | relit un fichier, documents compris |
 
-## Back-office (ADR-050)
+L'ancienne route `PUT /api/v1/evasion/listings/<id>/` n'existe plus : le formulaire hôte du site et de l'application passe aux nouvelles routes au lot 6.
+
+## Back-office (ADR-050, ADR-059)
 
 Section `evasion` des droits des administrateurs, page `/backoffice/evasion`, API sous `/api/v1/admin/evasion/` :
 
 | Route | Qui | Rôle |
 |---|---|---|
-| `GET zones/` | section `evasion` | zones d'ouest en est, formules par zone, dernier changement |
-| `PATCH zones/<code>/` `{is_open}` | super administrateurs | ouvre ou ferme une zone (journal d'activité : `evasion_zone_toggled`) |
-| `GET offers/` | section `evasion` | formules, filtres `coastal_zone`, `board_type`, `q`, `zone_fermee` ; totaux |
-| `GET offers/<id>/` | section `evasion` | fiche d'une formule |
-| `POST offers/<id>/removal/` `{motif}` | section `evasion` (pas en lecture seule) | retire la formule de la collection (`evasion_offer_removed`) |
-| `DELETE offers/<id>/removal/` | section `evasion` (pas en lecture seule) | l'y remet (`evasion_offer_restored`) |
+| `GET zones/` | section `evasion` | zones d'ouest en est, offres Bord de mer par zone, dernier changement |
+| `PATCH zones/<code>/` `{is_open}` | super administrateurs | transition : ouvre ou ferme une zone pour Bord de mer (`evasion_zone_toggled`) |
+| `GET offers/` | section `evasion` | offres ; filtres `collection`, `status`, `a_revoir`, `coastal_zone`, `board_type`, `q`, `zone_fermee` ; totaux |
+| `GET offers/<id>/<collection>/` | section `evasion` | fiche d'une offre (sans collection : Bord de mer) |
+| `POST offers/<id>/<collection>/removal/` `{motif}` | section `evasion` (pas en lecture seule) | retire l'offre de sa collection (`evasion_offer_removed`) |
+| `DELETE offers/<id>/<collection>/removal/` | section `evasion` (pas en lecture seule) | l'y remet (`evasion_offer_restored`) |
+| `GET collections/<code>/form/` | section `evasion` | version courante, versions publiées, offres sur une ancienne version |
+| `POST collections/<code>/form/` `{fields}` | super administrateurs et permission `evasion_fields` | publie une nouvelle version (`evasion_form_published`) |
+| `POST collections/<code>/form/apply/` `{expected}` | idem | applique la version courante aux offres existantes ; 409 si le nombre lu à l'écran a changé (`evasion_form_applied`) |
 
-L'équipe ne modifie jamais une formule. Retirée, elle sort de la recherche et de la fiche ; l'annonce reste publiée et ce que l'hôte a saisi reste. L'hôte voit le retrait et son motif, peut corriger sa formule, mais ne peut ni la supprimer ni la remettre lui-même.
+Changer les types d'annonce acceptés d'une collection marque à revoir les offres des types retirés.
+
+L'équipe ne modifie jamais une offre. Retirée, elle sort de la recherche et de la fiche ; l'annonce reste publiée et ce que l'hôte a saisi reste. L'hôte voit le retrait et son motif, peut corriger son offre, mais ne peut ni la supprimer ni la remettre lui-même.
+
+## Recherche
+
+`GET /api/v1/hebergements/?collection=seaside` : offres visibles de Bord de mer, avec les filtres `coastal_zone`, `view`, `board_type` et ceux de la recherche (`equipements=piscine`, `guests`…). Sans `collection`, la recherche est celle de l'offre 1. La recherche par collection et par champ filtrable arrive au lot 5.
+
+## Ce qui ne change pas
+
+Le paiement, la caution et la finance. Le prix est celui de l'annonce (l'hôte y saisit le prix du package), les frais voyageur (6 %, 3 % pour un client fidèle) et la commission (12 % pour un hôtel) sont ceux de tous les séjours. Les séjours se paient déjà en totalité en ligne.
+
+Les inclus sont des étiquettes : aucun n'est un produit réservable ni payé à part (ce serait le Modèle B).
 
 ## Zones partagées
 
@@ -112,13 +127,13 @@ L'équipe ne modifie jamais une formule. Retirée, elle sort de la recherche et 
 ## En attente
 
 - **Clause des CGV** « Responsabilité et assurance de l'établissement » : relecture juriste. Le site n'affiche qu'un emplacement « à compléter ».
-- **Vérification par l'agent** des promesses de la formule : lot légal et checklist de l'agent. Modifier une formule ne remet pas l'annonce en vérification.
+- **Vérification par l'agent** des offres (lot 4) : durée de visite, revérifications à distance, verdicts, et annonce modifiée remise à revoir.
 - **Plafonds de caution** Évasion (`caution_evasion_*` du référentiel finance) : hors Lot 0.
 - **Modèle B** (prestataires, expériences, créneaux, répartition) : après le webhook FedaPay, les sous-comptes et une finance stable.
 
 ## Données de démonstration
 
-`scripts/maintenance.sh seed-demo` (préprod) lance `seed_demo`, qui crée entre autres cinq établissements du littoral, puis `seed_evasion_demo`, qui leur attache une formule :
+`scripts/maintenance.sh seed-demo` (préprod) lance `seed_demo`, qui crée entre autres cinq établissements du littoral, puis `seed_evasion_demo`, qui leur attache une offre Bord de mer vérifiée :
 
 | Annonce | Zone | Vue | Formule | Plage surveillée |
 |---|---|---|---|---|

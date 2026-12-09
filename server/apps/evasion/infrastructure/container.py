@@ -1,11 +1,14 @@
 from apps.evasion.application.catalog_service import CatalogService
+from apps.evasion.application.form_service import FormService
 from apps.evasion.application.service import EvasionService
 from apps.evasion.infrastructure.clock import DjangoClock
+from apps.evasion.infrastructure.files import DjangoFileStore
 from apps.evasion.infrastructure.lookups.listings import HebergementsListingLookup
 from apps.evasion.infrastructure.persistence.catalog_repositories import (
     DjangoCollectionRepository, DjangoOpeningRepository, DjangoZoneRepository,
 )
-from apps.evasion.infrastructure.persistence.repositories import DjangoOfferRepository
+from apps.evasion.infrastructure.persistence.form_repository import DjangoFormRepository
+from apps.evasion.infrastructure.persistence.repositories import DjangoDraftRepository, DjangoOfferRepository
 from config.site import module_actif
 
 
@@ -27,8 +30,16 @@ def catalog_service() -> CatalogService:
 def evasion_service() -> EvasionService:
     return EvasionService(
         offers=DjangoOfferRepository(),
+        drafts=DjangoDraftRepository(),
+        forms=DjangoFormRepository(),
+        files=DjangoFileStore(),
         catalog=catalog_service(),
         listings=HebergementsListingLookup(),
         clock=DjangoClock(),
         is_module_active=_is_module_active,
     )
+
+
+def form_service() -> FormService:
+    return FormService(forms=DjangoFormRepository(), collections=DjangoCollectionRepository(),
+                       offers=DjangoOfferRepository(), clock=DjangoClock())

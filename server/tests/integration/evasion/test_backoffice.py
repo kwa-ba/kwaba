@@ -23,9 +23,10 @@ def admin(client_for, make_user):
 def boards(make_user, make_hebergement, make_offer):
     host = make_user(role='hote', first_name='Kossi', last_name='Mensah')
     aneho = make_offer(make_hebergement(host=host, name='Aného Bay Resort', type='residence'),
-                       coastal_zone='aneho', board_type='all_inclusive', inclusions=['kayak'], supervised_beach=True)
+                       zone='aneho', board_type='all_inclusive', inclusions=['kayak'], supervised_beach=True)
     baguida = make_offer(make_hebergement(host=host, name='Baguida Lodge', type='chambre_hotel'),
-                         coastal_zone='baguida', board_type='half_board')
+                         zone='baguida', board_type='half_board', status='declared',
+                         needs_review=True)
     return {'aneho': aneho, 'baguida': baguida}
 
 
@@ -71,7 +72,7 @@ def test_boards_with_their_listing_host_and_zone(admin, boards):
     response = admin.get(f'{ADMIN}offers/')
 
     assert response.status_code == 200
-    assert response.data['totals'] == {'total': 2, 'in_closed_zone': 1}
+    assert response.data['totals'] == {'total': 2, 'in_closed_zone': 1, 'to_review': 1}
     row = next(r for r in response.data['results'] if r['coastal_zone'] == 'aneho')
     assert (row['listing_name'], row['host_name'], row['zone_open'], row['removed']) == \
         ('Aného Bay Resort', 'Kossi M.', False, False)
@@ -82,6 +83,9 @@ def test_boards_with_their_listing_host_and_zone(admin, boards):
     ({'board_type': 'all_inclusive'}, {'Aného Bay Resort'}),
     ({'q': 'aného'}, {'Aného Bay Resort'}),
     ({'zone_fermee': 'true'}, {'Aného Bay Resort'}),
+    ({'status': 'declared'}, {'Baguida Lodge'}),
+    ({'a_revoir': 'true'}, {'Baguida Lodge'}),
+    ({'collection': 'nature_forest'}, set()),
 ])
 def test_filters_of_the_boards(admin, boards, params, expected):
     close_for_seaside('aneho')
@@ -99,6 +103,16 @@ def test_detail_of_a_board(admin, boards):
     assert response.data['removal'] is None
 
 
+def test_an_offer_is_reached_through_its_collection(admin, boards):
+    listing = boards['aneho'].listing_id
+
+    assert admin.get(f'{ADMIN}offers/{listing}/seaside/').data['data']['board_type'] == 'all_inclusive'
+    assert admin.get(f'{ADMIN}offers/{listing}/nature_forest/').status_code == 404
+    response = admin.post(f'{ADMIN}offers/{listing}/seaside/removal/', {'motif': 'Prestations non conformes'},
+                          format='json')
+    assert response.data['removal']['reason'] == 'Prestations non conformes'
+
+
 def test_removal_needs_a_reason_then_puts_the_board_out_and_back(admin, boards):
     url = f"{ADMIN}offers/{boards['aneho'].listing_id}/removal/"
 
@@ -108,7 +122,7 @@ def test_removal_needs_a_reason_then_puts_the_board_out_and_back(admin, boards):
     assert response.status_code == 200
     assert response.data['removal']['reason'] == 'Prestations non conformes'
     offer = EvasionOfferModel.objects.get(pk=boards['aneho'].pk)
-    assert offer.is_removed and offer.board_type == 'all_inclusive'  # what the host entered stays
+    assert offer.is_removed and offer.data['board_type'] == 'all_inclusive'  # what the host entered stays
     assert admin.delete(url).data['removal'] is None
     assert not EvasionOfferModel.objects.get(pk=boards['aneho'].pk).is_removed
     actions = set(ActivityEntryModel.objects.values_list('action', flat=True))

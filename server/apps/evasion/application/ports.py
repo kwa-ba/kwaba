@@ -1,10 +1,12 @@
 import uuid
 from abc import ABC, abstractmethod
 from collections.abc import Iterable
+from dataclasses import dataclass
 from datetime import datetime
 
 from apps.evasion.domain.catalog import Collection
-from apps.evasion.domain.entities import Offer
+from apps.evasion.domain.entities import Draft, Offer
+from apps.evasion.domain.fields import FormVersion
 from apps.evasion.domain.places import Notice, Opening, Zone
 
 
@@ -16,20 +18,91 @@ class Clock(ABC):
 
 class OfferRepository(ABC):
     @abstractmethod
-    def for_listing(self, listing_id: uuid.UUID) -> Offer | None:
+    def get(self, listing_id: uuid.UUID, collection: str) -> Offer | None:
         pass
 
     @abstractmethod
-    def in_collection(self, listing_ids: Iterable[uuid.UUID], zones: Iterable[str]) -> list[Offer]:
-        """Offers of these listings in these zones, not taken out by the team (one query)."""
+    def of_listing(self, listing_id: uuid.UUID) -> list[Offer]:
+        pass
+
+    @abstractmethod
+    def of_listings(self, listing_ids: Iterable[uuid.UUID]) -> list[Offer]:
+        """Offers of these listings (one query)."""
+
+    @abstractmethod
+    def on_older_versions(self, collection: str, current: int) -> list[Offer]:
+        pass
+
+    @abstractmethod
+    def of_collection(self, collection: str) -> list[Offer]:
+        pass
 
     @abstractmethod
     def save(self, offer: Offer) -> Offer:
-        """Creates or replaces the offer of its listing; returns it as stored."""
+        """Creates or replaces the offer of its listing in its collection; returns it as stored."""
 
     @abstractmethod
-    def delete_for_listing(self, listing_id: uuid.UUID) -> None:
+    def delete(self, listing_id: uuid.UUID, collection: str) -> None:
         pass
+
+
+class DraftRepository(ABC):
+    @abstractmethod
+    def get(self, listing_id: uuid.UUID, collection: str) -> Draft | None:
+        pass
+
+    @abstractmethod
+    def of_listing(self, listing_id: uuid.UUID) -> list[Draft]:
+        pass
+
+    @abstractmethod
+    def save(self, draft: Draft) -> Draft:
+        pass
+
+    @abstractmethod
+    def delete(self, listing_id: uuid.UUID, collection: str) -> None:
+        pass
+
+
+class FormRepository(ABC):
+    @abstractmethod
+    def current(self, collection: str) -> FormVersion | None:
+        """The last published version of the collection's form."""
+
+    @abstractmethod
+    def get(self, collection: str, number: int) -> FormVersion | None:
+        pass
+
+    @abstractmethod
+    def numbers(self, collection: str) -> list[int]:
+        pass
+
+    @abstractmethod
+    def publish(self, version: FormVersion) -> FormVersion:
+        """Stores a new version with its fields; returns it with its publication date."""
+
+
+@dataclass
+class StoredFile:
+    id: uuid.UUID
+    listing_id: uuid.UUID
+    collection: str
+    field: str
+    kind: str
+    name: str
+    url: str = ''
+
+
+class FileStore(ABC):
+    """Photos (public) and documents (private) sent with the answers."""
+
+    @abstractmethod
+    def add(self, listing_id: uuid.UUID, collection: str, field: str, kind: str, upload) -> StoredFile:
+        """Checks and stores the upload; raises FileRefused."""
+
+    @abstractmethod
+    def of_listing(self, listing_id: uuid.UUID, ids: Iterable[str]) -> dict[str, StoredFile]:
+        """These files of the listing, by id as text: a file of another listing is not found."""
 
 
 class CollectionRepository(ABC):
@@ -100,6 +173,14 @@ class ListingLookup(ABC):
     @abstractmethod
     def is_published(self, listing_id: uuid.UUID) -> bool:
         pass
+
+    @abstractmethod
+    def listings(self, listing_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, dict]:
+        """id, host_id, type… of these listings (one query)."""
+
+    @abstractmethod
+    def published(self, listing_ids: Iterable[uuid.UUID]) -> set[uuid.UUID]:
+        """Those of these listings travellers can book."""
 
     @abstractmethod
     def listing_types(self) -> list[str]:

@@ -1,8 +1,10 @@
-"""EVA-01, ADR-058: the migrations of the module are reversible and never touch the listings."""
+"""EVA-01, ADR-058, ADR-059: the migrations of the module are reversible and never touch the listings."""
+import pytest
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 
 TABLE = 'evasion_evasionoffermodel'
+LATEST = ('evasion', '0004_offers_by_collection_and_forms')
 
 
 def _migrate(target):
@@ -32,6 +34,7 @@ def test_reverse_migration_drops_the_table_and_keeps_the_listings(make_hebergeme
     assert TABLE in _tables()
     assert listing_columns == _listing_columns()
     assert type(listing).tous.filter(pk=listing.pk).exists()
+    _migrate(LATEST)
 
 
 def test_the_catalog_migration_keeps_the_seaside_switches_both_ways(make_hebergement):
@@ -54,4 +57,37 @@ def test_the_catalog_migration_keeps_the_seaside_switches_both_ways(make_heberge
         'lome_beach': True, 'baguida': False, 'avepozo': True, 'agbodrafo': True, 'aneho': True}
     assert type(listing).tous.filter(pk=listing.pk).exists()
 
-    _migrate(('evasion', '0003_collections_zones_openings'))
+    _migrate(LATEST)
+
+
+def _board_of(apps, listing):
+    return apps.get_model('evasion', 'EvasionOfferModel').objects.create(
+        listing_id=listing.id, coastal_zone='aneho', board_type='room_only')
+
+
+def test_the_offers_migration_drops_the_demo_boards_and_creates_the_forms(make_hebergement):
+    old = _migrate(('evasion', '0003_collections_zones_openings'))
+    _board_of(old, make_hebergement(name='Aného Bay Resort'))
+
+    new = _migrate(LATEST)
+
+    assert not new.get_model('evasion', 'EvasionOfferModel').objects.exists()
+    versions = new.get_model('evasion', 'EvasionFormVersionModel').objects
+    assert sorted(versions.values_list('collection_id', 'number')) == [
+        ('culture_traditions', 1), ('nature_forest', 1), ('seaside', 1)]
+    assert new.get_model('evasion', 'EvasionCollectionModel').objects.get(code='nature_forest').state == 'draft'
+
+    old = _migrate(('evasion', '0003_collections_zones_openings'))
+    assert not old.get_model('evasion', 'EvasionOfferModel').objects.exists()
+    _migrate(LATEST)
+
+
+def test_the_offers_migration_refuses_boards_of_real_listings(make_hebergement):
+    old = _migrate(('evasion', '0003_collections_zones_openings'))
+    _board_of(old, make_hebergement(name='Hôtel du Golfe'))
+
+    with pytest.raises(RuntimeError, match='Hôtel du Golfe'):
+        _migrate(LATEST)
+
+    old.get_model('evasion', 'EvasionOfferModel').objects.all().delete()
+    _migrate(LATEST)
