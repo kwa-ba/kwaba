@@ -3,11 +3,12 @@ varied boards, views and swimming answers, to try every filter of the collection
 then marked verified as an agent would. Run seed_demo first: it creates the listings."""
 from django.core.management.base import BaseCommand, CommandError
 
-from apps.evasion.application.service import SEASIDE
 from apps.evasion.domain.entities import VERIFIED
 from apps.evasion.infrastructure.container import evasion_service
 from apps.evasion.infrastructure.lookups.backoffice import listing_ids_by_name
 from config.demo import refuser_en_production
+
+SEASIDE = 'seaside'
 
 # Listing of seed_demo → its zone and its answers
 DEMO_OFFERS = {

@@ -25,7 +25,7 @@ def test_reglages_du_lancement(lancement):
         'location_sans_chauffeur': False, 'paiements_non_ouverts': False, 'assistant_hote': False,
         'evasion': False, 'etablissements': False,
     }
-    assert reglages['evasion_zones'] == []
+    assert 'evasion_zones' not in reglages
     # Numbers not assigned yet: empty, the site shows "to be completed"
     assert reglages['mentions'] == {'rccm': '', 'nif': '', 'commerce_electronique': '', 'ipdcp': ''}
     assert reglages['en_formation'] is True

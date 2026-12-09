@@ -60,11 +60,8 @@ def mesure_audience() -> str:
 
 
 def site(request):
-    from apps.evasion import api as evasion
-
     return JsonResponse({
         'modules': {nom: bool(actif) for nom, actif in settings.MODULES.items()},
-        'evasion_zones': evasion.open_zones(),
         'mentions': mentions_legales(),
         'societe': identite_societe(),
         'en_formation': settings.SOCIETE_EN_FORMATION,

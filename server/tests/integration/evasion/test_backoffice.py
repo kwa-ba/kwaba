@@ -1,7 +1,7 @@
-"""ADR-050: the « Kwa-Ba Évasion » section of the back-office."""
+"""ADR-050, ADR-062: the « Kwa-Ba Évasion » section of the back-office."""
 import pytest
 
-from apps.evasion.models import EvasionOfferModel, EvasionZoneOpeningModel
+from apps.evasion.models import EvasionOfferModel
 from shared.activity.infrastructure.persistence.models import ActivityEntryModel
 
 from .conftest import close_for_seaside
@@ -34,60 +34,49 @@ def _zone(response, code):
     return next(z for z in response.data['zones'] if z['code'] == code)
 
 
-def test_zones_from_west_to_east_with_their_boards(admin, boards):
+def test_zones_from_west_to_east_with_their_offers(admin, boards):
     response = admin.get(f'{ADMIN}zones/')
 
     assert response.status_code == 200
     assert [z['code'] for z in response.data['zones']] == ['lome_beach', 'baguida', 'avepozo', 'agbodrafo', 'aneho',
                                                           'plateaux', 'centrale', 'kara', 'savanes']
     aneho = _zone(response, 'aneho')
-    assert {k: aneho[k] for k in ('code', 'name', 'is_open', 'offers_count', 'updated_at', 'updated_by')} == \
-        {'code': 'aneho', 'name': 'Aného', 'is_open': True, 'offers_count': 1, 'updated_at': None, 'updated_by': ''}
+    assert {k: aneho[k] for k in ('code', 'name', 'offers_count', 'open_for')} == \
+        {'code': 'aneho', 'name': 'Aného', 'offers_count': 1, 'open_for': ['seaside']}
     assert (aneho['country'], aneho['localities'], aneho['notice']) == ('TG', ['aneho', 'glidji'], None)
-    assert _zone(response, 'plateaux')['is_open'] is False
+    assert _zone(response, 'plateaux')['open_for'] == []
+    assert 'is_open' not in aneho
     assert response.data['module_active'] is True
     assert response.data['can_edit'] is False
 
 
-def test_only_a_super_admin_switches_a_zone(admin, super_admin, boards):
-    assert admin.patch(f'{ADMIN}zones/aneho/', {'is_open': False}, format='json').status_code == 403
+def test_a_zone_no_longer_opens_from_the_zones_screen(super_admin):
+    super_admin.patch(f'{ADMIN}zones/aneho/', {'is_open': False}, format='json')
 
-    response = super_admin.patch(f'{ADMIN}zones/aneho/', {'is_open': False}, format='json')
-
-    assert response.status_code == 200
-    assert _zone(response, 'aneho')['is_open'] is False
-    assert _zone(response, 'aneho')['updated_by'] == 'Godwin K.'
-    assert not EvasionZoneOpeningModel.objects.get(collection_id='seaside', zone_id='aneho').is_open
-    assert ActivityEntryModel.objects.filter(action='evasion_zone_toggled').count() == 1
+    assert _zone(super_admin.get(f'{ADMIN}zones/'), 'aneho')['open_for'] == ['seaside']
 
 
-def test_switching_a_zone_checks_its_value(super_admin):
-    assert super_admin.patch(f'{ADMIN}zones/aneho/', {'is_open': 'oui'}, format='json').status_code == 400
-    assert super_admin.patch(f'{ADMIN}zones/dakar/', {'is_open': True}, format='json').status_code == 404
-
-
-def test_boards_with_their_listing_host_and_zone(admin, boards):
+def test_offers_with_their_listing_host_and_zone(admin, boards):
     close_for_seaside('aneho')
 
     response = admin.get(f'{ADMIN}offers/')
 
     assert response.status_code == 200
     assert response.data['totals'] == {'total': 2, 'in_closed_zone': 1, 'to_review': 1}
-    row = next(r for r in response.data['results'] if r['coastal_zone'] == 'aneho')
+    row = next(r for r in response.data['results'] if r['zone'] == 'aneho')
     assert (row['listing_name'], row['host_name'], row['zone_open'], row['removed']) == \
         ('Aného Bay Resort', 'Kossi M.', False, False)
 
 
 @pytest.mark.parametrize('params, expected', [
-    ({'coastal_zone': 'baguida'}, {'Baguida Lodge'}),
-    ({'board_type': 'all_inclusive'}, {'Aného Bay Resort'}),
+    ({'zone': 'baguida'}, {'Baguida Lodge'}),
     ({'q': 'aného'}, {'Aného Bay Resort'}),
     ({'zone_fermee': 'true'}, {'Aného Bay Resort'}),
     ({'status': 'declared'}, {'Baguida Lodge'}),
     ({'a_revoir': 'true'}, {'Baguida Lodge'}),
     ({'collection': 'nature_forest'}, set()),
 ])
-def test_filters_of_the_boards(admin, boards, params, expected):
+def test_filters_of_the_offers(admin, boards, params, expected):
     close_for_seaside('aneho')
 
     names = {r['listing_name'] for r in admin.get(f'{ADMIN}offers/', params).data['results']}
@@ -95,12 +84,17 @@ def test_filters_of_the_boards(admin, boards, params, expected):
     assert names == expected
 
 
-def test_detail_of_a_board(admin, boards):
-    response = admin.get(f"{ADMIN}offers/{boards['aneho'].listing_id}/")
+def test_detail_of_an_offer_with_the_questions_of_its_version(admin, boards):
+    response = admin.get(f"{ADMIN}offers/{boards['aneho'].listing_id}/seaside/")
 
     assert response.status_code == 200
-    assert response.data['inclusions'] == ['kayak']
-    assert response.data['removal'] is None
+    assert response.data['data']['inclusions'] == ['kayak']
+    assert 'board_type' in [field['code'] for field in response.data['form']['fields']]
+    assert (response.data['removal'], response.data['files'], response.data['check_note']) == (None, {}, '')
+
+
+def test_an_offer_is_no_longer_reached_without_its_collection(admin, boards):
+    assert admin.get(f"{ADMIN}offers/{boards['aneho'].listing_id}/").status_code == 404
 
 
 def test_an_offer_is_reached_through_its_collection(admin, boards):
@@ -113,8 +107,8 @@ def test_an_offer_is_reached_through_its_collection(admin, boards):
     assert response.data['removal']['reason'] == 'Prestations non conformes'
 
 
-def test_removal_needs_a_reason_then_puts_the_board_out_and_back(admin, boards):
-    url = f"{ADMIN}offers/{boards['aneho'].listing_id}/removal/"
+def test_removal_needs_a_reason_then_puts_the_offer_out_and_back(admin, boards):
+    url = f"{ADMIN}offers/{boards['aneho'].listing_id}/seaside/removal/"
 
     assert admin.post(url, {'motif': 'non'}, format='json').status_code == 400
     response = admin.post(url, {'motif': 'Prestations non conformes'}, format='json')
@@ -132,7 +126,7 @@ def test_removal_needs_a_reason_then_puts_the_board_out_and_back(admin, boards):
 def test_the_section_is_closed_to_other_admins_and_read_only_ones(client_for, make_user, boards):
     other = client_for(make_user(role='admin', admin_sections=['avis']))
     reader = client_for(make_user(role='admin', admin_lecture_seule=True))
-    url = f"{ADMIN}offers/{boards['aneho'].listing_id}/removal/"
+    url = f"{ADMIN}offers/{boards['aneho'].listing_id}/seaside/removal/"
 
     assert other.get(f'{ADMIN}zones/').status_code == 403
     assert reader.get(f'{ADMIN}zones/').status_code == 200

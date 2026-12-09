@@ -1,14 +1,13 @@
-"""Zones of Evasion in the back-office (ADR-050, ADR-058): every zone with its localities and its notice. During the
-transition, each row keeps the fields of the Bord de mer screen (open for Bord de mer, boards, last switch)."""
+"""Zones of Evasion in the back-office (ADR-058, ADR-062): every zone with its localities, its notice and the count of
+its offers. A zone opens per collection (admin_collections)."""
 from django.db.models import Count
 from rest_framework import status
 from rest_framework.response import Response
 
 from apps.evasion import api
-from apps.evasion.application.service import SEASIDE
 from apps.evasion.domain.exceptions import CatalogRefused
 from apps.evasion.infrastructure.catalog_presenters import notice_for_team
-from apps.evasion.infrastructure.container import catalog_service, evasion_service
+from apps.evasion.infrastructure.container import catalog_service
 from apps.evasion.infrastructure.lookups.backoffice import accounts, short_name
 from apps.evasion.infrastructure.persistence.models import EvasionOfferModel
 from shared.activity import api as activity
@@ -22,21 +21,18 @@ def _refused(refusal: CatalogRefused) -> Response:
 def _zones_json(request) -> dict:
     catalog = catalog_service()
     zones = catalog.zones.all()
-    seaside = {o.zone: o for o in catalog.openings.for_collection(SEASIDE)}
-    counts = dict(EvasionOfferModel.objects.in_collection().filter(collection_id=SEASIDE)
-                  .values_list('zone_id').annotate(n=Count('id')))
-    names = accounts([o.updated_by_id for o in seaside.values()]
-                     + [z.notice.updated_by_id for z in zones if z.notice])
+    counts = dict(EvasionOfferModel.objects.in_collection().values_list('zone_id').annotate(n=Count('id')))
+    open_for = {}
+    for collection, zone in catalog.openings.open_pairs():
+        open_for.setdefault(zone, []).append(collection)
+    names = accounts(z.notice.updated_by_id for z in zones if z.notice)
     rows = []
     for zone in zones:
-        opening = seaside.get(zone.code)
         rows.append({
             'code': zone.code,
             'name': zone.name.get('fr', zone.code),
-            'is_open': bool(opening and opening.is_open),
             'offers_count': counts.get(zone.code, 0),
-            'updated_at': opening.updated_at if opening else None,
-            'updated_by': short_name(names.get(opening.updated_by_id)) if opening and opening.updated_by_id else '',
+            'open_for': sorted(open_for.get(zone.code, [])),
             'country': zone.country,
             'names': zone.name,
             'position': zone.position,
@@ -69,12 +65,9 @@ class ZonesAdminView(VueAdmin):
 
 
 class ZoneAdminView(VueAdmin):
-    """PATCH {country, name, position}: changes a zone. PATCH {is_open}: opens or closes it for Bord de mer, super
-    administrators only (screen of ADR-050, kept until the back-office switches by collection)."""
+    """PATCH {country, name, position}: changes a zone."""
 
     def patch(self, request, code):
-        if 'is_open' in request.data:
-            return self._switch_for_seaside(request, code)
         try:
             zone = catalog_service().update_zone(code, request.data)
         except CatalogRefused as refusal:
@@ -82,18 +75,6 @@ class ZoneAdminView(VueAdmin):
         if zone is None:
             return introuvable('Zone')
         activity.record('evasion_zone_saved', request, actor=request.user, zone=code, zone_nom=zone.name.get('fr', ''))
-        return Response(_zones_json(request))
-
-    def _switch_for_seaside(self, request, code):
-        if not request.user.is_superuser:
-            return Response({'detail': 'Seul un super administrateur ouvre ou ferme une zone.'},
-                            status=status.HTTP_403_FORBIDDEN)
-        is_open = request.data.get('is_open')
-        if not isinstance(is_open, bool):
-            return Response({'is_open': ['Valeur booléenne attendue.']}, status=status.HTTP_400_BAD_REQUEST)
-        if evasion_service().switch_zone(code, is_open, request.user.pk) is None:
-            return introuvable('Zone')
-        trace_switch(request, SEASIDE, code, is_open)
         return Response(_zones_json(request))
 
 

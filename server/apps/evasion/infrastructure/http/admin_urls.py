@@ -24,9 +24,7 @@ urlpatterns = [
     path('zones/<slug:code>/localities/', ZoneLocalitiesAdminView.as_view(), name='admin-evasion-zone-localities'),
     path('zones/<slug:code>/notice/', ZoneNoticeAdminView.as_view(), name='admin-evasion-zone-notice'),
     path('offers/', OffersAdminView.as_view(), name='admin-evasion-offers'),
-    path('offers/<uuid:listing_id>/', OfferAdminView.as_view(), name='admin-evasion-offer'),
-    path('offers/<uuid:listing_id>/removal/', OfferRemovalView.as_view(), name='admin-evasion-offer-removal'),
-    path('offers/<uuid:listing_id>/<slug:collection>/', OfferAdminView.as_view(), name='admin-evasion-collection-offer'),
+    path('offers/<uuid:listing_id>/<slug:collection>/', OfferAdminView.as_view(), name='admin-evasion-offer'),
     path('offers/<uuid:listing_id>/<slug:collection>/removal/', OfferRemovalView.as_view(),
-         name='admin-evasion-collection-offer-removal'),
+         name='admin-evasion-offer-removal'),
 ]

@@ -13,10 +13,9 @@ from apps.evasion.domain.collections import cross_rule_errors
 from apps.evasion.domain.entities import Draft, Offer
 from apps.evasion.domain.exceptions import AnswersRefused, OfferRefused, RemovedByTeam
 from apps.evasion.domain.fields import FILE_TYPES, FormVersion
-from apps.evasion.domain.places import Opening, Zone
+from apps.evasion.domain.places import Zone
 
 # Bord de mer: the zones of the site settings and of the former back-office screen, during the transition
-SEASIDE = 'seaside'
 
 UNKNOWN_FILE = 'field_unknown_file'
 
@@ -44,17 +43,6 @@ class EvasionService:
         self.listings = listings
         self.clock = clock
         self.is_module_active = is_module_active
-
-    # Bord de mer zones, during the transition
-
-    def switched_open_zones(self) -> list[str]:
-        return self.catalog.open_zone_codes(SEASIDE)
-
-    def open_zones(self) -> list[str]:
-        return self.switched_open_zones() if self.is_module_active() else []
-
-    def switch_zone(self, code: str, is_open: bool, by_id: uuid.UUID) -> Opening | None:
-        return self.catalog.switch_opening(SEASIDE, code, is_open, by_id)
 
     # What a listing may join
 

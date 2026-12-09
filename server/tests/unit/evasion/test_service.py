@@ -6,7 +6,7 @@ from apps.evasion.domain.catalog import Collection
 from apps.evasion.domain.exceptions import AnswersRefused, OfferRefused, RemovedByTeam
 from apps.evasion.domain.places import Zone
 
-from .fakes import NATURE_FORM, NOW, SEASIDE_FORM, coastal_zones, make_service, seaside_collection
+from .fakes import NATURE_FORM, SEASIDE_FORM, coastal_zones, make_service, seaside_collection
 
 HOST = uuid.uuid4()
 SEASIDE_ANSWERS = {'beach_access_on_foot': True, 'board_type': 'room_only'}
@@ -27,21 +27,6 @@ def _aneho_service(*listings, **options):
     zones = [*coastal_zones()]
     zones[-1].localities = ['aneho']
     return make_service(*listings, zones=zones, **options)
-
-
-def test_open_zones_are_none_while_the_module_is_hidden():
-    assert make_service(open_codes=('aneho', 'baguida')).open_zones() == ['baguida', 'aneho']
-    assert make_service(module_active=False).open_zones() == []
-
-
-def test_switching_a_zone_for_bord_de_mer_records_who_and_when():
-    service = make_service()
-    admin = uuid.uuid4()
-
-    opening = service.switch_zone('aneho', False, admin)
-
-    assert (opening.collection, opening.is_open, opening.updated_by_id, opening.updated_at) == \
-        ('seaside', False, admin, NOW)
 
 
 def test_the_proposal_deduces_the_zone_and_lists_the_possible_collections():
@@ -160,7 +145,7 @@ def test_travellers_see_verified_offers_only():
     offer.status = 'verified'
     service.offers.save(offer)
     assert [o.collection for o in service.visible_offers([listing['id']])] == ['seaside']
-    service.switch_zone('aneho', False, uuid.uuid4())
+    service.catalog.switch_opening('seaside', 'aneho', False, uuid.uuid4())
     assert service.visible_offers([listing['id']]) == []
 
 

@@ -16,7 +16,7 @@ def test_every_coastal_zone_gets_a_demo_board(api_client):
 
     assert EvasionOfferModel.objects.count() == len(DEMO_OFFERS)
     assert set(EvasionOfferModel.objects.values_list('zone_id', flat=True)) == set(SEASIDE_ZONES)
-    names = {listing['name'] for listing in api_client.get(LISTINGS, {'collection': 'seaside'}).data['results']}
+    names = {listing['name'] for listing in api_client.get(LISTINGS, {'collection': 'evasion', 'evasion_collection': 'seaside'}).data['results']}
     assert names == set(DEMO_OFFERS)
 
 
