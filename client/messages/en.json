@@ -3087,7 +3087,12 @@
       "view": "View",
       "allViews": "All views",
       "board": "Board",
-      "allBoards": "All boards"
+      "allBoards": "All boards",
+      "collection": "Kwa-Ba Évasion",
+      "noCollection": "All listings",
+      "any": "Any",
+      "yes": "Yes",
+      "no": "No"
     },
     "host": {
       "link": "Seaside",
@@ -3115,6 +3120,18 @@
     "terms": {
       "title": "Kwa-Ba Évasion: liability and insurance of the establishment",
       "toBeCompleted": "To be completed: under review by our lawyer."
+    },
+    "offer": {
+      "title": "Kwa-Ba Évasion · {collection}",
+      "yes": "Yes",
+      "no": "No",
+      "hostNotes": "Host's notes",
+      "hostNotesHint": "Written by the host: nothing here is included in the price unless they say so.",
+      "checked": "Commitments checked by a Kwa-Ba agent"
+    },
+    "notice": {
+      "info": "Good to know",
+      "vigilance": "Caution"
     }
   },
   "pro": {

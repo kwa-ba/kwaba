@@ -3087,7 +3087,12 @@
       "view": "Vue",
       "allViews": "Toutes les vues",
       "board": "Formule",
-      "allBoards": "Toutes les formules"
+      "allBoards": "Toutes les formules",
+      "collection": "Kwa-Ba Évasion",
+      "noCollection": "Toutes les annonces",
+      "any": "Indifférent",
+      "yes": "Oui",
+      "no": "Non"
     },
     "host": {
       "link": "Bord de mer",
@@ -3115,6 +3120,18 @@
     "terms": {
       "title": "Kwa-Ba Évasion : responsabilité et assurance de l'établissement",
       "toBeCompleted": "À compléter : relecture juriste en cours."
+    },
+    "offer": {
+      "title": "Kwa-Ba Évasion · {collection}",
+      "yes": "Oui",
+      "no": "Non",
+      "hostNotes": "Précisions de l'hôte",
+      "hostNotesHint": "Écrites par l'hôte : rien n'y est compris dans le prix s'il ne le dit pas.",
+      "checked": "Engagements vérifiés par un agent Kwa-Ba"
+    },
+    "notice": {
+      "info": "Bon à savoir",
+      "vigilance": "Vigilance"
     }
   },
   "pro": {

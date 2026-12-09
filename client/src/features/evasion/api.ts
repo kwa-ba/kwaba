@@ -1,28 +1,52 @@
 import api, { estErreurApi } from "@/lib/api";
 import type { OfferAdmin, ZonesAdmin } from "./admin/types";
-import type { EvasionOffer, OfferInput } from "./types";
+import type { EvasionCollection, EvasionZone, OfferInput, SeasideBoard, TravellerOffer } from "./types";
 
 const OFFERS = "/v1/evasion/listings/";
+const COLLECTIONS = "/v1/evasion/collections/";
 
-/** The offer of a listing, or null when it has none (or its zone is closed). */
-export async function readOffer(listingId: string): Promise<EvasionOffer | null> {
+/** Active collections, with their search filters (ADR-061). */
+export async function readCollections(): Promise<EvasionCollection[]> {
+  return (await api.get<{ results: EvasionCollection[] }>(COLLECTIONS)).data.results;
+}
+
+/** Zones open for a collection, with their notice. */
+export async function readCollectionZones(collection: string): Promise<EvasionZone[]> {
+  return (await api.get<{ results: EvasionZone[] }>(`${COLLECTIONS}${collection}/zones/`)).data.results;
+}
+
+/** Verified offers of a listing, each with the notice of its zone; none while the module is hidden. */
+export async function readListingOffers(listingId: string): Promise<TravellerOffer[]> {
   try {
-    return (await api.get<EvasionOffer>(`${OFFERS}${listingId}/`)).data;
+    return (await api.get<{ results: TravellerOffer[] }>(`${OFFERS}${listingId}/`)).data.results;
+  } catch (err) {
+    if (estErreurApi(err) && err.response?.status === 404) return [];
+    throw err;
+  }
+}
+
+/** Verified offers of a page of results, by listing. */
+export async function readOffers(listingIds: string[]): Promise<Record<string, TravellerOffer[]>> {
+  if (listingIds.length === 0) return {};
+  const { data } = await api.get<{ results: TravellerOffer[] }>(OFFERS, { params: { ids: listingIds.join(",") } });
+  const byListing: Record<string, TravellerOffer[]> = {};
+  for (const offer of data.results) (byListing[offer.listing_id] ??= []).push(offer);
+  return byListing;
+}
+
+// Host form of the former seaside board, until it moves to the collections' forms
+
+export async function readSeasideBoard(listingId: string): Promise<SeasideBoard | null> {
+  try {
+    return (await api.get<SeasideBoard>(`${OFFERS}${listingId}/`)).data;
   } catch (err) {
     if (estErreurApi(err) && err.response?.status === 404) return null;
     throw err;
   }
 }
 
-/** Offers of a page of results, by listing. */
-export async function readOffers(listingIds: string[]): Promise<Record<string, EvasionOffer>> {
-  if (listingIds.length === 0) return {};
-  const { data } = await api.get<{ results: EvasionOffer[] }>(OFFERS, { params: { ids: listingIds.join(",") } });
-  return Object.fromEntries(data.results.map((offer) => [offer.listing_id, offer]));
-}
-
-export async function saveOffer(listingId: string, offer: OfferInput): Promise<EvasionOffer> {
-  return (await api.put<EvasionOffer>(`${OFFERS}${listingId}/`, offer)).data;
+export async function saveOffer(listingId: string, offer: OfferInput): Promise<SeasideBoard> {
+  return (await api.put<SeasideBoard>(`${OFFERS}${listingId}/`, offer)).data;
 }
 
 export async function deleteOffer(listingId: string): Promise<void> {

@@ -6,19 +6,27 @@ from rest_framework.views import APIView
 
 from apps.evasion.infrastructure.catalog_presenters import collection_for_travellers, zone_for_travellers
 from apps.evasion.infrastructure.container import catalog_service
+from apps.evasion.infrastructure.persistence.form_repository import DjangoFormRepository
+from apps.evasion.infrastructure.presenters import field_data
 from config.site import exiger_module
 from shared.language.api import current_language, t
 
 
 class CollectionsView(APIView):
-    """GET: the active collections, by position, in the language of the request."""
+    """GET: the active collections, by position, in the language of the request, with their search filters
+    (filterable fields of their current form, ADR-061)."""
     permission_classes = [AllowAny]
 
     def get(self, request):
         exiger_module('evasion')
         language = current_language()
-        found = catalog_service().active_collections()
-        return Response({'results': [collection_for_travellers(c, language) for c in found]})
+        forms = DjangoFormRepository()
+        results = []
+        for collection in catalog_service().active_collections():
+            version = forms.current(collection.code)
+            filters = [field_data(d, language) for d in (version.fields if version else []) if d.filterable]
+            results.append({**collection_for_travellers(collection, language), 'filters': filters})
+        return Response({'results': results})
 
 
 class CollectionZonesView(APIView):

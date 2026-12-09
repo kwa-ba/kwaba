@@ -20,7 +20,7 @@ import RatingBadge from "@/components/ui/RatingBadge";
 import { AvisSection } from "@/features/avis";
 import { ProposerAuGroupe } from "@/features/voyages";
 import { CarteLogement } from "@/features/carte";
-import { PackagePrice, SeasideSections } from "@/features/evasion";
+import { OfferSections, PackagePrice } from "@/features/evasion";
 import LogementsSimilaires from "./LogementsSimilaires";
 import { apiErrorMessage } from "@/lib/api";
 import { addDays, calculateNights, SERVICE_FEE_RATE, cn, FALLBACK_IMAGE, isoDate, prixNuitFraisInclus } from "@/lib/utils";
@@ -338,7 +338,7 @@ function HebergementContent() {
               </div>
             </section>
 
-            <SeasideSections listingId={hebergement.id} hasPool={hebergement.amenities.includes("piscine")} />
+            <OfferSections listingId={hebergement.id} />
             <DetailsLogement h={hebergement} />
             <PhotosParPiece photos={gallery} legendes={hebergement.legendes_photos} nom={hebergement.name}
               onAgrandir={(url) => setPhotoAgrandie(gallery.indexOf(url))} />

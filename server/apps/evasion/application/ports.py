@@ -189,3 +189,12 @@ class ListingLookup(ABC):
     @abstractmethod
     def listing_types(self) -> list[str]:
         """Codes of the listing types (chambre_hotel, villa…)."""
+
+
+class OfferSearch(ABC):
+    """Listings whose offer travellers may find (ADR-061)."""
+
+    @abstractmethod
+    def listing_ids(self, *, open_pairs: set[tuple[str, str]], country: str, filters: list) -> Iterable:
+        """Listings with a verified offer, neither to review nor removed, in one of these (collection, zone) pairs,
+        whose answers match every filter (domain.search.AnswerFilter). Lazy: the listing search filters on it."""

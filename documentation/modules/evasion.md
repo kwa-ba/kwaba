@@ -117,9 +117,22 @@ L'équipe ne modifie jamais une offre. Retirée, elle sort de la recherche et de
 - Annonce enregistrée : `hebergements.api.enregistrer_suivi` prévient Évasion, qui met à revoir les offres dont le type n'est plus accepté ou dont la ville est passée dans une autre zone, ou dans une zone fermée.
 - `GET /api/v1/evasion/agent/listings/<id>/files/<fichier>/` : un document de l'offre, pour les vérificateurs.
 
-## Recherche
+## Recherche (ADR-061)
 
-`GET /api/v1/hebergements/?collection=seaside` : offres visibles de Bord de mer, avec les filtres `coastal_zone`, `view`, `board_type` et ceux de la recherche (`equipements=piscine`, `guests`…). Sans `collection`, la recherche est celle de l'offre 1. La recherche par collection et par champ filtrable arrive au lot 5.
+`GET /api/v1/hebergements/?collection=evasion` : les annonces dont une offre est visible des voyageurs, avec :
+- `evasion_collection=<code>` : une seule collection ;
+- `evasion_zone=<code>`, `country=<ISO>` ;
+- `f_<champ>=<valeur>` pour un champ **filtrable** de la version courante de la collection : un choix (plusieurs valeurs séparées par des virgules : l'une ou l'autre ; un choix multiple doit contenir la valeur), oui/non (`true`, `false`), un nombre (`f_<champ>_min`, `f_<champ>_max`). Un filtre inconnu ou invalide est ignoré.
+
+`GET /api/v1/evasion/collections/` donne les filtres de chaque collection active (champ, type, libellé et choix traduits). La règle est dans `domain/search.py`, la requête dans `infrastructure/search/offer_search.py` (port `OfferSearch`).
+
+Transition jusqu'au lot 6 : `?collection=seaside` et ses filtres `coastal_zone`, `view`, `board_type` restent acceptés.
+
+## Site et application (voyageurs)
+
+- Fiche d'une annonce : un bloc par offre vérifiée (`OfferSections`), avec les engagements d'abord, la sécurité baignade, les précisions de l'hôte (jamais présentées comme comprises dans le prix) et l'avis de la zone. Le prix devient un prix de formule dès qu'il y a une offre.
+- Résultats : les collections de l'annonce et « Tout compris » sur la carte (une requête pour toute la page).
+- Filtres : une collection, puis ses zones ouvertes et ses champs filtrables, lus dans l'API : une nouvelle collection n'a besoin ni de déploiement ni de version de l'application.
 
 ## Ce qui ne change pas
 

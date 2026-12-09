@@ -1,19 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import api from "@/lib/api";
 import {
-  deleteOffer, readOffer, readOfferAdmin, readOffers, readZonesAdmin, removeOfferFromCollection, restoreOfferToCollection,
+  deleteOffer, readCollections, readListingOffers, readOfferAdmin, readOffers, readZonesAdmin, removeOfferFromCollection, restoreOfferToCollection,
   saveOffer, switchZone,
 } from "./api";
-import type { EvasionOffer } from "./types";
+import type { SeasideBoard, TravellerOffer } from "./types";
 
 vi.mock("@/lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api")>()),
   default: { get: vi.fn(), put: vi.fn(), patch: vi.fn(), post: vi.fn(), delete: vi.fn() },
 }));
 
-const OFFER: EvasionOffer = {
+const OFFER: SeasideBoard = {
   listing_id: "h1", coastal_zone: "aneho", view: "sea", board_type: "all_inclusive",
   inclusions: ["pool_access"], supervised_beach: null, swimming_rules: "",
+};
+
+const VISIBLE: TravellerOffer = {
+  listing_id: "h1", collection: "seaside", zone: "aneho", country: "TG", answers: [], host_notes: "",
 };
 
 /** What the API client rejects with on a 404 (an Axios error). */
@@ -24,25 +28,32 @@ function notFound() {
 describe("evasion api", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("reads the offer of a listing", async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: OFFER });
-    await expect(readOffer("h1")).resolves.toEqual(OFFER);
+  it("reads the offers of a listing", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: { results: [VISIBLE] } });
+    await expect(readListingOffers("h1")).resolves.toEqual([VISIBLE]);
     expect(api.get).toHaveBeenCalledWith("/v1/evasion/listings/h1/");
   });
 
-  it("gives null for a listing without offer", async () => {
+  it("gives no offer while the module is hidden", async () => {
     vi.mocked(api.get).mockRejectedValue(notFound());
-    await expect(readOffer("h1")).resolves.toBeNull();
+    await expect(readListingOffers("h1")).resolves.toEqual([]);
   });
 
   it("lets other errors through", async () => {
     vi.mocked(api.get).mockRejectedValue(new Error("network"));
-    await expect(readOffer("h1")).rejects.toThrow("network");
+    await expect(readListingOffers("h1")).rejects.toThrow("network");
   });
 
-  it("reads the offers of a page of results by listing", async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: { results: [OFFER] } });
-    await expect(readOffers(["h1", "h2"])).resolves.toEqual({ h1: OFFER });
+  it("reads the active collections", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: { results: [] } });
+    await expect(readCollections()).resolves.toEqual([]);
+    expect(api.get).toHaveBeenCalledWith("/v1/evasion/collections/");
+  });
+
+  it("groups the offers of a page of results by listing", async () => {
+    const nature = { ...VISIBLE, collection: "nature_forest" };
+    vi.mocked(api.get).mockResolvedValue({ data: { results: [VISIBLE, nature] } });
+    await expect(readOffers(["h1", "h2"])).resolves.toEqual({ h1: [VISIBLE, nature] });
     expect(api.get).toHaveBeenCalledWith("/v1/evasion/listings/", { params: { ids: "h1,h2" } });
   });
 
