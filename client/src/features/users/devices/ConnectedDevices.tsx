@@ -44,11 +44,11 @@ export default function ConnectedDevices() {
 
 function DeviceRow({ device }: { device: ConnectedDevice }) {
   const t = useTranslations("appareils");
-  const { formatDate } = useFormat();
+  const { formatDateTime } = useFormat();
   const signOut = useSignOutDevice();
   const Icon = device.client === "web" && device.operating_system !== "iOS" && device.operating_system !== "Android" ? Monitor : Smartphone;
   const name = deviceName(device) || t(`inconnu.${device.client}`);
-  const lastSeen = formatDate(device.last_seen_at, { dateStyle: "medium", timeStyle: "short" });
+  const lastSeen = formatDateTime(device.last_seen_at);
 
   return (
     <li className="flex items-center gap-4 py-4">
