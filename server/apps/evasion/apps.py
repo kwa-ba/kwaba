@@ -9,12 +9,9 @@ class EvasionConfig(AppConfig):
     def ready(self):
         from apps.evasion import api
         from apps.evasion.infrastructure import listing_changes, visit_checks
-        from apps.evasion.infrastructure.search import evasion_collection, seaside_collection
+        from apps.evasion.infrastructure.search import evasion_collection
         from apps.hebergements.api import Collection, register_collection
 
-        # Seaside collection of the listing search: GET /api/v1/hebergements/?collection=seaside
-        register_collection(seaside_collection.NAME,
-                            Collection(is_open=api.is_active, listing_ids=seaside_collection.listing_ids))
         # Every collection, its zones and its filterable fields (ADR-061)
         register_collection(evasion_collection.NAME,
                             Collection(is_open=api.is_active, listing_ids=evasion_collection.listing_ids))

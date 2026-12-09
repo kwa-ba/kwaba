@@ -1,8 +1,8 @@
-# Module Kwa-Ba Évasion (collection « Bord de mer »)
+# Module Kwa-Ba Évasion
 
 Un établissement du littoral, de Lomé-plage à Aného, publie une formule de séjour à un seul prix : de la nuitée sèche au tout compris. Kwa-Ba reste intermédiaire (Modèle A) : l'établissement opère tout ce qui est inclus, Kwa-Ba référence, vérifie, encaisse et verse comme pour n'importe quel séjour.
 
-Décisions : [ADR-049](../ADR/ADR-049-evasion-lot-0.md) (Lot 0), [ADR-050](../ADR/ADR-050-zones-evasion-dans-le-back-office.md) (zones et retrait dans le back-office), [ADR-057](../ADR/ADR-057-evasion-en-couches.md) (découpage en couches), [ADR-058](../ADR/ADR-058-evasion-collections-et-zones.md) (collections, zones, ouvertures, avis). Code : `server/apps/evasion/`, `server/shared/coastal_zones/` (zones), `client/src/features/evasion/`.
+Décisions : [ADR-049](../ADR/ADR-049-evasion-lot-0.md) (Lot 0), [ADR-050](../ADR/ADR-050-zones-evasion-dans-le-back-office.md) (zones et retrait dans le back-office), [ADR-057](../ADR/ADR-057-evasion-en-couches.md) (découpage en couches), [ADR-058](../ADR/ADR-058-evasion-collections-et-zones.md) (collections, zones, ouvertures, avis), ADR-059 (offres et champs), ADR-060 (contrôle par l'agent), ADR-061 (recherche et voyageurs), [ADR-062](../ADR/ADR-062-evasion-ecrans-et-fin-de-transition.md) (écrans et fin de la transition). Code : `server/apps/evasion/`, `server/shared/coastal_zones/` (zones), `client/src/features/evasion/`.
 
 ## Organisation du code (ADR-057)
 
@@ -26,7 +26,6 @@ Le contrat `evasion-couches` de `server/.importlinter` interdit au domaine et à
 | `nature_forest` | `auberge`, `villa`, `maison_entiere`, `chambre_hotel`, `residence` |
 | `culture_traditions` | `chambre_privee`, `maison_entiere`, `auberge`, `chambre_hotel` |
 
-Tant que les offres ne sont pas passées à une offre par collection (lot suivant), la formule Bord de mer reste réservée aux chambres d'hôtel et aux résidences.
 
 - **Zones** (`EvasionZoneModel`) : code, pays ISO, nom traduit, ordre. Les cinq zones littorales gardent leur code ; Plateaux, Centrale, Kara et Savanes s'y ajoutent. Elles ne dépendent plus de `shared/coastal_zones` (qui reste le barème des transferts).
 - **Localités** : villes et quartiers d'une zone, normalisés (minuscules, sans accents, tirets en espaces). La zone d'une annonce se déduit de sa ville, puis de son lieu (`CatalogService.zone_of`).
@@ -53,7 +52,7 @@ Back-office (`/api/v1/admin/evasion/`) :
 | `PUT zones/<code>/localities/` | idem | remplace les localités |
 | `PUT`, `DELETE zones/<code>/notice/` | idem | avis de la zone (`evasion_zone_notice_saved`) |
 
-Transition : `PATCH zones/<code>/ {is_open}` ouvre ou ferme encore la zone **pour Bord de mer** (écran actuel du back-office), et chaque ligne de `GET zones/` garde les champs de cet écran. `GET /api/v1/site/` (`evasion_zones`) donne les zones ouvertes pour Bord de mer.
+Une zone s'ouvre uniquement collection par collection (ADR-062) : `PATCH zones/<code>/` ne change que son nom et sa position, et `GET /api/v1/site/` ne donne plus de zones.
 
 ## Offres et champs (ADR-059)
 
@@ -88,18 +87,21 @@ La migration 0004 crée la version 1 des trois collections : Bord de mer reprend
 | `POST /api/v1/evasion/listings/<id>/files/` (multipart `collection`, `field`, `file`) | l'hôte | photo ou document d'un champ |
 | `GET /api/v1/evasion/listings/<id>/files/<file>/` | l'hôte | relit un fichier, documents compris |
 
-L'ancienne route `PUT /api/v1/evasion/listings/<id>/` n'existe plus : le formulaire hôte du site et de l'application passe aux nouvelles routes au lot 6.
+## Formulaire de l'hôte (ADR-062)
 
-## Back-office (ADR-050, ADR-059)
+Page `/hote/espace/evasion/<id>` du site et écran `hote/evasion/<id>` de l'application, ouverts depuis l'espace hôte quand une collection active accepte le type de l'annonce. Une carte par collection proposée ; le formulaire est construit à partir des définitions de sa version : champ par type, question dépendante posée après un « oui », réponse éliminatoire qui masque le reste, « Il manque N éléments », téléphone avec indicatif (8 chiffres pour le Togo), photos et documents envoyés dès qu'ils sont choisis, brouillon, erreurs par champ renvoyées par l'API. L'hôte voit le statut de son offre, la note de l'agent si elle n'est pas conforme, le motif d'une remise à revoir et le retrait par l'équipe. Deux collections au plus par annonce.
 
-Section `evasion` des droits des administrateurs, page `/backoffice/evasion`, API sous `/api/v1/admin/evasion/` :
+Dans l'application, un formulaire qui contient un type de champ inconnu de la version installée affiche « À compléter sur le site » et ouvre la page du site.
+
+## Back-office (ADR-050, ADR-059, ADR-062)
+
+Section `evasion` des droits des administrateurs, page `/backoffice/evasion` en quatre onglets : **Collections** (textes en français et en anglais, types acceptés, état, note interne, zones ouvertes pour la collection), **Zones** (nom, position, villes et quartiers, avis aux voyageurs, nouvelle zone), **Champs** (éditeur de la prochaine version du formulaire, publication, application aux offres existantes) et **Offres** (liste filtrée, fiche avec les réponses sous les questions de leur version, retrait et remise). API sous `/api/v1/admin/evasion/` :
 
 | Route | Qui | Rôle |
 |---|---|---|
-| `GET zones/` | section `evasion` | zones d'ouest en est, offres Bord de mer par zone, dernier changement |
-| `PATCH zones/<code>/` `{is_open}` | super administrateurs | transition : ouvre ou ferme une zone pour Bord de mer (`evasion_zone_toggled`) |
-| `GET offers/` | section `evasion` | offres ; filtres `collection`, `status`, `a_revoir`, `coastal_zone`, `board_type`, `q`, `zone_fermee` ; totaux |
-| `GET offers/<id>/<collection>/` | section `evasion` | fiche d'une offre (sans collection : Bord de mer) |
+| `GET zones/` | section `evasion` | zones, offres par zone, collections pour lesquelles chacune est ouverte (`open_for`) |
+| `GET offers/` | section `evasion` | offres ; filtres `collection`, `zone`, `status`, `a_revoir`, `q`, `zone_fermee` ; totaux |
+| `GET offers/<id>/<collection>/` | section `evasion` | fiche d'une offre : réponses, définitions de sa version, fichiers, note de l'agent |
 | `POST offers/<id>/<collection>/removal/` `{motif}` | section `evasion` (pas en lecture seule) | retire l'offre de sa collection (`evasion_offer_removed`) |
 | `DELETE offers/<id>/<collection>/removal/` | section `evasion` (pas en lecture seule) | l'y remet (`evasion_offer_restored`) |
 | `GET collections/<code>/form/` | section `evasion` | version courante, versions publiées, offres sur une ancienne version |
@@ -125,8 +127,6 @@ L'équipe ne modifie jamais une offre. Retirée, elle sort de la recherche et de
 - `f_<champ>=<valeur>` pour un champ **filtrable** de la version courante de la collection : un choix (plusieurs valeurs séparées par des virgules : l'une ou l'autre ; un choix multiple doit contenir la valeur), oui/non (`true`, `false`), un nombre (`f_<champ>_min`, `f_<champ>_max`). Un filtre inconnu ou invalide est ignoré.
 
 `GET /api/v1/evasion/collections/` donne les filtres de chaque collection active (champ, type, libellé et choix traduits). La règle est dans `domain/search.py`, la requête dans `infrastructure/search/offer_search.py` (port `OfferSearch`).
-
-Transition jusqu'au lot 6 : `?collection=seaside` et ses filtres `coastal_zone`, `view`, `board_type` restent acceptés.
 
 ## Site et application (voyageurs)
 
@@ -163,6 +163,10 @@ Les inclus sont des étiquettes : aucun n'est un produit réservable ni payé à
 | Aného Bay Resort | Aného | mer | tout compris | oui |
 
 Relançable sans doublon ; refusé en production. `seed_evasion_demo` exige les annonces de `seed_demo` et applique les mêmes règles qu'un hôte (type d'annonce, petit-déjeuner inclus).
+
+## Mise en service de l'application
+
+L'application publiée avant le lot 6 lit encore l'ancien formulaire hôte, dont l'API n'existe plus. À la sortie de la nouvelle version dans les stores, relever `APP_MIN_VERSION` (variable d'environnement du serveur) pour que les anciennes versions demandent la mise à jour.
 
 ## Recette
 

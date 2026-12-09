@@ -2995,86 +2995,9 @@
     }
   },
   "evasion": {
-    "collection": "Bord de mer",
     "badge": "Tout compris",
-    "zones": {
-      "lome_beach": "Lomé-plage",
-      "baguida": "Baguida",
-      "avepozo": "Avépozo",
-      "agbodrafo": "Agbodrafo / lac Togo",
-      "aneho": "Aného"
-    },
-    "views": {
-      "sea": "Vue mer",
-      "lagoon": "Vue lagune",
-      "garden": "Vue jardin"
-    },
-    "boards": {
-      "room_only": {
-        "name": "Nuitée sèche",
-        "description": "Hébergement seul"
-      },
-      "breakfast": {
-        "name": "Petit-déjeuner",
-        "description": "Nuits et petit-déjeuner"
-      },
-      "half_board": {
-        "name": "Demi-pension",
-        "description": "Nuits, petit-déjeuner et dîner"
-      },
-      "full_board": {
-        "name": "Pension complète",
-        "description": "Nuits et trois repas"
-      },
-      "all_inclusive": {
-        "name": "Tout compris",
-        "description": "Nuits, repas et activités de l'établissement"
-      }
-    },
-    "groups": {
-      "activities": "Activités",
-      "comfort": "Confort",
-      "food": "Restauration"
-    },
-    "inclusions": {
-      "pool_access": "Accès piscine",
-      "sun_loungers": "Transats",
-      "kayak": "Kayak",
-      "paddle": "Paddle",
-      "pedal_boat": "Pédalo",
-      "beach_volleyball": "Beach-volley",
-      "water_sports_initiation": "Initiation nautique",
-      "beach_gear": "Prêt de matériel de plage",
-      "dj_night": "Soirée DJ",
-      "bonfire": "Feu de camp",
-      "kids_club": "Mini-club",
-      "spa": "Spa",
-      "airport_transfer": "Transfert aéroport",
-      "beach_shuttle": "Navette plage",
-      "air_conditioning": "Climatisation",
-      "daily_housekeeping": "Ménage quotidien",
-      "wifi": "Wi-Fi",
-      "wristband": "Bracelet tout compris",
-      "seafood_table": "Table d'hôte fruits de mer",
-      "beach_barbecue": "Barbecue de plage",
-      "sunset_cocktail": "Cocktail au coucher du soleil",
-      "private_dinner": "Dîner privatif",
-      "drinks": "Boissons"
-    },
-    "included": {
-      "title": "Ce qui est inclus",
-      "byEstablishment": "Tout ce qui est inclus est assuré par l'établissement et compris dans son prix."
-    },
     "safety": {
       "title": "Sécurité baignade",
-      "supervisedBeach": "Plage surveillée",
-      "pool": "Piscine",
-      "rules": "Consignes de baignade",
-      "answers": {
-        "yes": "Oui",
-        "no": "Non",
-        "unknown": "Non précisé"
-      },
       "warning": "La mer peut être dangereuse sur le littoral togolais : baignez-vous seulement aux endroits et heures indiqués par l'établissement."
     },
     "price": {
@@ -3084,10 +3007,6 @@
     "filters": {
       "zone": "Zone",
       "allZones": "Toutes les zones",
-      "view": "Vue",
-      "allViews": "Toutes les vues",
-      "board": "Formule",
-      "allBoards": "Toutes les formules",
       "collection": "Kwa-Ba Évasion",
       "noCollection": "Toutes les annonces",
       "any": "Indifférent",
@@ -3095,27 +3014,58 @@
       "no": "Non"
     },
     "host": {
-      "link": "Bord de mer",
-      "title": "Formule & inclus",
-      "subtitle": "Collection « Bord de mer »",
-      "unavailable": "La collection « Bord de mer » n'est pas encore ouverte.",
-      "zone": "Zone du littoral",
-      "view": "Vue",
-      "noView": "Non précisée",
-      "board": "Formule",
-      "breakfastHint": "Une formule avec petit-déjeuner demande que l'annonce indique le petit-déjeuner « inclus ».",
-      "inclusions": "Ce qui est inclus",
-      "inclusionsHint": "Seulement ce que votre établissement assure lui-même et comprend dans son prix.",
-      "poolHint": "La piscine se coche dans les équipements de l'annonce.",
-      "rulesPlaceholder": "Ex. : baignade surveillée de 9 h à 18 h, drapeau rouge : baignade interdite.",
-      "priceHint": "Le prix reste celui de l'annonce : saisissez-y le prix de la formule.",
+      "link": "Kwa-Ba Évasion",
+      "title": "Kwa-Ba Évasion",
+      "subtitle": "Proposez votre annonce dans une collection : vos réponses sont vérifiées par un agent Kwa-Ba.",
+      "unavailable": "Kwa-Ba Évasion n'est pas encore ouvert.",
+      "zone": "Zone de votre annonce",
+      "zoneHint": "Nous n'avons pas reconnu la ville de l'annonce : choisissez la zone où elle se trouve.",
+      "chooseZone": "Choisir une zone",
+      "maxCollections": "Une annonce peut rejoindre au plus {max} collections.",
+      "nothingToJoin": "Aucune collection n'est ouverte pour cette annonce dans sa zone pour le moment.",
+      "start": "Proposer",
+      "resume": "Reprendre",
+      "edit": "Modifier",
+      "full": "Votre annonce a déjà atteint le nombre maximal de collections.",
+      "propose": "Envoyer pour vérification",
       "save": "Enregistrer",
-      "remove": "Retirer du « Bord de mer »",
-      "removeQuestion": "Retirer cette annonce de la collection « Bord de mer » ?",
-      "saved": "Formule enregistrée",
-      "removed": "Annonce retirée du « Bord de mer »",
+      "keepDraft": "Garder le brouillon",
+      "draftSaved": "Brouillon enregistré",
+      "saved": "Réponses enregistrées",
+      "remove": "Retirer de « {collection} »",
+      "removeQuestion": "Retirer cette annonce de la collection « {collection} » ?",
+      "removed": "Annonce retirée de « {collection} »",
       "removedTitle": "Retirée par l'équipe Kwa-Ba",
-      "removedText": "Cette formule n'apparaît plus dans la collection « Bord de mer » depuis le {date}. Motif : « {motif} ». Vous pouvez la corriger ; écrivez-nous ensuite pour qu'elle y revienne."
+      "removedText": "Cette offre n'apparaît plus dans sa collection depuis le {date}. Motif : « {motif} ». Vous pouvez la corriger ; écrivez-nous ensuite pour qu'elle y revienne.",
+      "missing": "{count, plural, one {Il manque # élément} other {Il manque # éléments}}",
+      "disqualified": "Avec cette réponse, l'annonce ne peut pas rejoindre « {collection} ».",
+      "phoneCode": "Indicatif",
+      "phoneIncomplete": "Numéro incomplet : 8 chiffres après l'indicatif +228.",
+      "yes": "Oui",
+      "no": "Non",
+      "required": "obligatoire",
+      "document": "Document",
+      "removeFile": "Retirer le fichier",
+      "uploading": "Envoi en cours…",
+      "maxFiles": "{max, plural, one {# fichier au plus} other {# fichiers au plus}}",
+      "documentPrivate": "Visible seulement par vous et l'équipe Kwa-Ba",
+      "checkNote": "Note de l'agent : « {note} »",
+      "status": {
+        "declared": "En attente de vérification",
+        "verified": "Vérifiée par un agent Kwa-Ba",
+        "non_compliant": "Non conforme"
+      },
+      "recheck": {
+        "remote": "nouvelle vérification à distance",
+        "visit": "nouvelle vérification à la visite"
+      },
+      "review": {
+        "title": "À revoir",
+        "type_not_accepted": "Le type de l'annonce n'est plus accepté par la collection.",
+        "zone_closed": "La zone n'est plus ouverte pour cette collection.",
+        "zone_changed": "L'annonce a changé de zone.",
+        "form_changed": "Le formulaire de la collection a changé : complétez ou corrigez vos réponses."
+      }
     },
     "terms": {
       "title": "Kwa-Ba Évasion : responsabilité et assurance de l'établissement",
