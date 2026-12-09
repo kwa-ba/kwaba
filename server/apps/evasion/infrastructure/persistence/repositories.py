@@ -3,12 +3,12 @@ import uuid
 from collections.abc import Iterable
 
 from apps.evasion.application.ports import DraftRepository, OfferRepository
-from apps.evasion.domain.entities import Draft, Offer
+from apps.evasion.domain.entities import DECLARED, Draft, Offer
 
 from .models import EvasionOfferDraftModel, EvasionOfferModel
 
 OFFER_FIELDS = ('country', 'status', 'recheck_mode', 'form_version', 'data', 'needs_review', 'review_reason',
-                'removed_at', 'removed_by_id', 'removal_reason')
+                'removed_at', 'removed_by_id', 'removal_reason', 'checked_at', 'checked_by_id', 'check_note')
 
 
 def to_offer(model: EvasionOfferModel) -> Offer:
@@ -36,6 +36,10 @@ class DjangoOfferRepository(OfferRepository):
 
     def of_collection(self, collection: str) -> list[Offer]:
         return [to_offer(m) for m in EvasionOfferModel.objects.filter(collection_id=collection)]
+
+    def to_check(self) -> list[Offer]:
+        found = EvasionOfferModel.objects.in_collection().filter(status=DECLARED, needs_review=False)
+        return [to_offer(m) for m in found.order_by('updated_at')]
 
     def save(self, offer: Offer) -> Offer:
         model, _ = EvasionOfferModel.objects.update_or_create(

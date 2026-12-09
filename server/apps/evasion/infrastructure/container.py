@@ -1,4 +1,6 @@
+from apps.agenda import api as agenda
 from apps.evasion.application.catalog_service import CatalogService
+from apps.evasion.application.check_service import CheckService
 from apps.evasion.application.form_service import FormService
 from apps.evasion.application.service import EvasionService
 from apps.evasion.infrastructure.clock import DjangoClock
@@ -43,3 +45,9 @@ def evasion_service() -> EvasionService:
 def form_service() -> FormService:
     return FormService(forms=DjangoFormRepository(), collections=DjangoCollectionRepository(),
                        offers=DjangoOfferRepository(), clock=DjangoClock())
+
+
+def check_service() -> CheckService:
+    """Agent checks (ADR-060): the minutes per offer are read in the agenda settings at each call."""
+    return CheckService(offers=DjangoOfferRepository(), forms=DjangoFormRepository(), clock=DjangoClock(),
+                        offer_minutes=lambda: agenda.settings().evasion_offer_minutes)

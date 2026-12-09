@@ -7,6 +7,8 @@ MAX_COLLECTIONS_PER_LISTING = 2
 
 TYPE_NOT_ACCEPTED = 'type_not_accepted'
 ZONE_CLOSED = 'zone_closed'
+# The listing's city is now in another zone (ADR-060)
+ZONE_CHANGED = 'zone_changed'
 
 
 def is_proposable(collection: Collection, listing_type: str, zone: str | None, open_pairs: set[tuple[str, str]]) -> bool:
@@ -16,11 +18,14 @@ def is_proposable(collection: Collection, listing_type: str, zone: str | None, o
             and (collection.code, zone) in open_pairs)
 
 
-def review_reason(collection: Collection, listing_type: str, zone: str, open_pairs: set[tuple[str, str]]) -> str:
+def review_reason(collection: Collection, listing_type: str, zone: str, open_pairs: set[tuple[str, str]],
+                  offer_zone: str = '') -> str:
     """Why an existing offer is no longer possible ('' when it still is): the collection no longer accepts the type,
-    or the listing is now in a zone closed for it."""
+    the listing is now in another zone, or in a zone closed for it."""
     if not collection.accepts(listing_type):
         return TYPE_NOT_ACCEPTED
+    if offer_zone and zone != offer_zone:
+        return ZONE_CHANGED
     if (collection.code, zone) not in open_pairs:
         return ZONE_CLOSED
     return ''

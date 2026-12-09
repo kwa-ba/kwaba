@@ -11,7 +11,7 @@ from apps.agenda.infrastructure.container import agenda_service, current_setting
 __all__ = [
     'AgendaError', 'AgendaSettings', 'Appointment', 'DEFAULT_TIMEZONE', 'settings', 'BY_ADMIN', 'BY_AGENT', 'BY_HOST', 'BookingRequest', 'Target', 'appointment',
     'book', 'book_by_phone', 'cancel', 'close', 'confirmed_for_targets', 'free_slots', 'keep_as_post_check', 'move', 'reassign',
-    'register_task', 'summary',
+    'free_slots_to_move', 'register_task', 'summary',
 ]
 
 
@@ -30,8 +30,14 @@ def settings() -> AgendaSettings:
 
 
 def free_slots(city: str, listing_count: int, agent_id: uuid.UUID | None = None,
-               exclude: uuid.UUID | None = None) -> list[datetime]:
-    return agenda_service().free_slots(city, listing_count, agent_id, exclude)
+               exclude: uuid.UUID | None = None, extra_minutes: int = 0) -> list[datetime]:
+    return agenda_service().free_slots(city, listing_count, agent_id, exclude, extra_minutes)
+
+
+def free_slots_to_move(appointment_id: uuid.UUID) -> list[datetime]:
+    """Free slots for this appointment, with its real length (ADR-060)."""
+    service = agenda_service()
+    return service.free_slots_to_move(service.get(appointment_id))
 
 
 def book(request: BookingRequest) -> Appointment:

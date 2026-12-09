@@ -61,6 +61,8 @@ Back-office > Réglages agenda (`/backoffice/agenda`), décision : [ADR-023](../
 - Une seule ligne en base (`agenda_settings`). Chaque changement va au journal d'audit (`agenda_settings_changed`, avant et après).
 - Effet limité aux nouvelles réservations : un rendez-vous garde sa fin et son écart.
 - Chaque réglage a un bouton d'info avec un exemple calculé sur sa valeur.
+- « Supplément par offre Évasion » (`evasion_offer_minutes`, 20 min, de 0 à 60) : ajouté à la visite pour chaque offre Kwa-Ba Évasion à vérifier sur place ([ADR-060](../ADR/ADR-060-evasion-visites-de-l-agent.md)). Les produits passent ces minutes à l'agenda (`BookingRequest.extra_minutes`, `free_slots(..., extra_minutes)`) ; l'agenda ne connaît pas Évasion.
+- Déplacer un rendez-vous reprend sa durée réelle (fin moins début), pas celle d'une nouvelle visite (`free_slots_to_move`).
 
 ## Calendriers externes
 

@@ -5,7 +5,7 @@ from datetime import date, timedelta
 from django.db.models import Count, Max, Q
 from django.utils import timezone
 
-from . import collections, disponibilites
+from . import collections, disponibilites, suivis
 from .collections import Collection as Collection
 from .deposit import settings as deposit_settings
 from . import occupations
@@ -130,6 +130,11 @@ def enregistrer_verification(hebergement_id: uuid.UUID, verifiee: bool, motif: s
     else:
         HebergementModel.objects.filter(pk=hebergement_id).update(
             statut_verification='refusee', motif_refus=motif, updated_at=maintenant)
+
+
+def enregistrer_suivi(suivi) -> None:
+    """`suivi(listing_id)` is called after each save of a listing, once committed (ADR-060)."""
+    suivis.enregistrer(suivi)
 
 
 def register_collection(name: str, collection: Collection) -> None:

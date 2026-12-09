@@ -38,6 +38,10 @@ class OfferRepository(ABC):
         pass
 
     @abstractmethod
+    def to_check(self) -> list[Offer]:
+        """Offers waiting for an agent (declared, neither removed nor to review), oldest change first."""
+
+    @abstractmethod
     def save(self, offer: Offer) -> Offer:
         """Creates or replaces the offer of its listing in its collection; returns it as stored."""
 

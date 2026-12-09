@@ -41,6 +41,7 @@ DECISIONS = {
     'etablissements.MembreModel.retire_par_id': "erased with the holder's establishment (only the holder takes out)",
     'evasion.EvasionCollectionModel.internal_note_updated_by_id': STAFF,
     'evasion.EvasionOfferModel.removed_by_id': STAFF,
+    'evasion.EvasionOfferModel.checked_by_id': STAFF,
     'evasion.EvasionZoneNoticeModel.updated_by_id': STAFF,
     'evasion.EvasionZoneOpeningModel.updated_by_id': STAFF,
     'favoris.FavoriModel.user_id': ERASED,

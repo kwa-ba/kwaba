@@ -30,3 +30,11 @@ class FileRefused(Exception):
     def __init__(self, key: str):
         super().__init__(key)
         self.key = key
+
+
+class CheckRefused(Exception):
+    """Verdicts of the agent refused: collection → reason."""
+
+    def __init__(self, errors: dict[str, str]):
+        super().__init__(errors)
+        self.errors = errors

@@ -41,6 +41,10 @@ class EvasionOfferModel(models.Model):
     removed_at = models.DateTimeField(null=True, blank=True)
     removed_by_id = models.UUIDField(null=True, blank=True)
     removal_reason = models.TextField(blank=True, default='')
+    # Last check by an agent (ADR-060). Account of the users module.
+    checked_at = models.DateTimeField(null=True, blank=True)
+    checked_by_id = models.UUIDField(null=True, blank=True)
+    check_note = models.TextField(blank=True, default='')
 
     objects = EvasionOfferQuerySet.as_manager()
 

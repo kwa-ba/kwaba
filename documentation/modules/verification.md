@@ -65,6 +65,15 @@ Chaque décision est conservée (`VisiteModel` : agent, contrôles, commentaire,
 
 API : `POST /api/v1/verifications/visites/<annonce>/decision/` (multipart) avec `decision`, `controles` (JSON), `commentaire`, `photos`, et facultativement `latitude`, `longitude`, `precision` (mètres).
 
+## Contrôles demandés par les produits (ADR-060)
+
+Un produit se déclare au démarrage dans `verifications/visit_checks.py` (Kwa-Ba Évasion aujourd'hui) ; le module ne le connaît pas.
+
+- **Durée** : les créneaux et la réservation d'une visite ajoutent les minutes que le produit demande (une part par offre Évasion à vérifier sur place).
+- **Grille** : chaque visite de `GET visites/` porte `checks` (`{produit: [éléments]}`), avec les champs à vérifier et les réponses de l'hôte. Les documents privés s'ouvrent par une route réservée aux vérificateurs.
+- **Verdicts** à la décision : `checks` = `{"evasion": {"<collection>": {"compliant": true|false, "note": "…"}}}`. Non conforme demande une note de 10 caractères au moins, montrée à l'hôte. Des verdicts refusés arrêtent toute la décision.
+- **Annonces déjà publiées** : `GET product-checks/?mode=visit|remote` liste celles qui attendent un contrôle (nouvelle offre, revérification sur place ou à distance), avec la grille et le téléphone de l'hôte ; `POST product-checks/<annonce>/` `{checks}` enregistre les verdicts (journal : `controle_produit`). L'agent prend rendez-vous avec l'hôte par téléphone.
+
 ## Position d'une annonce déjà vérifiée
 
 Page **Positions** de l'espace agent (`/agent/positions`, agents et administrateurs) : la liste des annonces vérifiées qui ont encore le point placé par l'hôte (case « Aussi les positions déjà relevées » pour les autres), avec une recherche par nom, ville, quartier ou hôte.

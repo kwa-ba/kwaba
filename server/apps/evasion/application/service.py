@@ -145,7 +145,7 @@ class EvasionService:
         marked = []
         for offer in self.offers.of_listing(listing['id']):
             collection = self.catalog.collections.get(offer.collection)
-            reason = rules.review_reason(collection, listing['type'], zone or offer.zone, open_pairs)
+            reason = rules.review_reason(collection, listing['type'], zone or offer.zone, open_pairs, offer.zone)
             if reason and not offer.needs_review:
                 offer.mark_for_review(reason)
                 marked.append(self.offers.save(offer))
