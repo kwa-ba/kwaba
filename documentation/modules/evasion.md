@@ -162,7 +162,19 @@ Les inclus sont des étiquettes : aucun n'est un produit réservable ni payé à
 | Lac Togo Resort | Agbodrafo | lagune | tout compris | non |
 | Aného Bay Resort | Aného | mer | tout compris | oui |
 
-Relançable sans doublon ; refusé en production. `seed_evasion_demo` exige les annonces de `seed_demo` et applique les mêmes règles qu'un hôte (type d'annonce, petit-déjeuner inclus).
+D'autres établissements du littoral montrent les autres états d'une offre (`management/commands/_demo_states.py`) :
+
+| Annonce | Zone | État |
+|---|---|---|
+| Hôtel Baguida Lagune | Baguida | déclarée : à contrôler par l'agent à la prochaine visite |
+| Auberge des Cocotiers | Avépozo | non conforme, avec la note de l'agent (compte `agent.demo`) |
+| Résidence Glidji | Aného | à revoir (`zone_changed`) |
+| Villa Rive du Lac | Agbodrafo | vérifiée puis retirée par l'équipe (compte `admin.demo`), avec un motif |
+| Hôtel Petit-Popo | Aného | brouillon, sans offre |
+
+Nature et forêt et Culture et traditions restent en brouillon : la démo ne leur crée aucune offre.
+
+Relançable sans doublon : chaque relance remet les mêmes états ; refusé en production. `seed_evasion_demo` exige les annonces de `seed_demo` et applique les mêmes règles qu'un hôte (type d'annonce, petit-déjeuner inclus).
 
 ## Mise en service de l'application
 

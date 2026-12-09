@@ -1,6 +1,7 @@
 """Bord de mer offers of the demo establishments (Kwa-Ba Evasion, ADR-049, ADR-059): one per coastal zone, with
 varied boards, views and swimming answers, to try every filter of the collection. They are created as a host would,
-then marked verified as an agent would. Run seed_demo first: it creates the listings."""
+then marked verified as an agent would. Other establishments show the other states of an offer (_demo_states.py).
+Run seed_demo first: it creates the listings."""
 from django.core.management.base import BaseCommand, CommandError
 
 from apps.evasion.domain.entities import VERIFIED
@@ -8,7 +9,7 @@ from apps.evasion.infrastructure.container import evasion_service
 from apps.evasion.infrastructure.lookups.backoffice import listing_ids_by_name
 from config.demo import refuser_en_production
 
-SEASIDE = 'seaside'
+from ._demo_states import DRAFTS, SEASIDE, STATE_OFFERS, seed_states
 
 # Listing of seed_demo → its zone and its answers
 DEMO_OFFERS = {
@@ -62,7 +63,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         refuser_en_production()
-        missing = [name for name in DEMO_OFFERS if _demo_listing(name) is None]
+        missing = [name for name in (*DEMO_OFFERS, *STATE_OFFERS, *DRAFTS) if _demo_listing(name) is None]
         if missing:
             raise CommandError(f"Annonces de démonstration absentes ({', '.join(missing)}) : lancez seed_demo d'abord.")
         service = evasion_service()
@@ -72,4 +73,6 @@ class Command(BaseCommand):
             offer = service.save_offer(_demo_listing(name), SEASIDE, answers, board['coastal_zone'])
             offer.status, offer.recheck_mode = VERIFIED, ''
             service.offers.save(offer)
-        self.stdout.write(self.style.SUCCESS(f"{len(DEMO_OFFERS)} formule(s) « Bord de mer » prêtes."))
+        others = seed_states(service, _demo_listing)
+        self.stdout.write(self.style.SUCCESS(
+            f"{len(DEMO_OFFERS)} formule(s) « Bord de mer » vérifiée(s), {others} dans un autre état ou en brouillon."))
