@@ -11,3 +11,6 @@ class HebergementsListingLookup(ListingLookup):
 
     def is_published(self, listing_id: uuid.UUID) -> bool:
         return hebergements.est_publiee(listing_id)
+
+    def listing_types(self) -> list[str]:
+        return list(hebergements.TYPES)

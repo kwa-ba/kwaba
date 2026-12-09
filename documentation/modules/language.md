@@ -25,6 +25,15 @@ Dans `shared/language/locales/fr/<module>.json` (référence : toutes les clés 
 
 Les tests de `tests/unit/language` échouent si une clé utilisée dans le code manque en français, si une langue n'a pas exactement les mêmes clés que le français, ou si les variables d'une clé diffèrent d'une langue à l'autre.
 
+## Textes saisis en base
+
+Les textes que l'équipe saisit dans le back-office (collections Évasion, avis de zone…) se stockent en JSON, une entrée par langue : `{"fr": "Bord de mer", "en": "Seaside"}`. `shared/language/translated.py`, sans Django, les lit :
+
+- `resolve(valeur, langue)` : le texte dans la langue, sinon en français, sinon un texte vide ;
+- `has_reference(valeur)` : le français est présent, ce qui est le minimum pour afficher le texte ;
+- `unknown_languages(valeur)` : langues sans dossier dans `locales/`, à refuser ;
+- `cleaned(valeur)` : textes nettoyés, traductions vides retirées.
+
 ## Ajouter une langue
 
 Un dossier `locales/<langue>/` avec les mêmes fichiers que `fr/`, et la langue dans `LANGUAGES` (`config/settings.py`) pour les messages de Django et de DRF. Rien d'autre dans le code. Une clé absente d'une langue retombe sur le français.

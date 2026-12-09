@@ -28,15 +28,3 @@ class Offer:
 
     def restore(self) -> None:
         self.removed_at, self.removed_by_id, self.removal_reason = None, None, ''
-
-
-@dataclass
-class Zone:
-    """A seaside zone, switched open or closed by a super administrator (ADR-050)."""
-    code: str
-    is_open: bool
-    updated_at: datetime | None = None
-    updated_by_id: uuid.UUID | None = None
-
-    def switch(self, is_open: bool, by_id: uuid.UUID, at: datetime) -> None:
-        self.is_open, self.updated_by_id, self.updated_at = is_open, by_id, at

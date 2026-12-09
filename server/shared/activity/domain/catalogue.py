@@ -328,10 +328,17 @@ ACTIONS: dict[str, ActionSpec] = {
     'module_toggled': ActionSpec('Module activé ou désactivé', MODULES, SENSITIVE,
                                  summary=lambda d, t: _join(d.get('module', ''),
                                                             'activé' if d.get('enabled') else 'désactivé')),
-    # Kwa-Ba Evasion (ADR-050): seaside zones switched by a super admin, boards taken out of the collection
-    'evasion_zone_toggled': ActionSpec('Zone Bord de mer ouverte ou fermée', MODULES, SENSITIVE,
-                                       summary=lambda d, t: _join(d.get('zone_nom', ''),
+    # Kwa-Ba Evasion (ADR-050, ADR-058): zones switched by collection by a super admin, collections and zones managed
+    # by the team, boards taken out of the collection
+    'evasion_zone_toggled': ActionSpec('Zone Évasion ouverte ou fermée', MODULES, SENSITIVE,
+                                       summary=lambda d, t: _join(d.get('zone_nom', ''), d.get('collection', 'seaside'),
                                                                   'ouverte' if d.get('ouverte') else 'fermée')),
+    'evasion_collection_saved': ActionSpec('Collection Évasion modifiée', MODULES, IMPORTANT,
+                                           summary=lambda d, t: _join(d.get('collection_nom', ''), d.get('etat', ''))),
+    'evasion_zone_saved': ActionSpec('Zone Évasion modifiée', MODULES, ROUTINE,
+                                     summary=lambda d, t: d.get('zone_nom', '')),
+    'evasion_zone_notice_saved': ActionSpec("Avis d'une zone Évasion modifié", MODULES, IMPORTANT,
+                                            summary=lambda d, t: _join(d.get('zone_nom', ''), d.get('nature', ''))),
     'evasion_offer_removed': ActionSpec('Formule retirée du Bord de mer', LISTINGS, IMPORTANT, LISTING_RULES, _reason),
     'evasion_offer_restored': ActionSpec('Formule remise dans le Bord de mer', LISTINGS, IMPORTANT, LISTING_RULES),
     # Establishment space (ADR-051): the holder's team and the arrivals marked at the reception

@@ -1,9 +1,9 @@
 import pytest
 from django.utils import timezone
 
-from apps.evasion.models import EvasionOfferModel, EvasionZoneModel
+from apps.evasion.models import EvasionOfferModel
 
-from .conftest import LISTINGS, OFFERS, offer_url
+from .conftest import LISTINGS, OFFERS, close_for_seaside, offer_url
 
 
 def _names(response):
@@ -39,7 +39,7 @@ def test_filters_of_the_collection(api_client, coast, params, expected):
 
 
 def test_only_open_zones_are_shown(api_client, coast):
-    EvasionZoneModel.objects.exclude(code='baguida').update(is_open=False)
+    close_for_seaside('lome_beach', 'avepozo', 'agbodrafo', 'aneho')
 
     assert _names(api_client.get(LISTINGS, {'collection': 'seaside'})) == {'Baguida lodge'}
     assert api_client.get(offer_url(coast['aneho'])).status_code == 404

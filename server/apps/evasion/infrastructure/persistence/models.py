@@ -6,6 +6,9 @@ from shared.coastal_zones.api import FRENCH_NAMES, SEASIDE_ZONES
 
 from apps.evasion.domain.collections.seaside import BOARD_TYPES, VIEWS
 
+from .collection_models import EvasionCollectionModel
+from .place_models import EvasionZoneLocalityModel, EvasionZoneNoticeModel, EvasionZoneOpeningModel
+
 
 class EvasionOfferQuerySet(models.QuerySet):
     def in_collection(self):
@@ -51,18 +54,23 @@ class EvasionOfferModel(models.Model):
 
 
 class EvasionZoneModel(models.Model):
-    """A seaside zone and whether it is open to travellers (ADR-050), switched by a super admin in the back-office.
-    Open to travellers only while the module is shown (MODULE_EVASION)."""
+    """A zone of Evasion in a country (ADR-058): Bord de mer zones keep the codes of shared/coastal_zones, the inland
+    regions have their own. Open or closed by collection (EvasionZoneOpeningModel)."""
 
-    code = models.CharField(primary_key=True, max_length=20,
-                            choices=[(code, FRENCH_NAMES[code]) for code in SEASIDE_ZONES])
-    is_open = models.BooleanField(default=True)
-    # None while the zone was never switched (as created by the migration). Account of the users module.
-    updated_at = models.DateTimeField(null=True, blank=True)
-    updated_by_id = models.UUIDField(null=True, blank=True)
+    code = models.SlugField(primary_key=True, max_length=40)
+    # ISO 3166-1 alpha-2
+    country = models.CharField(max_length=2, default='TG')
+    # Translated (dict language → text, ADR-046)
+    name = models.JSONField(default=dict)
+    position = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
         app_label = 'evasion'
+        ordering = ['position', 'code']
 
     def __str__(self):
-        return f"{FRENCH_NAMES[self.code]} ({'ouverte' if self.is_open else 'fermée'})"
+        return self.name.get('fr') or self.code
+
+
+__all__ = ['EvasionCollectionModel', 'EvasionOfferModel', 'EvasionZoneLocalityModel', 'EvasionZoneModel',
+           'EvasionZoneNoticeModel', 'EvasionZoneOpeningModel']

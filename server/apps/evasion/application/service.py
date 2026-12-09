@@ -1,41 +1,41 @@
 """Use cases of the Evasion module (ADR-049, ADR-050)."""
 import uuid
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable
 
-from apps.evasion.application.ports import Clock, ListingLookup, OfferRepository, ZoneRepository
+from apps.evasion.application.catalog_service import CatalogService
+from apps.evasion.application.ports import Clock, ListingLookup, OfferRepository
 from apps.evasion.domain import rules
 from apps.evasion.domain.collections import seaside
-from apps.evasion.domain.entities import Offer, Zone
+from apps.evasion.domain.entities import Offer
 from apps.evasion.domain.exceptions import RemovedByTeam
+from apps.evasion.domain.places import Opening
+
+# The only collection of the offers until they move to one offer per collection
+SEASIDE = 'seaside'
 
 
 class EvasionService:
-    def __init__(self, *, offers: OfferRepository, zones: ZoneRepository, listings: ListingLookup, clock: Clock,
-                 zone_order: Sequence[str], is_module_active: Callable[[], bool]):
+    def __init__(self, *, offers: OfferRepository, catalog: CatalogService, listings: ListingLookup, clock: Clock,
+                 is_module_active: Callable[[], bool]):
         self.offers = offers
-        self.zones = zones
+        self.catalog = catalog
         self.listings = listings
         self.clock = clock
-        self.zone_order = zone_order
         self.is_module_active = is_module_active
 
     # Zones
 
     def switched_open_zones(self) -> list[str]:
-        """Zones switched open in the back-office, from west to east, whether the module is shown or not."""
-        return rules.in_order(self.zone_order, self.zones.open_codes())
+        """Zones switched open for Bord de mer, by position, whether the module is shown or not."""
+        return self.catalog.open_zone_codes(SEASIDE)
 
     def open_zones(self) -> list[str]:
         """Zones open to travellers: none while the module is hidden."""
         return self.switched_open_zones() if self.is_module_active() else []
 
-    def switch_zone(self, code: str, is_open: bool, by_id: uuid.UUID) -> Zone | None:
-        zone = self.zones.get(code)
-        if zone is None:
-            return None
-        zone.switch(is_open, by_id, self.clock.now())
-        self.zones.save(zone)
-        return zone
+    def switch_zone(self, code: str, is_open: bool, by_id: uuid.UUID) -> Opening | None:
+        """Opens or closes a zone for Bord de mer (back-office screen of ADR-050)."""
+        return self.catalog.switch_opening(SEASIDE, code, is_open, by_id)
 
     # Offers
 
