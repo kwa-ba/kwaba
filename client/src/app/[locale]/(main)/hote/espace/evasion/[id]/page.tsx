@@ -1,7 +1,7 @@
 "use client";
 
-import { HostOfferPage } from "@/features/evasion";
+import { HostEvasionPage } from "@/features/evasion";
 
 export default function EvasionOfferPage() {
-  return <HostOfferPage />;
+  return <HostEvasionPage />;
 }

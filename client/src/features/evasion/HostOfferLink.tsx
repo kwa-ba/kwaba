@@ -1,19 +1,18 @@
 "use client";
 
-import { Waves } from "lucide-react";
+import { Compass } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { isEligibleListingType } from "./catalog";
-import { useEvasionActive } from "./hooks";
+import { useEvasionCollections } from "./hooks";
 
-/** Link of the host space to the seaside offer of a hotel room or serviced residence; nothing otherwise. */
+/** Link of the host space to the Evasion page of a listing, when an active collection accepts its type (ADR-062). */
 export default function HostOfferLink({ listingId, listingType, className }: { listingId: string; listingType: string; className?: string }) {
   const t = useTranslations("evasion.host");
-  const active = useEvasionActive();
-  if (!active || !isEligibleListingType(listingType)) return null;
+  const { data: collections } = useEvasionCollections();
+  if (!collections?.some((c) => c.accepted_listing_types.includes(listingType))) return null;
   return (
     <Link href={`/hote/espace/evasion/${listingId}`} className={className}>
-      <Waves size={14} aria-hidden /> {t("link")}
+      <Compass size={14} aria-hidden /> {t("link")}
     </Link>
   );
 }

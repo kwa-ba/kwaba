@@ -1,30 +1,3 @@
-/** Seaside zones, from west to east (server/shared/coastal_zones). */
-export type CoastalZone = "lome_beach" | "baguida" | "avepozo" | "agbodrafo" | "aneho";
-export type SeaView = "sea" | "lagoon" | "garden";
-export type BoardType = "room_only" | "breakfast" | "half_board" | "full_board" | "all_inclusive";
-
-/** Former seaside board, still entered by the host form until it moves to the collections' forms (ADR-059). */
-export interface SeasideBoard {
-  listing_id: string;
-  coastal_zone: CoastalZone;
-  view: SeaView | "";
-  board_type: BoardType;
-  inclusions: string[];
-  /** Lifeguards on the beach; null while the host has not said. */
-  supervised_beach: boolean | null;
-  swimming_rules: string;
-  /** Host only: null while the board is in the collection. */
-  removal?: OfferRemoval | null;
-}
-
-/** Read by the host only: the team took the board out of the collection, and why (ADR-050). */
-export interface OfferRemoval {
-  removed_at: string;
-  reason: string;
-}
-
-export type OfferInput = Omit<SeasideBoard, "listing_id" | "removal">;
-
 // Collections and their fields (ADR-058, ADR-059)
 
 export type FieldType = "text" | "number" | "yes_no" | "choice" | "photo" | "document" | "phone";
