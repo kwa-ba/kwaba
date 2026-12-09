@@ -14,6 +14,11 @@ export async function readCollectionsAdmin(): Promise<CollectionsAdmin> {
   return (await api.get<CollectionsAdmin>(`${ADMIN}collections/`)).data;
 }
 
+/** A new collection, created as a draft: its questions, zones and activation come next. */
+export async function createCollection(data: Pick<CollectionTeam, "code" | "name" | "tagline" | "presentation" | "accepted_listing_types">): Promise<CollectionTeam> {
+  return (await api.post<CollectionTeam>(`${ADMIN}collections/`, data)).data;
+}
+
 export async function updateCollection(code: string, changes: Partial<CollectionTeam>): Promise<CollectionTeam> {
   return (await api.patch<CollectionTeam>(collection(code), changes)).data;
 }
