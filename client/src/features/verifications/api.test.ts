@@ -28,6 +28,16 @@ describe("verifications", () => {
     expect(api.post).toHaveBeenCalledWith(`/v1/agent/missions/piece/c1/${action}/`);
   });
 
+  it("relâche avec un motif, confie à un collègue et lit l'équipe", async () => {
+    await verifications.agirSurMission("piece", "c1", "liberer", "Hôte injoignable");
+    expect(api.post).toHaveBeenLastCalledWith("/v1/agent/missions/piece/c1/liberer/", { motif: "Hôte injoignable" });
+    await verifications.confierMission("piece", "c1", "a2");
+    expect(api.post).toHaveBeenLastCalledWith("/v1/agent/missions/piece/c1/confier/", { agent: "a2" });
+    vi.mocked(api.get).mockResolvedValueOnce({ data: { results: [] } });
+    await verifications.lireEquipe();
+    expect(api.get).toHaveBeenLastCalledWith("/v1/agent/equipe/");
+  });
+
   it("enregistre les décisions", async () => {
     const corps = new FormData();
     await verifications.deciderVisite("l1", corps);

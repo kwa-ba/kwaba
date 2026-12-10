@@ -1,0 +1,11 @@
+Bonjour {{ prenom }},
+
+{{ par }} vous confie une mission de terrain.
+
+{{ type_libelle }} : {{ mission.titre }}{% if mission.ville %} ({{ mission.ville }}){% endif %}
+{% if mission.sous_titre %}{{ mission.sous_titre }}
+{% endif %}
+Elle est maintenant dans « Mes missions » :
+{{ url }}
+
+L'équipe Kwa-Ba

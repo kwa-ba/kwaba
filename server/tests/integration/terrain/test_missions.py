@@ -137,14 +137,16 @@ class TestFiche:
     def test_the_card_says_what_i_can_do(self, client_for, agents, admin, annonce):
         kofi, afi = (client_for(a) for a in agents)
         libre = afi.get(_url('logement', annonce.id)).data
-        assert libre['droits'] == {'prendre': True, 'liberer': False, 'decider': True}
+        assert libre['droits'] == {'prendre': True, 'liberer': False, 'confier': False, 'decider': True}
         assert libre['titre'] == 'Villa des cocotiers' and set(libre['controles']) == set(TOUT_CONFORME)
 
         kofi.post(_url('logement', annonce.id, 'prendre'))
-        assert afi.get(_url('logement', annonce.id)).data['droits'] == {'prendre': False, 'liberer': False, 'decider': False}
-        assert kofi.get(_url('logement', annonce.id)).data['droits'] == {'prendre': False, 'liberer': True, 'decider': True}
+        assert afi.get(_url('logement', annonce.id)).data['droits'] == {
+            'prendre': False, 'liberer': False, 'confier': False, 'decider': False}
+        assert kofi.get(_url('logement', annonce.id)).data['droits'] == {
+            'prendre': False, 'liberer': True, 'confier': True, 'decider': True}
         assert client_for(admin).get(_url('logement', annonce.id)).data['droits'] == {
-            'prendre': False, 'liberer': True, 'decider': True}
+            'prendre': False, 'liberer': True, 'confier': True, 'decider': True}
 
     def test_unknown_or_finished_missions(self, client_for, agents, make_hebergement):
         kofi = client_for(agents[0])
@@ -205,3 +207,46 @@ def test_the_team_changes_a_deadline_in_the_parameters(client_for, agents, piece
     resultats = client_for(agents[0]).get(MISSIONS, {'vue': 'a_faire'}).data['results']
 
     assert resultats[0]['en_retard'] is True
+
+
+class TestRendreEtConfier:
+    """Point 4 of the agent space: release with a reason, hand over to a colleague, an administrator gives a mission."""
+
+    def test_the_reason_of_a_release_is_shown_to_the_next_agent(self, client_for, agents, piece):
+        kofi, afi = (client_for(a) for a in agents)
+        kofi.post(_url('piece', piece.hote_id, 'prendre'))
+        reponse = kofi.post(_url('piece', piece.hote_id, 'liberer'), {'motif': '  Hôte injoignable   depuis lundi '},
+                            format='json')
+        assert reponse.status_code == 200
+        assert afi.get(_url('piece', piece.hote_id)).data['dernier_motif_liberation'] == 'Hôte injoignable depuis lundi'
+
+    def test_an_agent_hands_their_mission_over_to_a_colleague(self, client_for, agents, piece, mailoutbox,
+                                                              django_capture_on_commit_callbacks):
+        kofi, afi = (client_for(a) for a in agents)
+        kofi.post(_url('piece', piece.hote_id, 'prendre'))
+        equipe = kofi.get('/api/v1/agent/equipe/').data['results']
+        assert {p['id'] for p in equipe} >= {str(agents[0].pk), str(agents[1].pk)}
+
+        with django_capture_on_commit_callbacks(execute=True):
+            reponse = kofi.post(_url('piece', piece.hote_id, 'confier'), {'agent': str(agents[1].pk)}, format='json')
+
+        assert reponse.status_code == 200 and reponse.data['agent']['id'] == str(agents[1].pk)
+        assert _cibles(afi, 'miennes') == [('piece', str(piece.hote_id))]
+        assert mailoutbox[-1].to == [agents[1].email] and 'Mission confiée' in mailoutbox[-1].subject
+        fiche = afi.get(_url('piece', piece.hote_id)).data
+        assert fiche['mission']['confiee_par']['id'] == str(agents[0].pk) and fiche['droits']['decider']
+        # Kofi no longer has it: he cannot hand it over again
+        assert kofi.post(_url('piece', piece.hote_id, 'confier'), {'agent': str(agents[0].pk)},
+                         format='json').status_code == 403
+
+    def test_only_an_admin_gives_a_free_mission_and_only_to_an_agent(self, client_for, agents, admin, piece, make_user):
+        kofi = client_for(agents[0])
+        url = _url('piece', piece.hote_id, 'confier')
+        assert kofi.post(url, {'agent': str(agents[1].pk)}, format='json').status_code == 403
+        assert client_for(admin).post(url, {'agent': str(make_user(role='hote').pk)}, format='json').status_code == 400
+        assert client_for(admin).post(url, {'agent': 'n-importe'}, format='json').status_code == 400
+
+        reponse = client_for(admin).post(url, {'agent': str(agents[0].pk)}, format='json')
+
+        assert reponse.status_code == 200 and _cibles(kofi, 'miennes') == [('piece', str(piece.hote_id))]
+        assert client_for(admin).post(url, {'agent': str(agents[0].pk)}, format='json').status_code == 400
