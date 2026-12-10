@@ -137,16 +137,16 @@ class TestFiche:
     def test_the_card_says_what_i_can_do(self, client_for, agents, admin, annonce):
         kofi, afi = (client_for(a) for a in agents)
         libre = afi.get(_url('logement', annonce.id)).data
-        assert libre['droits'] == {'prendre': True, 'liberer': False, 'confier': False, 'decider': True}
+        assert libre['droits'] == {'prendre': True, 'liberer': False, 'confier': False, 'attendre': False, 'decider': True}
         assert libre['titre'] == 'Villa des cocotiers' and set(libre['controles']) == set(TOUT_CONFORME)
 
         kofi.post(_url('logement', annonce.id, 'prendre'))
         assert afi.get(_url('logement', annonce.id)).data['droits'] == {
-            'prendre': False, 'liberer': False, 'confier': False, 'decider': False}
+            'prendre': False, 'liberer': False, 'confier': False, 'attendre': False, 'decider': False}
         assert kofi.get(_url('logement', annonce.id)).data['droits'] == {
-            'prendre': False, 'liberer': True, 'confier': True, 'decider': True}
+            'prendre': False, 'liberer': True, 'confier': True, 'attendre': True, 'decider': True}
         assert client_for(admin).get(_url('logement', annonce.id)).data['droits'] == {
-            'prendre': False, 'liberer': True, 'confier': True, 'decider': True}
+            'prendre': False, 'liberer': True, 'confier': True, 'attendre': True, 'decider': True}
 
     def test_unknown_or_finished_missions(self, client_for, agents, make_hebergement):
         kofi = client_for(agents[0])
@@ -250,3 +250,51 @@ class TestRendreEtConfier:
 
         assert reponse.status_code == 200 and _cibles(kofi, 'miennes') == [('piece', str(piece.hote_id))]
         assert client_for(admin).post(url, {'agent': str(agents[0].pk)}, format='json').status_code == 400
+
+
+class TestNotesEtAttente:
+    """Point 5 of the agent space: notes kept on the check, and waiting for the partner until a follow-up day."""
+
+    def test_notes_stay_on_the_check_for_the_next_agent(self, client_for, agents, piece):
+        kofi, afi = (client_for(a) for a in agents)
+        url = _url('piece', piece.hote_id, 'notes')
+        assert kofi.post(url, {'texte': ' '}, format='json').status_code == 400
+        reponse = kofi.post(url, {'texte': 'Appeler après 18 h, elle travaille.'}, format='json')
+        assert reponse.status_code == 201 and reponse.data['results'][0]['auteur']['id'] == str(agents[0].pk)
+        [note] = afi.get(_url('piece', piece.hote_id)).data['notes']
+        assert note['texte'] == 'Appeler après 18 h, elle travaille.'
+
+    def test_a_mission_waiting_for_the_partner_is_not_overdue_until_the_follow_up_day(self, client_for, agents, piece):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        kofi, afi = (client_for(a) for a in agents)
+        PieceIdentiteModel.objects.filter(pk=piece.pk).update(soumise_le=timezone.now() - timedelta(days=3))
+        url = _url('piece', piece.hote_id, 'attente')
+        demain = str(timezone.localdate() + timedelta(days=1))
+        assert kofi.post(url, {'motif': 'Pièce renvoyée', 'relance_le': demain}, format='json').status_code == 404
+
+        kofi.post(_url('piece', piece.hote_id, 'prendre'))
+        assert afi.post(url, {'motif': 'Pièce renvoyée', 'relance_le': demain}, format='json').status_code == 403
+        assert kofi.post(url, {'motif': 'Pièce renvoyée', 'relance_le': str(timezone.localdate())},
+                         format='json').status_code == 400
+        assert kofi.post(url, {'motif': 'Pièce renvoyée',
+                               'relance_le': str(timezone.localdate() + timedelta(days=20))}, format='json').status_code == 400
+        reponse = kofi.post(url, {'motif': "L'hôte renvoie une pièce lisible", 'relance_le': demain}, format='json')
+        assert reponse.status_code == 200 and reponse.data['attente']['a_relancer'] is False
+
+        [ligne] = kofi.get(MISSIONS, {'vue': 'miennes'}).data['results']
+        assert ligne['en_retard'] is False and ligne['mission']['attente']['motif'] == "L'hôte renvoie une pièce lisible"
+        piece_tableau = {t['type']: t for t in kofi.get(TABLEAU).data['types']}['piece']
+        assert (piece_tableau['miennes_en_retard'], piece_tableau['miennes_a_relancer']) == (0, 0)
+
+        # The follow-up day has come: to follow up, and overdue again
+        from apps.terrain.models import MissionModel
+        MissionModel.objects.filter(statut='en_cours').update(relance_le=timezone.localdate())
+        [ligne] = kofi.get(MISSIONS, {'vue': 'miennes'}).data['results']
+        assert ligne['en_retard'] is True and ligne['mission']['attente']['a_relancer'] is True
+        assert {t['type']: t for t in kofi.get(TABLEAU).data['types']}['piece']['miennes_a_relancer'] == 1
+
+        assert kofi.delete(url).status_code == 200
+        assert kofi.get(_url('piece', piece.hote_id)).data['mission']['attente'] is None

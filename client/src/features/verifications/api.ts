@@ -29,6 +29,25 @@ export async function confierMission(type: string, cible: string, agent: string)
   await api.post(`${MISSIONS}/${encodeURIComponent(type)}/${encodeURIComponent(cible)}/confier/`, { agent });
 }
 
+const urlMission = (type: string, cible: string) => `${MISSIONS}/${encodeURIComponent(type)}/${encodeURIComponent(cible)}`;
+
+/** Waiting for the partner until `relance_le` (YYYY-MM-DD): not overdue meanwhile. */
+export async function mettreEnAttente(type: string, cible: string, attente: { motif: string; relance_le: string }) {
+  await api.post(`${urlMission(type, cible)}/attente/`, attente);
+}
+
+/** The partner answered: the mission resumes. */
+export async function reprendreMission(type: string, cible: string) {
+  await api.delete(`${urlMission(type, cible)}/attente/`);
+}
+
+export interface NoteMission { id: string; texte: string; cree_le: string; auteur: { id: string; nom: string } | null }
+
+/** A note on the check, read by every agent who opens it. */
+export async function ajouterNote(type: string, cible: string, texte: string) {
+  return (await api.post<{ results: NoteMission[] }>(`${urlMission(type, cible)}/notes/`, { texte })).data.results;
+}
+
 /** The field agents and administrators, to hand a mission over. */
 export async function lireEquipe() {
   return (await api.get<{ results: { id: string; nom: string; moi: boolean }[] }>(`${EQUIPE}/`)).data.results;

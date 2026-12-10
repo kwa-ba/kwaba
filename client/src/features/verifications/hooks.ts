@@ -25,6 +25,8 @@ export interface MissionEtat {
   /** Handed over by a colleague or given by an administrator */
   confiee_le?: string | null;
   confiee_par?: { id: string; nom: string } | null;
+  /** Waiting for the partner until the follow-up day (then `a_relancer`) */
+  attente?: { motif: string; relance_le: string; a_relancer: boolean } | null;
 }
 
 /** A list row: to do, my missions, the team or the history. */
@@ -47,7 +49,7 @@ export interface MissionResume {
 
 export interface TableauAgent {
   types: { type: TypeMission; libelle: string; libres: number; miennes: number; equipe: number;
-    delai_heures?: number; en_retard?: number; miennes_en_retard?: number }[];
+    delai_heures?: number; en_retard?: number; miennes_en_retard?: number; miennes_a_relancer?: number }[];
   faites_ce_mois: number;
   admin: boolean;
 }

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import Link from "next/link";
-import { AlarmClock, CheckCircle2, ChevronRight, Home, IdCard, Images, MapPin, UserRound, XCircle } from "lucide-react";
+import { AlarmClock, CheckCircle2, ChevronRight, Home, Hourglass, IdCard, Images, MapPin, UserRound, XCircle } from "lucide-react";
 import { urlMission, type MissionResume, type TypeMission } from "../hooks";
 import { cn, formatDate } from "@/lib/utils";
 import { urgence } from "./urgence";
@@ -34,6 +34,13 @@ export default function CarteMission({ mission, action, historique }: {
         </span>
         {!historique && mission.echeance && <Urgence echeance={mission.echeance} enRetard={!!mission.en_retard} />}
         {etat && <Etat etat={etat} historique={historique} />}
+        {!historique && etat?.attente && (
+          <span className={cn("inline-flex items-center gap-1 mt-1.5 ml-1.5 text-xs font-bold rounded-full px-2 py-0.5",
+            etat.attente.a_relancer ? "bg-amber-50 text-amber-800" : "bg-blue-50 text-blue-800")}>
+            <Hourglass size={12} aria-hidden />
+            {etat.attente.a_relancer ? "À relancer" : `En attente · relance le ${formatDate(etat.attente.relance_le, { day: "numeric", month: "short" })}`}
+          </span>
+        )}
       </span>
     </>
   );

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSession } from "next-auth/react";
-import { AlarmClock, ArrowRight, CheckCircle2, ClipboardList, Home, IdCard, Images, UserCheck } from "lucide-react";
+import { AlarmClock, ArrowRight, CheckCircle2, ClipboardList, Home, Hourglass, IdCard, Images, UserCheck } from "lucide-react";
 import { useTableauAgent, type TypeMission } from "../hooks";
 
 const ICONES: Record<TypeMission, typeof Home> = { logement: Home, piece: IdCard, photos: Images };
@@ -16,6 +16,7 @@ export default function AccueilAgentPage() {
   const miennes = data?.types.reduce((n, t) => n + t.miennes, 0) ?? 0;
   const retardLibres = data?.types.reduce((n, t) => n + (t.en_retard ?? 0), 0) ?? 0;
   const retardMiennes = data?.types.reduce((n, t) => n + (t.miennes_en_retard ?? 0), 0) ?? 0;
+  const aRelancer = data?.types.reduce((n, t) => n + (t.miennes_a_relancer ?? 0), 0) ?? 0;
 
   return (
     <div>
@@ -28,6 +29,13 @@ export default function AccueilAgentPage() {
         <p className="mt-6 bg-red-50 text-red-700 rounded-2xl p-4 text-sm">Accès réservé aux agents de terrain.</p>
       ) : (
         <>
+          {aRelancer > 0 && (
+            <Link href="/agent/missions" className="mt-6 flex items-center gap-3 rounded-2xl bg-amber-50 text-amber-900 p-4 text-sm font-semibold">
+              <Hourglass size={20} aria-hidden className="shrink-0" />
+              <span className="flex-1">{aRelancer} mission{aRelancer > 1 ? "s" : ""} en attente à relancer aujourd&apos;hui</span>
+              <ArrowRight size={18} aria-hidden className="shrink-0" />
+            </Link>
+          )}
           {(retardMiennes > 0 || retardLibres > 0) && (
             <Link href={retardMiennes > 0 ? "/agent/missions" : "/agent/a-faire"}
               className="mt-6 flex items-center gap-3 rounded-2xl bg-red-50 text-red-800 p-4 text-sm font-semibold">
