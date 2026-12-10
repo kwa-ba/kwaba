@@ -47,7 +47,7 @@ function AFaire() {
   return (
     <div>
       <h1 className="font-heading font-bold text-2xl text-dark">À faire</h1>
-      <p className="text-sm text-gray-500 mt-1">La file commune, les plus anciennes d&apos;abord. Une mission prise disparaît de la liste des autres agents.</p>
+      <p className="text-sm text-gray-500 mt-1">La file commune, les plus urgentes d&apos;abord (en retard en tête). Une mission prise disparaît de la liste des autres agents.</p>
 
       <div className="flex gap-2 overflow-x-auto mt-5 pb-1 -mx-4 px-4 sm:mx-0 sm:px-0" role="group" aria-label="Type de mission">
         {[{ code: "" as const, court: "Toutes" }, ...TYPES_MISSION].map((t) => (

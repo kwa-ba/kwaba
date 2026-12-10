@@ -10,7 +10,7 @@ from apps.users import api as users
 
 from . import services
 from .models import MissionModel
-from .types import TYPES, a_faire, cle
+from .types import TYPES, a_faire, cle, delai_heures, urgence
 
 VUES = ('a_faire', 'miennes', 'equipe')
 LIMITE = 200
@@ -56,20 +56,26 @@ def _codes(request) -> list[str]:
 
 
 class TableauView(APIView):
-    """GET: home of the agent space. Per type: free missions, mine, those of the other agents."""
+    """GET: home of the agent space. Per type: free missions, mine, those of the other agents, and how many of
+    them are past their deadline (`en_retard`: free ones, `miennes_en_retard`: mine)."""
     permission_classes = [EstAgent]
 
     def get(self, request):
         codes = list(TYPES)
         en_cours = _en_cours_par_type(codes)
+        maintenant = timezone.now()
         types = []
         for code in codes:
             tm = TYPES[code]
-            cibles = {cle(tm, objet) for objet in tm.a_faire()}
-            prises = {cible: m for cible, m in en_cours[code].items() if cible in cibles}
-            miennes = sum(1 for m in prises.values() if m.agent_id == request.user.pk)
-            types.append({'type': code, 'libelle': tm.libelle, 'libres': len(cibles) - len(prises),
-                          'miennes': miennes, 'equipe': len(prises) - miennes})
+            heures = delai_heures(tm)
+            retard = {cle(tm, objet): urgence(tm.resume(objet).get('date'), heures, maintenant)['en_retard']
+                      for objet in tm.a_faire()}
+            prises = {cible: m for cible, m in en_cours[code].items() if cible in retard}
+            miennes = [cible for cible, m in prises.items() if m.agent_id == request.user.pk]
+            types.append({'type': code, 'libelle': tm.libelle, 'libres': len(retard) - len(prises),
+                          'miennes': len(miennes), 'equipe': len(prises) - len(miennes), 'delai_heures': heures,
+                          'en_retard': sum(1 for cible, tard in retard.items() if tard and cible not in prises),
+                          'miennes_en_retard': sum(1 for cible in miennes if retard[cible])})
         debut_mois = timezone.localdate().replace(day=1)
         faites = MissionModel.objects.filter(agent_id=request.user.pk, statut='terminee', terminee_le__date__gte=debut_mois)
         return Response({
@@ -81,7 +87,8 @@ class TableauView(APIView):
 
 class MissionsView(APIView):
     """GET ?vue=a_faire|miennes|equipe|historique&type=&q=: the shared queue, my missions, the team's, or
-    the history (mine; everybody's for an administrator). Oldest first, except for the history."""
+    the history (mine; everybody's for an administrator). Most urgent first (nearest deadline, overdue ones on
+    top), except for the history, newest first. Each mission carries its `echeance` and whether it is `en_retard`."""
     permission_classes = [EstAgent]
 
     def get(self, request):
@@ -96,8 +103,10 @@ class MissionsView(APIView):
         en_cours = _en_cours_par_type(codes)
         agents = users.comptes(m.agent_id for par_cible in en_cours.values() for m in par_cible.values())
         resultats = []
+        maintenant = timezone.now()
         for code in codes:
             tm = TYPES[code]
+            heures = delai_heures(tm)
             for objet in tm.a_faire()[:LIMITE]:
                 cible = cle(tm, objet)
                 mission = en_cours[code].get(cible)
@@ -111,8 +120,9 @@ class MissionsView(APIView):
                 if q and q not in f"{resume['titre']} {resume.get('ville', '')} {resume.get('adresse', '')}".lower():
                     continue
                 resultats.append({'type': code, 'type_libelle': tm.libelle, 'cible': cible, **resume,
+                                  **urgence(resume.get('date'), heures, maintenant),
                                   'mission': _mission_json(mission, request.user, agents)})
-        resultats.sort(key=lambda r: r['date'])
+        resultats.sort(key=lambda r: (r['echeance'] is None, r['echeance'] or r['date']))
         return Response({'results': resultats, 'count': len(resultats)})
 
     def _historique(self, request, q: str) -> dict:

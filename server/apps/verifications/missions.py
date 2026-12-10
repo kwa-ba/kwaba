@@ -87,7 +87,11 @@ def _piece_detail(p: PieceIdentiteModel) -> dict:
 
 
 TYPES_MISSIONS = [
-    TypeMission('logement', 'Logements à visiter', _logements, lambda v: v['id'], _logement_resume, _logement_detail),
-    TypeMission('piece', "Pièces d'identité", _pieces, lambda p: p.hote_id, _piece_resume, _piece_detail),
-    TypeMission('photos', 'Photos à contrôler', _photos, lambda a: a['id'], _photos_resume, _photos_detail),
+    # Deadlines: a remote check of a document within a day, added photos within two, a visit on site within three
+    TypeMission('logement', 'Logements à visiter', _logements, lambda v: v['id'], _logement_resume, _logement_detail,
+                delai_heures=72),
+    TypeMission('piece', "Pièces d'identité", _pieces, lambda p: p.hote_id, _piece_resume, _piece_detail,
+                delai_heures=24),
+    TypeMission('photos', 'Photos à contrôler', _photos, lambda a: a['id'], _photos_resume, _photos_detail,
+                delai_heures=48),
 ]

@@ -36,11 +36,15 @@ export interface MissionResume {
   date: string;
   photo?: string | null;
   etiquette?: string;
+  /** Deadline (request date + the type's delay); absent in the history */
+  echeance?: string | null;
+  en_retard?: boolean;
   mission: MissionEtat | null;
 }
 
 export interface TableauAgent {
-  types: { type: TypeMission; libelle: string; libres: number; miennes: number; equipe: number }[];
+  types: { type: TypeMission; libelle: string; libres: number; miennes: number; equipe: number;
+    delai_heures?: number; en_retard?: number; miennes_en_retard?: number }[];
   faites_ce_mois: number;
   admin: boolean;
 }
