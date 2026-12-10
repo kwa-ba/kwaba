@@ -434,6 +434,8 @@ export interface ChauffeurAdmin {
   aeroports: string[];
   categorie: CategorieTransfert;
   categorie_libelle?: string;
+  /** Every range they can drive, the main one (`categorie`) first. */
+  gammes?: CategorieTransfert[];
   vehicule: string;
   immatriculation: string;
   /** The vehicle record they drive (module locations): it gives the range, the name and the plate (T-H2). */
