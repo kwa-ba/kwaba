@@ -1,4 +1,4 @@
-Bonjour {{ prenom }},
+{% autoescape off %}Bonjour {{ prenom }},
 
 Ces missions vous attendent aujourd'hui :
 {% for l in lignes %}
@@ -9,4 +9,4 @@ Ces missions vous attendent aujourd'hui :
 Si vous ne pouvez pas vous en occuper, relâchez-la avec un motif ou confiez-la à un collègue :
 {{ url }}
 
-L'équipe Kwa-Ba
+L'équipe Kwa-Ba{% endautoescape %}
