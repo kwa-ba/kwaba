@@ -99,3 +99,17 @@ def test_personne_ne_controle_les_photos_de_sa_propre_annonce(hote, annonce, cli
 def test_un_voyageur_ne_controle_pas(hote, annonce, client_for, make_user):
     _modifier(hote, annonce, [*VUES, F])
     assert _decider(client_for(make_user()), annonce, []).status_code == 403
+
+
+def test_les_controles_des_photos_sont_tous_coches(hote, annonce, client_for, make_user):
+    """The agent ticks the checklist of the kept photos before validating (when the app sends it)."""
+    _modifier(hote, annonce, [*VUES, F])
+    agent = client_for(make_user(role='agent'))
+    controles = agent.get(f'/api/v1/agent/missions/photos/{annonce.id}/').data['controles']
+    url = f'/api/v1/verifications/photos/{annonce.id}/decision/'
+
+    incomplet = agent.post(url, {'retirer': [], 'controles': {'logement': True}}, format='json')
+    assert incomplet.status_code == 400 and 'Cochez' in incomplet.data['detail']
+
+    reponse = agent.post(url, {'retirer': [], 'controles': {c: True for c in controles}}, format='json')
+    assert reponse.status_code == 200

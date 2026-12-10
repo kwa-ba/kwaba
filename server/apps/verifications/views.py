@@ -82,6 +82,15 @@ class MaPieceIdentiteView(APIView):
         return Response(_piece_json(piece), status=status.HTTP_201_CREATED)
 
 
+def _controles(request) -> dict | None | bool:
+    """The ticks of the agent: a dict, None when absent, False when malformed."""
+    valeur = request.data.get('controles')
+    if valeur in (None, ''):
+        return None
+    valeur = json_field(valeur, None) if isinstance(valeur, str) else valeur
+    return valeur if isinstance(valeur, dict) else False
+
+
 def json_field(value, default):
     """A JSON object sent in a multipart form (a string) or in a JSON body; None when malformed."""
     if value in (None, ''):
@@ -151,7 +160,8 @@ class PiecesView(APIView):
 
 
 class PieceDecisionView(APIView):
-    """POST {decision: verifiee | refusee, motif}: result of the check of a host's identity document."""
+    """POST {decision: verifiee | refusee, motif, controles}: result of the check of a host's identity document.
+    `controles` ({cle: true} for each of CONTROLES_PIECE) is required to verify when it is sent."""
     permission_classes = [EstVerificateur]
 
     def post(self, request, user_id):
@@ -159,12 +169,15 @@ class PieceDecisionView(APIView):
         if not hote:
             return Response({'detail': 'Hôte introuvable.'}, status=status.HTTP_404_NOT_FOUND)
         decision = str(request.data.get('decision', ''))
+        controles = _controles(request)
+        if controles is False:
+            return Response({'controles': ['Format invalide.']}, status=status.HTTP_400_BAD_REQUEST)
         try:
             # In the shared queue: refused if another agent took this document; their mission is closed otherwise
             with transaction.atomic():
                 terrain.verifier_peut_decider('piece', hote.pk, request.user)
                 piece = services.decider_piece(hote, request.user, decision=decision,
-                                               motif=str(request.data.get('motif', '')))
+                                               motif=str(request.data.get('motif', '')), controles=controles)
                 terrain.terminer('piece', hote.pk, request.user,
                                  decision='validee' if piece.statut == 'verifiee' else 'refusee',
                                  titre=terrain.nom(hote), sous_titre=piece.get_type_piece_display())
@@ -173,7 +186,8 @@ class PieceDecisionView(APIView):
         except services.VerificationErreur as exc:
             return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         activity.record('identite_verifiee' if piece.statut == 'verifiee' else 'identite_refusee', request,
-                        actor=request.user, hote=str(hote.pk), hote_email=hote.email)
+                        actor=request.user, hote=str(hote.pk), hote_email=hote.email,
+                        **({'controles': controles} if controles and piece.statut == 'verifiee' else {}))
         return Response(_piece_json(piece))
 
 
@@ -239,7 +253,8 @@ class DecisionView(APIView):
 
 
 class PhotosDecisionView(APIView):
-    """POST {retirer: [url], motif}: the photos added to a verified listing are checked; the ones listed leave it."""
+    """POST {retirer: [url], motif, controles}: the photos added to a verified listing are checked; the ones listed
+    leave it. `controles` ({cle: true} for each of CONTROLES_PHOTOS) is required when it is sent."""
     permission_classes = [EstVerificateur]
 
     def post(self, request, pk):
@@ -249,11 +264,14 @@ class PhotosDecisionView(APIView):
         retirer = request.data.get('retirer') or []
         if not isinstance(retirer, list) or not all(isinstance(u, str) for u in retirer):
             return Response({'retirer': ['Liste de photos attendue.']}, status=status.HTTP_400_BAD_REQUEST)
+        controles = _controles(request)
+        if controles is False:
+            return Response({'controles': ['Format invalide.']}, status=status.HTTP_400_BAD_REQUEST)
         try:
             with transaction.atomic():
                 terrain.verifier_peut_decider('photos', pk, request.user)
                 resultat = services.decider_photos(pk, request.user, retirer=retirer,
-                                                   motif=str(request.data.get('motif', '')))
+                                                   motif=str(request.data.get('motif', '')), controles=controles)
                 nombre = len(resultat['retirees'])
                 terrain.terminer('photos', pk, request.user, decision='validee', titre=annonce['name'],
                                  sous_titre=f"{nombre} photo(s) retirée(s)" if nombre else 'Photos gardées',
@@ -263,7 +281,8 @@ class PhotosDecisionView(APIView):
         except services.VerificationErreur as exc:
             return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         activity.record('photos_controlees', request, actor=request.user, hebergement=str(pk),
-                        annonce=annonce['name'], retirees=len(resultat['retirees']))
+                        annonce=annonce['name'], retirees=len(resultat['retirees']),
+                        **({'controles': controles} if controles else {}))
         return Response({'retirees': resultat['retirees'], 'images': resultat['images']})
 
 
