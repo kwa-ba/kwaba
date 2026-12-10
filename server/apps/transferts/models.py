@@ -73,6 +73,9 @@ class ChauffeurModel(models.Model):
     # and the plate below follow it. Without it (drivers registered before the harmonisation), they are typed here.
     vehicule_id = models.BigIntegerField(null=True, blank=True, db_index=True)
     categorie = models.CharField(max_length=20, help_text='Gamme du référentiel mobilité (code)')
+    # Every range they can drive (codes of the mobility referential), the main one (`categorie`) first: a driver of
+    # the owners' vehicles often drives a saloon as well as a SUV or a van. Empty for the records before the list
+    gammes = models.JSONField(default=list, blank=True, help_text='Gammes conduites, la principale en premier')
     vehicule = models.CharField(max_length=120, help_text='Marque, modèle et couleur')
     immatriculation = models.CharField(max_length=20)
     actif = models.BooleanField(default=True)

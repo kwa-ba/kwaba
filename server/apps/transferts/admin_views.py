@@ -143,7 +143,7 @@ class ChauffeurSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ChauffeurModel
-        fields = ['id', 'prenom', 'nom', 'telephone', 'email', 'aeroports', 'categorie', 'categorie_libelle',
+        fields = ['id', 'prenom', 'nom', 'telephone', 'email', 'aeroports', 'categorie', 'categorie_libelle', 'gammes',
                   'vehicule', 'immatriculation', 'vehicule_id', 'vehicule_fiche', 'compte', 'compte_email',
                   'date_naissance', 'langues', 'types_missions', 'disponibilites', 'contact_urgence_nom',
                   'contact_urgence_telephone', 'groupe_sanguin', 'titulaire_mobile_money', 'quartier', 'nationalite', 'consentement',
@@ -155,7 +155,7 @@ class ChauffeurSerializer(serializers.ModelSerializer):
         read_only_fields = ['excellence', 'niveau', 'niveau_depuis', 'photo_validee', 'consentement_donnees_le',
                             'consentement_donnees_version', 'fondateur_fin', 'vehicule', 'immatriculation']
         extra_kwargs = {'vehicule': {'required': False}, 'immatriculation': {'required': False},
-                        'categorie': {'required': False}}
+                        'categorie': {'required': False}, 'gammes': {'required': False}}
 
     def get_photo(self, obj):
         return obj.photo.url if obj.photo else None
@@ -213,6 +213,21 @@ class ChauffeurSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError('Gamme inconnue (Mobilité → Gammes).')
         return code
 
+    def validate_gammes(self, valeur):
+        if not isinstance(valeur, list) or any(not isinstance(v, str) for v in valeur):
+            raise serializers.ValidationError('Liste de gammes attendue, par ex. ["berline", "suv"].')
+        codes = list(dict.fromkeys(mobilite.normaliser(v) for v in valeur))
+        inconnues = [c for c in codes if not mobilite.existe(c)]
+        if inconnues:
+            raise serializers.ValidationError(f"Gamme inconnue (Mobilité → Gammes) : {', '.join(inconnues)}.")
+        return codes
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        # Records before the list: their only range
+        data['gammes'] = data.get('gammes') or ([instance.categorie] if instance.categorie else [])
+        return data
+
     def _lier_compte(self, data):
         if 'compte_email' not in data:
             return
@@ -240,12 +255,25 @@ class ChauffeurSerializer(serializers.ModelSerializer):
             if v is None or not v['proprietaire_id']:
                 raise serializers.ValidationError({'vehicule_id': ['Véhicule introuvable ou sans propriétaire.']})
             data.update(categorie=v['gamme'], vehicule=v['nom'], immatriculation=v['immatriculation'] or '-')
+            data['gammes'] = self._gammes(data, principale=v['gamme'])
             return
         if 'vehicule_id' in data and getattr(self.instance, 'vehicule_id', None):
             # The record was unlinked: its name and plate go with it
             data.update(vehicule='', immatriculation='')
+        if 'gammes' in data:
+            if not data['gammes']:
+                raise serializers.ValidationError({'gammes': ['Choisissez au moins une gamme, ou la fiche du véhicule conduit.']})
+            data['categorie'] = data['gammes'][0]
+            return
         if not data.get('categorie', getattr(self.instance, 'categorie', '')):
             raise serializers.ValidationError({'categorie': ['Choisissez la gamme, ou la fiche du véhicule conduit.']})
+        if 'categorie' in data:
+            data['gammes'] = self._gammes(data, principale=data['categorie'])
+
+    def _gammes(self, data, *, principale: str) -> list[str]:
+        """The ranges driven, the main one first: those sent, else those of the record."""
+        autres = data.get('gammes', getattr(self.instance, 'gammes', None) or [])
+        return list(dict.fromkeys([principale, *autres]))
 
     def validate_aeroports(self, aeroports):
         """F-09: an airport abroad can be ticked only when the driver's clearance is active for its country."""
