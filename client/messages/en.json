@@ -158,7 +158,13 @@
     "partenaireVoitureTexte": "Rentals and airport transfers",
     "partenaireChauffeur": "Become a driver",
     "partenaireChauffeurTexte": "Missions paid by Mobile Money",
-    "partenaireTout": "All about partners"
+    "partenaireTout": "All about partners",
+    "espacePartenaire": "Partner space",
+    "partenaireLogementEspace": "My home, my bookings",
+    "espaceProprietaire": "My car owner space",
+    "espaceProprietaireTexte": "My vehicles, rentals and earnings",
+    "espaceChauffeur": "My driver space",
+    "espaceChauffeurTexte": "My missions, record and earnings"
   },
   "logo": {
     "accueil": "Kwa-Ba, home"
@@ -815,7 +821,13 @@
       "candidature": "My application",
       "candidatureTexte": "Pick up where you left off",
       "appareils": "My devices",
-      "appareilsTexte": "See and sign out your sessions"
+      "appareilsTexte": "See and sign out your sessions",
+      "espaceProprietaire": "Car owner space",
+      "espaceProprietaireTexte": "Your vehicles, rentals and earnings",
+      "espaceChauffeur": "Driver space",
+      "espaceChauffeurTexte": "Your missions, record and earnings",
+      "devenirPartenaire": "Become a partner",
+      "devenirPartenaireTexte": "List your car or become a driver"
     },
     "verifie": "Email confirmed",
     "membreDepuis": "Member since {date}",

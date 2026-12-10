@@ -158,7 +158,13 @@
     "partenaireVoitureTexte": "Location et transferts aéroport",
     "partenaireChauffeur": "Devenir chauffeur",
     "partenaireChauffeurTexte": "Missions payées par Mobile Money",
-    "partenaireTout": "Tout savoir sur les partenaires"
+    "partenaireTout": "Tout savoir sur les partenaires",
+    "espacePartenaire": "Espace partenaire",
+    "partenaireLogementEspace": "Mon logement, mes réservations",
+    "espaceProprietaire": "Mon espace propriétaire",
+    "espaceProprietaireTexte": "Mes véhicules, mes locations, mes revenus",
+    "espaceChauffeur": "Mon espace chauffeur",
+    "espaceChauffeurTexte": "Mes missions, mon dossier, mes revenus"
   },
   "logo": {
     "accueil": "Kwa-Ba, accueil"
@@ -815,7 +821,13 @@
       "candidature": "Ma candidature",
       "candidatureTexte": "Reprenez là où vous en étiez",
       "appareils": "Mes appareils",
-      "appareilsTexte": "Voir et déconnecter vos sessions"
+      "appareilsTexte": "Voir et déconnecter vos sessions",
+      "espaceProprietaire": "Espace propriétaire",
+      "espaceProprietaireTexte": "Vos véhicules, vos locations et vos revenus",
+      "espaceChauffeur": "Espace chauffeur",
+      "espaceChauffeurTexte": "Vos missions, votre dossier et vos revenus",
+      "devenirPartenaire": "Devenir partenaire",
+      "devenirPartenaireTexte": "Proposez votre voiture ou devenez chauffeur"
     },
     "verifie": "Email confirmé",
     "membreDepuis": "Membre depuis {date}",
