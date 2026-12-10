@@ -150,7 +150,15 @@
     "mesFavoris": "My favourites",
     "fermerMenu": "Close menu",
     "location": "Car hire",
-    "maCandidature": "My application"
+    "maCandidature": "My application",
+    "devenirPartenaire": "Become a partner",
+    "partenaireLogement": "Rent out my home",
+    "partenaireLogementTexte": "Free listing, verification visit",
+    "partenaireVoiture": "List my car",
+    "partenaireVoitureTexte": "Rentals and airport transfers",
+    "partenaireChauffeur": "Become a driver",
+    "partenaireChauffeurTexte": "Missions paid by Mobile Money",
+    "partenaireTout": "All about partners"
   },
   "logo": {
     "accueil": "Kwa-Ba, home"
@@ -268,9 +276,6 @@
         "texte": "You have time to report a problem before the host is paid."
       }
     },
-    "devenezHote": "Become a Kwa-Ba host",
-    "devenezHoteTexte": "Earn extra income by sharing your home and show travellers your region.",
-    "commencer": "Get started",
     "confiance": {
       "verifies": "Hosts checked on site",
       "paiement": "Mobile Money or card",
@@ -309,10 +314,31 @@
       "titre": "They stayed with Kwa-Ba",
       "texte": "Reviews left only after a real stay."
     },
-    "hoteChiffres": {
-      "gratuit": "Free listing",
-      "agent": "Visit by a Kwa-Ba agent",
-      "versement": "Paid 24 h after arrival"
+    "partenaires": {
+      "surtitre": "Kwa-Ba partners",
+      "titre": "Earn with Kwa-Ba",
+      "texte": "Your home, your car or your driving skills: join a network of verified partners and welcome travellers from all over the world.",
+      "logement": {
+        "titre": "I have a home",
+        "texte": "Share it with travellers: you set your prices and your calendar.",
+        "cta": "Become a host"
+      },
+      "voiture": {
+        "titre": "I have a car",
+        "texte": "Rent it out with or without a driver, or for airport transfers.",
+        "cta": "List my car"
+      },
+      "chauffeur": {
+        "titre": "I'm a driver",
+        "texte": "Drive Kwa-Ba travellers: airport transfers and chauffeured rentals.",
+        "cta": "Become a driver"
+      },
+      "atouts": {
+        "inscription": "Free online sign-up",
+        "verification": "Profile checked by our team",
+        "versements": "Payouts by Mobile Money"
+      },
+      "toutSavoir": "All about partners"
     }
   },
   "auth": {
@@ -3705,5 +3731,10 @@
     "nouveauMotDePasse": "Choose a new password",
     "visuelTitre": "Your account stays yours",
     "visuelTexte": "One click cuts off anyone who signed in in your place."
+  },
+  "encartPartenaire": {
+    "titre": "Are you a driver or do you own a car?",
+    "texte": "Join Kwa-Ba partners: missions and rentals paid by Mobile Money.",
+    "cta": "Become a partner"
   }
 }

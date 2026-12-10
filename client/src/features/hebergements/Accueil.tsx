@@ -8,7 +8,7 @@ import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useQuery } from "@tanstack/react-query";
 import { motion, type Variants } from "framer-motion";
-import { Search, MapPin, ChevronRight, Check } from "lucide-react";
+import { Search, MapPin, ChevronRight, Check, ArrowRight, Car, Handshake, Home, UserRound } from "lucide-react";
 import { ArrowCounterClockwiseIcon, ChatsCircleIcon, ClockCountdownIcon, LightningIcon, SealCheckIcon, ShieldCheckIcon, UsersThreeIcon, WalletIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
@@ -36,6 +36,13 @@ const heroImages = [
   "bg-[url('/accueil/hero-8-mobile.jpg?v=2')] md:bg-[url('/accueil/hero-8.jpg?v=2')] 2xl:bg-[url('/accueil/hero-8-4k.jpg?v=2')]",
   "bg-[url('/accueil/hero-9-mobile.jpg?v=2')] md:bg-[url('/accueil/hero-9.jpg?v=2')] 2xl:bg-[url('/accueil/hero-9-4k.jpg?v=2')]",
 ];
+
+// Ways of becoming a Kwa-Ba partner (band at the end of the page)
+const PARTENAIRES = [
+  { cle: "logement", href: "/hote", icon: Home },
+  { cle: "voiture", href: "/auto/inscription", icon: Car },
+  { cle: "chauffeur", href: "/chauffeur/inscription", icon: UserRound },
+] as const;
 
 // The six official types of the Kwa-Ba taxonomy (the search also offers aparthotels and guesthouses)
 const CATEGORIES = TYPES_LOGEMENT.slice(0, 6);
@@ -313,24 +320,50 @@ export default function HomePage() {
         </section>
       </div>
 
-      <section className="relative overflow-hidden bg-primary-900 py-14 md:py-20 px-4 sm:px-6">
-        <div aria-hidden className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1613490493576-7fde63acd811?q=80&w=2000&auto=format&fit=crop')" }} />
-        <div aria-hidden className="absolute inset-0 bg-linear-to-r from-primary-900 via-primary-900/90 to-primary-900/50" />
-        <div className="relative max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-8 text-center md:text-left">
-          <div className="text-white max-w-xl selection:bg-white selection:text-primary">
-            <h2 className="font-heading font-bold text-3xl md:text-4xl mb-4">{t("devenezHote")}</h2>
-            <p className="text-white/90 text-sm md:text-base leading-relaxed md:leading-6">
-              {t("devenezHoteTexte")}
+      {/* Partners: full-width band at the end of the page, one card per way of earning with Kwa-Ba */}
+      <section className="relative overflow-hidden bg-primary-900 py-16 md:py-24 px-4 sm:px-6" aria-labelledby="titre-partenaires">
+        <div aria-hidden className="absolute inset-0 bg-cover bg-center animate-[kenBurns_18s_ease-in-out_infinite_alternate]" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1613490493576-7fde63acd811?q=80&w=2000&auto=format&fit=crop')" }} />
+        <div aria-hidden className="absolute inset-0 bg-linear-to-b from-primary-900/95 via-primary-900/85 to-primary-900" />
+        <div aria-hidden className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-accent/20 blur-3xl" />
+        <div aria-hidden className="absolute -bottom-32 -left-20 w-96 h-96 rounded-full bg-primary/40 blur-3xl" />
+
+        <div className="relative max-w-7xl mx-auto text-white selection:bg-white selection:text-primary">
+          <motion.div className="text-center max-w-2xl mx-auto" initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-60px" }} transition={{ duration: 0.6, ease: "easeOut" }}>
+            <p className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/20 px-4 py-1.5 text-xs font-bold uppercase tracking-wider">
+              <Handshake size={14} className="text-accent" aria-hidden /> {t("partenaires.surtitre")}
             </p>
-            <ul className="mt-6 flex flex-wrap justify-center md:justify-start gap-x-5 gap-y-2 text-sm font-semibold">
-              {(["gratuit", "agent", "versement"] as const).map((cle) => (
-                <li key={cle} className="flex items-center gap-1.5"><Check size={16} strokeWidth={3} className="text-accent" aria-hidden /> {t(`hoteChiffres.${cle}`)}</li>
+            <h2 id="titre-partenaires" className="mt-5 font-heading font-bold text-3xl md:text-5xl">{t("partenaires.titre")}</h2>
+            <p className="mt-4 text-white/85 text-sm md:text-lg leading-relaxed">{t("partenaires.texte")}</p>
+          </motion.div>
+
+          <motion.ul className="mt-10 md:mt-14 grid grid-cols-1 md:grid-cols-3 gap-5 md:gap-6" variants={containerVariants} initial="hidden" whileInView="show" viewport={{ once: true, margin: "-40px" }}>
+            {PARTENAIRES.map(({ cle, href, icon: Icon }) => (
+              <motion.li key={cle} variants={cardVariants} whileHover={{ y: -6 }} transition={{ type: "spring", stiffness: 300, damping: 22 }}>
+                <Link href={href} className="group flex h-full flex-col rounded-3xl bg-white/10 border border-white/15 backdrop-blur-md p-6 md:p-7 hover:bg-white/15 hover:border-white/30 transition-colors focus-visible:outline-2 focus-visible:outline-white">
+                  <span className="w-14 h-14 rounded-2xl bg-accent text-primary-900 flex items-center justify-center shadow-lg shadow-black/20 group-hover:scale-110 transition-transform">
+                    <Icon size={28} aria-hidden />
+                  </span>
+                  <h3 className="mt-5 font-heading font-bold text-xl md:text-2xl">{t(`partenaires.${cle}.titre`)}</h3>
+                  <p className="mt-2 text-white/80 text-sm leading-relaxed flex-1">{t(`partenaires.${cle}.texte`)}</p>
+                  <span className="mt-6 inline-flex items-center gap-2 font-bold text-accent">
+                    {t(`partenaires.${cle}.cta`)}
+                    <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" aria-hidden />
+                  </span>
+                </Link>
+              </motion.li>
+            ))}
+          </motion.ul>
+
+          <div className="mt-10 flex flex-col md:flex-row items-center justify-between gap-5">
+            <ul className="flex flex-wrap justify-center md:justify-start gap-x-6 gap-y-2 text-sm font-semibold">
+              {(["inscription", "verification", "versements"] as const).map((cle) => (
+                <li key={cle} className="flex items-center gap-1.5"><Check size={16} strokeWidth={3} className="text-accent" aria-hidden /> {t(`partenaires.atouts.${cle}`)}</li>
               ))}
             </ul>
+            <Link href="/partenaire" className="inline-flex items-center gap-2 rounded-full bg-white text-primary dark:bg-gray-900 dark:text-primary-800 px-6 py-3 font-bold shadow-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
+              {t("partenaires.toutSavoir")} <ArrowRight size={16} aria-hidden />
+            </Link>
           </div>
-          <Link href="/hote" className="bg-white text-primary dark:bg-gray-900 dark:text-primary-800 hover:bg-gray-50 dark:hover:bg-gray-800 px-8 py-4 rounded-full font-bold transition-colors shadow-lg shrink-0">
-            {t("commencer")}
-          </Link>
         </div>
       </section>
     </div>
