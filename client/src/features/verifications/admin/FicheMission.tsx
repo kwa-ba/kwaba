@@ -174,10 +174,10 @@ export default function FicheMissionPage() {
           peutDecider={droits.decider} onTerminee={terminee} />
       )}
       {data.type === "piece" && data.piece && (
-        <FichePiece piece={data.piece} peutDecider={droits.decider} onTerminee={terminee} />
+        <FichePiece piece={data.piece} controlesLibelles={data.controles ?? {}} peutDecider={droits.decider} onTerminee={terminee} />
       )}
       {data.type === "photos" && data.photos && (
-        <FichePhotos photos={data.photos} peutDecider={droits.decider} onTerminee={terminee} />
+        <FichePhotos photos={data.photos} controlesLibelles={data.controles ?? {}} peutDecider={droits.decider} onTerminee={terminee} />
       )}
       <Notes type={type} cible={cible} notes={data.notes ?? []} onChange={() => queryClient.invalidateQueries({ queryKey: cle })} />
     </div>
