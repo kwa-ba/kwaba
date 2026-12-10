@@ -39,6 +39,8 @@ describe("mobilite", () => {
     expect(api.post).toHaveBeenLastCalledWith("/v1/admin/mobilite/documents/d1/decision/", { decision: "refuse", motif: "Photo floue" });
     await mobilite.lireFichierDocument("d1");
     expect(api.get).toHaveBeenLastCalledWith("/v1/admin/mobilite/documents/d1/fichier/", { responseType: "blob" });
+    await mobilite.lireFichierDocument("d1", "verso");
+    expect(api.get).toHaveBeenLastCalledWith("/v1/admin/mobilite/documents/d1/fichier/", { responseType: "blob", params: { face: "verso" } });
     await mobilite.listerDocumentsAControler();
     expect(api.get).toHaveBeenLastCalledWith("/v1/admin/mobilite/documents/a-controler/");
   });

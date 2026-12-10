@@ -449,6 +449,8 @@ export interface ChauffeurAdmin {
   disponibilites?: string;
   contact_urgence_nom?: string;
   contact_urgence_telephone?: string;
+  /** Optional: A+, A-, B+, B-, AB+, AB-, O+, O- or inconnu; empty when not given */
+  groupe_sanguin?: "" | "A+" | "A-" | "B+" | "B-" | "AB+" | "AB-" | "O+" | "O-" | "inconnu";
   /** F-16: optional (a district, never a precise address) */
   quartier?: string;
   nationalite?: string;

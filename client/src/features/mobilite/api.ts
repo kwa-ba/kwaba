@@ -30,7 +30,7 @@ export async function lireDossier(objet: ObjetDossier, id: number) {
   return (await api.get<Dossier>(`${ADMIN}/dossiers/${objet}/${id}/`)).data;
 }
 
-/** A new document (multipart: type, numero, delivre_le, valide_jusqu_au, meta as JSON, fichier), to check. */
+/** A new document (multipart: type, numero, delivre_le, valide_jusqu_au, meta as JSON, fichier, fichier_verso), to check. */
 export async function deposerDocument(objet: ObjetDossier, id: number, document: FormData) {
   return (await api.post<Dossier>(`${ADMIN}/dossiers/${objet}/${id}/`, document,
     { headers: { "Content-Type": "multipart/form-data" } })).data;
@@ -41,8 +41,9 @@ export async function deciderDocument(documentId: string, decision: DecisionDocu
 }
 
 /** The file of a document waiting for the check, read with the agent's token (never a public URL); logged. */
-export async function lireFichierDocument(documentId: string) {
-  return (await api.get<Blob>(`${ADMIN}/documents/${documentId}/fichier/`, { responseType: "blob" })).data;
+export async function lireFichierDocument(documentId: string, face: "recto" | "verso" = "recto") {
+  return (await api.get<Blob>(`${ADMIN}/documents/${documentId}/fichier/`,
+    { responseType: "blob", ...(face === "verso" ? { params: { face } } : {}) })).data;
 }
 
 export async function listerDocumentsAControler() {
