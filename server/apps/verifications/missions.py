@@ -56,7 +56,7 @@ def _photos_detail(a: dict) -> dict:
         'ajoutees': a['photos_a_controler'],
         'deja_verifiees': [u for u in a['images'] if u not in a['photos_a_controler']],
         'legendes': a['legendes_photos'],
-    }}
+    }, 'controles': verifications.CONTROLES_PHOTOS}
 
 
 # --- Identity documents to check remotely ---------------------------------------------------------------------
@@ -83,6 +83,7 @@ def _piece_detail(p: PieceIdentiteModel) -> dict:
             # Compared with the document: the money must go to the person checked
             'titulaire_versement': paiements.titulaire_versement(hote.id),
         },
+        'controles': verifications.CONTROLES_PIECE,
     }
 
 

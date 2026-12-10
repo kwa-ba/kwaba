@@ -180,12 +180,17 @@ class DayLimitView(APIView):
 
 
 class AppointmentsView(APIView):
+    """GET ?start=&end=&agent=: the appointments of the period. `detail=1` (one day only: « Ma journée ») adds the
+    host's name and phone and the position of the listing, to call and to plan the route."""
     permission_classes = [IsAgent]
 
     def get(self, request):
         period = _period(request)
         if period is None:
             return Response({'detail': 'Période invalide.'}, status=400)
+        detail = request.query_params.get('detail') == '1'
+        if detail and period[1] - period[0] > timedelta(days=1):
+            return Response({'detail': 'Le détail se lit pour un seul jour.'}, status=400)
         is_admin = request.user.role == 'admin'
         agent = request.query_params.get('agent', '')
         agent_id = request.user.pk
@@ -198,7 +203,7 @@ class AppointmentsView(APIView):
                 return Response({'detail': 'Agent inconnu.'}, status=400)
         appointments = agenda_service().between(*period, agent_id)
         agents = users.comptes(a.agent_id for a in appointments) if is_admin else None
-        return Response({'results': [_appointment_json(a, agents) for a in appointments]})
+        return Response({'results': [_appointment_json(a, agents, detail=detail) for a in appointments]})
 
 
 class TargetAppointmentView(APIView):

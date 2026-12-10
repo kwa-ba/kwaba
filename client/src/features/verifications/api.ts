@@ -43,11 +43,11 @@ export async function deciderVisite(logementId: string, decision: FormData) {
 }
 
 /** Photos added to a verified listing: the ones in `retirer` leave it, the host is told why. */
-export async function deciderPhotos(hebergementId: string, decision: { retirer: string[]; motif: string }) {
+export async function deciderPhotos(hebergementId: string, decision: { retirer: string[]; motif: string; controles?: Record<string, boolean> }) {
   await api.post(`${VERIFICATIONS}/photos/${encodeURIComponent(hebergementId)}/decision/`, decision);
 }
 
-export async function deciderPiece(hoteId: string, decision: { decision: string; motif: string }) {
+export async function deciderPiece(hoteId: string, decision: { decision: string; motif: string; controles?: Record<string, boolean> }) {
   await api.post(`${VERIFICATIONS}/identites/${hoteId}/decision/`, decision);
 }
 
