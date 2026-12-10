@@ -150,7 +150,15 @@
     "mesFavoris": "Mes favoris",
     "fermerMenu": "Fermer le menu",
     "location": "Location de voiture",
-    "maCandidature": "Ma candidature"
+    "maCandidature": "Ma candidature",
+    "devenirPartenaire": "Devenir partenaire",
+    "partenaireLogement": "Louer mon logement",
+    "partenaireLogementTexte": "Publication gratuite, visite de vérification",
+    "partenaireVoiture": "Proposer ma voiture",
+    "partenaireVoitureTexte": "Location et transferts aéroport",
+    "partenaireChauffeur": "Devenir chauffeur",
+    "partenaireChauffeurTexte": "Missions payées par Mobile Money",
+    "partenaireTout": "Tout savoir sur les partenaires"
   },
   "logo": {
     "accueil": "Kwa-Ba, accueil"
@@ -268,9 +276,6 @@
         "texte": "Vous avez le temps de signaler un problème avant que l'hôte ne soit payé."
       }
     },
-    "devenezHote": "Devenez hôte Kwa-Ba",
-    "devenezHoteTexte": "Gagnez un revenu complémentaire en partageant votre logement et faites découvrir votre région.",
-    "commencer": "Commencer maintenant",
     "confiance": {
       "verifies": "Hôtes vérifiés sur place",
       "paiement": "Mobile Money ou carte",
@@ -309,10 +314,31 @@
       "titre": "Ils ont séjourné avec Kwa-Ba",
       "texte": "Des avis laissés uniquement après un séjour réel."
     },
-    "hoteChiffres": {
-      "gratuit": "Publication gratuite",
-      "agent": "Visite d'un agent Kwa-Ba",
-      "versement": "Versement 24 h après l'arrivée"
+    "partenaires": {
+      "surtitre": "Partenaires Kwa-Ba",
+      "titre": "Gagnez avec Kwa-Ba",
+      "texte": "Votre logement, votre voiture ou votre volant : rejoignez un réseau de partenaires vérifiés et recevez des voyageurs du monde entier.",
+      "logement": {
+        "titre": "J'ai un logement",
+        "texte": "Partagez-le avec des voyageurs : vous fixez vos prix et votre calendrier.",
+        "cta": "Devenir hôte"
+      },
+      "voiture": {
+        "titre": "J'ai une voiture",
+        "texte": "Louez-la avec ou sans chauffeur, ou pour les transferts aéroport.",
+        "cta": "Proposer ma voiture"
+      },
+      "chauffeur": {
+        "titre": "Je suis chauffeur",
+        "texte": "Conduisez les voyageurs Kwa-Ba : transferts aéroport et locations avec chauffeur.",
+        "cta": "Devenir chauffeur"
+      },
+      "atouts": {
+        "inscription": "Inscription gratuite en ligne",
+        "verification": "Dossier vérifié par notre équipe",
+        "versements": "Versements par Mobile Money"
+      },
+      "toutSavoir": "Tout savoir sur les partenaires"
     }
   },
   "auth": {
@@ -3705,5 +3731,10 @@
     "nouveauMotDePasse": "Choisir un nouveau mot de passe",
     "visuelTitre": "Votre compte reste à vous",
     "visuelTexte": "Un clic suffit pour couper l'accès à toute personne qui se serait connectée à votre place."
+  },
+  "encartPartenaire": {
+    "titre": "Vous êtes chauffeur ou vous avez une voiture ?",
+    "texte": "Rejoignez les partenaires Kwa-Ba : missions et locations payées par Mobile Money.",
+    "cta": "Devenir partenaire"
   }
 }
