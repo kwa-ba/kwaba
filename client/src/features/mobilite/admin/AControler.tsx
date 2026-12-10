@@ -45,7 +45,8 @@ export default function AControler() {
       <AdminTable colonnes={colonnes} lignes={data} cle={(d) => d.id} titreMobile={(d) => colonnes[0].cellule(d)}
         actions={(d) => (
           <>
-            {d.fichier && <ActionButton onClick={() => ouvrirDocument(d)}>Voir</ActionButton>}
+            {d.fichier && <ActionButton onClick={() => ouvrirDocument(d)}>{d.fichier_verso ? "Recto" : "Voir"}</ActionButton>}
+            {d.fichier_verso && <ActionButton onClick={() => ouvrirDocument(d, "verso")}>Verso</ActionButton>}
             <ActionButton onClick={() => decider(d, "verifie")}>Vérifier</ActionButton>
             <ActionButton danger onClick={() => decider(d, "refuse")}>Refuser</ActionButton>
           </>

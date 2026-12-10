@@ -146,7 +146,7 @@ class ChauffeurSerializer(serializers.ModelSerializer):
         fields = ['id', 'prenom', 'nom', 'telephone', 'email', 'aeroports', 'categorie', 'categorie_libelle',
                   'vehicule', 'immatriculation', 'vehicule_id', 'vehicule_fiche', 'compte', 'compte_email',
                   'date_naissance', 'langues', 'types_missions', 'disponibilites', 'contact_urgence_nom',
-                  'contact_urgence_telephone', 'titulaire_mobile_money', 'quartier', 'nationalite', 'consentement',
+                  'contact_urgence_telephone', 'groupe_sanguin', 'titulaire_mobile_money', 'quartier', 'nationalite', 'consentement',
                   'consentement_donnees_le',
                   'consentement_donnees_version', 'dossier', 'actif', 'excellence', 'niveau', 'niveau_libelle', 'niveau_depuis', 'fondateur_debut', 'fondateur_fin',
                   'photo', 'photo_validee', 'pays_versement', 'operateur_versement', 'numero_versement',

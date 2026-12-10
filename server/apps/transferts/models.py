@@ -9,6 +9,10 @@ from shared.coastal_zones.api import FRENCH_NAMES as NOMS_ZONES, GREATER_LOME, Z
 
 
 
+GROUPES_SANGUINS = [('A+', 'A+'), ('A-', 'A−'), ('B+', 'B+'), ('B-', 'B−'), ('AB+', 'AB+'), ('AB-', 'AB−'),
+                    ('O+', 'O+'), ('O-', 'O−'), ('inconnu', 'Inconnu')]
+
+
 class AeroportModel(models.Model):
     code = models.CharField(max_length=3, primary_key=True, help_text='Code IATA, par ex. LFW')
     nom = models.CharField(max_length=120)
@@ -106,6 +110,8 @@ class ChauffeurModel(models.Model):
     disponibilites = models.TextField(blank=True, default='', db_default='', help_text='Jours et horaires habituels')
     contact_urgence_nom = models.CharField(max_length=120, blank=True, default='', db_default='')
     contact_urgence_telephone = models.CharField(max_length=20, blank=True, default='', db_default='')
+    # Optional, told to the emergency services after an accident; empty when not given
+    groupe_sanguin = models.CharField(max_length=7, choices=GROUPES_SANGUINS, blank=True, default='', db_default='')
     # Consent to the processing of the personal data (law 2019-014, T-H22): when and which text
     consentement_donnees_le = models.DateTimeField(null=True, blank=True)
     consentement_donnees_version = models.CharField(max_length=20, blank=True, default='', db_default='')

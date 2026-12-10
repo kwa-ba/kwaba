@@ -64,6 +64,16 @@ def test_chauffeur(admin):
                        format='json').status_code == 400
 
 
+def test_le_groupe_sanguin_du_chauffeur_est_facultatif(admin):
+    """Optional; one of the eight groups or « inconnu », nothing else."""
+    c = _chauffeur()
+    assert admin.get(f'{B}chauffeurs/{c.pk}/').data['groupe_sanguin'] == ''
+    r = admin.patch(f'{B}chauffeurs/{c.pk}/', {'groupe_sanguin': 'AB-'}, format='json')
+    assert r.status_code == 200 and r.data['groupe_sanguin'] == 'AB-'
+    assert admin.patch(f'{B}chauffeurs/{c.pk}/', {'groupe_sanguin': 'Z+'}, format='json').status_code == 400
+    assert admin.patch(f'{B}chauffeurs/{c.pk}/', {'groupe_sanguin': ''}, format='json').data['groupe_sanguin'] == ''
+
+
 def test_attribution_et_annulation(admin, transfert):
     bon = _chauffeur()
     trop_petit = ChauffeurModel.objects.create(photo_validee=True, prenom='A', nom='B', telephone='+22890000002', categorie='berline',

@@ -35,10 +35,15 @@ const INCIDENTS: Record<TypeIncident, string> = {
   retard: "Retard de plus de 15 min", absence: "Absence", plainte: "Plainte fondée", accident: "Accident responsable",
   grave: "Incident grave", autre: "Autre",
 };
+// Optional, told to the emergency services after an accident
+const GROUPES_SANGUINS: { value: NonNullable<ChauffeurAdmin["groupe_sanguin"]>; label: string }[] = [
+  { value: "", label: "Non renseigné" }, { value: "A+", label: "A+" }, { value: "A-", label: "A−" }, { value: "B+", label: "B+" },
+  { value: "B-", label: "B−" }, { value: "AB+", label: "AB+" }, { value: "AB-", label: "AB−" }, { value: "O+", label: "O+" },
+  { value: "O-", label: "O−" }, { value: "inconnu", label: "Inconnu" }];
 const VIDE: Formulaire = { prenom: "", nom: "", telephone: "", email: "", aeroports: [], categorie: "berline", vehicule: "", immatriculation: "",
   actif: true, excellence: false, fondateur_debut: null, fondateur_fin: null, pays_versement: "TG", operateur_versement: "", numero_versement: "",
   compte_email: "", vehicule_id: null, date_naissance: null, langues: ["fr"], types_missions: ["transfert"], disponibilites: "",
-  contact_urgence_nom: "", contact_urgence_telephone: "", titulaire_mobile_money: "", quartier: "", nationalite: "", consentement: false };
+  contact_urgence_nom: "", contact_urgence_telephone: "", groupe_sanguin: "", titulaire_mobile_money: "", quartier: "", nationalite: "", consentement: false };
 
 export default function Chauffeurs() {
   const queryClient = useQueryClient();
@@ -65,10 +70,10 @@ export default function Chauffeurs() {
       const { prenom, nom, telephone, email, aeroports, categorie, vehicule, immatriculation, actif, excellence, pays_versement,
         operateur_versement, numero_versement, fondateur_debut = null, fondateur_fin = null, compte, vehicule_id = null,
         date_naissance = null, langues = [], types_missions = [], disponibilites = "", contact_urgence_nom = "",
-        contact_urgence_telephone = "", titulaire_mobile_money = "", quartier = "", nationalite = "" } = c;
+        contact_urgence_telephone = "", groupe_sanguin = "", titulaire_mobile_money = "", quartier = "", nationalite = "" } = c;
       setForm({ prenom, nom, telephone, email, aeroports, categorie, vehicule, immatriculation, actif, excellence, pays_versement,
         operateur_versement, numero_versement, fondateur_debut, fondateur_fin, compte_email: compte?.email ?? "", vehicule_id,
-        date_naissance, langues, types_missions, disponibilites, contact_urgence_nom, contact_urgence_telephone,
+        date_naissance, langues, types_missions, disponibilites, contact_urgence_nom, contact_urgence_telephone, groupe_sanguin,
         titulaire_mobile_money, quartier, nationalite, consentement: false });
     }
     setErreurs({});
@@ -217,7 +222,11 @@ export default function Chauffeurs() {
           <Champ label="Téléphone du contact" erreur={erreurs.contact_urgence_telephone}>
             <Saisie value={form.contact_urgence_telephone ?? ""} onChange={(e) => setForm({ ...form, contact_urgence_telephone: e.target.value })} />
           </Champ>
-          <Champ label="Disponibilités" erreur={erreurs.disponibilites} className="col-span-2">
+          <Champ label="Groupe sanguin (facultatif)" erreur={erreurs.groupe_sanguin}>
+            <Liste value={form.groupe_sanguin ?? ""} options={GROUPES_SANGUINS}
+              onChange={(e) => setForm({ ...form, groupe_sanguin: e.target.value as Formulaire["groupe_sanguin"] })} />
+          </Champ>
+          <Champ label="Disponibilités" erreur={erreurs.disponibilites}>
             <Saisie value={form.disponibilites ?? ""} onChange={(e) => setForm({ ...form, disponibilites: e.target.value })} placeholder="Tous les jours, 6 h – 22 h" />
           </Champ>
         </div>

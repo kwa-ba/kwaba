@@ -31,6 +31,7 @@ AUJOURD_HUI = date.today()
 def stockage(tmp_path, monkeypatch):
     fs = FileSystemStorage(location=tmp_path)
     monkeypatch.setattr(DocumentPartenaireModel._meta.get_field('fichier'), 'storage', fs)
+    monkeypatch.setattr(DocumentPartenaireModel._meta.get_field('fichier_verso'), 'storage', fs)
     monkeypatch.setattr(PhotoVehiculeModel._meta.get_field('image'), 'storage', fs)
     monkeypatch.setattr(PhotoEtatDesLieuxModel._meta.get_field('image'), 'storage', fs)
     return fs
@@ -139,6 +140,44 @@ def test_la_verification_supprime_le_fichier_et_garde_le_resultat(admin, stockag
     assert (doc.numero, doc.valide_jusqu_au) == ('CNI-1', AUJOURD_HUI + timedelta(days=900))
     assert admin.get(f'{M}documents/{doc.id}/fichier/').status_code == 404
     assert admin.post(f'{M}documents/{doc.id}/decision/', {'decision': 'verifie'}, format='json').status_code == 400
+
+
+def _pdf(nom='verso.pdf'):
+    return SimpleUploadedFile(nom, b'%PDF-1.4\n1 0 obj << >> endobj\ntrailer << >>\n%%EOF\n', content_type='application/pdf')
+
+
+def test_la_piece_d_identite_recto_verso_en_photo_ou_pdf(admin, stockage):
+    """The identity card has two sides: the back is sent with the front (PDF or image), read apart, and both files go
+    once the team decides."""
+    c = _chauffeur()
+    validite = f'{AUJOURD_HUI + timedelta(days=900)}'
+    # A back alone is refused, and the back follows the same formats as the front
+    r = admin.post(f'{M}dossiers/chauffeur/{c.pk}/', {'type': 'identite', 'valide_jusqu_au': validite,
+                                                       'fichier_verso': _pdf()}, format='multipart')
+    assert r.status_code == 400 and 'recto' in r.data['fichier']
+    faux = SimpleUploadedFile('verso.txt', b'pas une image', content_type='text/plain')
+    r = _deposer(admin, 'chauffeur', c.pk, type='identite', valide_jusqu_au=validite, fichier_verso=faux)
+    assert r.status_code == 400 and 'fichier_verso' in r.data
+
+    r = _deposer(admin, 'chauffeur', c.pk, type='identite', valide_jusqu_au=validite, fichier=_pdf('recto.pdf'),
+                 fichier_verso=_png('verso.png'))
+
+    assert r.status_code == 201
+    identite = next(p for p in r.data['pieces'] if p['type'] == 'identite')['document']
+    assert identite['fichier'] and identite['fichier_verso']
+    doc = DocumentPartenaireModel.objects.get(objet_type='chauffeur', objet_id=c.pk, actif=True)
+    assert (doc.type_contenu, doc.type_contenu_verso) == ('application/pdf', 'image/jpeg')
+    recto = admin.get(f'{M}documents/{doc.id}/fichier/')
+    verso = admin.get(f'{M}documents/{doc.id}/fichier/', {'face': 'verso'})
+    assert recto['Content-Type'] == 'application/pdf' and verso['Content-Type'] == 'image/jpeg'
+    assert 'identite-verso.jpg' in verso['Content-Disposition']
+    assert ActivityEntryModel.objects.filter(action='document_partenaire_consulte').count() == 2
+
+    noms = (doc.fichier.name, doc.fichier_verso.name)
+    assert admin.post(f'{M}documents/{doc.id}/decision/', {'decision': 'verifie'}, format='json').status_code == 200
+    doc.refresh_from_db()
+    assert not doc.fichier and not doc.fichier_verso and not any(stockage.exists(n) for n in noms)
+    assert admin.get(f'{M}documents/{doc.id}/fichier/', {'face': 'verso'}).status_code == 404
 
 
 def test_un_dossier_chauffeur_complet(admin):
