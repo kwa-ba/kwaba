@@ -6,3 +6,11 @@ class TerrainConfig(AppConfig):
     name = 'apps.terrain'
     label = 'terrain'
     verbose_name = 'Espace agent de terrain'
+
+    def ready(self):
+        from apps.agenda.api import register_task
+
+        from .rappels import rappel_du_matin
+
+        # Morning reminder of the agents, run by the agenda worker
+        register_task(rappel_du_matin)

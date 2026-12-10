@@ -1,0 +1,12 @@
+Bonjour {{ prenom }},
+
+Ces missions vous attendent aujourd'hui :
+{% for l in lignes %}
+- {{ l.type_libelle }} : {{ l.titre }}{% if l.ville %} ({{ l.ville }}){% endif %}
+  {{ l.motif }}
+  {{ l.url }}
+{% endfor %}
+Si vous ne pouvez pas vous en occuper, relâchez-la avec un motif ou confiez-la à un collègue :
+{{ url }}
+
+L'équipe Kwa-Ba

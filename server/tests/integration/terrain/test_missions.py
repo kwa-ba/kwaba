@@ -298,3 +298,52 @@ class TestNotesEtAttente:
 
         assert kofi.delete(url).status_code == 200
         assert kofi.get(_url('piece', piece.hote_id)).data['mission']['attente'] is None
+
+
+class TestRappelDuMatin:
+    """Point 6 of the agent space: from 7 a.m., one email a day to each agent with missions that need them."""
+
+    def _a(self, heure):
+        from datetime import datetime, timezone as tz
+
+        from django.utils import timezone
+
+        jour = timezone.localdate()
+        return datetime(jour.year, jour.month, jour.day, heure, 0, tzinfo=tz.utc)
+
+    def test_overdue_idle_and_follow_up_missions_are_sent_once_a_day(self, client_for, agents, annonce, piece,
+                                                                     monkeypatch, mailoutbox):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from apps.terrain import rappels
+        from apps.terrain.models import MissionModel
+
+        kofi = client_for(agents[0])
+        kofi.post(_url('logement', annonce.id, 'prendre'))
+        kofi.post(_url('piece', piece.hote_id, 'prendre'))
+        # The visit was taken 3 days ago and has not moved since; the document is waiting, to follow up today
+        MissionModel.objects.filter(type='logement').update(prise_le=self._a(8) - timedelta(days=3))
+        MissionModel.objects.filter(type='piece').update(attente_motif='Pièce lisible', relance_le=timezone.localdate())
+
+        six, huit = self._a(6), self._a(8)
+        monkeypatch.setattr(rappels.timezone, 'now', lambda: six)
+        assert rappels.rappel_du_matin() is None and not mailoutbox  # before 7 a.m.
+
+        monkeypatch.setattr(rappels.timezone, 'now', lambda: huit)
+        assert rappels.rappel_du_matin() == {'rappels_agents': 1}
+        [email] = mailoutbox
+        assert email.to == [agents[0].email] and '2 missions' in email.subject
+        assert email.body.index('À relancer : Pièce lisible') < email.body.index('Sans nouvelle depuis 3 jours')
+
+        assert rappels.rappel_du_matin() is None and len(mailoutbox) == 1  # once a day
+
+    def test_nothing_is_sent_when_nothing_needs_the_agent(self, client_for, agents, piece, monkeypatch, mailoutbox):
+        from apps.terrain import rappels
+
+        client_for(agents[0]).post(_url('piece', piece.hote_id, 'prendre'))
+        client_for(agents[0]).post(_url('piece', piece.hote_id, 'notes'), {'texte': 'Appelée ce matin'}, format='json')
+        huit = self._a(8)
+        monkeypatch.setattr(rappels.timezone, 'now', lambda: huit)
+        assert rappels.rappel_du_matin() is None and not mailoutbox
