@@ -37,6 +37,9 @@ class MissionModel(models.Model):
     # Handed over by an agent to a colleague, or given to an agent by an administrator
     confiee_par_id = models.UUIDField(null=True, blank=True)
     confiee_le = models.DateTimeField(null=True, blank=True)
+    # Waiting for the partner (« pièce renvoyée demain »…): not overdue until the follow-up day, then to follow up
+    attente_motif = models.CharField(max_length=300, blank=True, default='', db_default='')
+    relance_le = models.DateField(null=True, blank=True)
 
     class Meta:
         ordering = ['-prise_le']
@@ -50,3 +53,23 @@ class MissionModel(models.Model):
 
     def __str__(self):
         return f"{self.get_type_display()} · {self.titre} ({self.get_statut_display().lower()})"
+
+
+class NoteMissionModel(models.Model):
+    """A note of an agent on a check (« portail bleu, sonner deux fois »). Kept on the checked object, so that the next
+    agent reads it even after a release or a hand-over."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    type = models.CharField(max_length=20)
+    cible = models.CharField(max_length=64)
+    auteur_id = models.UUIDField(null=True)
+    texte = models.TextField(max_length=1000)
+    cree_le = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-cree_le']
+        verbose_name = 'Note de mission'
+        verbose_name_plural = 'Notes de mission'
+        indexes = [models.Index(fields=['type', 'cible'], name='terrain_note_cible')]
+
+    def __str__(self):
+        return f"{self.type} {self.cible} · {self.texte[:40]}"

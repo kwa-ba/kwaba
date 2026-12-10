@@ -7,13 +7,14 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ArrowLeft, Hand, Info, Send, Undo2, UserRound } from "lucide-react";
 import { apiErrorMessage, estErreurApi } from "@/lib/api";
-import { agirSurMission, confierMission, lireMission } from "../api";
+import { agirSurMission, confierMission, lireMission, type NoteMission } from "../api";
 import type { MissionEtat, TypeMission } from "../hooks";
 import { formatDate } from "@/lib/utils";
 import FicheLogement, { type Logement } from "./FicheLogement";
 import FichePiece, { type Piece } from "./FichePiece";
 import FichePhotos, { type PhotosAjoutees } from "./FichePhotos";
 import RendreOuConfier from "./RendreOuConfier";
+import { Attente, Notes } from "./AttenteEtNotes";
 
 interface Fiche {
   type: TypeMission;
@@ -23,7 +24,8 @@ interface Fiche {
   sous_titre: string;
   ville: string;
   mission: MissionEtat | null;
-  droits: { prendre: boolean; liberer: boolean; confier?: boolean; decider: boolean };
+  droits: { prendre: boolean; liberer: boolean; confier?: boolean; attendre?: boolean; decider: boolean };
+  notes?: NoteMission[];
   dernier_motif_liberation?: string;
   // Depending on the type
   logement?: Logement;
@@ -150,6 +152,11 @@ export default function FicheMissionPage() {
           onRelacher={(motif) => agir("liberer", motif)} onConfier={confier} onFermer={() => setPanneau(null)} />
       )}
 
+      {mission && (
+        <Attente type={type} cible={cible} attente={mission.attente ?? null} peut={!!droits.attendre}
+          onChange={() => queryClient.invalidateQueries({ queryKey: ["agent"] })} />
+      )}
+
       {!mission && data.dernier_motif_liberation && (
         <p className="mb-5 flex items-start gap-2 text-sm bg-blue-50 text-blue-900 rounded-2xl px-4 py-3">
           <Info size={16} aria-hidden className="shrink-0 mt-0.5" /> Relâchée par l&apos;agent précédent : « {data.dernier_motif_liberation} »
@@ -172,6 +179,7 @@ export default function FicheMissionPage() {
       {data.type === "photos" && data.photos && (
         <FichePhotos photos={data.photos} controlesLibelles={data.controles ?? {}} peutDecider={droits.decider} onTerminee={terminee} />
       )}
+      <Notes type={type} cible={cible} notes={data.notes ?? []} onChange={() => queryClient.invalidateQueries({ queryKey: cle })} />
     </div>
   );
 }
