@@ -104,6 +104,7 @@ DECISIONS = {
     'terrain.MissionModel.agent_id': STAFF,
     'terrain.MissionModel.confiee_par_id': STAFF,
     'terrain.NoteMissionModel.auteur_id': STAFF,
+    'terrain.RappelAgentModel.agent_id': STAFF,
     'transferts.AvisChauffeurModel.voyageur_id': "kept: the driver's rating stays",
     'transferts.ChauffeurModel.compte_id': 'unlinked by its module: the driver record stays',
     'transferts.ChauffeurModel.photo_validee_par_id': STAFF,

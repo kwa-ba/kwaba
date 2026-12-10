@@ -73,3 +73,15 @@ class NoteMissionModel(models.Model):
 
     def __str__(self):
         return f"{self.type} {self.cible} · {self.texte[:40]}"
+
+
+class RappelAgentModel(models.Model):
+    """The morning reminder sent to an agent for a day: one at most (the worker passes every few minutes)."""
+    agent_id = models.UUIDField()
+    jour = models.DateField()
+    envoye_le = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['agent_id', 'jour'], name='terrain_un_rappel_par_jour')]
+        verbose_name = "Rappel du matin d'un agent"
+        verbose_name_plural = 'Rappels du matin des agents'
