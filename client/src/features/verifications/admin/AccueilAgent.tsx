@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { AlarmClock, ArrowRight, CheckCircle2, ClipboardList, Home, IdCard, Images, UserCheck } from "lucide-react";
 import { useTableauAgent, type TypeMission } from "../hooks";
+import MaJournee from "./MaJournee";
 
 const ICONES: Record<TypeMission, typeof Home> = { logement: Home, piece: IdCard, photos: Images };
 
@@ -40,6 +41,7 @@ export default function AccueilAgentPage() {
               <ArrowRight size={18} aria-hidden className="shrink-0" />
             </Link>
           )}
+          <MaJournee />
           <div className="grid grid-cols-3 gap-3 mt-6">
             <Chiffre href="/agent/a-faire" icone={ClipboardList} valeur={libres} libelle="À faire" chargement={isLoading} accent />
             <Chiffre href="/agent/missions" icone={UserCheck} valeur={miennes} libelle="Mes missions" chargement={isLoading} />
