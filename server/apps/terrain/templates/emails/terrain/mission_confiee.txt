@@ -1,4 +1,4 @@
-Bonjour {{ prenom }},
+{% autoescape off %}Bonjour {{ prenom }},
 
 {{ par }} vous confie une mission de terrain.
 
@@ -8,4 +8,4 @@ Bonjour {{ prenom }},
 Elle est maintenant dans « Mes missions » :
 {{ url }}
 
-L'équipe Kwa-Ba
+L'équipe Kwa-Ba{% endautoescape %}
