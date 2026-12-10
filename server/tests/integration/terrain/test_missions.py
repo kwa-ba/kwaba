@@ -162,3 +162,46 @@ def test_dashboard_counts_free_mine_and_team(client_for, agents, annonce, piece)
     assert (par_type['logement']['libres'], par_type['logement']['miennes'], par_type['logement']['equipe']) == (0, 0, 1)
     assert (par_type['piece']['libres'], par_type['piece']['miennes'], par_type['piece']['equipe']) == (1, 0, 0)
     assert {t['type']: t['miennes'] for t in kofi.get(TABLEAU).data['types']}['logement'] == 1
+
+
+def test_each_mission_has_a_deadline_and_overdue_ones_come_first(client_for, agents, annonce, piece):
+    """Deadline = request + the type's delay (identity document 24 h, visit 72 h); overdue ones on top."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.hebergements.models import HebergementModel
+
+    kofi = client_for(agents[0])
+    # The visit request is 4 days old (past its 72 h), the document was sent 2 hours ago (22 h left)
+    HebergementModel.objects.filter(pk=annonce.pk).update(created_at=timezone.now() - timedelta(days=4))
+    PieceIdentiteModel.objects.filter(pk=piece.pk).update(soumise_le=timezone.now() - timedelta(hours=2))
+
+    resultats = kofi.get(MISSIONS, {'vue': 'a_faire'}).data['results']
+
+    assert [(r['type'], r['en_retard']) for r in resultats] == [('logement', True), ('piece', False)]
+    piece_json = resultats[1]
+    assert abs(piece_json['echeance'] - (piece_json['date'] + timedelta(hours=24))) < timedelta(seconds=1)
+    par_type = {t['type']: t for t in kofi.get(TABLEAU).data['types']}
+    assert (par_type['logement']['en_retard'], par_type['logement']['delai_heures']) == (1, 72)
+    assert (par_type['piece']['en_retard'], par_type['piece']['delai_heures']) == (0, 24)
+
+    # Once taken, an overdue mission counts in « mine » and leaves the shared queue's count
+    kofi.post(_url('logement', annonce.id, 'prendre'))
+    logement = {t['type']: t for t in kofi.get(TABLEAU).data['types']}['logement']
+    assert (logement['en_retard'], logement['miennes_en_retard']) == (0, 1)
+
+
+def test_the_team_changes_a_deadline_in_the_parameters(client_for, agents, piece):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.finance import api as finance
+
+    PieceIdentiteModel.objects.filter(pk=piece.pk).update(soumise_le=timezone.now() - timedelta(hours=2))
+    finance.modifier_parametre('terrain_delai_piece_heures', 1, motif='Contrôle plus rapide', par_id=None)
+
+    resultats = client_for(agents[0]).get(MISSIONS, {'vue': 'a_faire'}).data['results']
+
+    assert resultats[0]['en_retard'] is True
