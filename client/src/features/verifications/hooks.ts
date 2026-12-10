@@ -22,6 +22,9 @@ export interface MissionEtat {
   moi: boolean;
   prise_le: string;
   terminee_le: string | null;
+  /** Handed over by a colleague or given by an administrator */
+  confiee_le?: string | null;
+  confiee_par?: { id: string; nom: string } | null;
 }
 
 /** A list row: to do, my missions, the team or the history. */

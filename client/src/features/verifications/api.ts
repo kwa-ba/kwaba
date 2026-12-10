@@ -3,6 +3,7 @@ import type { AnnoncePosition, CompteursVerification, MissionResume, TableauAgen
 
 const VERIFICATIONS = "/v1/verifications";
 const MISSIONS = "/v1/agent/missions";
+const EQUIPE = "/v1/agent/equipe";
 // The API client sends JSON by default: header needed to send the files
 const MULTIPART = { headers: { "Content-Type": "multipart/form-data" } };
 
@@ -18,8 +19,19 @@ export async function lireMission<T>(type: string, cible: string) {
   return (await api.get<T>(`${MISSIONS}/${encodeURIComponent(type)}/${encodeURIComponent(cible)}/`)).data;
 }
 
-export async function agirSurMission(type: string, cible: string, action: "prendre" | "liberer") {
-  await api.post(`${MISSIONS}/${encodeURIComponent(type)}/${encodeURIComponent(cible)}/${action}/`);
+export async function agirSurMission(type: string, cible: string, action: "prendre" | "liberer", motif?: string) {
+  const url = `${MISSIONS}/${encodeURIComponent(type)}/${encodeURIComponent(cible)}/${action}/`;
+  await (motif ? api.post(url, { motif }) : api.post(url));
+}
+
+/** Hands the mission over to a colleague (or, for an administrator, gives a free mission to an agent). */
+export async function confierMission(type: string, cible: string, agent: string) {
+  await api.post(`${MISSIONS}/${encodeURIComponent(type)}/${encodeURIComponent(cible)}/confier/`, { agent });
+}
+
+/** The field agents and administrators, to hand a mission over. */
+export async function lireEquipe() {
+  return (await api.get<{ results: { id: string; nom: string; moi: boolean }[] }>(`${EQUIPE}/`)).data.results;
 }
 
 export async function lireCompteurs() {

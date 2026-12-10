@@ -5,6 +5,8 @@ They can release it if they cannot handle it. An administrator does everything a
 can release another agent's mission or decide in their place; the reverse does not exist (the back-office stays
 reserved for administrators).
 """
+import logging
+
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
@@ -14,6 +16,7 @@ from .models import MissionModel
 from .types import TYPES, TypeMission, a_faire, nom
 
 ROLES_AGENTS = ('agent', 'admin')
+logger = logging.getLogger(__name__)
 
 
 class MissionErreur(Exception):
@@ -65,8 +68,9 @@ def prendre(code: str, cible: str, agent) -> MissionModel:
         raise MissionErreur("Un autre agent vient de la prendre.", 409) from None
 
 
-def liberer(code: str, cible: str, utilisateur) -> MissionModel:
-    """Releases an ongoing mission: it goes back to the shared queue. An agent only releases their own."""
+def liberer(code: str, cible: str, utilisateur, motif: str = '') -> MissionModel:
+    """Releases an ongoing mission: it goes back to the shared queue, with the reason for the next agent. An agent
+    only releases their own."""
     type_mission(code)
     mission = en_cours(code, cible)
     if not mission:
@@ -74,8 +78,69 @@ def liberer(code: str, cible: str, utilisateur) -> MissionModel:
     if mission.agent_id != utilisateur.pk and not est_admin(utilisateur):
         raise MissionErreur(f"Seul {nom_agent(mission)} ou un administrateur peut relâcher cette mission.", 403)
     mission.statut, mission.terminee_le = 'liberee', timezone.now()
-    mission.save(update_fields=['statut', 'terminee_le'])
+    mission.motif_liberation = ' '.join((motif or '').split())[:300]
+    mission.save(update_fields=['statut', 'terminee_le', 'motif_liberation'])
     return mission
+
+
+def dernier_motif(code: str, cible: str) -> str:
+    """Why the last agent released this mission, shown to the next one."""
+    derniere = (MissionModel.objects.filter(type=code, cible=str(cible), statut='liberee')
+                .exclude(motif_liberation='').order_by('-terminee_le').first())
+    return derniere.motif_liberation if derniere else ''
+
+
+def confier(code: str, cible: str, utilisateur, agent_id) -> MissionModel:
+    """Hands a mission over to a colleague: the agent who has it (or an administrator) gives it; an administrator
+    can also give a free mission to an agent. The colleague gets an email."""
+    tm = type_mission(code)
+    objet = a_faire(tm, cible)
+    if objet is None:
+        raise MissionErreur("Cette mission n'est plus à faire (déjà traitée ou retirée).", 404)
+    agent = users.compte(agent_id) if agent_id else None
+    if agent is None or not agent.is_active or agent.role not in ROLES_AGENTS:
+        raise MissionErreur('Choisissez un agent de terrain.', 400)
+    mission = en_cours(code, cible)
+    if mission is None:
+        if not est_admin(utilisateur):
+            raise MissionErreur("Prenez d'abord la mission pour la confier.", 403)
+        resume = tm.resume(objet)
+        mission = MissionModel(type=code, cible=str(cible), titre=resume['titre'][:200],
+                               sous_titre=(resume.get('sous_titre') or '')[:200], ville=(resume.get('ville') or '')[:100])
+    elif mission.agent_id != utilisateur.pk and not est_admin(utilisateur):
+        raise MissionErreur(f"Seul {nom_agent(mission)} ou un administrateur peut confier cette mission.", 403)
+    if mission.agent_id == agent.pk:
+        raise MissionErreur(f"{nom(agent)} s'en occupe déjà.", 400)
+    mission.agent_id, mission.confiee_par_id, mission.confiee_le = agent.pk, utilisateur.pk, timezone.now()
+    try:
+        with transaction.atomic():
+            mission.save()
+    except IntegrityError:
+        raise MissionErreur("Un autre agent vient de la prendre.", 409) from None
+    _prevenir_agent(agent, mission, par=utilisateur)
+    return mission
+
+
+def _prevenir_agent(agent, mission: MissionModel, *, par) -> None:
+    """Email to the agent who receives a mission (after the transaction; a failure never cancels it)."""
+    from django.conf import settings
+    from django.core.mail import send_mail
+    from django.template.loader import render_to_string
+
+    contexte = {'prenom': agent.first_name, 'par': nom(par), 'mission': mission,
+                'type_libelle': TYPES[mission.type].libelle if mission.type in TYPES else mission.get_type_display(),
+                'url': f"{settings.FRONTEND_URL}/agent/mission/{mission.type}/{mission.cible}"}
+
+    def envoyer():
+        try:
+            send_mail(f'[Kwa-Ba] Mission confiée : {mission.titre}',
+                      render_to_string('emails/terrain/mission_confiee.txt', contexte),
+                      settings.DEFAULT_FROM_EMAIL, [agent.email])
+        except Exception:
+            logger.exception('Email mission_confiee non envoyé')
+
+    if agent.email:
+        transaction.on_commit(envoyer)
 
 
 def verifier_peut_decider(code: str, cible: str, utilisateur) -> None:

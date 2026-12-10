@@ -39,6 +39,7 @@ def _mission_json(mission: MissionModel | None, moi, agents: dict | None = None)
     return {
         'id': str(mission.id), 'statut': mission.statut, 'decision': mission.decision, 'agent': _personne(agent),
         'moi': mission.agent_id == moi.pk, 'prise_le': mission.prise_le, 'terminee_le': mission.terminee_le,
+        'confiee_le': mission.confiee_le,
     }
 
 
@@ -159,12 +160,19 @@ class MissionView(APIView):
         mission = services.en_cours(type_mission, cible)
         moi, admin = request.user, services.est_admin(request.user)
         a_moi = bool(mission and mission.agent_id == moi.pk)
+        mission_json = _mission_json(mission, moi)
+        if mission and mission.confiee_par_id:
+            mission_json['confiee_par'] = _personne(users.compte(mission.confiee_par_id))
         return Response({
             'type': type_mission, 'type_libelle': tm.libelle, 'cible': cible, **tm.resume(objet), **tm.detail(objet),
-            'mission': _mission_json(mission, moi),
+            'mission': mission_json,
+            # Why the previous agent released it (« trop loin »…), for the next one
+            'dernier_motif_liberation': services.dernier_motif(type_mission, cible),
             'droits': {
                 'prendre': mission is None,
                 'liberer': bool(mission) and (a_moi or admin),
+                # Hand over to a colleague: the agent who has it; an administrator, a free mission too
+                'confier': (bool(mission) and (a_moi or admin)) or (mission is None and admin),
                 # Free or mine; an administrator can always decide
                 'decider': mission is None or a_moi or admin,
             },
@@ -173,25 +181,65 @@ class MissionView(APIView):
 
 class _ActionMission(APIView):
     permission_classes = [EstAgent]
-    action = ''
+    journal = ''
+
+    def agir(self, request, type_mission, cible) -> MissionModel:
+        raise NotImplementedError
 
     def post(self, request, type_mission, cible):
         try:
-            mission = getattr(services, self.action)(type_mission, cible, request.user)
+            mission = self.agir(request, type_mission, cible)
         except services.MissionErreur as exc:
             return Response({'detail': str(exc)}, status=exc.code)
-        activity.record(f'mission_{"prise" if self.action == "prendre" else "relachee"}', request, actor=request.user,
+        details = {'motif': mission.motif_liberation} if mission.motif_liberation and mission.statut == 'liberee' else {}
+        activity.record(self.journal, request, actor=request.user,
                         target=activity.Target('account' if type_mission == 'piece' else 'listing', str(cible),
                                                mission.titre),
-                        type=type_mission, cible=str(cible), agent=str(mission.agent_id or ''))
+                        type=type_mission, cible=str(cible), agent=str(mission.agent_id or ''), **details)
         return Response(_mission_json(mission, request.user))
 
 
 class PrendreView(_ActionMission):
     """POST: "I'll handle it" (409 if another agent already took it)."""
-    action = 'prendre'
+    journal = 'mission_prise'
+
+    def agir(self, request, type_mission, cible):
+        return services.prendre(type_mission, cible, request.user)
 
 
 class LibererView(_ActionMission):
-    """POST: release the mission, which goes back to the shared queue (mine; any of them for an admin)."""
-    action = 'liberer'
+    """POST {motif}: release the mission, which goes back to the shared queue (mine; any of them for an admin); the
+    reason is shown to the next agent."""
+    journal = 'mission_relachee'
+
+    def agir(self, request, type_mission, cible):
+        return services.liberer(type_mission, cible, request.user, motif=str(request.data.get('motif', '')))
+
+
+class ConfierView(_ActionMission):
+    """POST {agent}: hand the mission over to a colleague (the agent who has it, or an administrator; an administrator
+    can also give a free mission). The colleague gets an email."""
+    journal = 'mission_confiee'
+
+    def agir(self, request, type_mission, cible):
+        return services.confier(type_mission, cible, request.user, _uuid(request.data.get('agent')))
+
+
+class EquipeView(APIView):
+    """GET: the field agents and administrators, to hand a mission over to one of them."""
+    permission_classes = [EstAgent]
+
+    def get(self, request):
+        comptes = users.comptes(users.ids_actifs(list(services.ROLES_AGENTS)))
+        equipe = sorted(({**_personne(c), 'moi': c.id == request.user.pk} for c in comptes.values()),
+                        key=lambda p: p['nom'].lower())
+        return Response({'results': equipe})
+
+
+def _uuid(valeur):
+    import uuid
+
+    try:
+        return uuid.UUID(str(valeur))
+    except (TypeError, ValueError):
+        return None

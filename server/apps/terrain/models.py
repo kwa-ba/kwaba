@@ -32,6 +32,11 @@ class MissionModel(models.Model):
     ville = models.CharField(max_length=100, blank=True)
     prise_le = models.DateTimeField(auto_now_add=True)
     terminee_le = models.DateTimeField(null=True, blank=True)
+    # Released: why (« trop loin », « hôte injoignable »…), so that the next agent knows
+    motif_liberation = models.CharField(max_length=300, blank=True, default='', db_default='')
+    # Handed over by an agent to a colleague, or given to an agent by an administrator
+    confiee_par_id = models.UUIDField(null=True, blank=True)
+    confiee_le = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ['-prise_le']
