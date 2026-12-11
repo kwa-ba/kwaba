@@ -12,6 +12,8 @@ import { useTranslations } from "next-intl";
 import { libellePiece } from "@/features/hebergements";
 import PositionSurPlace from "./PositionSurPlace";
 import { champsPosition, type PositionMesuree } from "./position";
+import GrilleProduits from "./GrilleProduits";
+import { hasGrids, verdictsComplete, verdictsToSend, type ProductGrids, type Verdicts } from "./productChecks";
 
 const PLANNED = new Intl.DateTimeFormat("fr-FR", { timeZone: "Africa/Lome", weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 
@@ -34,6 +36,8 @@ export interface Logement {
   legendes_photos?: Record<string, string>;
   modifiee_apres_verification: boolean;
   cree_le: string;
+  /** What the products ask to check at this visit (ADR-060): an Évasion offer, for example. */
+  checks?: ProductGrids;
   hote: {
     id: string;
     nom: string;
@@ -66,6 +70,10 @@ export default function FicheLogement({ logement, controlesLibelles, maxPhotos, 
   const [photos, setPhotos] = useState<File[]>([]);
   const [position, setPosition] = useState<PositionMesuree | null>(null);
   const [envoi,setEnvoi] = useState<"validee" | "refusee" | null>(null);
+  const [verdicts, setVerdicts] = useState<Verdicts>({});
+  const grilles = logement.checks ?? {};
+  // The agent is on site: every product item is judged before the listing is published
+  const verdictsDonnes = verdictsComplete(grilles, verdicts);
 
   const tPieces = useTranslations("pieces");
   const tVisionneuse = useTranslations("visionneuse");
@@ -98,6 +106,8 @@ export default function FicheLogement({ logement, controlesLibelles, maxPhotos, 
     donnees.append("controles", JSON.stringify(controles));
     donnees.append("commentaire", commentaire);
     if (earlyVisit) donnees.append("early_reason", earlyReason);
+    // A refused listing is not published: its products' verdicts would mean nothing
+    if (decision === "validee" && hasGrids(grilles)) donnees.append("checks", JSON.stringify(verdictsToSend(verdicts)));
     photos.forEach((photo) => donnees.append("photos", photo));
     if (position) Object.entries(champsPosition(position)).forEach(([cle, valeur]) => donnees.append(cle, valeur));
     try {
@@ -187,6 +197,8 @@ export default function FicheLogement({ logement, controlesLibelles, maxPhotos, 
         </label>
       </section>
 
+      {hasGrids(grilles) && <GrilleProduits grids={grilles} verdicts={verdicts} desactive={!peutDecider || !!envoi} onChange={setVerdicts} />}
+
       {peutDecider && earlyVisit && (
         <section className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
           <p className="flex items-start gap-2 text-sm font-semibold text-amber-900">
@@ -207,8 +219,8 @@ export default function FicheLogement({ logement, controlesLibelles, maxPhotos, 
           <button onClick={() => decider("refusee")} disabled={!!envoi} className="flex items-center justify-center gap-2 py-4 rounded-xl border border-red-200 bg-surface text-red-700 font-bold disabled:opacity-50">
             <XCircle size={18} aria-hidden /> {envoi === "refusee" ? "Envoi…" : "Refuser"}
           </button>
-          <button onClick={() => decider("validee")} disabled={!!envoi || !toutCoche || logement.hote.piece.statut === "absente" || logement.hote.piece.statut === "refusee"}
-            title={toutCoche ? undefined : "Cochez tous les contrôles pour valider"}
+          <button onClick={() => decider("validee")} disabled={!!envoi || !toutCoche || !verdictsDonnes || logement.hote.piece.statut === "absente" || logement.hote.piece.statut === "refusee"}
+            title={!toutCoche ? "Cochez tous les contrôles pour valider" : !verdictsDonnes ? "Donnez un verdict pour chaque offre à contrôler" : undefined}
             className="flex items-center justify-center gap-2 py-4 rounded-xl bg-primary text-white font-bold disabled:opacity-40">
             <CheckCircle2 size={18} aria-hidden /> {envoi === "validee" ? "Envoi…" : "Valider et publier"}
           </button>

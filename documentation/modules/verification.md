@@ -79,6 +79,7 @@ Un produit se déclare au démarrage dans `verifications/visit_checks.py` (Kwa-B
 - **Grille** : chaque visite de `GET visites/` porte `checks` (`{produit: [éléments]}`), avec les champs à vérifier et les réponses de l'hôte. Les documents privés s'ouvrent par une route réservée aux vérificateurs.
 - **Verdicts** à la décision : `checks` = `{"evasion": {"<collection>": {"compliant": true|false, "note": "…"}}}`. Non conforme demande une note de 10 caractères au moins, montrée à l'hôte. Des verdicts refusés arrêtent toute la décision.
 - **Annonces déjà publiées** : `GET product-checks/?mode=visit|remote` liste celles qui attendent un contrôle (nouvelle offre, revérification sur place ou à distance), avec la grille et le téléphone de l'hôte ; `POST product-checks/<annonce>/` `{checks}` enregistre les verdicts (journal : `controle_produit`). L'agent prend rendez-vous avec l'hôte par téléphone.
+- **Écrans** : la fiche de visite (`FicheLogement`) affiche la grille sous les contrôles sur place, avec les réponses de l'hôte (photos, documents, texte) et un choix Conforme / Non conforme par élément. « Valider et publier » attend un verdict pour chaque élément ; les verdicts partent avec la décision, et seulement si l'annonce est validée. Les annonces déjà publiées se contrôlent sur la page **Contrôles des produits** (`/agent/controles`), filtrée par Tous, Sur place ou À distance : l'agent appelle l'hôte, donne ses verdicts puis enregistre (`GrilleProduits`, `ControlesProduits`).
 
 ## Position d'une annonce déjà vérifiée
 
