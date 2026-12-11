@@ -27,6 +27,8 @@ Décision : [ADR-022](../ADR/ADR-022-agenda-des-agents.md). Complète la vérifi
 
 **Villes couvertes** : un créneau n'est proposé qu'aux annonces dont la ville porte le même nom (accents et majuscules mis à part). Le champ « Ajouter une ville » de l'agent propose donc les villes de `client/src/lib/quartiers.ts`, les mêmes que celles des annonces, au clic puis pendant la saisie. Une ville hors liste reste possible, avec un avertissement.
 
+**Semaine par semaine** (ADR-066) : sur « Mes disponibilités », l'agent parcourt les semaines datées (« Semaine du 14 au 20 décembre ») et modifie les plages réelles de chaque jour. `GET/PUT /api/v1/agenda/availability/week/<lundi>/` ; un jour envoyé remplace ses exceptions (aucune s'il revient à la semaine type, sinon une indisponibilité de la journée et un ajout par plage). Le calcul des créneaux ne change pas (`server/apps/agenda/domain/dated_week.py`).
+
 Sans réservation : relance de l'hôte à 2 jours, alerte aux admins à 3 jours. L'agent peut aussi fixer la visite par téléphone depuis la fiche de la mission.
 
 ## Décision avant l'heure et validation sans visite
