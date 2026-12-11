@@ -10,6 +10,7 @@ import { useAgendaMutation, useAvailability, useFeed } from "../hooks";
 import { dayKey, formatDuration } from "../time";
 import type { WeeklySlot } from "../types";
 import CityPicker from "./CityPicker";
+import DatedWeek from "./DatedWeek";
 
 const WEEKDAYS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
 const DATE = new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
@@ -105,6 +106,7 @@ export default function Availability() {
           className="mt-4 rounded-xl bg-primary text-white font-bold px-5 py-3 text-sm disabled:opacity-60">Enregistrer la semaine</button>
       </form>
 
+      <DatedWeek weeklySlots={data.weekly_slots} horizonDays={data.rules.horizon_days} />
       <Exceptions exceptions={data.exceptions} />
       <DayLimits limits={data.day_limits} maxPerDay={data.rules.max_per_day} ceiling={data.rules.per_day_ceiling} />
       <Feed />

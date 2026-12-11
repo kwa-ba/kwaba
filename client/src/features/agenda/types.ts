@@ -37,6 +37,19 @@ export interface WeeklySlot {
   end: string;
 }
 
+export interface TimeSlot {
+  start: string;
+  end: string;
+}
+
+/** A day of a dated week (ADR-066): its real slots, and whether an exception moves it away from the weekly slots. */
+export interface DatedDay {
+  day: string;
+  slots: TimeSlot[];
+  custom: boolean;
+  past: boolean;
+}
+
 export interface AvailabilityException {
   id: number;
   day: string;

@@ -1,8 +1,6 @@
 import api from "@/lib/api";
 import { urlProxy } from "@/lib/api-url";
-import type {
-  AgendaSettings, AgendaSettingsValues, AgentRef, Planning, TargetAppointment, Appointment, AppointmentDetail, Availability, Coverage, HostAppointment, MyVisit, WeeklySlot,
-} from "./types";
+import type { AgendaSettings, AgendaSettingsValues, AgentRef, Appointment, AppointmentDetail, Availability, Coverage, DatedDay, HostAppointment, MyVisit, Planning, TargetAppointment, TimeSlot, WeeklySlot } from "./types";
 
 const AGENDA = "/v1/agenda";
 const VERIFICATIONS = "/v1/verifications";
@@ -21,6 +19,16 @@ export async function addException(body: { day: string; kind: "block" | "extra";
 
 export async function deleteException(id: number) {
   return (await api.delete<Availability>(`${AGENDA}/availability/exceptions/${id}/`)).data;
+}
+
+/** The seven days of the week starting on `monday` (YYYY-MM-DD), with their real slots. */
+export async function readDatedWeek(monday: string) {
+  return (await api.get<{ days: DatedDay[] }>(`${AGENDA}/availability/week/${monday}/`)).data.days;
+}
+
+/** Each day sent offers exactly these slots; the others do not change. */
+export async function saveDatedWeek(monday: string, days: Record<string, TimeSlot[]>) {
+  return (await api.put<{ days: DatedDay[] }>(`${AGENDA}/availability/week/${monday}/`, { days })).data.days;
 }
 
 export async function setDayLimit(day: string, maxVisits: number | null) {
