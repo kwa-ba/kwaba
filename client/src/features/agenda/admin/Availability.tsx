@@ -9,6 +9,7 @@ import { addException, deleteException, regenerateFeed, saveWeek, setDayLimit } 
 import { useAgendaMutation, useAvailability, useFeed } from "../hooks";
 import { dayKey, formatDuration } from "../time";
 import type { WeeklySlot } from "../types";
+import CityPicker from "./CityPicker";
 
 const WEEKDAYS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
 const DATE = new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
@@ -19,7 +20,6 @@ export default function Availability() {
   const { data, isLoading, isError } = useAvailability();
   const [cities, setCities] = useState<string[]>([]);
   const [slots, setSlots] = useState<WeeklySlot[]>([]);
-  const [city, setCity] = useState("");
 
   useEffect(() => {
     if (data) {
@@ -33,10 +33,8 @@ export default function Availability() {
   if (isLoading) return <p className="text-sm text-gray-500">Chargement…</p>;
   if (isError || !data) return <p className="text-sm text-red-700">Vos disponibilités n&apos;ont pas pu être chargées.</p>;
 
-  const addCity = () => {
-    const value = city.trim();
-    if (value && !cities.some((c) => c.toLowerCase() === value.toLowerCase())) setCities([...cities, value]);
-    setCity("");
+  const addCity = (value: string) => {
+    if (!cities.some((c) => c.toLowerCase() === value.toLowerCase())) setCities([...cities, value]);
   };
   const updateSlot = (index: number, change: Partial<WeeklySlot>) =>
     setSlots(slots.map((s, i) => (i === index ? { ...s, ...change } : s)));
@@ -69,12 +67,7 @@ export default function Availability() {
                 className="w-6 h-6 rounded-full flex items-center justify-center hover:bg-primary/10"><X size={14} /></button>
             </span>
           ))}
-          <span className="inline-flex gap-1">
-            <input value={city} onChange={(e) => setCity(e.target.value)} placeholder="Ajouter une ville" aria-label="Ville"
-              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addCity(); } }} className={inputClass} />
-            <button type="button" onClick={addCity} aria-label="Ajouter la ville"
-              className="w-10 rounded-xl bg-gray-100 flex items-center justify-center text-dark"><Plus size={16} /></button>
-          </span>
+          <CityPicker chosen={cities} onAdd={addCity} />
         </div>
 
         <h2 className="font-heading font-bold text-lg text-dark mt-6">Semaine type</h2>
