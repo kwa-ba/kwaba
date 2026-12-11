@@ -38,6 +38,9 @@ export const VILLES: readonly Ville[] = [
     quartiers: ["Barrière", "Didaouré", "Komah", "Kossobio", "Koulounde", "Kpalo-Kpalo", "Kpangalam", "Tchawanda", "Tchogbala", "Zongo"],
   },
   { nom: "Kara", pays: "tg", quartiers: ["Belle-Ville", "Chaminade", "Kara Sud", "Lama-Feing", "Tchaloudè", "Tchintchinda", "Tomdè", "Yèou"] },
+  // Districts still to collect: hosts and agents type them by hand
+  { nom: "Dapaong", pays: "tg", quartiers: [] },
+  { nom: "Mango", pays: "tg", quartiers: [] },
 ];
 
 export const sansAccents = (texte: string) => texte.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
@@ -53,4 +56,18 @@ export function quartiersCorrespondants(saisie: string): { nom: string; ville: s
   const s = sansAccents(saisie);
   if (!s) return [];
   return VILLES.flatMap((v) => v.quartiers.filter((q) => sansAccents(q).includes(s)).map((nom) => ({ nom, ville: v.nom })));
+}
+
+/** Known cities matching the input, ignoring accents and case, without those already chosen: all of them on an empty
+ * input, so that a click shows the list (« ane » → Aného). */
+export function villesCorrespondantes(saisie: string, dejaChoisies: readonly string[] = []): string[] {
+  const s = sansAccents(saisie);
+  const choisies = new Set(dejaChoisies.map(sansAccents));
+  return VILLES.map((v) => v.nom).filter((nom) => !choisies.has(sansAccents(nom)) && sansAccents(nom).includes(s));
+}
+
+/** The city typed is one of the list (accents and case aside): its exact name, otherwise null. */
+export function villeConnue(saisie: string): string | null {
+  const cle = sansAccents(saisie);
+  return VILLES.find((v) => sansAccents(v.nom) === cle)?.nom ?? null;
 }

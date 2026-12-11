@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { quartiersCorrespondants, quartiersDe, VILLES } from "./quartiers";
+import { quartiersCorrespondants, quartiersDe, villeConnue, villesCorrespondantes, VILLES } from "./quartiers";
 
 describe("quartiers", () => {
   it("finds the districts of a city typed without accents", () => {
@@ -16,5 +16,28 @@ describe("quartiers", () => {
 
   it("lists each district once per city", () => {
     for (const ville of VILLES) expect(new Set(ville.quartiers).size).toBe(ville.quartiers.length);
+  });
+});
+
+describe("villesCorrespondantes", () => {
+  it("shows every city on an empty input", () => {
+    expect(villesCorrespondantes("")).toEqual(VILLES.map((v) => v.nom));
+  });
+
+  it("filters while typing, accents and case aside", () => {
+    expect(villesCorrespondantes("ANE")).toEqual(["Aného"]);
+    expect(villesCorrespondantes("dap")).toEqual(["Dapaong"]);
+  });
+
+  it("leaves out the cities already chosen", () => {
+    expect(villesCorrespondantes("", ["lome", "Kara"])).not.toContain("Lomé");
+    expect(villesCorrespondantes("", ["lome", "Kara"])).not.toContain("Kara");
+  });
+});
+
+describe("villeConnue", () => {
+  it("gives the exact name of a city typed without accents", () => {
+    expect(villeConnue(" lome ")).toBe("Lomé");
+    expect(villeConnue("Lomé-ville")).toBeNull();
   });
 });
