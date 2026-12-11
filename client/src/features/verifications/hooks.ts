@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { lireMaPiece, lireTableauAgent, listerMissions, listerPositions, readVisitBlocker } from "./api";
+import { lireMaPiece, lireTableauAgent, listerMissions, listerPositions, readProductChecks, readVisitBlocker } from "./api";
+import type { CheckMode } from "./admin/productChecks";
 import type { CompteursVerification } from "./compteurs";
 
 export type { CompteursVerification };
@@ -108,4 +109,11 @@ export const CLE_POSITIONS = ["agent", "positions"];
 
 export function usePositions(q: string, toutes: boolean) {
   return useQuery({ queryKey: [...CLE_POSITIONS, q, toutes], queryFn: () => listerPositions({ q, toutes }) });
+}
+
+export const PRODUCT_CHECKS_KEY = ["agent", "product-checks"];
+
+/** Published listings whose products (an Évasion offer…) wait for an agent's verdict. */
+export function useProductChecks(mode: CheckMode | "") {
+  return useQuery({ queryKey: [...PRODUCT_CHECKS_KEY, mode], queryFn: () => readProductChecks(mode) });
 }
