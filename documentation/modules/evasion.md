@@ -137,7 +137,8 @@ L'équipe ne modifie jamais une offre. Retirée, elle sort de la recherche et de
 ## Site et application (voyageurs)
 
 - Fiche d'une annonce : un bloc par offre vérifiée (`OfferSections`), avec les engagements d'abord, la sécurité baignade, les précisions de l'hôte (jamais présentées comme comprises dans le prix) et l'avis de la zone. Le prix devient un prix de formule dès qu'il y a une offre.
-- Résultats : les collections de l'annonce et « Tout compris » sur la carte (une requête pour toute la page).
+- Haut de la fiche (ADR-065) : sous le titre, un badge « Kwa-Ba Évasion · <collection> » par offre, qui mène à son bloc, et un bouton ⓘ qui explique l'offre (survol ou focus clavier sur ordinateur, toucher sur mobile) (`OfferHeaderBadges`, `EvasionInfo`).
+- Résultats : « Kwa-Ba Évasion · <collection> » et « Tout compris » sur la carte, aux couleurs du thème (une requête pour toute la page). Pas d'aide sur la carte : toute la carte est un lien.
 - Filtres : une collection, puis ses zones ouvertes et ses champs filtrables, lus dans l'API : une nouvelle collection n'a besoin ni de déploiement ni de version de l'application.
 
 ## Ce qui ne change pas
