@@ -3,21 +3,14 @@
 import { CheckCircle2, FileText, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ouvrirDocumentControle } from "./documents";
+import GaleriePhotos from "./GaleriePhotos";
 import { MIN_NOTE, MODE_LABELS, readableAnswer, type CheckField, type ProductGrids, type Verdict, type Verdicts } from "./productChecks";
 
 /** The host's answer: photos to compare, documents to open, or the text of the answer. */
 function Reponse({ field }: { field: CheckField }) {
   const adresses = Array.isArray(field.shown) ? (field.shown as string[]) : [];
   if (field.type === "photo" && adresses.length) {
-    return (
-      <div className="flex gap-2 overflow-x-auto pb-1">
-        {adresses.map((url) => (
-          <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="shrink-0">
-            <img src={url} alt={field.label} className="w-28 h-20 object-cover rounded-lg" />
-          </a>
-        ))}
-      </div>
-    );
+    return <GaleriePhotos photos={adresses} nom={field.label} />;
   }
   if (field.type === "document" && adresses.length) {
     return (
