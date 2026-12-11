@@ -6,7 +6,11 @@ from rest_framework.response import Response
 
 from apps.evasion.infrastructure.container import catalog_service, evasion_service
 from apps.evasion.infrastructure.lookups.backoffice import (
-    accounts, listing_ids_by_name, listing_name, listings_and_hosts, short_name,
+    accounts,
+    listing_ids_by_name,
+    listing_name,
+    listings_and_hosts,
+    short_name,
 )
 from apps.evasion.infrastructure.persistence.models import EvasionOfferModel
 from apps.evasion.infrastructure.presenters import form_data

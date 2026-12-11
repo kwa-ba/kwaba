@@ -3120,6 +3120,14 @@
     "notice": {
       "info": "Bon à savoir",
       "vigilance": "Vigilance"
+    },
+    "invite": {
+      "title": "Votre logement peut rejoindre Kwa-Ba Évasion",
+      "titleAfterCreation": "Dernière étape conseillée : Kwa-Ba Évasion",
+      "duringCreation": "Kwa-Ba Évasion met en avant des séjours sélectionnés et vérifiés par un agent Kwa-Ba. Vous pourrez y proposer votre logement juste après l'envoi de l'annonce.",
+      "afterCreation": "Kwa-Ba Évasion met en avant des séjours sélectionnés et vérifiés. Répondez maintenant : l'agent vérifiera vos réponses pendant la même visite que votre annonce.",
+      "hostSpace": "Kwa-Ba Évasion met en avant des séjours sélectionnés et vérifiés par un agent Kwa-Ba, auprès des voyageurs qui les cherchent.",
+      "join": "Proposer mon annonce"
     }
   },
   "pro": {

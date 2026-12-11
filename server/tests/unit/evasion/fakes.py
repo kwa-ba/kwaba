@@ -185,6 +185,9 @@ class MemoryListings(ListingLookup):
     def listing_types(self):
         return LISTING_TYPES
 
+    def listings_of_host(self, host_id):
+        return [listing for listing in self.listings_by_id.values() if listing['host_id'] == host_id]
+
 
 def seaside_collection(**fields) -> Collection:
     values = {'code': 'seaside', 'name': {'fr': 'Bord de mer'}, 'tagline': {'fr': 'Les pieds dans le sable'},

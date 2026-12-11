@@ -5,6 +5,7 @@ from apps.evasion.domain.entities import Draft, Offer
 from apps.evasion.domain.fields import CHOICE, DOCUMENT, HOST_NOTES, PHOTO, FieldDefinition, FormVersion
 from shared.language.translated import resolve
 
+
 def _options(definition: FieldDefinition, language: str) -> dict:
     options = dict(definition.options)
     if 'choices' in options:

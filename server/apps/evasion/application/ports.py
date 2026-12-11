@@ -190,6 +190,10 @@ class ListingLookup(ABC):
     def listing_types(self) -> list[str]:
         """Codes of the listing types (chambre_hotel, villa…)."""
 
+    @abstractmethod
+    def listings_of_host(self, host_id: uuid.UUID) -> list[dict]:
+        """id, type, city, location… of the host's listings (archived ones included)."""
+
 
 class OfferSearch(ABC):
     """Listings whose offer travellers may find (ADR-061)."""

@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { apiErrorMessage, estErreurApi } from "@/lib/api";
 import { deleteOffer, saveDraft, saveOffer } from "./api";
+import { invitationKeys } from "../invitation/hooks";
 import { hostKeys } from "./hooks";
 import type { FieldErrors } from "./types";
 
@@ -25,6 +26,8 @@ export function useOfferActions(listingId: string, collection: string) {
       setErrors({});
       toast.success(success);
       await queryClient.invalidateQueries({ queryKey: hostKeys.all(listingId) });
+      // The host space no longer invites to a collection the listing joined
+      await queryClient.invalidateQueries({ queryKey: invitationKeys.all });
       return true;
     } catch (err) {
       setErrors(fieldErrors(err));

@@ -3120,6 +3120,14 @@
     "notice": {
       "info": "Good to know",
       "vigilance": "Caution"
+    },
+    "invite": {
+      "title": "Your place can join Kwa-Ba Évasion",
+      "titleAfterCreation": "Recommended last step: Kwa-Ba Évasion",
+      "duringCreation": "Kwa-Ba Évasion features stays selected and checked by a Kwa-Ba agent. You can put your place forward right after sending the listing.",
+      "afterCreation": "Kwa-Ba Évasion features selected, checked stays. Answer now: the agent will check your answers during the same visit as your listing.",
+      "hostSpace": "Kwa-Ba Évasion features stays selected and checked by a Kwa-Ba agent, to the travellers looking for them.",
+      "join": "Put my listing forward"
     }
   },
   "pro": {

@@ -2,7 +2,7 @@
 
 Un établissement du littoral, de Lomé-plage à Aného, publie une formule de séjour à un seul prix : de la nuitée sèche au tout compris. Kwa-Ba reste intermédiaire (Modèle A) : l'établissement opère tout ce qui est inclus, Kwa-Ba référence, vérifie, encaisse et verse comme pour n'importe quel séjour.
 
-Décisions : [ADR-049](../ADR/ADR-049-evasion-lot-0.md) (Lot 0), [ADR-050](../ADR/ADR-050-zones-evasion-dans-le-back-office.md) (zones et retrait dans le back-office), [ADR-057](../ADR/ADR-057-evasion-en-couches.md) (découpage en couches), [ADR-058](../ADR/ADR-058-evasion-collections-et-zones.md) (collections, zones, ouvertures, avis), ADR-059 (offres et champs), ADR-060 (contrôle par l'agent), ADR-061 (recherche et voyageurs), [ADR-062](../ADR/ADR-062-evasion-ecrans-et-fin-de-transition.md) (écrans et fin de la transition). Code : `server/apps/evasion/`, `server/shared/coastal_zones/` (zones), `client/src/features/evasion/`.
+Décisions : [ADR-049](../ADR/ADR-049-evasion-lot-0.md) (Lot 0), [ADR-050](../ADR/ADR-050-zones-evasion-dans-le-back-office.md) (zones et retrait dans le back-office), [ADR-057](../ADR/ADR-057-evasion-en-couches.md) (découpage en couches), [ADR-058](../ADR/ADR-058-evasion-collections-et-zones.md) (collections, zones, ouvertures, avis), ADR-059 (offres et champs), ADR-060 (contrôle par l'agent), ADR-061 (recherche et voyageurs), [ADR-062](../ADR/ADR-062-evasion-ecrans-et-fin-de-transition.md) (écrans et fin de la transition), [ADR-063](../ADR/ADR-063-evasion-proposee-a-la-creation-d-annonce.md) (Évasion proposée à la création d'annonce). Code : `server/apps/evasion/`, `server/shared/coastal_zones/` (zones), `client/src/features/evasion/`.
 
 ## Organisation du code (ADR-057)
 
@@ -86,10 +86,16 @@ La migration 0004 crée la version 1 des trois collections : Bord de mer reprend
 | `PUT /api/v1/evasion/listings/<id>/drafts/<collection>/` `{data}` | l'hôte | garde le brouillon et dit ce qui manque |
 | `POST /api/v1/evasion/listings/<id>/files/` (multipart `collection`, `field`, `file`) | l'hôte | photo ou document d'un champ |
 | `GET /api/v1/evasion/listings/<id>/files/<file>/` | l'hôte | relit un fichier, documents compris |
+| `GET /api/v1/evasion/invitation/?type=&city=&place=` | compte connecté | zone déduite et collections qu'un logement de ce type, à cet endroit, pourrait rejoindre (ADR-063) |
+| `GET /api/v1/evasion/invitations/` | l'hôte | pour chacune de ses annonces, les collections possibles qu'elle n'a pas encore rejointes (ADR-063) |
 
 ## Formulaire de l'hôte (ADR-062)
 
 Page `/hote/espace/evasion/<id>` du site et écran `hote/evasion/<id>` de l'application, ouverts depuis l'espace hôte quand une collection active accepte le type de l'annonce. Une carte par collection proposée ; le formulaire est construit à partir des définitions de sa version : champ par type, question dépendante posée après un « oui », réponse éliminatoire qui masque le reste, « Il manque N éléments », téléphone avec indicatif (8 chiffres pour le Togo), photos et documents envoyés dès qu'ils sont choisis, brouillon, erreurs par champ renvoyées par l'API. L'hôte voit le statut de son offre, la note de l'agent si elle n'est pas conforme, le motif d'une remise à revoir et le retrait par l'équipe. Deux collections au plus par annonce.
+
+### Invitation à rejoindre une collection (ADR-063)
+
+L'hôte découvre Évasion pendant la création de son annonce : un encart « Votre logement peut rejoindre Kwa-Ba <collection> » apparaît sur l'écran de l'adresse de l'assistant et sous la ville du formulaire classique, dès que la zone est déduite et qu'une collection y est ouverte pour ce type. Juste après l'envoi, l'écran « Annonce envoyée » propose la page Évasion de la nouvelle annonce ; le formulaire classique y mène directement. Dans l'espace hôte, une annonce qui peut encore rejoindre une collection porte un encart explicite. L'offre peut ainsi être remplie avant la visite de l'agent et vérifiée pendant la même visite.
 
 Dans l'application, un formulaire qui contient un type de champ inconnu de la version installée affiche « À compléter sur le site » et ouvre la page du site.
 

@@ -1,7 +1,10 @@
 from django.urls import path
 
 from .admin_collections import (
-    CollectionAdminView, CollectionNoteAdminView, CollectionOpeningAdminView, CollectionOpeningsAdminView,
+    CollectionAdminView,
+    CollectionNoteAdminView,
+    CollectionOpeningAdminView,
+    CollectionOpeningsAdminView,
     CollectionsAdminView,
 )
 from .admin_forms import CollectionFormAdminView, CollectionFormApplyAdminView
