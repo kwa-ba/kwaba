@@ -3127,6 +3127,10 @@
       "afterCreation": "Kwa-Ba Évasion features selected, checked stays. Answer now: the agent will check your answers during the same visit as your listing.",
       "hostSpace": "Kwa-Ba Évasion features stays selected and checked by a Kwa-Ba agent, to the travellers looking for them.",
       "join": "Put my listing forward"
+    },
+    "info": {
+      "label": "What is Kwa-Ba Évasion?",
+      "text": "Kwa-Ba Évasion offers stays by the sea, in nature or around local traditions. What the host promises for this offer (access, board, facilities…) was checked on site by a Kwa-Ba agent."
     }
   },
   "pro": {

@@ -6,6 +6,7 @@ export { default as HostInvitation } from "./invitation/HostInvitation";
 export { evasionPageAfterCreation } from "./invitation/afterCreation";
 export { default as HostEvasionPage } from "./host/HostEvasionPage";
 export { default as OfferCardBadges } from "./OfferCardBadges";
+export { default as OfferHeaderBadges } from "./OfferHeaderBadges";
 export { default as OfferSections } from "./OfferSections";
 export { default as PackagePrice } from "./PackagePrice";
 export { clearedEvasionParams, evasionParams } from "./search";

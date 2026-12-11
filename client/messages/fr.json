@@ -3127,6 +3127,10 @@
       "afterCreation": "Kwa-Ba Évasion met en avant des séjours sélectionnés et vérifiés. Répondez maintenant : l'agent vérifiera vos réponses pendant la même visite que votre annonce.",
       "hostSpace": "Kwa-Ba Évasion met en avant des séjours sélectionnés et vérifiés par un agent Kwa-Ba, auprès des voyageurs qui les cherchent.",
       "join": "Proposer mon annonce"
+    },
+    "info": {
+      "label": "Qu'est-ce que Kwa-Ba Évasion ?",
+      "text": "Kwa-Ba Évasion, ce sont des séjours en bord de mer, en nature ou autour des traditions locales. Ce que l'hôte annonce pour cette offre (accès, formule, équipements…) a été vérifié sur place par un agent Kwa-Ba."
     }
   },
   "pro": {
