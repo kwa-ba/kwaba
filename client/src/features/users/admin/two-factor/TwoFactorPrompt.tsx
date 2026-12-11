@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { Clock, ShieldCheck } from "lucide-react";
-import CodeInput, { isComplete } from "./CodeInput";
+import CodeInput from "./CodeInput";
+import { isComplete, sendsByItself } from "./rules";
 import TwoFactorFrame from "./TwoFactorFrame";
 import { useVerifyCode } from "./useVerifyCode";
 
@@ -12,9 +13,18 @@ export default function TwoFactorPrompt() {
   const [code, setCode] = useState("");
   const { verifier, envoi, erreur } = useVerifyCode();
 
-  const valider = async (e: React.FormEvent) => {
+  const envoyer = async (saisi: string) => {
+    if (!(await verifier(saisi))) setCode("");
+  };
+
+  const valider = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!(await verifier(code))) setCode("");
+    void envoyer(code);
+  };
+
+  const saisir = (saisi: string) => {
+    setCode(saisi);
+    if (sendsByItself(code, saisi, backup, envoi)) void envoyer(saisi);
   };
 
   const changerDeMode = () => {
@@ -38,7 +48,7 @@ export default function TwoFactorPrompt() {
           <label htmlFor="code-2fa" className="block text-sm font-bold text-dark">
             {backup ? "Code de secours" : "Code à 6 chiffres"}
           </label>
-          <CodeInput key={backup ? "secours" : "appli"} id="code-2fa" value={code} onChange={setCode} backup={backup}
+          <CodeInput key={backup ? "secours" : "appli"} id="code-2fa" value={code} onChange={saisir} backup={backup}
             invalid={!!erreur} disabled={envoi} autoFocus />
           {erreur && <p role="alert" className="text-sm text-red-700">{erreur}</p>}
         </div>
