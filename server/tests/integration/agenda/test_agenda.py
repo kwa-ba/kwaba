@@ -190,6 +190,19 @@ class TestAgentAgenda:
         assert client.get(APPOINTMENTS, {'start': 'hier'}).status_code == 400
         assert client.get(APPOINTMENTS, {'start': str(in_days(0)), 'end': str(in_days(90))}).status_code == 400
 
+    def test_my_day_gives_the_host_contact_and_position(self, agent, make_agenda, make_appointment, client_for, host):
+        """« Ma journée »: the visits of one day with what is needed to call and to plan the route."""
+        make_appointment(make_agenda(agent), at(in_days(1), 9), requester=host, address='Bè Kpota',
+                         targets=[{'id': 'listing-1', 'title': 'Studio', 'latitude': 6.13, 'longitude': 1.22}])
+        client = client_for(agent)
+        jour = {'start': str(in_days(1)), 'end': str(in_days(1)), 'detail': '1'}
+        [visite] = client.get(APPOINTMENTS, jour).data['results']
+        assert visite['host']['phone'] == host.phone
+        assert visite['position'] == {'latitude': 6.13, 'longitude': 1.22}
+        # Without `detail`, the week stays light; with it, one day only
+        assert 'host' not in client.get(APPOINTMENTS, {'start': str(in_days(0))}).data['results'][0]
+        assert client.get(APPOINTMENTS, {**jour, 'end': str(in_days(3))}).status_code == 400
+
     def test_detail_gives_the_host_contact_to_the_agent_only(self, agent, make_user, make_agenda, make_appointment,
                                                             client_for, host):
         appointment = make_appointment(make_agenda(agent), at(in_days(3), 9), requester=host, address='Bè Kpota')

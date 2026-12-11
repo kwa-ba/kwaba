@@ -8,6 +8,7 @@ import Visionneuse from "@/components/ui/Visionneuse";
 import { apiErrorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { deciderPhotos } from "../api";
+import ListeControles, { toutCoche } from "./ListeControles";
 
 export interface PhotosAjoutees {
   id: string;
@@ -41,7 +42,9 @@ function libelle(code: string | undefined) {
 
 /** Remote check of the photos a host added to a verified listing: they are online, the agent removes the ones that do
  * not fit (another place, contact details shown, misleading picture) and tells the host why. */
-export default function FichePhotos({ photos, peutDecider, onTerminee }: {
+export default function FichePhotos({ photos, controlesLibelles = {}, peutDecider, onTerminee }: {
+  /** The checklist of the kept photos, ticked before validating */
+  controlesLibelles?: Record<string, string>;
   photos: PhotosAjoutees;
   peutDecider: boolean;
   onTerminee: (message: string) => void;
@@ -49,6 +52,8 @@ export default function FichePhotos({ photos, peutDecider, onTerminee }: {
   const [retirer, setRetirer] = useState<string[]>([]);
   const [motif, setMotif] = useState("");
   const [envoi, setEnvoi] = useState(false);
+  const [controles, setControles] = useState<Record<string, boolean>>({});
+  const pret = toutCoche(controlesLibelles, controles);
   // Photo open in the full-screen viewer, in the added ones or in those seen at the visit
   const [ouverte, setOuverte] = useState<{ serie: "ajoutees" | "deja_verifiees"; index: number } | null>(null);
   const tVisionneuse = useTranslations("visionneuse");
@@ -62,7 +67,7 @@ export default function FichePhotos({ photos, peutDecider, onTerminee }: {
     }
     setEnvoi(true);
     try {
-      await deciderPhotos(photos.id, { retirer, motif });
+      await deciderPhotos(photos.id, { retirer, motif, ...(Object.keys(controlesLibelles).length ? { controles } : {}) });
       onTerminee(retirer.length
         ? `${retirer.length} photo(s) retirée(s), l'hôte est prévenu.`
         : "Photos contrôlées : elles restent en ligne.");
@@ -144,6 +149,10 @@ export default function FichePhotos({ photos, peutDecider, onTerminee }: {
           } : undefined} />
       )}
 
+      {Object.keys(controlesLibelles).length > 0 && (
+        <ListeControles titre="Contrôles des photos gardées" libelles={controlesLibelles} valeurs={controles} onChange={setControles} disabled={!peutDecider} />
+      )}
+
       {peutDecider && (
         <section className="bg-background rounded-2xl border border-gray-100 shadow-xs p-4 space-y-3">
           {retirer.length > 0 && (
@@ -154,8 +163,9 @@ export default function FichePhotos({ photos, peutDecider, onTerminee }: {
                 className="mt-1 w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-base sm:text-sm outline-hidden focus:border-primary/50" />
             </label>
           )}
-          <button type="button" onClick={valider} disabled={envoi}
-            className={cn("w-full flex items-center justify-center gap-2 py-3 rounded-xl text-white text-sm font-bold disabled:opacity-60",
+          {!pret && <p className="text-xs text-gray-500">Cochez chaque contrôle pour valider.</p>}
+          <button type="button" onClick={valider} disabled={envoi || !pret}
+            className={cn("w-full flex items-center justify-center gap-2 py-3 rounded-xl text-white text-sm font-bold disabled:opacity-40",
               retirer.length ? "bg-red-600" : "bg-primary")}>
             {retirer.length ? <><Trash2 size={16} aria-hidden /> Retirer {retirer.length} photo(s) et prévenir l&apos;hôte</>
               : <><Check size={16} aria-hidden /> Les photos conviennent</>}

@@ -31,6 +31,11 @@ export async function listAppointments(params: { start: string; end: string; age
   return (await api.get<{ results: Appointment[] }>(`${AGENDA}/appointments/`, { params })).data.results;
 }
 
+/** « Ma journée »: the visits of one day with the host's contact and the listing's position. */
+export async function listMyDay(day: string) {
+  return (await api.get<{ results: AppointmentDetail[] }>(`${AGENDA}/appointments/`, { params: { start: day, end: day, detail: "1" } })).data.results;
+}
+
 export async function readAppointment(id: string) {
   return (await api.get<AppointmentDetail>(`${AGENDA}/appointments/${encodeURIComponent(id)}/`)).data;
 }

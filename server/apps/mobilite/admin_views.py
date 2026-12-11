@@ -80,7 +80,7 @@ def _meta(valeur) -> dict:
 
 class DossierView(APIView):
     """GET: the record of a partner (documents and their state, other requirements, history). POST (multipart: type,
-    numero, delivre_le, valide_jusqu_au, meta as JSON, fichier): a new document, to check."""
+    numero, delivre_le, valide_jusqu_au, meta as JSON, fichier, fichier_verso): a new document, to check."""
     permission_classes = [EstAdministrateur]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
@@ -99,7 +99,7 @@ class DossierView(APIView):
         d = request.data
         try:
             doc = documents.deposer(objet_type, objet_id, (d.get('type') or '').strip(), fichier=request.FILES.get('fichier'),
-                                    numero=d.get('numero', ''), delivre_le=_date(d.get('delivre_le')),
+                                    fichier_verso=request.FILES.get('fichier_verso'), numero=d.get('numero', ''), delivre_le=_date(d.get('delivre_le')),
                                     valide_jusqu_au=_date(d.get('valide_jusqu_au')), meta=_meta(d.get('meta')),
                                     par_id=request.user.pk)
         except documents.DocumentErreur as exc:
@@ -130,20 +130,24 @@ class DocumentDecisionView(APIView):
 
 class DocumentFichierView(APIView):
     """The file of a document waiting for the check, read by the API (never a public URL); every viewing is logged
-    (law 2019-014, T-H22)."""
+    (law 2019-014, T-H22). `?face=verso` reads the back of a two-sided document."""
     permission_classes = [EstAdministrateur]
 
     def get(self, request, pk):
         doc = DocumentPartenaireModel.objects.filter(pk=pk).first()
-        if doc is None or not doc.fichier:
+        verso = request.query_params.get('face') == 'verso'
+        fichier = doc and (doc.fichier_verso if verso else doc.fichier)
+        if not fichier:
             raise Http404
-        if not doc.fichier.storage.exists(doc.fichier.name):
+        if not fichier.storage.exists(fichier.name):
             return Response({'detail': 'Ce fichier est perdu : refusez la pièce pour en demander une nouvelle.'},
                             status=status.HTTP_410_GONE)
-        _journal('document_partenaire_consulte', request, doc)
-        pdf = doc.type_contenu == 'application/pdf'
-        reponse = FileResponse(doc.fichier.open('rb'), content_type=doc.type_contenu or 'application/octet-stream',
-                               as_attachment=pdf, filename=f"{doc.type}.{'pdf' if pdf else 'jpg'}")
+        _journal('document_partenaire_consulte', request, doc, **({'face': 'verso'} if verso else {}))
+        type_contenu = doc.type_contenu_verso if verso else doc.type_contenu
+        pdf = type_contenu == 'application/pdf'
+        nom = f"{doc.type}{'-verso' if verso else ''}.{'pdf' if pdf else 'jpg'}"
+        reponse = FileResponse(fichier.open('rb'), content_type=type_contenu or 'application/octet-stream',
+                               as_attachment=pdf, filename=nom)
         reponse['Cache-Control'] = 'no-store'
         reponse['X-Content-Type-Options'] = 'nosniff'
         # The document cannot run any script, even opened directly in the browser

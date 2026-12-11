@@ -18,9 +18,10 @@ const ETATS: Record<EtatPiece, { libelle: string; ton: "gris" | "orange" | "vert
   expire: { libelle: "Expirée", ton: "rouge" },
 };
 // What each document asks for (the server checks the rules: licence 3 years old, record of less than 3 months…)
-const CHAMPS: Record<TypeDocument, { numero?: string; delivre?: string; validite?: boolean }> = {
-  identite: { numero: "Numéro (facultatif)", validite: true },
-  permis: { numero: "Numéro (facultatif)", delivre: "Obtenu le (3 ans au moins, seule date exigée)", validite: true },
+// `rectoVerso`: a card with two sides, the back is sent with the front
+const CHAMPS: Record<TypeDocument, { numero?: string; delivre?: string; validite?: boolean; rectoVerso?: boolean }> = {
+  identite: { numero: "Numéro (facultatif)", validite: true, rectoVerso: true },
+  permis: { numero: "Numéro (facultatif)", delivre: "Obtenu le (3 ans au moins, seule date exigée)", validite: true, rectoVerso: true },
   casier: { delivre: "Délivré le (moins de 3 mois)" },
   formation: { delivre: "Date de la formation Kwa-Ba" },
   carte_grise: { numero: "Numéro de la carte grise" },
@@ -31,16 +32,16 @@ const CHAMPS: Record<TypeDocument, { numero?: string; delivre?: string; validite
 };
 
 type Formulaire = { numero: string; delivre_le: string; valide_jusqu_au: string; categories: string; pays: string; type: string; titulaire: string;
-  lien_titulaire: string; vu: boolean; categorieD: boolean; recepisse: boolean; fichier: File | null };
+  lien_titulaire: string; vu: boolean; categorieD: boolean; recepisse: boolean; fichier: File | null; verso: File | null };
 const VIDE: Formulaire = { numero: "", delivre_le: "", valide_jusqu_au: "", categories: "B", pays: "TG", type: "", titulaire: "",
-  lien_titulaire: "", vu: false, categorieD: false, recepisse: false, fichier: null };
+  lien_titulaire: "", vu: false, categorieD: false, recepisse: false, fichier: null, verso: null };
 const liste = (texte: string) => texte.split(/[,\s;]+/).map((x) => x.trim()).filter(Boolean);
 
 /** Opens the file of a document in a new tab, read with the agent's token (never a public URL); the API logs it. */
-export async function ouvrirDocument(d: DocumentPartenaire) {
+export async function ouvrirDocument(d: DocumentPartenaire, face: "recto" | "verso" = "recto") {
   const onglet = window.open("", "_blank");
   try {
-    const url = URL.createObjectURL(await lireFichierDocument(d.id));
+    const url = URL.createObjectURL(await lireFichierDocument(d.id, face));
     if (onglet) onglet.location.href = url;
     else window.location.href = url;
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
@@ -50,6 +51,24 @@ export async function ouvrirDocument(d: DocumentPartenaire) {
     const message = donnees instanceof Blob ? firstErrorMessage(await donnees.text().then(JSON.parse).catch(() => null)) : undefined;
     toast.error(message ?? apiErrorMessage(err, "Fichier introuvable."));
   }
+}
+
+/** One side of a document: photographed on the spot or chosen as a file (PDF, JPEG, PNG or WebP). */
+function ChoixFichier({ face, fichier, erreur, onChange }: { face: string; fichier: File | null; erreur?: string; onChange: (f: File | null) => void }) {
+  return (
+    <div className="space-y-1">
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="px-3 py-2 rounded-xl border border-primary text-primary text-xs font-bold cursor-pointer">
+          Photographier {face}
+          <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => onChange(e.target.files?.[0] ?? null)} />
+        </label>
+        <input type="file" aria-label={`Ou choisir ${face} (PDF ou photo)`} accept="application/pdf,image/jpeg,image/png,image/webp" className="text-xs"
+          onChange={(e) => onChange(e.target.files?.[0] ?? null)} />
+      </div>
+      {fichier && <p className="text-xs text-muted">{fichier.name}</p>}
+      {erreur && <p role="alert" className="text-xs text-red-600">{erreur}</p>}
+    </div>
+  );
 }
 
 function details(d: DocumentPartenaire) {
@@ -100,6 +119,7 @@ export default function Dossier({ objet, id }: { objet: ObjetDossier; id: number
     // F-11: the agent photographs the document during the visit and ticks « vu en original »
     corps.append("meta", JSON.stringify({ ...meta, vu_en_original: form.vu }));
     if (form.fichier) corps.append("fichier", form.fichier);
+    if (form.verso && CHAMPS[type].rectoVerso) corps.append("fichier_verso", form.verso);
     try {
       await deposerDocument(objet, id, corps);
       toast.success("Pièce déposée : à contrôler.");
@@ -146,7 +166,8 @@ export default function Dossier({ objet, id }: { objet: ObjetDossier; id: number
             {p.document && <p className="text-xs text-muted">{details(p.document)}</p>}
             {p.document?.statut === "refuse" && <p className="text-xs text-red-700">Refusée : {p.document.motif_refus}</p>}
             <div className="flex flex-wrap gap-2">
-              {p.document?.fichier && <button type="button" onClick={() => ouvrirDocument(p.document!)} className="text-xs font-semibold text-brand">Voir le fichier</button>}
+              {p.document?.fichier && <button type="button" onClick={() => ouvrirDocument(p.document!)} className="text-xs font-semibold text-brand">{p.document.fichier_verso ? "Voir le recto" : "Voir le fichier"}</button>}
+              {p.document?.fichier_verso && <button type="button" onClick={() => ouvrirDocument(p.document!, "verso")} className="text-xs font-semibold text-brand">Voir le verso</button>}
               {p.document?.statut === "soumis" && p.etat !== "expire" && (
                 <>
                   <button type="button" onClick={() => decider(p.document!, "verifie")} className="text-xs font-semibold text-green-700">Vérifier (conforme à l&apos;original)</button>
@@ -191,17 +212,17 @@ export default function Dossier({ objet, id }: { objet: ObjetDossier; id: number
                   </>
                 )}
                 <div className="col-span-2 space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <label className="px-3 py-2 rounded-xl border border-primary text-primary text-xs font-bold cursor-pointer">
-                      Photographier la pièce
-                      <input type="file" accept="image/*" capture="environment" className="sr-only"
-                        onChange={(e) => setForm({ ...form, fichier: e.target.files?.[0] ?? null })} />
-                    </label>
-                    <input type="file" aria-label="Ou choisir un fichier (PDF ou photo)" accept="application/pdf,image/jpeg,image/png,image/webp" className="text-xs"
-                      onChange={(e) => setForm({ ...form, fichier: e.target.files?.[0] ?? null })} />
-                  </div>
-                  {form.fichier && <p className="text-xs text-muted">{form.fichier.name}</p>}
-                  {erreurs.fichier && <p role="alert" className="text-xs text-red-600">{erreurs.fichier}</p>}
+                  {CHAMPS[p.type].rectoVerso ? (
+                    <>
+                      <p className="text-xs font-semibold text-dark">Recto</p>
+                      <ChoixFichier face="le recto" fichier={form.fichier} erreur={erreurs.fichier} onChange={(fichier) => setForm({ ...form, fichier })} />
+                      <p className="text-xs font-semibold text-dark">Verso</p>
+                      <ChoixFichier face="le verso" fichier={form.verso} erreur={erreurs.fichier_verso} onChange={(verso) => setForm({ ...form, verso })} />
+                    </>
+                  ) : (
+                    <ChoixFichier face="la pièce" fichier={form.fichier} erreur={erreurs.fichier} onChange={(fichier) => setForm({ ...form, fichier })} />
+                  )}
+                  <p className="text-xs text-muted">PDF, JPEG, PNG ou WebP, 10 Mo au plus par fichier.</p>
                   <p className="text-xs text-muted">Envoyée directement, jamais gardée dans la galerie du téléphone ; supprimée après la vérification.</p>
                   <label className="flex items-center gap-2 text-xs font-semibold text-dark">
                     <input type="checkbox" checked={form.vu} onChange={(e) => setForm({ ...form, vu: e.target.checked })} className="accent-primary w-4 h-4" />

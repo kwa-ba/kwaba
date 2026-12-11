@@ -56,7 +56,7 @@ def _photos_detail(a: dict) -> dict:
         'ajoutees': a['photos_a_controler'],
         'deja_verifiees': [u for u in a['images'] if u not in a['photos_a_controler']],
         'legendes': a['legendes_photos'],
-    }}
+    }, 'controles': verifications.CONTROLES_PHOTOS}
 
 
 # --- Identity documents to check remotely ---------------------------------------------------------------------
@@ -83,11 +83,16 @@ def _piece_detail(p: PieceIdentiteModel) -> dict:
             # Compared with the document: the money must go to the person checked
             'titulaire_versement': paiements.titulaire_versement(hote.id),
         },
+        'controles': verifications.CONTROLES_PIECE,
     }
 
 
 TYPES_MISSIONS = [
-    TypeMission('logement', 'Logements à visiter', _logements, lambda v: v['id'], _logement_resume, _logement_detail),
-    TypeMission('piece', "Pièces d'identité", _pieces, lambda p: p.hote_id, _piece_resume, _piece_detail),
-    TypeMission('photos', 'Photos à contrôler', _photos, lambda a: a['id'], _photos_resume, _photos_detail),
+    # Deadlines: a remote check of a document within a day, added photos within two, a visit on site within three
+    TypeMission('logement', 'Logements à visiter', _logements, lambda v: v['id'], _logement_resume, _logement_detail,
+                delai_heures=72),
+    TypeMission('piece', "Pièces d'identité", _pieces, lambda p: p.hote_id, _piece_resume, _piece_detail,
+                delai_heures=24),
+    TypeMission('photos', 'Photos à contrôler', _photos, lambda a: a['id'], _photos_resume, _photos_detail,
+                delai_heures=48),
 ]

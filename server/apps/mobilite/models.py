@@ -76,6 +76,9 @@ class DocumentPartenaireModel(models.Model):
     meta = models.JSONField(default=dict, blank=True)
     fichier = models.FileField(upload_to=_chemin_document, storage=stockage_prive, blank=True)
     type_contenu = models.CharField(max_length=40, blank=True)
+    # The back of a two-sided document (identity card, licence…): same rules as the front, deleted with it
+    fichier_verso = models.FileField(upload_to=_chemin_document, storage=stockage_prive, blank=True)
+    type_contenu_verso = models.CharField(max_length=40, blank=True)
     statut = models.CharField(max_length=10, choices=STATUTS, default='soumis', db_index=True)
     motif_refus = models.TextField(blank=True, default='')
     actif = models.BooleanField(default=True, help_text="La pièce en vigueur (les remplacées restent pour l'historique)")

@@ -53,7 +53,10 @@ def test_the_referential_is_listed_with_its_history(super_admin):  # noqa: F811
     cles = {p['cle']: p for p in d['parametres']}
     assert len(cles) == ParametreModel.objects.count() and d['peut_modifier'] is True
     assert cles['frais_service_voyageur']['page_tarifs'] is True and cles['prime_parrainage']['page_tarifs'] is False
-    assert any(h['cle'] == 'versement_hote_heures' and Decimal(h['valeur_apres']) == 48 for h in d['historique'])
+    # The list carries the latest changes; the history of one parameter is read on its own page
+    assert d['historique'] and all(h['cle'] in cles for h in d['historique'])
+    seul = super_admin.get(f'{PARAMETRES}versement_hote_heures/').json()['historique']
+    assert any(h['cle'] == 'versement_hote_heures' and Decimal(h['valeur_apres']) == 48 for h in seul)
 
 
 def test_a_super_admin_changes_a_value_with_its_reason(super_admin):  # noqa: F811
