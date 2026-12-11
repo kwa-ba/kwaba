@@ -12,6 +12,14 @@ describe("verifications", () => {
     vi.mocked(api.get).mockResolvedValue({ data: { ok: true } });
   });
 
+  it("reads what blocks the visit of the host's listings", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: { blocker: "contrat_non_signe" } });
+    await expect(verifications.readVisitBlocker()).resolves.toBe("contrat_non_signe");
+    expect(api.get).toHaveBeenLastCalledWith("/v1/verifications/visit/blocker/");
+    vi.mocked(api.get).mockResolvedValue({ data: { blocker: null } });
+    await expect(verifications.readVisitBlocker()).resolves.toBeNull();
+  });
+
   it("lit le tableau, les missions et les compteurs", async () => {
     await verifications.lireTableauAgent();
     expect(api.get).toHaveBeenLastCalledWith("/v1/agent/tableau/");

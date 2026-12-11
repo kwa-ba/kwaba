@@ -1,4 +1,5 @@
 import type { StatutContrat, TypeContrat } from "@/features/contrats";
+import type { VisitBlocker } from "@/features/verifications";
 
 // Contrat : documentation/modules/backoffice-api.md
 
@@ -103,6 +104,8 @@ export interface AdminHebergement {
   archivee_le: string | null;
   validated_without_visit_at: string | null;
   validated_without_visit_reason: string;
+  /** Why a pending listing is not in the visit queue (ADR-064), null otherwise. */
+  visit_blocker: VisitBlocker | null;
 }
 
 export interface AdminReservation {

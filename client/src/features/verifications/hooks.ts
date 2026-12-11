@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { lireMaPiece, lireTableauAgent, listerMissions, listerPositions } from "./api";
+import { lireMaPiece, lireTableauAgent, listerMissions, listerPositions, readVisitBlocker } from "./api";
 import type { CompteursVerification } from "./compteurs";
 
 export type { CompteursVerification };
@@ -72,6 +72,11 @@ export function useTableauAgent(actif = true) {
 export const CLE_MA_PIECE = ["verification", "identite"];
 
 /** The host's own identity document. */
+/** Read again on each visit of the host space: signing the agreement or sending a document changes it. */
+export function useVisitBlocker() {
+  return useQuery({ queryKey: ["verifications", "visit-blocker"], queryFn: readVisitBlocker });
+}
+
 export function useMaPiece<T>() {
   return useQuery({ queryKey: CLE_MA_PIECE, queryFn: () => lireMaPiece<T>() });
 }

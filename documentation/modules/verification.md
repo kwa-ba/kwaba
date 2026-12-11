@@ -45,6 +45,12 @@ Les annonces existantes au moment de la mise en place ont été marquées `verif
 - Les pièces vérifiées avant ce changement (novembre 2026) n'ont plus de copie (`copie: false` dans l'API) : l'agent demande l'original sur place.
 - Identité vérifiée : les annonces en attente de l'hôte sont aussitôt envoyées aux agents pour une visite (journal : `identite_verifiee` / `identite_refusee`).
 
+## Ce qui bloque la visite (ADR-064)
+
+Une annonce en attente n'entre dans la file de visite que si rien ne bloque son hôte. `verifications/obstacles.py` (`visit_blockers`) donne le premier obstacle, dans l'ordre où l'hôte le lève : `candidature_refusee`, puis `identite_absente`, `identite_en_controle` ou `identite_refusee`, puis `contrat_non_signe` (dès que Kwa-Ba est immatriculée). La même fonction sert à la file (`annonces_a_visiter`), à l'hôte (`GET /api/v1/verifications/visit/blocker/`, message sur la carte de l'annonce en attente, avec le lien du contrat ou de la visite) et au back-office (`visit_blocker` de la liste des annonces, « Bloquée : … »).
+
+Qui peut créer une annonce (`peut_gerer_annonces`, admins compris) peut aussi lire et signer le contrat hôte et réserver la visite.
+
 ## Visite de l'agent
 
 1. Un email « Visite à planifier » part aux agents et aux administrateurs à chaque nouvelle annonce, ou à chaque annonce remise en vérification, **si l'identité de l'hôte est déjà vérifiée** (sinon, au moment où elle l'est).

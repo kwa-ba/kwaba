@@ -1,6 +1,8 @@
 import api from "@/lib/api";
 import type { AnnoncePosition, CompteursVerification, MissionResume, TableauAgent } from "./hooks";
 
+import type { VisitBlocker } from "./visitBlockers";
+
 const VERIFICATIONS = "/v1/verifications";
 const MISSIONS = "/v1/agent/missions";
 const EQUIPE = "/v1/agent/equipe";
@@ -73,6 +75,11 @@ export async function deciderPiece(hoteId: string, decision: { decision: string;
 /** Read with the agent's token: never a public address. */
 export async function lireFichierPiece(hoteId: string) {
   return (await api.get<Blob>(`${VERIFICATIONS}/identite/${hoteId}/fichier/`, { responseType: "blob" })).data;
+}
+
+/** What keeps the signed-in host's pending listings out of the visit queue; null when nothing (ADR-064). */
+export async function readVisitBlocker(): Promise<VisitBlocker | null> {
+  return (await api.get<{ blocker: VisitBlocker | null }>(`${VERIFICATIONS}/visit/blocker/`)).data.blocker;
 }
 
 export async function lireMaPiece<T>() {

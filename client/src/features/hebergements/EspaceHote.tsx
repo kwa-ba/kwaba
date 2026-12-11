@@ -28,6 +28,7 @@ import { useTranslations } from "next-intl";
 import { useFormat } from "@/lib/format";
 import { useReglagesSite } from "@/lib/site";
 import { HostInvitation, HostOfferLink, evasionPageAfterCreation } from "@/features/evasion";
+import { VisitStepHint } from "@/features/verifications";
 
 type Tab = "annonces" | "reservations" | "revenus";
 
@@ -302,7 +303,8 @@ function EspaceHoteContent() {
                   ) : (
                     <div className="mt-3 text-sm bg-amber-50 text-amber-900 rounded-xl px-3 py-2">
                       <p className="flex items-center gap-1.5 font-bold"><Clock size={14} /> {tVerif("enAttente")}</p>
-                      <p className="mt-1 text-xs">{tVerif("enAttenteAide")}</p>
+                      {/* What the host must do next, from the API (ADR-064) */}
+                      <VisitStepHint />
                     </div>
                   )}
                   <HostInvitation listingId={h.id} moment="host_space" className="mt-3" />
