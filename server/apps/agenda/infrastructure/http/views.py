@@ -164,6 +164,37 @@ class ExceptionView(APIView):
         return Response(_agenda_json(agenda_service().agenda(request.user.pk)))
 
 
+def _dated_week_json(days) -> dict:
+    return {'days': [{'day': d.day.isoformat(), 'custom': d.custom, 'past': d.past,
+                      'slots': [{'start': _hhmm(start), 'end': _hhmm(end)} for start, end in d.slots]}
+                     for d in days]}
+
+
+class DatedWeekView(APIView):
+    """One dated week of the agent (ADR-066): its real slots, and the slots wanted for some of its days."""
+    permission_classes = [IsAgent]
+
+    def get(self, request, monday):
+        try:
+            return Response(_dated_week_json(agenda_service().dated_week(request.user.pk, _date(monday))))
+        except ValueError:
+            return Response({'detail': 'Date invalide.'}, status=400)
+        except AgendaError as exc:
+            return _error(exc)
+
+    def put(self, request, monday):
+        try:
+            days = {_date(day): [(_time(s['start']), _time(s['end'])) for s in slots]
+                    for day, slots in dict(request.data.get('days') or {}).items()}
+            start = _date(monday)
+        except (KeyError, TypeError, ValueError):
+            return Response({'detail': 'Dates ou heures invalides.'}, status=400)
+        try:
+            return Response(_dated_week_json(agenda_service().set_dated_week(request.user.pk, start, days)))
+        except AgendaError as exc:
+            return _error(exc)
+
+
 class DayLimitView(APIView):
     permission_classes = [IsAgent]
 

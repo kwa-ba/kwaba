@@ -83,7 +83,7 @@ def _subtract(intervals, start, end):
     return result
 
 
-def _merge(intervals):
+def merge_intervals(intervals):
     merged = []
     for a, b in sorted(intervals):
         if merged and a <= merged[-1][1]:
@@ -110,7 +110,7 @@ def day_windows(agenda: Agenda, day: date) -> list[tuple[datetime, datetime]]:
             intervals = _subtract(intervals, at(e.start), at(e.end))
     intervals += [(at(e.start), at(e.end)) for e in of_the_day
                   if e.kind == EXTRA and e.start is not None and e.end is not None]
-    return _merge(intervals)
+    return merge_intervals(intervals)
 
 
 def local_day(agenda: Agenda, moment: datetime) -> date:

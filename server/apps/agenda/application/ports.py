@@ -54,6 +54,10 @@ class AgendaRepository(ABC):
         pass
 
     @abstractmethod
+    def replace_day_exceptions(self, agenda: Agenda, day: date, exceptions: list[AvailabilityException]) -> None:
+        pass
+
+    @abstractmethod
     def set_day_limit(self, agenda: Agenda, day: date, max_visits: int | None) -> None:
         pass
 
