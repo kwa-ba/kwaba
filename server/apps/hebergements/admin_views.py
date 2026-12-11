@@ -22,6 +22,8 @@ from .models import HebergementModel
 def _hebergements_json(liste) -> list[dict]:
     liste = users.attacher(liste, 'host')
     nb_reservations = reservations_api.nb_par_annonce(h.id for h in liste)
+    # Why a pending listing is not in the agents' visit queue (ADR-064)
+    blockers = verifications.visit_blockers({h.host_id for h in liste if h.statut_verification == 'en_attente'})
     return [{
         'id': str(h.id), 'name': h.name, 'type': h.type, 'city': h.city, 'location': h.location,
         'price_per_night': h.price_per_night, 'image_url': h.image_url, 'is_available': h.is_available,
@@ -31,6 +33,7 @@ def _hebergements_json(liste) -> list[dict]:
         'created_at': h.created_at, 'archivee_le': h.archivee_le,
         'validated_without_visit_at': h.validated_without_visit_at,
         'validated_without_visit_reason': h.validated_without_visit_reason,
+        'visit_blocker': blockers.get(h.host_id) if h.statut_verification == 'en_attente' else None,
     } for h in liste]
 
 

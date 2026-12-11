@@ -1669,7 +1669,6 @@
     "contacterNom": "Contacter {nom}",
     "verification": {
       "enAttente": "En attente de vérification",
-      "enAttenteAide": "Une fois votre identité vérifiée, vous choisirez vous-même le créneau de la visite d'un agent Kwa-Ba. L'annonce sera visible des voyageurs après cette visite.",
       "refusee": "Refusée",
       "refuseeAide": "Corrigez ce point puis enregistrez l'annonce : elle repassera en vérification.",
       "verifiee": "Vérifiée",
@@ -3756,5 +3755,27 @@
     "titre": "Vous êtes chauffeur ou vous avez une voiture ?",
     "texte": "Rejoignez les partenaires Kwa-Ba : missions et locations payées par Mobile Money.",
     "cta": "Devenir partenaire"
+  },
+  "visitStep": {
+    "candidature_refusee": {
+      "text": "Votre candidature d'hôte n'a pas été retenue : la visite ne peut pas être planifiée. Écrivez-nous si vous pensez qu'il s'agit d'une erreur."
+    },
+    "identite_absente": {
+      "text": "Envoyez votre pièce d'identité (en haut de cette page) : vous choisirez le créneau de la visite d'un agent Kwa-Ba une fois qu'elle sera vérifiée."
+    },
+    "identite_en_controle": {
+      "text": "Votre pièce d'identité est en cours de contrôle. Vous choisirez ensuite le créneau de la visite d'un agent Kwa-Ba."
+    },
+    "identite_refusee": {
+      "text": "Votre pièce d'identité a été refusée : envoyez-en une nouvelle en haut de cette page pour que la visite puisse être planifiée."
+    },
+    "contrat_non_signe": {
+      "text": "Votre identité est vérifiée. Signez votre contrat hôte : vous pourrez ensuite choisir le créneau de la visite.",
+      "action": "Signer le contrat"
+    },
+    "ready": {
+      "text": "Votre annonce attend la visite d'un agent Kwa-Ba : réservez ou consultez son créneau. Elle sera visible des voyageurs après cette visite.",
+      "action": "Voir la visite"
+    }
   }
 }
