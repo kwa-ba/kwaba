@@ -6,7 +6,10 @@ from apps.evasion.domain.catalog import Collection
 from apps.evasion.domain.places import Notice, Opening, Zone
 
 from .models import (
-    EvasionCollectionModel, EvasionZoneLocalityModel, EvasionZoneModel, EvasionZoneNoticeModel,
+    EvasionCollectionModel,
+    EvasionZoneLocalityModel,
+    EvasionZoneModel,
+    EvasionZoneNoticeModel,
     EvasionZoneOpeningModel,
 )
 

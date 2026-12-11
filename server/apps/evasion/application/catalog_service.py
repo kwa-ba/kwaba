@@ -4,7 +4,11 @@ from collections.abc import Callable
 
 from apps.evasion.application import catalog_input as check
 from apps.evasion.application.ports import (
-    Clock, CollectionRepository, ListingLookup, OpeningRepository, ZoneRepository,
+    Clock,
+    CollectionRepository,
+    ListingLookup,
+    OpeningRepository,
+    ZoneRepository,
 )
 from apps.evasion.domain.catalog import ACTIVE, DRAFT, STATES, Collection, missing_to_activate
 from apps.evasion.domain.exceptions import CatalogRefused
