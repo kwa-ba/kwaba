@@ -23,5 +23,3 @@ export default function CodeInput({ id, value, onChange, backup = false, invalid
     />
   );
 }
-
-export const isComplete = (code: string, backup: boolean) => (backup ? code.replace(/-/g, "").length === 8 : code.length === 6);
