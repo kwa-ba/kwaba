@@ -8,6 +8,7 @@ import { ICONES_TYPES, TYPES_LOGEMENT } from "@/components/hebergement/TypeLogem
 import { useConfigPaiement } from "@/features/paiements";
 import { ChoixPosition, type PointCarte } from "@/features/carte";
 import { ChampCorrige } from "@/features/correcteur";
+import { EvasionTeaser } from "@/features/evasion";
 import Stepper from "@/components/ui/Stepper";
 import { useFormat } from "@/lib/format";
 import { quartiersDe, VILLES } from "@/lib/quartiers";
@@ -93,6 +94,7 @@ function EcranAdresse({ donnees, modifier, erreurs }: EcranProps) {
           <p className="text-xs text-gray-500 mt-1.5">{t("pointRepereAide")}</p>
           <Erreur messages={erreurs.point_repere} />
         </div>
+        <EvasionTeaser type={donnees.type ?? ""} city={donnees.city ?? ""} place={donnees.location ?? ""} />
       </div>
     </Question>
   );
