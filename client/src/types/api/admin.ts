@@ -1,4 +1,5 @@
 import type { StatutContrat, TypeContrat } from "@/features/contrats";
+import type { VisitBlocker } from "@/features/verifications";
 
 // Contrat : documentation/modules/backoffice-api.md
 
@@ -103,6 +104,8 @@ export interface AdminHebergement {
   archivee_le: string | null;
   validated_without_visit_at: string | null;
   validated_without_visit_reason: string;
+  /** Why a pending listing is not in the visit queue (ADR-064), null otherwise. */
+  visit_blocker: VisitBlocker | null;
 }
 
 export interface AdminReservation {
@@ -434,6 +437,8 @@ export interface ChauffeurAdmin {
   aeroports: string[];
   categorie: CategorieTransfert;
   categorie_libelle?: string;
+  /** Every range they can drive, the main one (`categorie`) first. */
+  gammes?: CategorieTransfert[];
   vehicule: string;
   immatriculation: string;
   /** The vehicle record they drive (module locations): it gives the range, the name and the plate (T-H2). */
@@ -449,6 +454,8 @@ export interface ChauffeurAdmin {
   disponibilites?: string;
   contact_urgence_nom?: string;
   contact_urgence_telephone?: string;
+  /** Optional: A+, A-, B+, B-, AB+, AB-, O+, O- or inconnu; empty when not given */
+  groupe_sanguin?: "" | "A+" | "A-" | "B+" | "B-" | "AB+" | "AB-" | "O+" | "O-" | "inconnu";
   /** F-16: optional (a district, never a precise address) */
   quartier?: string;
   nationalite?: string;

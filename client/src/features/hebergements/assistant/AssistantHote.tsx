@@ -92,10 +92,10 @@ function Parcours({ id, etape, donnees, assistant }: {
     setEnvoi(true);
     try {
       await assistant.envoyer(etape.cle);
-      await soumettreBrouillon(id);
+      const annonce = await soumettreBrouillon(id);
       queryClient.removeQueries({ queryKey: clesHebergements.brouillons });
       await queryClient.invalidateQueries({ queryKey: clesHebergements.mes });
-      router.replace("/hote/annonce/envoyee");
+      router.replace(`/hote/annonce/envoyee?annonce=${annonce.id}`);
     } catch (err) {
       toast.error(apiErrorMessage(err));
       setEnvoi(false);

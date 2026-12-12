@@ -7,7 +7,7 @@ Required (driver contract B5 / owner contract B4, record C4):
 - owner: identity, and the trade register for a company.
 Besides the documents, a driver needs a profile photo validated by the team and a vehicle its 8 photos by angle.
 
-The file is deleted as soon as the team decides (checked or refused): only the number, the dates and the details stay.
+The files (front and back) are deleted as soon as the team decides (checked or refused): only the number, the dates and the details stay.
 """
 from datetime import date, timedelta
 from io import BytesIO
@@ -167,26 +167,41 @@ def _fichier(fichier) -> tuple[ContentFile, str, str]:
 
 # --- Deposit and decision ------------------------------------------------------------------------------------------
 
-def deposer(objet_type: str, objet_id: int, type_: str, *, fichier=None, numero: str = '', delivre_le=None,
-            valide_jusqu_au=None, meta: dict | None = None, par_id=None) -> DocumentPartenaireModel:
-    """A new document, to check by the team; it replaces the one in force of the same type (kept in the history)."""
+def _supprimer_fichiers(doc: DocumentPartenaireModel) -> None:
+    for champ in (doc.fichier, doc.fichier_verso):
+        if champ:
+            champ.delete(save=False)
+
+
+def deposer(objet_type: str, objet_id: int, type_: str, *, fichier=None, fichier_verso=None, numero: str = '',
+            delivre_le=None, valide_jusqu_au=None, meta: dict | None = None, par_id=None) -> DocumentPartenaireModel:
+    """A new document, to check by the team; it replaces the one in force of the same type (kept in the history).
+    `fichier_verso`: the back of a two-sided document, sent with its front."""
+    if fichier_verso and not fichier:
+        raise DocumentErreur({'fichier': 'Joignez aussi le recto de la pièce.'})
     numero = ' '.join((numero or '').split())[:60]
     meta = _verifier(objet_type, objet_id, type_, numero=numero, delivre_le=delivre_le,
                      valide_jusqu_au=valide_jusqu_au, meta=meta or {})
     contenu = _fichier(fichier) if fichier else None
+    try:
+        verso = _fichier(fichier_verso) if fichier_verso else None
+    except DocumentErreur as exc:
+        raise DocumentErreur({'fichier_verso': exc.erreurs['fichier']}) from exc
     with transaction.atomic():
         for ancien in DocumentPartenaireModel.objects.select_for_update().filter(
                 objet_type=objet_type, objet_id=objet_id, type=type_, actif=True):
-            if ancien.fichier:
-                ancien.fichier.delete(save=False)
+            _supprimer_fichiers(ancien)
             ancien.actif = False
-            ancien.save(update_fields=['actif', 'fichier'])
+            ancien.save(update_fields=['actif', 'fichier', 'fichier_verso'])
         doc = DocumentPartenaireModel(objet_type=objet_type, objet_id=objet_id, type=type_, numero=numero,
                                       delivre_le=delivre_le, valide_jusqu_au=valide_jusqu_au, meta=meta,
                                       depose_par_id=par_id)
         if contenu:
             doc.type_contenu = contenu[2]
             doc.fichier.save(f'piece.{contenu[1]}', contenu[0], save=False)
+        if verso:
+            doc.type_contenu_verso = verso[2]
+            doc.fichier_verso.save(f'verso.{verso[1]}', verso[0], save=False)
         doc.save()
     return doc
 
@@ -205,11 +220,10 @@ def decider(document: DocumentPartenaireModel, *, decision: str, motif: str = ''
         raise DocumentErreur('Cette pièce a déjà été contrôlée.')
     if decision == 'verifie' and document.valide_jusqu_au and document.valide_jusqu_au < timezone.localdate():
         raise DocumentErreur('Cette pièce a expiré entre-temps : demandez-en une nouvelle.')
-    if document.fichier:
-        document.fichier.delete(save=False)
+    _supprimer_fichiers(document)
     document.statut, document.motif_refus = decision, motif if decision == 'refuse' else ''
     document.verifie_par_id, document.verifie_le = par_id, timezone.now()
-    document.save(update_fields=['statut', 'motif_refus', 'verifie_par_id', 'verifie_le', 'fichier'])
+    document.save(update_fields=['statut', 'motif_refus', 'verifie_par_id', 'verifie_le', 'fichier', 'fichier_verso'])
     if decision == 'verifie' and document.objet_type == 'vehicule':
         from apps.locations import api as locations  # local import: the vehicles are in the module locations
 
@@ -230,7 +244,7 @@ def _etat(doc: DocumentPartenaireModel | None, aujourd_hui: date) -> str:
 def fiche_document(d: DocumentPartenaireModel) -> dict:
     return {'id': str(d.id), 'type': d.type, 'libelle': LIBELLES[d.type], 'numero': d.numero,
             'delivre_le': d.delivre_le, 'valide_jusqu_au': d.valide_jusqu_au, 'meta': d.meta, 'statut': d.statut,
-            'motif_refus': d.motif_refus, 'fichier': bool(d.fichier), 'actif': d.actif, 'depose_le': d.depose_le,
+            'motif_refus': d.motif_refus, 'fichier': bool(d.fichier), 'fichier_verso': bool(d.fichier_verso), 'actif': d.actif, 'depose_le': d.depose_le,
             'verifie_le': d.verifie_le}
 
 

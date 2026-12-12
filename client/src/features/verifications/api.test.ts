@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import api from "@/lib/api";
 import * as verifications from "./api";
 
-vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
+vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), delete: vi.fn() } }));
 
 const MULTIPART = { headers: { "Content-Type": "multipart/form-data" } };
 
@@ -10,6 +10,14 @@ describe("verifications", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(api.get).mockResolvedValue({ data: { ok: true } });
+  });
+
+  it("reads what blocks the visit of the host's listings", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: { blocker: "contrat_non_signe" } });
+    await expect(verifications.readVisitBlocker()).resolves.toBe("contrat_non_signe");
+    expect(api.get).toHaveBeenLastCalledWith("/v1/verifications/visit/blocker/");
+    vi.mocked(api.get).mockResolvedValue({ data: { blocker: null } });
+    await expect(verifications.readVisitBlocker()).resolves.toBeNull();
   });
 
   it("lit le tableau, les missions et les compteurs", async () => {
@@ -26,6 +34,26 @@ describe("verifications", () => {
   it.each(["prendre", "liberer"] as const)("%s une mission", async (action) => {
     await verifications.agirSurMission("piece", "c1", action);
     expect(api.post).toHaveBeenCalledWith(`/v1/agent/missions/piece/c1/${action}/`);
+  });
+
+  it("relâche avec un motif, confie à un collègue et lit l'équipe", async () => {
+    await verifications.agirSurMission("piece", "c1", "liberer", "Hôte injoignable");
+    expect(api.post).toHaveBeenLastCalledWith("/v1/agent/missions/piece/c1/liberer/", { motif: "Hôte injoignable" });
+    await verifications.confierMission("piece", "c1", "a2");
+    expect(api.post).toHaveBeenLastCalledWith("/v1/agent/missions/piece/c1/confier/", { agent: "a2" });
+    vi.mocked(api.get).mockResolvedValueOnce({ data: { results: [] } });
+    await verifications.lireEquipe();
+    expect(api.get).toHaveBeenLastCalledWith("/v1/agent/equipe/");
+  });
+
+  it("met en attente, reprend et ajoute une note", async () => {
+    await verifications.mettreEnAttente("piece", "c1", { motif: "Pièce renvoyée", relance_le: "2026-12-12" });
+    expect(api.post).toHaveBeenLastCalledWith("/v1/agent/missions/piece/c1/attente/", { motif: "Pièce renvoyée", relance_le: "2026-12-12" });
+    await verifications.reprendreMission("piece", "c1");
+    expect(api.delete).toHaveBeenLastCalledWith("/v1/agent/missions/piece/c1/attente/");
+    vi.mocked(api.post).mockResolvedValueOnce({ data: { results: [] } });
+    await verifications.ajouterNote("piece", "c1", "Appeler après 18 h");
+    expect(api.post).toHaveBeenLastCalledWith("/v1/agent/missions/piece/c1/notes/", { texte: "Appeler après 18 h" });
   });
 
   it("enregistre les décisions", async () => {

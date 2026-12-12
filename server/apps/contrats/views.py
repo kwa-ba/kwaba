@@ -137,8 +137,9 @@ class PeutGererAnnonces(IsAuthenticated):
 
 
 class ContratHoteView(APIView):
-    """GET: host contract of the signed-in user (404 while Kwa-Ba has not filled in its legal information)."""
-    permission_classes = [EstHote]
+    """GET: host contract of the signed-in user (404 while Kwa-Ba has not filled in its legal information). Whoever
+    may create a listing may sign the agreement required before its visit (ADR-064)."""
+    permission_classes = [PeutGererAnnonces]
 
     def get(self, request):
         apercu = _apercu_hote(request.user)
@@ -149,7 +150,7 @@ class ContratHoteView(APIView):
 
 class SignerHoteView(APIView):
     """POST {nom, signature, accepte, version}: issues the contract (if it is not yet) then signs it."""
-    permission_classes = [EstHote]
+    permission_classes = [PeutGererAnnonces]
     throttle_classes = [LimiteSignature]
 
     def post(self, request):
@@ -173,7 +174,7 @@ class SignerHoteView(APIView):
 
 
 class ContratHotePdfView(APIView):
-    permission_classes = [EstHote]
+    permission_classes = [PeutGererAnnonces]
 
     def get(self, request):
         contrat = ContratModel.objects.filter(hote_id=request.user.pk).exclude(statut='annule').first()

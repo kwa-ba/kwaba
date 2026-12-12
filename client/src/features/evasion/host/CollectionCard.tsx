@@ -25,7 +25,7 @@ export default function CollectionCard({ listingId, zone, collection, offer, dra
   const closed = full && !offer;
   return (
     <section className={cn("bg-surface rounded-3xl shadow-card p-5 sm:p-6 space-y-4", closed && "opacity-70")}>
-      <header className="flex items-start justify-between gap-4">
+      <header className="flex items-center justify-between gap-4">
         <div>
           <h2 className="text-lg font-bold text-dark">{collection.name}</h2>
           {collection.tagline && <p className="text-sm text-gray-600">{collection.tagline}</p>}

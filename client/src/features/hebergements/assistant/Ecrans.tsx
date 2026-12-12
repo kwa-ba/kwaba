@@ -8,9 +8,10 @@ import { ICONES_TYPES, TYPES_LOGEMENT } from "@/components/hebergement/TypeLogem
 import { useConfigPaiement } from "@/features/paiements";
 import { ChoixPosition, type PointCarte } from "@/features/carte";
 import { ChampCorrige } from "@/features/correcteur";
+import { EvasionTeaser } from "@/features/evasion";
 import Stepper from "@/components/ui/Stepper";
 import { useFormat } from "@/lib/format";
-import { quartiersDe, VILLES } from "@/lib/quartiers";
+import { quartiersDe, VILLES, VILLES_PRINCIPALES } from "@/lib/quartiers";
 import { cn } from "@/lib/utils";
 import { useEquipements } from "../AmenityBadge";
 import { estEtablissement, type DonneesAnnonce } from "../brouillons";
@@ -67,9 +68,10 @@ function EcranAdresse({ donnees, modifier, erreurs }: EcranProps) {
         <div>
           <label className={libelleClass} htmlFor="a-ville">{t("ville")}</label>
           <input id="a-ville" className={champClass} value={donnees.city ?? ""} maxLength={100} autoComplete="address-level2"
-            onChange={(e) => modifier({ city: e.target.value })} placeholder="Lomé" />
+            onChange={(e) => modifier({ city: e.target.value })} placeholder="Lomé" list="a-villes" />
+          <datalist id="a-villes">{VILLES.map(({ nom }) => <option key={nom} value={nom} />)}</datalist>
           <div className="flex flex-wrap gap-2 mt-3">
-            {VILLES.map(({ nom: ville }) => (
+            {VILLES_PRINCIPALES.map(({ nom: ville }) => (
               <button key={ville} type="button" aria-pressed={donnees.city === ville} onClick={() => modifier({ city: ville })}
                 className={cn("px-3.5 py-1.5 rounded-full text-sm border transition-colors",
                   donnees.city === ville ? "bg-primary text-white border-primary" : "bg-surface text-dark border-gray-200 hover:border-primary/40")}>
@@ -93,6 +95,7 @@ function EcranAdresse({ donnees, modifier, erreurs }: EcranProps) {
           <p className="text-xs text-gray-500 mt-1.5">{t("pointRepereAide")}</p>
           <Erreur messages={erreurs.point_repere} />
         </div>
+        <EvasionTeaser type={donnees.type ?? ""} city={donnees.city ?? ""} place={donnees.location ?? ""} />
       </div>
     </Question>
   );

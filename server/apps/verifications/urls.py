@@ -2,7 +2,7 @@ from django.urls import path
 
 from .appointment_views import (
     BookByPhoneView, BookView, CancelView, FreeSlotsView, MoveSlotsView, MoveView, MyVisitView, PostCheckView,
-    ReassignView,
+    ReassignView, VisitBlockerView,
 )
 from .check_views import ProductCheckView, ProductChecksView
 from .views import (
@@ -25,6 +25,7 @@ urlpatterns = [
     path('product-checks/', ProductChecksView.as_view(), name='verification-product-checks'),
     path('product-checks/<uuid:pk>/', ProductCheckView.as_view(), name='verification-product-check'),
     path('visit/', MyVisitView.as_view(), name='verification-my-visit'),
+    path('visit/blocker/', VisitBlockerView.as_view(), name='verification-visit-blocker'),
     path('visit/slots/', FreeSlotsView.as_view(), name='verification-visit-slots'),
     path('visit/book/', BookView.as_view(), name='verification-visit-book'),
     path('visit/appointments/<uuid:pk>/slots/', MoveSlotsView.as_view(), name='verification-visit-move-slots'),

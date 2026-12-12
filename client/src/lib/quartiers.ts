@@ -5,6 +5,8 @@ export interface Ville {
   nom: string;
   pays: CodePays;
   quartiers: readonly string[];
+  /** Smaller town or locality: suggested while typing, but neither a button of the host assistant nor a footer link */
+  localite?: true;
 }
 
 /**
@@ -38,6 +40,24 @@ export const VILLES: readonly Ville[] = [
     quartiers: ["Barrière", "Didaouré", "Komah", "Kossobio", "Koulounde", "Kpalo-Kpalo", "Kpangalam", "Tchawanda", "Tchogbala", "Zongo"],
   },
   { nom: "Kara", pays: "tg", quartiers: ["Belle-Ville", "Chaminade", "Kara Sud", "Lama-Feing", "Tchaloudè", "Tchintchinda", "Tomdè", "Yèou"] },
+  // Districts still to collect: hosts and agents type them by hand
+  { nom: "Dapaong", pays: "tg", quartiers: [] },
+  { nom: "Mango", pays: "tg", quartiers: [] },
+  // Localities of the coast (shared/coastal_zones on the server), which hosts type as their city
+  { nom: "Baguida", pays: "tg", quartiers: [], localite: true },
+  { nom: "Avépozo", pays: "tg", quartiers: [], localite: true },
+  { nom: "Agbodrafo", pays: "tg", quartiers: [], localite: true },
+  { nom: "Tsévié", pays: "tg", quartiers: [], localite: true },
+  { nom: "Notsé", pays: "tg", quartiers: [], localite: true },
+  { nom: "Tabligbo", pays: "tg", quartiers: [], localite: true },
+  { nom: "Vogan", pays: "tg", quartiers: [], localite: true },
+  { nom: "Badou", pays: "tg", quartiers: [], localite: true },
+  { nom: "Blitta", pays: "tg", quartiers: [], localite: true },
+  { nom: "Sotouboua", pays: "tg", quartiers: [], localite: true },
+  { nom: "Bafilo", pays: "tg", quartiers: [], localite: true },
+  { nom: "Bassar", pays: "tg", quartiers: [], localite: true },
+  { nom: "Kandé", pays: "tg", quartiers: [], localite: true },
+  { nom: "Cinkassé", pays: "tg", quartiers: [], localite: true },
 ];
 
 export const sansAccents = (texte: string) => texte.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
@@ -53,4 +73,28 @@ export function quartiersCorrespondants(saisie: string): { nom: string; ville: s
   const s = sansAccents(saisie);
   if (!s) return [];
   return VILLES.flatMap((v) => v.quartiers.filter((q) => sansAccents(q).includes(s)).map((nom) => ({ nom, ville: v.nom })));
+}
+
+/** Known cities matching the input, ignoring accents and case, without those already chosen: all of them on an empty
+ * input, so that a click shows the list (« ane » → Aného). */
+export function villesCorrespondantes(saisie: string, dejaChoisies: readonly string[] = []): string[] {
+  const s = sansAccents(saisie);
+  const choisies = new Set(dejaChoisies.map(sansAccents));
+  return VILLES.map((v) => v.nom).filter((nom) => !choisies.has(sansAccents(nom)) && sansAccents(nom).includes(s));
+}
+
+/** The city typed is one of the list (accents and case aside): its exact name, otherwise null. */
+export function villeConnue(saisie: string): string | null {
+  const cle = sansAccents(saisie);
+  return VILLES.find((v) => sansAccents(v.nom) === cle)?.nom ?? null;
+}
+
+/** The main cities: buttons of the host assistant and of the agent's covered cities, footer links. */
+export const VILLES_PRINCIPALES: readonly Ville[] = VILLES.filter((v) => !v.localite);
+
+/** The city of a known district (« Bè » → Lomé), null when the input is not a district of the list. */
+export function villeDuQuartier(saisie: string): string | null {
+  const cle = sansAccents(saisie);
+  if (!cle) return null;
+  return VILLES.find((v) => v.quartiers.some((q) => sansAccents(q) === cle))?.nom ?? null;
 }

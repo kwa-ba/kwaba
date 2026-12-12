@@ -36,7 +36,7 @@ class EspaceView(APIView):
 
 class EspaceDossierView(APIView):
     """GET: the record of one of my partner records. POST (multipart: type, numero, delivre_le, valide_jusqu_au, meta,
-    fichier — required): a document of mine, to be checked by the team."""
+    fichier — required, fichier_verso for the back): a document of mine, to be checked by the team."""
     permission_classes = [IsAuthenticated]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
@@ -52,7 +52,7 @@ class EspaceDossierView(APIView):
         d = request.data
         try:
             documents.deposer(objet_type, objet_id, (d.get('type') or '').strip(), fichier=fichier,
-                              numero=d.get('numero', ''), delivre_le=_date(d.get('delivre_le')),
+                              fichier_verso=request.FILES.get('fichier_verso'), numero=d.get('numero', ''), delivre_le=_date(d.get('delivre_le')),
                               valide_jusqu_au=_date(d.get('valide_jusqu_au')), meta=_meta(d.get('meta')),
                               par_id=request.user.pk)
         except documents.DocumentErreur as exc:

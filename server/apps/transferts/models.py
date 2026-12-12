@@ -9,6 +9,10 @@ from shared.coastal_zones.api import FRENCH_NAMES as NOMS_ZONES, GREATER_LOME, Z
 
 
 
+GROUPES_SANGUINS = [('A+', 'A+'), ('A-', 'A−'), ('B+', 'B+'), ('B-', 'B−'), ('AB+', 'AB+'), ('AB-', 'AB−'),
+                    ('O+', 'O+'), ('O-', 'O−'), ('inconnu', 'Inconnu')]
+
+
 class AeroportModel(models.Model):
     code = models.CharField(max_length=3, primary_key=True, help_text='Code IATA, par ex. LFW')
     nom = models.CharField(max_length=120)
@@ -69,6 +73,9 @@ class ChauffeurModel(models.Model):
     # and the plate below follow it. Without it (drivers registered before the harmonisation), they are typed here.
     vehicule_id = models.BigIntegerField(null=True, blank=True, db_index=True)
     categorie = models.CharField(max_length=20, help_text='Gamme du référentiel mobilité (code)')
+    # Every range they can drive (codes of the mobility referential), the main one (`categorie`) first: a driver of
+    # the owners' vehicles often drives a saloon as well as a SUV or a van. Empty for the records before the list
+    gammes = models.JSONField(default=list, blank=True, help_text='Gammes conduites, la principale en premier')
     vehicule = models.CharField(max_length=120, help_text='Marque, modèle et couleur')
     immatriculation = models.CharField(max_length=20)
     actif = models.BooleanField(default=True)
@@ -106,6 +113,8 @@ class ChauffeurModel(models.Model):
     disponibilites = models.TextField(blank=True, default='', db_default='', help_text='Jours et horaires habituels')
     contact_urgence_nom = models.CharField(max_length=120, blank=True, default='', db_default='')
     contact_urgence_telephone = models.CharField(max_length=20, blank=True, default='', db_default='')
+    # Optional, told to the emergency services after an accident; empty when not given
+    groupe_sanguin = models.CharField(max_length=7, choices=GROUPES_SANGUINS, blank=True, default='', db_default='')
     # Consent to the processing of the personal data (law 2019-014, T-H22): when and which text
     consentement_donnees_le = models.DateTimeField(null=True, blank=True)
     consentement_donnees_version = models.CharField(max_length=20, blank=True, default='', db_default='')

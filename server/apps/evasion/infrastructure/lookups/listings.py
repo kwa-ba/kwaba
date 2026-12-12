@@ -21,3 +21,6 @@ class HebergementsListingLookup(ListingLookup):
 
     def listing_types(self) -> list[str]:
         return list(hebergements.TYPES)
+
+    def listings_of_host(self, host_id: uuid.UUID) -> list[dict]:
+        return list(hebergements.resumes(hebergements.ids_annonces_de(host_id)).values())

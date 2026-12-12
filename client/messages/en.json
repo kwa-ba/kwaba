@@ -150,7 +150,21 @@
     "mesFavoris": "My favourites",
     "fermerMenu": "Close menu",
     "location": "Car hire",
-    "maCandidature": "My application"
+    "maCandidature": "My application",
+    "devenirPartenaire": "Become a partner",
+    "partenaireLogement": "Rent out my home",
+    "partenaireLogementTexte": "Free listing, verification visit",
+    "partenaireVoiture": "List my car",
+    "partenaireVoitureTexte": "Rentals and airport transfers",
+    "partenaireChauffeur": "Become a driver",
+    "partenaireChauffeurTexte": "Missions paid by Mobile Money",
+    "partenaireTout": "All about partners",
+    "espacePartenaire": "Partner space",
+    "partenaireLogementEspace": "My home, my bookings",
+    "espaceProprietaire": "My car owner space",
+    "espaceProprietaireTexte": "My vehicles, rentals and earnings",
+    "espaceChauffeur": "My driver space",
+    "espaceChauffeurTexte": "My missions, record and earnings"
   },
   "logo": {
     "accueil": "Kwa-Ba, home"
@@ -268,9 +282,6 @@
         "texte": "You have time to report a problem before the host is paid."
       }
     },
-    "devenezHote": "Become a Kwa-Ba host",
-    "devenezHoteTexte": "Earn extra income by sharing your home and show travellers your region.",
-    "commencer": "Get started",
     "confiance": {
       "verifies": "Hosts checked on site",
       "paiement": "Mobile Money or card",
@@ -309,10 +320,31 @@
       "titre": "They stayed with Kwa-Ba",
       "texte": "Reviews left only after a real stay."
     },
-    "hoteChiffres": {
-      "gratuit": "Free listing",
-      "agent": "Visit by a Kwa-Ba agent",
-      "versement": "Paid 24 h after arrival"
+    "partenaires": {
+      "surtitre": "Kwa-Ba partners",
+      "titre": "Earn with Kwa-Ba",
+      "texte": "Your home, your car or your driving skills: join a network of verified partners and welcome travellers from all over the world.",
+      "logement": {
+        "titre": "I have a home",
+        "texte": "Share it with travellers: you set your prices and your calendar.",
+        "cta": "Become a host"
+      },
+      "voiture": {
+        "titre": "I have a car",
+        "texte": "Rent it out with or without a driver, or for airport transfers.",
+        "cta": "List my car"
+      },
+      "chauffeur": {
+        "titre": "I'm a driver",
+        "texte": "Drive Kwa-Ba travellers: airport transfers and chauffeured rentals.",
+        "cta": "Become a driver"
+      },
+      "atouts": {
+        "inscription": "Free online sign-up",
+        "verification": "Profile checked by our team",
+        "versements": "Payouts by Mobile Money"
+      },
+      "toutSavoir": "All about partners"
     }
   },
   "auth": {
@@ -789,7 +821,13 @@
       "candidature": "My application",
       "candidatureTexte": "Pick up where you left off",
       "appareils": "My devices",
-      "appareilsTexte": "See and sign out your sessions"
+      "appareilsTexte": "See and sign out your sessions",
+      "espaceProprietaire": "Car owner space",
+      "espaceProprietaireTexte": "Your vehicles, rentals and earnings",
+      "espaceChauffeur": "Driver space",
+      "espaceChauffeurTexte": "Your missions, record and earnings",
+      "devenirPartenaire": "Become a partner",
+      "devenirPartenaireTexte": "List your car or become a driver"
     },
     "verifie": "Email confirmed",
     "membreDepuis": "Member since {date}",
@@ -1631,7 +1669,6 @@
     "contacterNom": "Contact {nom}",
     "verification": {
       "enAttente": "Awaiting verification",
-      "enAttenteAide": "Once your identity is verified, you choose the slot of a Kwa-Ba agent's visit yourself. Travellers will see the listing after that visit.",
       "refusee": "Declined",
       "refuseeAide": "Fix this, then save the listing: it will be checked again.",
       "verifiee": "Verified",
@@ -3082,6 +3119,20 @@
     "notice": {
       "info": "Good to know",
       "vigilance": "Caution"
+    },
+    "invite": {
+      "title": "Your place can join Kwa-Ba Évasion",
+      "titleAfterCreation": "Recommended last step: Kwa-Ba Évasion",
+      "duringCreation": "A selection of stays Kwa-Ba puts forward to travellers, with a badge on your listing. You will answer a few questions right after sending the listing; the agent will check them during the visit.",
+      "afterCreation": "A selection of stays Kwa-Ba puts forward to travellers, with a badge on your listing. Answer now: the agent will check your answers during the same visit as your listing.",
+      "hostSpace": "A selection of stays Kwa-Ba puts forward to the travellers looking for them, with a badge on your listing. The agent checks your answers on site.",
+      "join": "Put my listing forward",
+      "upToTwo": "Your place can join up to 2 collections: one offer and a few questions per collection."
+    },
+    "info": {
+      "label": "What is Kwa-Ba Évasion?",
+      "text": "Kwa-Ba Évasion offers stays by the sea, in nature or around local traditions. What the host promises for this offer (access, board, facilities…) was checked on site by a Kwa-Ba agent.",
+      "hostText": "Kwa-Ba Évasion gathers stays by the sea, in nature or around local traditions. Joining a collection gives your listing a badge and shows it when travellers look for this kind of stay. You answer a few questions (access, board, facilities…); a Kwa-Ba agent checks them during the visit of your place. Your listing stays online even without a collection."
     }
   },
   "pro": {
@@ -3705,5 +3756,32 @@
     "nouveauMotDePasse": "Choose a new password",
     "visuelTitre": "Your account stays yours",
     "visuelTexte": "One click cuts off anyone who signed in in your place."
+  },
+  "encartPartenaire": {
+    "titre": "Are you a driver or do you own a car?",
+    "texte": "Join Kwa-Ba partners: missions and rentals paid by Mobile Money.",
+    "cta": "Become a partner"
+  },
+  "visitStep": {
+    "candidature_refusee": {
+      "text": "Your host application was not accepted: the visit cannot be scheduled. Write to us if you think this is a mistake."
+    },
+    "identite_absente": {
+      "text": "Send your identity document (at the top of this page): you will choose the time of a Kwa-Ba agent's visit once it is checked."
+    },
+    "identite_en_controle": {
+      "text": "Your identity document is being checked. You will then choose the time of a Kwa-Ba agent's visit."
+    },
+    "identite_refusee": {
+      "text": "Your identity document was refused: send a new one at the top of this page so that the visit can be scheduled."
+    },
+    "contrat_non_signe": {
+      "text": "Your identity is verified. Sign your host agreement: you can then choose the time of the visit.",
+      "action": "Sign the agreement"
+    },
+    "ready": {
+      "text": "Your listing waits for a Kwa-Ba agent's visit: book or check its time. It will be visible to travellers after this visit.",
+      "action": "See the visit"
+    }
   }
 }

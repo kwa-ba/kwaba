@@ -14,6 +14,7 @@ from zoneinfo import ZoneInfo
 
 from django.conf import settings
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.mobilite import api as mobilite
@@ -150,8 +151,11 @@ def chauffeurs_disponibles(transfert: TransfertModel):
     record is insured there."""
     adaptees = tarifs.gammes_assez_grandes(transfert.categorie)
     # Without a profile photo validated by the team, a driver receives no ride (decision of 19 November 2026)
-    qs = (ChauffeurModel.objects.filter(actif=True, photo_validee=True, aeroports=transfert.aeroport,
-                                        categorie__in=adaptees)
+    # One of the ranges they drive is large enough (the main one, or another listed on their record)
+    gamme_adaptee = Q(categorie__in=adaptees)
+    for code in adaptees:
+        gamme_adaptee |= Q(gammes__contains=[code])
+    qs = (ChauffeurModel.objects.filter(gamme_adaptee, actif=True, photo_validee=True, aeroports=transfert.aeroport)
           .exclude(pk__in=mobilite.hors_ligne('chauffeur')))
     pays = transfert.aeroport.pays
     if pays and pays.upper() != PAYS_KWABA:
