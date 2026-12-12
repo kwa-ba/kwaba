@@ -27,6 +27,29 @@ def normalize_city(city: str) -> str:
     return ' '.join(without_accents.casefold().replace('-', ' ').split())
 
 
+def clean_cities(cities: list[str]) -> list[str]:
+    """Spaces tidied, each city once (accents and case aside), 100 characters at most."""
+    clean: list[str] = []
+    for city in cities:
+        city = ' '.join(city.split())
+        if city and normalize_city(city) not in {normalize_city(c) for c in clean}:
+            clean.append(city[:100])
+    return clean
+
+
+def merge_city_counts(rows: list[tuple[str, int, int]]) -> list[tuple[str, int]]:
+    """Cities typed by hosts, as (city, listings, waiting): the same city once whatever its accents or case, under the
+    spelling of most listings (a capital first on a tie), the most waiting listings first."""
+    groups: dict[str, list[tuple[str, int, int]]] = {}
+    for row in rows:
+        groups.setdefault(normalize_city(row[0]), []).append(row)
+    merged = []
+    for spellings in groups.values():
+        name = max(spellings, key=lambda s: (s[1], s[0][:1].isupper()))[0]
+        merged.append((name, sum(s[2] for s in spellings)))
+    return sorted(merged, key=lambda item: (-item[1], normalize_city(item[0])))
+
+
 def covers(agenda: Agenda, city: str) -> bool:
     wanted = normalize_city(city)
     return bool(wanted) and any(normalize_city(c) == wanted for c in agenda.cities)
