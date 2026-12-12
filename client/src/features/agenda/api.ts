@@ -1,6 +1,6 @@
 import api from "@/lib/api";
 import { urlProxy } from "@/lib/api-url";
-import type { AgendaSettings, AgendaSettingsValues, AgentRef, Appointment, AppointmentDetail, Availability, Coverage, DatedDay, HostAppointment, MyVisit, Planning, TargetAppointment, TimeSlot, WeeklySlot } from "./types";
+import type { AgendaSettings, AgendaSettingsValues, AgentRef, Appointment, AppointmentDetail, Availability, Coverage, DatedDay, HostAppointment, ListingCity, MyVisit, Planning, TargetAppointment, TimeSlot, WeeklySlot } from "./types";
 
 const AGENDA = "/v1/agenda";
 const VERIFICATIONS = "/v1/verifications";
@@ -11,6 +11,16 @@ export async function readAvailability() {
 
 export async function saveWeek(body: { cities: string[]; weekly_slots: WeeklySlot[] }) {
   return (await api.put<Availability>(`${AGENDA}/availability/`, body)).data;
+}
+
+/** Only the covered cities: saved as soon as the agent adds or removes one. */
+export async function saveCities(cities: string[]) {
+  return (await api.put<Availability>(`${AGENDA}/availability/cities/`, { cities })).data;
+}
+
+/** Cities as hosts typed them on their listings, with how many wait for a visit. */
+export async function readListingCities() {
+  return (await api.get<{ cities: ListingCity[] }>(`${AGENDA}/cities/`)).data.cities;
 }
 
 export async function addException(body: { day: string; kind: "block" | "extra"; start?: string; end?: string }) {
