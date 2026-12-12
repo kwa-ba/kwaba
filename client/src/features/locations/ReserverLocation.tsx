@@ -1,14 +1,17 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import PageHero from "@/components/layout/PageHero";
-import { BadgeCheck, Car, UserRound } from "lucide-react";
+import { ArrowRight, BadgeCheck, Car, UserRound } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { useModule } from "@/lib/site";
 import { useFormat } from "@/lib/format";
+import { FilEtapes, useEtapeCourte } from "@/components/assistant/EtapesCourtes";
 import { useCatalogue } from "./hooks";
+import { ETAPES } from "./demande";
 import CarteVehicule from "./CarteVehicule";
 import FormulaireLocation from "./FormulaireLocation";
 import MesLocations from "./MesLocations";
@@ -27,22 +30,30 @@ function Puce({ actif, onClick, children }: { actif: boolean; onClick: () => voi
   );
 }
 
-/** Vehicle photos: swipe scrolling (snapping), arrows on hover on computers, position dots. */
-export default function LocationPage() {
+/**
+ * Car rental in three short steps: the vehicle, when and where, then the confirmation. The formula, the vehicle and the
+ * step are in the address, so the back button and the sign-in bring the traveller back to where they were.
+ */
+function Location() {
   const { formatPrice } = useFormat();
   const t = useTranslations("location");
   const tNav = useTranslations("nav");
-  const [formule, setFormule] = useState<Formule>("avec_chauffeur");
+  const searchParams = useSearchParams();
   const [gamme, setGamme] = useState<string | null>(null);
   const [boite, setBoite] = useState<string | null>(null);
   const [placesMin, setPlacesMin] = useState<number | null>(null);
-  const [choix, setChoix] = useState<CategorieVehicule | null>(null);
   const sansChauffeur = useModule("location_sans_chauffeur");
   const formules = FORMULES.filter((f) => f !== "sans_chauffeur" || sansChauffeur);
+  const demandee = searchParams.get("formule") as Formule | null;
+  const formule: Formule = demandee && formules.includes(demandee) ? demandee : "avec_chauffeur";
 
   const { data: catalogue, isLoading } = useCatalogue();
 
   const categories = useMemo(() => catalogue?.categories ?? [], [catalogue]);
+  const choix: CategorieVehicule | null = categories.find((c) => String(c.id) === searchParams.get("vehicule")) ?? null;
+  const { etape, aller } = useEtapeCourte("location", ETAPES, choix || formule === "chauffeur_seul" ? "confirmer" : "vehicule");
+  const setFormule = (f: Formule) => aller("vehicule", { formule: f, vehicule: null });
+  const choisir = (c: CategorieVehicule) => aller("location", { formule, vehicule: String(c.id) });
   const gammes = (catalogue?.filtres?.gammes ?? []).filter((g) => categories.some((c) => c.gamme === g.code));
   const paliersPlaces = [5, 7, 9].filter((n) => categories.some((c) => c.places >= n));
   const visibles = categories.filter((c) =>
@@ -62,13 +73,18 @@ export default function LocationPage() {
             <p className="text-gray-600 mt-2">{t("bientotAide")}</p>
             <Link href="/transfert" className="inline-block mt-5 px-6 py-3 rounded-xl bg-primary text-white font-bold">{tNav("transfertAeroport")}</Link>
           </div>
-        ) : choix ? (
+        ) : etape !== "vehicule" ? (
           <div className="mt-8">
-            <FormulaireLocation catalogue={catalogue} categorie={choix} formule={formule} onChanger={() => setChoix(null)} />
+            <FormulaireLocation catalogue={catalogue} categorie={formule === "chauffeur_seul" ? null : choix} formule={formule}
+              etape={etape} aller={aller} onChanger={() => aller("vehicule")} />
           </div>
         ) : (
           <>
-            <div className="mt-8 space-y-4">
+            <div id="etapes-courtes" className="mt-8 max-w-3xl scroll-mt-24">
+              <FilEtapes libelle={t("etapes.libelle")} courante="vehicule" accessible={choix || formule === "chauffeur_seul" ? "location" : "vehicule"}
+                onAller={aller} etapes={ETAPES.map((cle) => ({ cle, libelle: t(`etapes.${cle}`) }))} />
+            </div>
+            <div className="mt-6 space-y-4">
               <div className="inline-flex flex-wrap bg-surface border border-gray-200 rounded-3xl sm:rounded-full p-1" role="group" aria-label={t("formule")}>
                 {formules.map((f) => (
                   <button key={f} type="button" aria-pressed={formule === f} onClick={() => setFormule(f)}
@@ -101,16 +117,24 @@ export default function LocationPage() {
             </div>
 
             {formule === "chauffeur_seul" ? (
-              <div className="mt-6">
-                <FormulaireLocation catalogue={catalogue} categorie={null} formule="chauffeur_seul" onChanger={() => setFormule("avec_chauffeur")} />
+              <div className="mt-6 max-w-3xl bg-surface rounded-3xl border border-gray-100 shadow-xs p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center gap-5">
+                <span aria-hidden className="w-14 h-14 shrink-0 rounded-[28%] bg-primary text-white flex items-center justify-center"><UserRound size={28} strokeWidth={1.75} /></span>
+                <div className="flex-1">
+                  <p className="font-heading font-bold text-dark text-lg">{t("chauffeurSeulTitre")}</p>
+                  <p className="text-sm text-gray-600 mt-1">{t("chauffeurSeulAide")}</p>
+                </div>
+                <button type="button" onClick={() => aller("location", { formule })}
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-primary hover:bg-primary-600 text-white font-bold shadow-button whitespace-nowrap">
+                  {t("continuer")} <ArrowRight size={18} aria-hidden />
+                </button>
               </div>
             ) : visibles.length === 0 ? (
               <p className="bg-surface rounded-3xl border border-gray-100 p-10 text-center text-gray-500 mt-6">{t("aucun")}</p>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-6">
+              <div id="l-vehicules" tabIndex={-1} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-6 focus:outline-hidden">
                 {visibles.map((c) => (
                   <CarteVehicule key={c.id} c={c} formule={formule} prixChauffeur={catalogue.chauffeur?.prix_jour ?? 7000}
-                    onChoisir={() => { setChoix(c); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
+                    onChoisir={() => choisir(c)} />
                 ))}
               </div>
             )}
@@ -120,5 +144,13 @@ export default function LocationPage() {
         <MesLocations />
       </div>
     </div>
+  );
+}
+
+export default function LocationPage() {
+  return (
+    <Suspense fallback={<div className="bg-light min-h-[70vh]" />}>
+      <Location />
+    </Suspense>
   );
 }

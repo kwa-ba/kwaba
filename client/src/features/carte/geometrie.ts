@@ -16,6 +16,7 @@ const VILLES: Record<string, PointCarte> = {
   sokode: { lat: 8.9833, lng: 1.1333 },
   kara: { lat: 9.5511, lng: 1.1861 },
   dapaong: { lat: 10.8667, lng: 0.2 },
+  mango: { lat: 10.3592, lng: 0.4708 },
   aneho: { lat: 6.2333, lng: 1.6 },
   cotonou: { lat: 6.3654, lng: 2.4183 },
   ouagadougou: { lat: 12.3714, lng: -1.5197 },

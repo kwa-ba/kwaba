@@ -15,7 +15,9 @@ SECTIONS_ADMIN = {
     'anti-fraude': 'Anti-fraude',
     'transferts': 'Transferts aéroport',
     'location': 'Location de voiture',
+    'mobilite': 'Mobilité (chauffeurs, véhicules, propriétaires, gammes)',
     'experiences': 'Expériences',
+    'evasion': 'Kwa-Ba Évasion (bord de mer)',
     'give': 'Kwa-Ba Give',
     'documents': 'Documents',
     'finances': 'Finances',
@@ -29,6 +31,8 @@ SPECIAL_PERMISSIONS = {
     'activity_log': "Journal d'activité",
     # Refunds decided in the back-office, approval of a second person (GL-9, GL-10)
     'finance_operations': 'Opérations financières (remboursements, validations)',
+    # Field definitions of the Evasion collections (ADR-059)
+    'evasion_fields': 'Champs des collections Évasion',
 }
 
 # Start of the path after /api/v1/admin/ → section. A route listed nowhere is refused to a limited admin
@@ -40,9 +44,17 @@ _ROUTES_SECTIONS = {
     'reservations/': 'reservations',
     'avis/': 'avis',
     'anti-fraude/': 'anti-fraude',
+    # The shared mobility registers (harmonisation of 26 November 2026, T-H2): before 'transferts/' and 'location/'
+    'mobilite/': 'mobilite',
+    'transferts/chauffeurs': 'mobilite',
+    'transferts/vehicules': 'mobilite',
+    'location/categories': 'mobilite',
+    'location/loueurs': 'mobilite',
+    'location/tarifs-mobilite': 'mobilite',
     'transferts/': 'transferts',
     'location/': 'location',
     'experiences/': 'experiences',
+    'evasion/': 'evasion',
     'give/': 'give',
     # Deposit documents and their evidence belong to the money (GL-14): before 'documents/', which would catch them
     'documents/cautions/': 'finances',

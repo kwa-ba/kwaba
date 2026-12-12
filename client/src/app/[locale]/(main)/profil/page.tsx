@@ -2,12 +2,13 @@
 
 import { Link } from "@/i18n/navigation";
 import { signOut, useSession } from "next-auth/react";
-import { ChevronRight, User, CalendarCheck, Heart, CreditCard, Bell, Globe, HelpCircle, LogOut, Home, MessageCircle, BadgeCheck, Star, ShieldCheck, Plane, Users, Sparkles, HandHeart } from "lucide-react";
+import { ChevronRight, User, CalendarCheck, Heart, CreditCard, Bell, Globe, MonitorSmartphone, HelpCircle, LogOut, Home, MessageCircle, BadgeCheck, Star, ShieldCheck, Plane, Users, Sparkles, HandHeart, Car, UserRound, Handshake } from "lucide-react";
 import { useReglagesSite, filtrerLiens } from "@/lib/site";
 import { FALLBACK_IMAGE, initials } from "@/lib/utils";
 import { useLocale, useTranslations } from "next-intl";
 import { useSejoursAEvaluer } from "@/features/avis";
 import { useFavoris } from "@/features/favoris";
+import { useProfilsPartenaire } from "@/features/mobilite";
 import { accesEspaceHote, useMoi } from "@/features/users";
 import { useMesReservations } from "@/features/reservations";
 import { useFormat } from "@/lib/format";
@@ -22,6 +23,7 @@ export default function ProfilPage() {
   const { data: reservations } = useMesReservations();
   const { data: aEvaluer = [] } = useSejoursAEvaluer();
   const { data: favoris } = useFavoris();
+  const { data: profils } = useProfilsPartenaire(!!session);
 
   const fullName = me ? `${me.first_name} ${me.last_name}` : session?.user?.name ?? "";
   const role = me?.role ?? session?.user?.role ?? "voyageur";
@@ -46,6 +48,10 @@ export default function ProfilPage() {
         isHost
           ? { icon: Home, label: t(candidat ? "menu.candidature" : "menu.espaceHote"), href: "/hote/espace", desc: t(candidat ? "menu.candidatureTexte" : "menu.espaceHoteTexte") }
           : { icon: Home, label: t("menu.devenirHote"), href: "/hote", desc: t("menu.devenirHoteTexte") },
+        // Mobility partners: their spaces once registered, otherwise the partners' page
+        ...(profils?.proprietaire ? [{ icon: Car, label: t("menu.espaceProprietaire"), href: "/auto/espace", desc: t("menu.espaceProprietaireTexte") }] : []),
+        ...(profils?.chauffeur ? [{ icon: UserRound, label: t("menu.espaceChauffeur"), href: "/chauffeur/espace", desc: t("menu.espaceChauffeurTexte") }] : []),
+        ...(profils && !profils.proprietaire && !profils.chauffeur ? [{ icon: Handshake, label: t("menu.devenirPartenaire"), href: "/partenaire", desc: t("menu.devenirPartenaireTexte") }] : []),
         ...(role === "admin" ? [{ icon: ShieldCheck, label: "Back-office", href: "/backoffice", desc: t("menu.backofficeTexte") }] : []),
       ].filter((item) => filtrerLiens([item], modules).length > 0 && (item.href !== "/profil/dons" || modules?.give)),
     },
@@ -55,6 +61,7 @@ export default function ProfilPage() {
         { icon: CreditCard, label: t("menu.paiement"), href: "/profil/paiement", desc: t("menu.paiementTexte") },
         { icon: Bell, label: t("menu.notifications"), href: "/profil/notifications", desc: t("menu.notificationsTexte") },
         { icon: Globe, label: t("menu.langue"), href: "/profil/langue", desc: t("menu.langueTexte") },
+        { icon: MonitorSmartphone, label: t("menu.appareils"), href: "/profil/appareils", desc: t("menu.appareilsTexte") },
       ],
     },
     {

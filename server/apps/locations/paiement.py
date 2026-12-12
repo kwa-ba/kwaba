@@ -8,17 +8,23 @@ from django.db.models import Q
 
 from apps.paiements.api import ProduitPaye, Relance, VersementErreur, ligne_a_verser, remettre_en_route
 
-from . import services
+from . import owner_payout_account, services
 from .models import LocationModel, VersementChauffeurLocationModel, VersementPartenaireModel
+from shared.language.api import t
 
 FUSEAU = ZoneInfo('Africa/Lome')
 
 
 def _decrire(loc) -> dict:
     return {'voyageur': loc.voyageur, 'montant': loc.prix, 'url': f"{settings.FRONTEND_URL}/location/{loc.id}",
-            'quoi': f"votre location « {loc.libelle} », "
-                    f"du {formats.date_format(loc.debut.astimezone(FUSEAU), 'j F')} "
-                    f"au {formats.date_format(loc.fin.astimezone(FUSEAU), 'j F Y')}"}
+            'quoi': t('locations.reminder_what', name=_name(loc),
+                      start=formats.date_format(loc.debut.astimezone(FUSEAU), 'j F'),
+                      end=formats.date_format(loc.fin.astimezone(FUSEAU), 'j F Y'))}
+
+
+def _name(loc) -> str:
+    """The category, or the formula "driver for your vehicle" in the active language."""
+    return loc.categorie.nom if loc.categorie_id else t('locations.formula_chauffeur_seul')
 
 
 def _decrire_paiement(location_id) -> dict | None:
@@ -56,9 +62,12 @@ def _a_verser(statut=None) -> list[dict]:
     def filtre(qs):
         return qs.filter(statut=statut) if statut else qs.filter(statut__in=A_VERSER)
 
-    lignes = [ligne_a_verser(v, categorie='Propriétaire de véhicule', beneficiaire=str(v.partenaire),
-                             objet=v.location.reference)
-              for v in filtre(VersementPartenaireModel.objects.select_related('partenaire', 'location'))[:500]]
+    proprietaires = list(filtre(VersementPartenaireModel.objects.select_related('partenaire', 'location'))[:500])
+    # ADR-056: a holder whose name differs, a new number waiting for its delay
+    alertes = owner_payout_account.back_office_flags({v.partenaire for v in proprietaires})
+    lignes = [{**ligne_a_verser(v, categorie='Propriétaire de véhicule', beneficiaire=str(v.partenaire),
+                                objet=v.location.reference), **alertes[v.partenaire_id]}
+              for v in proprietaires]
     lignes += [ligne_a_verser(v, categorie='Chauffeur (location)', beneficiaire=f'Chauffeur {v.chauffeur_id}',
                               objet=v.location.reference)
                for v in filtre(VersementChauffeurLocationModel.objects.select_related('location'))[:500]]

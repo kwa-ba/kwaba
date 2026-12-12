@@ -30,6 +30,11 @@ export async function lireLocation(id: string) {
   return (await api.get<Location>(`${LOCATIONS}/${id}/`)).data;
 }
 
+/** The traveller contests the withholding proposed on their deposit (72 h, F-10). */
+export async function contesterRetenue(id: string, motif: string) {
+  return (await api.post<Location>(`${LOCATIONS}/${id}/contester-retenue/`, { motif })).data;
+}
+
 export async function annulerLocation(id: string) {
   return (await api.delete<{ rembourse: number; numero_requis: boolean }>(`${LOCATIONS}/${id}/`)).data;
 }
@@ -55,6 +60,45 @@ export async function ajouterPhoto(categorieId: number, corps: FormData) {
 
 export async function rendrePrincipale(categorieId: number, photoId: number) {
   return (await api.patch<PhotoVehicule[]>(`${photos(categorieId)}${photoId}/`, { principale: true })).data;
+}
+
+/** The angle a photo shows (one of the 8 of record C4; an angle is held by one photo only). */
+export async function definirAngle(categorieId: number, photoId: number, angle: string) {
+  return (await api.patch<PhotoVehicule[]>(`${photos(categorieId)}${photoId}/`, { angle })).data;
+}
+
+// --- Availability calendar (T-H5) and check-in / check-out report (record C1) ------------------------------------
+
+export interface Indisponibilite { id: number; debut: string; fin: string; motif: string }
+
+export async function listerIndisponibilites(categorieId: number) {
+  return (await api.get<Indisponibilite[]>(`${ADMIN}/categories/${categorieId}/indisponibilites/`)).data;
+}
+
+export async function ajouterIndisponibilite(categorieId: number, periode: Omit<Indisponibilite, "id">) {
+  return (await api.post<Indisponibilite>(`${ADMIN}/categories/${categorieId}/indisponibilites/`, periode)).data;
+}
+
+export async function retirerIndisponibilite(categorieId: number, periodeId: number) {
+  await api.delete(`${ADMIN}/categories/${categorieId}/indisponibilites/${periodeId}/`);
+}
+
+export interface EtatDesLieux {
+  id: string; moment: "depart" | "retour"; kilometrage: number; carburant_huitiemes: number; commentaire: string; le: string;
+  /** Real time of the return (lateness) */
+  rendu_le: string | null;
+  /** Return without a driver: the withholdings computed (F-10) */
+  retenues: import("@/types/api/admin").RetenuesDetail | null;
+  photos: { url: string; prise_le: string; angle: string; angle_libelle: string }[];
+}
+
+export async function listerEtatsDesLieux(locationId: string) {
+  return (await api.get<EtatDesLieux[]>(`${ADMIN}/locations/${locationId}/etats-des-lieux/`)).data;
+}
+
+export async function enregistrerEtatDesLieux(locationId: string, etat: FormData) {
+  return (await api.post<EtatDesLieux>(`${ADMIN}/locations/${locationId}/etats-des-lieux/`, etat,
+    { headers: { "Content-Type": "multipart/form-data" } })).data;
 }
 
 export async function retirerPhoto(categorieId: number, photoId: number) {
@@ -91,6 +135,21 @@ export async function lireRegles() {
 
 export async function enregistrerRegles(regles: unknown) {
   await api.put(`${ADMIN}/regles/`, regles);
+}
+
+/** A rate or rule of the mobility offers, read from Finance → Paramètres (the single place where it changes). */
+export interface TarifMobilite {
+  cle: string;
+  valeur: string | number;
+  unite: string;
+  categorie: string;
+  offre: "VOITURE_CH" | "VOITURE_SANS" | "TRANSFERT";
+  libelle: string;
+  source: string | null;
+}
+
+export async function lireTarifsMobilite() {
+  return (await api.get<TarifMobilite[]>(`${ADMIN}/tarifs-mobilite/`)).data;
 }
 
 export async function lireChoixAttribution(locationId: string) {

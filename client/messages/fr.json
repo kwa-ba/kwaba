@@ -6,7 +6,7 @@
     "pages": {
       "recherche": {
         "titre": "Hébergements à Lomé",
-        "description": "Villas, appartements, hôtels et auberges à Lomé, Cotonou, Ouagadougou et ailleurs. Comparez les prix par nuit et réservez en Mobile Money ou par carte."
+        "description": "Villas, appartements, hôtels et auberges à Lomé, Kpalimé, Aného et ailleurs au Togo. Comparez les prix par nuit et réservez en Mobile Money ou par carte."
       },
       "decouvrir": {
         "titre": "Sites touristiques, activités et loisirs au Togo",
@@ -52,6 +52,10 @@
       "payer": {
         "titre": "Payer un séjour pour un proche",
         "description": "Payez en toute sécurité le séjour Kwa-Ba d'un proche, à sa place."
+      },
+      "devenirPartenaire": {
+        "titre": "Devenir partenaire : voiture ou chauffeur",
+        "description": "Proposez votre voiture à la location ou aux transferts aéroport, ou devenez chauffeur partenaire Kwa-Ba au Togo. Inscription en ligne, vérification par l'équipe."
       }
     },
     "titreAccueil": "Kwa-Ba · Logements vérifiés à Lomé et partout au Togo"
@@ -146,7 +150,21 @@
     "mesFavoris": "Mes favoris",
     "fermerMenu": "Fermer le menu",
     "location": "Location de voiture",
-    "maCandidature": "Ma candidature"
+    "maCandidature": "Ma candidature",
+    "devenirPartenaire": "Devenir partenaire",
+    "partenaireLogement": "Louer mon logement",
+    "partenaireLogementTexte": "Publication gratuite, visite de vérification",
+    "partenaireVoiture": "Proposer ma voiture",
+    "partenaireVoitureTexte": "Location et transferts aéroport",
+    "partenaireChauffeur": "Devenir chauffeur",
+    "partenaireChauffeurTexte": "Missions payées par Mobile Money",
+    "partenaireTout": "Tout savoir sur les partenaires",
+    "espacePartenaire": "Espace partenaire",
+    "partenaireLogementEspace": "Mon logement, mes réservations",
+    "espaceProprietaire": "Mon espace propriétaire",
+    "espaceProprietaireTexte": "Mes véhicules, mes locations, mes revenus",
+    "espaceChauffeur": "Mon espace chauffeur",
+    "espaceChauffeurTexte": "Mes missions, mon dossier, mes revenus"
   },
   "logo": {
     "accueil": "Kwa-Ba, accueil"
@@ -175,7 +193,8 @@
       "remboursement": "Annulation et remboursement",
       "location": "Location de voiture",
       "preparerTogo": "Préparer votre voyage au Togo",
-      "logementsTogo": "Logements au Togo"
+      "logementsTogo": "Logements au Togo",
+      "devenirPartenaire": "Devenir partenaire"
     },
     "legal": {
       "mentions": "Mentions légales",
@@ -263,9 +282,6 @@
         "texte": "Vous avez le temps de signaler un problème avant que l'hôte ne soit payé."
       }
     },
-    "devenezHote": "Devenez hôte Kwa-Ba",
-    "devenezHoteTexte": "Gagnez un revenu complémentaire en partageant votre logement et faites découvrir votre région.",
-    "commencer": "Commencer maintenant",
     "confiance": {
       "verifies": "Hôtes vérifiés sur place",
       "paiement": "Mobile Money ou carte",
@@ -304,10 +320,31 @@
       "titre": "Ils ont séjourné avec Kwa-Ba",
       "texte": "Des avis laissés uniquement après un séjour réel."
     },
-    "hoteChiffres": {
-      "gratuit": "Publication gratuite",
-      "agent": "Visite d'un agent Kwa-Ba",
-      "versement": "Versement 24 h après l'arrivée"
+    "partenaires": {
+      "surtitre": "Partenaires Kwa-Ba",
+      "titre": "Gagnez avec Kwa-Ba",
+      "texte": "Votre logement, votre voiture ou votre volant : rejoignez un réseau de partenaires vérifiés et recevez des voyageurs du monde entier.",
+      "logement": {
+        "titre": "J'ai un logement",
+        "texte": "Partagez-le avec des voyageurs : vous fixez vos prix et votre calendrier.",
+        "cta": "Devenir hôte"
+      },
+      "voiture": {
+        "titre": "J'ai une voiture",
+        "texte": "Louez-la avec ou sans chauffeur, ou pour les transferts aéroport.",
+        "cta": "Proposer ma voiture"
+      },
+      "chauffeur": {
+        "titre": "Je suis chauffeur",
+        "texte": "Conduisez les voyageurs Kwa-Ba : transferts aéroport et locations avec chauffeur.",
+        "cta": "Devenir chauffeur"
+      },
+      "atouts": {
+        "inscription": "Inscription gratuite en ligne",
+        "verification": "Dossier vérifié par notre équipe",
+        "versements": "Versements par Mobile Money"
+      },
+      "toutSavoir": "Tout savoir sur les partenaires"
     }
   },
   "auth": {
@@ -371,6 +408,10 @@
     "googleIndisponible": "Google n'est pas disponible pour le moment. Réessayez dans un instant.",
     "googleJeton": "Impossible de récupérer le token Google.",
     "googleRefus": "Connexion Google impossible. Réessayez ou utilisez votre email.",
+    "continuerApple": "Continuer avec Apple",
+    "inscriptionApple": "S'inscrire avec Apple",
+    "appleIndisponible": "Apple n'est pas disponible pour le moment. Réessayez dans un instant.",
+    "appleRefus": "Connexion Apple impossible. Réessayez ou utilisez votre email.",
     "ouParEmail": "ou par e-mail",
     "codeInvalide": "Code invalide ou expiré.",
     "codeRenvoye": "Un nouveau code a été envoyé à votre adresse e-mail.",
@@ -463,6 +504,12 @@
     "fermer": "Fermer",
     "indisponible": "Indisponible",
     "departPossible": "Départ possible",
+    "dejaReserve": "Déjà réservé",
+    "legende": "Légende du calendrier",
+    "legendeDisponible": "Disponible",
+    "legendeReserve": "Réservé",
+    "legendeDepartSeul": "Départ seulement",
+    "legendeSejour": "Votre séjour",
     "chargement": "Chargement des disponibilités…",
     "choisirArrivee": "Choisissez votre date d'arrivée",
     "choisirDepart": "Choisissez votre date de départ",
@@ -526,7 +573,7 @@
     "appliquer": "Appliquer",
     "effacerFiltres": "Effacer les filtres",
     "destination": "Destination",
-    "destinationExemple": "Destination (ex : Lomé, Dakar, Abidjan…)",
+    "destinationExemple": "Destination (ex : Lomé, Kpalimé, Aného…)",
     "rechercher": "Rechercher",
     "filtres": "Filtres",
     "rechercheEnCours": "Recherche en cours…",
@@ -615,7 +662,9 @@
     "reglesMaison": "Règles de la maison",
     "voirTousEquipements": "Afficher les {nombre} équipements",
     "voirMoinsEquipements": "Afficher moins",
-    "fraisMenage": "Frais de ménage"
+    "fraisMenage": "Frais de ménage",
+    "nuitsPrixVariable": "{nombre, plural, one {# nuit} other {# nuits}} (prix selon les dates)",
+    "sejourMinimum": "Pour cette date d'arrivée, le séjour est de {nombre} nuits au moins."
   },
   "avis": {
     "repondre": "Répondre publiquement",
@@ -770,7 +819,15 @@
       "aide": "Aide & support",
       "aideTexte": "FAQ, annulation, contact",
       "candidature": "Ma candidature",
-      "candidatureTexte": "Reprenez là où vous en étiez"
+      "candidatureTexte": "Reprenez là où vous en étiez",
+      "appareils": "Mes appareils",
+      "appareilsTexte": "Voir et déconnecter vos sessions",
+      "espaceProprietaire": "Espace propriétaire",
+      "espaceProprietaireTexte": "Vos véhicules, vos locations et vos revenus",
+      "espaceChauffeur": "Espace chauffeur",
+      "espaceChauffeurTexte": "Vos missions, votre dossier et vos revenus",
+      "devenirPartenaire": "Devenir partenaire",
+      "devenirPartenaireTexte": "Proposez votre voiture ou devenez chauffeur"
     },
     "verifie": "Email confirmé",
     "membreDepuis": "Membre depuis {date}",
@@ -1297,20 +1354,6 @@
     "vehicule": "Véhicule",
     "choisirPourPrix": "Choisissez l'aéroport, la date et l'heure pour vérifier la disponibilité et le prix exact de chaque véhicule.",
     "tropTard": "Il faut réserver au moins {heures} heures avant l'arrivée, le temps de vous attribuer un chauffeur.",
-    "vehicules": {
-      "berline": {
-        "nom": "Berline",
-        "description": "Toyota Corolla ou similaire, climatisée"
-      },
-      "confort": {
-        "nom": "SUV confort",
-        "description": "Toyota RAV4 ou similaire, plus d'espace"
-      },
-      "van": {
-        "nom": "Minibus",
-        "description": "Toyota Hiace ou similaire, pour les groupes"
-      }
-    },
     "maxPassagers": "{nombre} passagers maximum",
     "maxBagages": "{nombre} bagages maximum",
     "aucunVehicule": "Aucun véhicule ne convient : contactez-nous pour un groupe plus grand.",
@@ -1333,7 +1376,37 @@
     "infoChauffeur": "Nom, numéro, véhicule et plaque de votre chauffeur vous sont envoyés au plus tard 24 heures avant votre arrivée. En réservant, vous acceptez nos <cgu>conditions générales de vente</cgu>.",
     "aPartirDe": "à partir de",
     "seConnecterPourPayer": "Se connecter pour payer",
-    "connexionDerniere": "Remplissez toute la demande sans compte : la connexion n'est demandée qu'avant le paiement, et votre saisie est conservée."
+    "connexionDerniere": "Remplissez toute la demande sans compte : la connexion n'est demandée qu'avant le paiement, et votre saisie est conservée.",
+    "champRequis": "Champ requis.",
+    "vehiculeApresVol": "Indiquez d'abord l'aéroport, la date et l'heure d'arrivée pour choisir le véhicule.",
+    "recapBloque": "Arrivée trop proche : choisissez une date ou une heure plus tardive pour voir le prix.",
+    "groupe": "Plus de {nombre} voyageurs ? Réservez un second transfert, ou <lien>écrivez-nous</lien> pour un groupe.",
+    "groupeSujet": "Transfert aéroport pour un groupe",
+    "zoneArrivee": "Zone d'arrivée",
+    "zoneAide": "Le prix dépend de la zone : précisez l'adresse exacte ci-dessous.",
+    "zones": {
+      "grand_lome": "Grand Lomé",
+      "lome_beach": "Lomé-plage",
+      "baguida": "Baguida",
+      "avepozo": "Avépozo",
+      "agbodrafo": "Agbodrafo / lac Togo",
+      "aneho": "Aného"
+    },
+    "arriveeRecap": "Arrivée",
+    "etapes": {
+      "libelle": "Étapes de la réservation",
+      "trajet": "Trajet",
+      "vehicule": "Véhicule",
+      "confirmer": "Confirmer"
+    },
+    "trajetTitre": "Votre arrivée",
+    "trajetTexte": "Votre vol et votre adresse : votre chauffeur suit l’heure réelle d’atterrissage.",
+    "vehiculeTitre": "Choisissez votre véhicule",
+    "vehiculeTexte": "Prix fixe pour {passagers, plural, one {# passager} other {# passagers}} et {bagages, plural, =0 {aucun bagage} one {# bagage} other {# bagages}}, attente incluse.",
+    "confirmerTitre": "Confirmez et payez",
+    "confirmerTexte": "Le numéro où votre chauffeur vous joindra à l’arrivée.",
+    "voirVehicules": "Voir les véhicules",
+    "continuer": "Continuer"
   },
   "transfertDetail": {
     "statuts": {
@@ -1374,13 +1447,17 @@
     "annulation": "Annulation…",
     "annuler": "Annuler le transfert",
     "photoChauffeur": "Photo de {nom}",
-    "niveauChauffeur": "Chauffeur {niveau}"
+    "niveauChauffeur": "Chauffeur {niveau}",
+    "dontLogement": "dont {montant} de logement et repas du chauffeur",
+    "logementAFixer": "L'équipe fixe le logement et les repas du chauffeur pour ce trajet à l'étranger : le montant à payer s'affichera ici.",
+    "codeFin": "Code de fin de mission",
+    "codeFinAide": "Donnez ce code au chauffeur une fois arrivé à destination : il termine la course. Ne le communiquez pas avant."
   },
   "concierge": {
     "suggestions": {
       "s1": "Je viens à Lomé pendant 5 jours, avec un budget de 500 €. Je veux un appartement confortable, un chauffeur à l'aéroport et des activités à faire.",
-      "s2": "On part à 4 amis à Cotonou en décembre : aide-nous à choisir un logement et un programme.",
-      "s3": "Que faire un week-end à Ouagadougou, et quel budget prévoir ?",
+      "s2": "On part à 4 amis à Lomé en décembre : aide-nous à choisir un logement et un programme.",
+      "s3": "Que faire un week-end à Kpalimé, et quel budget prévoir ?",
       "s4": "Quels quartiers choisir à Lomé pour être près de la plage ?"
     },
     "erreurReponse": "Le Concierge n'a pas pu répondre.",
@@ -1510,7 +1587,7 @@
       "mobilite": {
         "titre": "Vous avez une voiture, ou vous êtes chauffeur ?",
         "texte": "Propriétaires : vous fixez votre prix et votre caution, Kwa-Ba prélève 15 % (10 % pendant 6 mois pour les 20 premiers, 12 % après 20 locations sans incident). Chauffeurs : 6 000 FCFA par jour, 6 500 au statut Excellence, primes de déplacement reversées en totalité.",
-        "cta": "Nous écrire",
+        "cta": "Devenir partenaire",
         "sujet": "Devenir partenaire mobilité"
       },
       "estimateurTitre": "Estimez vos revenus",
@@ -1592,7 +1669,6 @@
     "contacterNom": "Contacter {nom}",
     "verification": {
       "enAttente": "En attente de vérification",
-      "enAttenteAide": "Une fois votre identité vérifiée, vous choisirez vous-même le créneau de la visite d'un agent Kwa-Ba. L'annonce sera visible des voyageurs après cette visite.",
       "refusee": "Refusée",
       "refuseeAide": "Corrigez ce point puis enregistrez l'annonce : elle repassera en vérification.",
       "verifiee": "Vérifiée",
@@ -1644,7 +1720,8 @@
     "candidatureRefusee": "Votre candidature n'a pas été retenue",
     "dontMenage": "dont {montant} de ménage",
     "miseAJourVerification": "Annonce mise à jour. Elle repasse en vérification : elle revient en ligne après le passage d'un agent.",
-    "photosAjoutees": "Vos nouvelles photos sont en ligne. Un agent Kwa-Ba les contrôlera."
+    "photosAjoutees": "Vos nouvelles photos sont en ligne. Un agent Kwa-Ba les contrôlera.",
+    "introuvable": "Annonce introuvable, ou votre rôle ne permet pas de la modifier."
   },
   "annonce": {
     "types": {
@@ -1763,7 +1840,16 @@
     "titulaireAide": "Tel qu'enregistré chez l'opérateur",
     "annuler": "Annuler",
     "enregistrement": "Enregistrement…",
-    "enregistrer": "Enregistrer"
+    "enregistrer": "Enregistrer",
+    "changementEnregistre": "Nouveau numéro enregistré. Par sécurité, il servira à partir du {date} : un email de confirmation vient de vous être envoyé.",
+    "changementEnAttente": "Nouveau compte {compte} à partir du {date}. D'ici là, vos versements attendent.",
+    "confirmation": {
+      "motDePasse": "Votre mot de passe",
+      "code": "Code reçu par email",
+      "recevoirCode": "Recevoir un code",
+      "renvoyerCode": "Renvoyer un code",
+      "codeEnvoye": "Code envoyé à votre adresse email"
+    }
   },
   "calendrierHote": {
     "selectionInvalide": "La sélection ne peut pas inclure de nuit déjà réservée ou fermée.",
@@ -1849,6 +1935,7 @@
     "total": "Total",
     "caution": "Caution à régler au propriétaire à la remise du véhicule : {montant}",
     "cautionLigne": "Caution, remboursée après le retour",
+    "cautionReduite": "Caution réduite : merci pour vos locations sans incident.",
     "cautionEnLigne": "La caution est payée avec la location et gardée par Kwa-Ba : vous ne réglez rien au propriétaire. Elle vous est remboursée {heures} h après le retour du véhicule, moins les éventuels dommages constatés.",
     "calcul": "Calcul du prix…",
     "reserver": "Réserver et payer",
@@ -1891,7 +1978,19 @@
       "annulerPartiel": "Le délai d'annulation gratuite est passé : vous serez remboursé de {montant}. Annuler quand même ?",
       "rembourseSiAnnulation": "En annulant maintenant, vous seriez remboursé de {montant}.",
       "photoChauffeur": "Photo de votre chauffeur",
-      "votreChauffeurNiveau": "Votre chauffeur, niveau {niveau}. Son nom et son numéro vous sont envoyés par email."
+      "votreChauffeurNiveau": "Votre chauffeur, niveau {niveau}. Son nom et son numéro vous sont envoyés par email.",
+      "retenueProposee": "Retenue proposée sur votre caution : {montant}",
+      "retenueRetard": "Retard de {minutes} min : {montant}",
+      "retenueCarburant": "Carburant manquant ({huitiemes}/8 de réservoir, service compris) : {montant}",
+      "retenueDommages": "Dommages : {montant} ({detail})",
+      "contesterAide": "Vous pouvez la contester jusqu'au {date} : Kwa-Ba arbitre, votre caution attend la décision.",
+      "contesterMotif": "Pourquoi contestez-vous cette retenue ?",
+      "contester": "Contester la retenue",
+      "contestationEnvoyee": "Contestation envoyée : Kwa-Ba vous répond rapidement.",
+      "contestee": "Vous avez contesté cette retenue : Kwa-Ba arbitre avant de rendre la caution.",
+      "contestationFermee": "Le délai de contestation est passé : Kwa-Ba valide la retenue avant de rendre la caution.",
+      "codeFin": "Code de fin de mission",
+      "codeFinAide": "Donnez ce code au chauffeur ou au propriétaire au retour du véhicule : il termine la location. Ne le communiquez pas avant."
     },
     "gammes": {
       "citadine": "Citadine",
@@ -1935,7 +2034,25 @@
     "devisPrimes": "Primes de déplacement du chauffeur",
     "sansFrais": "Prix fixé par le propriétaire, sans frais de service Kwa-Ba.",
     "accepter": "J'accepte les <cgv>conditions générales de vente</cgv>, les règles du véhicule et la <annulation>politique d'annulation</annulation>.",
-    "sousTitreSansChauffeur": "Avec ou sans chauffeur, ou un chauffeur pour votre propre voiture : des véhicules et des chauffeurs vérifiés par Kwa-Ba, remis à l'aéroport ou à votre adresse."
+    "sousTitreSansChauffeur": "Avec ou sans chauffeur, ou un chauffeur pour votre propre voiture : des véhicules et des chauffeurs vérifiés par Kwa-Ba, remis à l'aéroport ou à votre adresse.",
+    "conducteurNaissance": "Date de naissance",
+    "permisObtenu": "Permis obtenu le",
+    "conducteurAide": "Au moins {age} ans et {ans} ans de permis le jour de la prise. Le numéro et l'original du permis sont vérifiés à la remise des clés.",
+    "franchise": "Franchise : {montant}",
+    "franchiseRecap": "Franchise à la charge du conducteur : {montant}. Votre responsabilité est limitée à ce montant, sauf faute grave.",
+    "etapes": {
+      "libelle": "Étapes de la réservation",
+      "vehicule": "Véhicule",
+      "location": "Votre location",
+      "confirmer": "Confirmer"
+    },
+    "locationTitre": "Quand et où ?",
+    "missionTitre": "Votre mission",
+    "confirmerTitre": "Confirmez votre location",
+    "confirmerTexte": "Votre numéro et vos précisions : le partenaire prépare tout avant votre arrivée.",
+    "continuer": "Continuer",
+    "champRequis": "Champ requis.",
+    "precisionsCourtes": "Quelques mots de plus, s’il vous plaît ({nombre} caractères au moins)."
   },
   "suggestions": {
     "populaires": "Destinations populaires",
@@ -2021,12 +2138,12 @@
     "indicatif": "Équivalent indicatif ; le débit est effectué en F CFA."
   },
   "prelancement": {
-    "titre": "Kwa-Ba ouvre bientôt !",
+    "titre": "Les logements ouvrent bientôt sur Kwa-Ba",
     "texte": "Créez votre annonce dès maintenant. Elle sera vérifiée par notre équipe et mise en ligne dès l'ouverture des réservations. Les premiers hôtes inscrits seront mis en avant.",
     "creer": "Créer mon annonce",
     "plusTard": "Plus tard",
     "fermer": "Fermer",
-    "bandeau": "Les réservations ouvrent très bientôt. Suivez-nous pour être parmi les premiers !",
+    "bandeau": "Le transfert aéroport est déjà réservable. Les logements ouvrent très bientôt : suivez-nous pour être parmi les premiers !",
     "instagram": "Suivre Kwa-Ba sur Instagram",
     "fermerBandeau": "Masquer ce message",
     "badge": "En attente d'ouverture",
@@ -2573,26 +2690,1098 @@
     },
     "enhanced_guarantee": {
       "nom": "Garantie Kwa-Ba renforcée",
-      "regle": "Un forfait non remboursable payé avec le séjour, qui couvre les petits dommages."
+      "regle": "Un forfait non remboursable payé avec le séjour : Kwa-Ba prend en charge à titre commercial les petits dommages."
     },
     "escrow": {
       "nom": "Caution séquestrée",
       "regle": "Un pourcentage du prix des nuitées, gardé par Kwa-Ba et rendu après le départ."
     },
     "sequestreFerme": "La caution séquestrée ouvrira bientôt : en attendant, choisissez la garantie renforcée ou aucune caution.",
+    "garantieFermee": "La garantie renforcée n'est pas proposée pour le moment.",
     "forfait": "Forfait de la garantie (FCFA)",
     "forfaitAide": "Entre 1 000 et 10 000 F CFA en général : un montant modeste rassure les voyageurs.",
-    "couverture": "Couvre les dommages jusqu'à {montant}.",
+    "couverture": "Kwa-Ba prend en charge à titre commercial les dommages jusqu'à {montant}.",
     "taux": "Taux de la caution (% du prix des nuitées, {max} % au plus)",
     "alerte": "Au-delà de {seuil} %, une caution élevée fait baisser vos réservations.",
     "exemple": "Pour {nuits} nuits : caution de {montant}.",
     "exempleSous": "Pour {nuits} nuits : pas de caution (moins de {minimum}).",
-    "sequestreAide": "Rendue automatiquement 72 h après le départ s'il n'y a pas de dommage, et en entier en cas d'annulation. Jamais plus de {plafond}.",
+    "sequestreAide": "Rendue automatiquement 72 h après le départ, sauf le montant d'un dommage signalé, gardé le temps de la décision, et en entier en cas d'annulation. Jamais plus de {plafond}.",
     "stay": {
       "guarantee": "Garantie Kwa-Ba renforcée",
-      "guaranteeHelp": "Non remboursable, sauf annulation par l'hôte. Couvre les petits dommages jusqu'à {montant}.",
+      "guaranteeHelp": "Non remboursable, sauf annulation par l'hôte ou par Kwa-Ba. Kwa-Ba prend en charge à titre commercial les petits dommages jusqu'à {montant}.",
       "escrow": "Caution",
-      "escrowHelp": "Gardée par Kwa-Ba, rendue après votre départ s'il n'y a pas de dommage, et en entier si le séjour est annulé."
+      "escrowHelp": "Gardée par Kwa-Ba et rendue 72 h après votre départ, sauf le montant d'un dommage signalé, gardé le temps de la décision ; en entier si le séjour est annulé.",
+      "none": "Sans caution",
+      "noneHelp": "Aucun dépôt ni forfait : la Garantie Kwa-Ba s'applique (CGV, article 12).",
+      "bareme": "Voir le barème"
+    }
+  },
+  "espacePartenaire": {
+    "devenir": {
+      "surtitre": "Partenaires Kwa-Ba",
+      "titre": "Travaillez avec Kwa-Ba",
+      "intro": "Votre logement, votre voiture ou votre volant : rejoignez un réseau de partenaires vérifiés au Togo.",
+      "atouts": {
+        "inscription": "Inscription en ligne et gratuite",
+        "verification": "Dossier vérifié par notre équipe",
+        "versements": "Versements par Mobile Money"
+      },
+      "rolesTitre": "Choisissez votre rôle",
+      "rolesTexte": "Un même compte peut être hôte, propriétaire et chauffeur : commencez par l'un, ajoutez les autres quand vous voulez.",
+      "logement": {
+        "titre": "J'ai un logement",
+        "texte": "Publiez votre logement : notre équipe le visite, puis le met en ligne.",
+        "points": {
+          "a": "Publication gratuite",
+          "b": "Visite de vérification sur place",
+          "c": "Vous fixez vos prix et votre calendrier"
+        },
+        "chiffre": "Vos réservations payées en ligne",
+        "cta": "Devenir hôte"
+      },
+      "voiture": {
+        "titre": "J'ai une voiture",
+        "texte": "Louez-la avec ou sans chauffeur, ou pour les transferts aéroport.",
+        "points": {
+          "a": "Vous fixez votre prix par jour",
+          "b": "Location et transferts aéroport",
+          "c": "Vous gardez la main sur votre calendrier"
+        },
+        "chiffre": "Commission de {commission} %, {fondateur} % pendant le Programme Fondateurs",
+        "cta": "Proposer ma voiture"
+      },
+      "chauffeur": {
+        "titre": "Je suis chauffeur",
+        "texte": "Conduisez les voyageurs Kwa-Ba : transferts aéroport et missions de location.",
+        "points": {
+          "a": "Missions proposées près de chez vous",
+          "b": "Niveau Excellence : priorité sur les séjours",
+          "c": "Versement après chaque mission"
+        },
+        "chiffre": "{jour} par jour de mission, {excellence} au niveau Excellence",
+        "cta": "Devenir chauffeur"
+      },
+      "etapesTitre": "Comment ça marche",
+      "etapes": {
+        "inscription": {
+          "titre": "Inscription",
+          "texte": "Votre fiche en ligne, en quelques minutes."
+        },
+        "pieces": {
+          "titre": "Pièces",
+          "texte": "Photo ou PDF de vos documents, supprimés une fois vérifiés."
+        },
+        "visite": {
+          "titre": "Visite ou entretien",
+          "texte": "Inspection du véhicule, ou entretien et essai de conduite."
+        },
+        "contrat": {
+          "titre": "Contrat et mise en ligne",
+          "texte": "Vous signez en ligne, notre équipe vous publie."
+        }
+      },
+      "aPreparerTitre": "Ce qu'il vous faut",
+      "aPreparer": {
+        "voiture": {
+          "titre": "Pour proposer une voiture",
+          "a": "Carte grise du véhicule",
+          "b": "Attestation d'assurance en cours",
+          "c": "Visite technique en cours",
+          "d": "Pièce d'identité (et RCCM pour une entreprise)",
+          "e": "8 photos : avant, arrière, côtés, intérieur, tableau de bord, coffre"
+        },
+        "chauffeur": {
+          "titre": "Pour devenir chauffeur",
+          "a": "18 ans au moins",
+          "b": "Permis de conduire obtenu depuis 3 ans au moins",
+          "c": "Pièce d'identité en cours de validité",
+          "d": "Extrait de casier judiciaire de moins de 3 mois",
+          "e": "Formation Kwa-Ba, suivie avec notre équipe"
+        }
+      },
+      "verification": "Chaque partenaire est vérifié par Kwa-Ba et signe son contrat avant d'être en ligne : c'est ce qui permet aux voyageurs de réserver en confiance."
+    },
+    "commun": {
+      "connexion": "Connectez-vous pour accéder à votre espace partenaire.",
+      "enregistrer": "Enregistrer",
+      "envoi": "Envoi…",
+      "erreur": "Enregistrement impossible.",
+      "enregistre": "Enregistré.",
+      "consentement": "J'accepte le traitement de mes données personnelles par Kwa-Ba pour vérifier mon dossier et gérer mon activité (loi 2019-014).",
+      "mobileMoney": "Compte Mobile Money (vos versements)",
+      "pays": "Pays",
+      "operateur": "Opérateur",
+      "numero": "Numéro (sans indicatif)",
+      "titulaire": "Titulaire du compte",
+      "telephone": "Téléphone",
+      "email": "Email",
+      "revenus": "Mes revenus",
+      "verse": "Versé",
+      "aVenir": "À venir",
+      "aucunRevenu": "Pas encore de versement.",
+      "fcfa": "{montant} FCFA",
+      "codeFin": "Code de fin",
+      "codeFinTerminer": "Terminer la mission",
+      "codeFinOk": "Mission terminée : votre versement part sous 48 h."
+    },
+    "statut": {
+      "titre": "Ma vérification",
+      "inscrit": "Inscrit",
+      "visite_planifiee": "Visite planifiée",
+      "verifie": "Vérifié",
+      "contrat_signe": "Contrat signé",
+      "publie": "En ligne",
+      "suspendu": "Suspendu",
+      "aide_inscrit": "Déposez vos pièces, puis soumettez votre dossier : l'équipe vous contactera pour la visite ou l'entretien.",
+      "aide_visite_planifiee": "Dossier soumis : l'équipe de Kwa-Ba vous contacte pour la visite ou l'entretien.",
+      "aide_verifie": "Dossier vérifié : vous recevez votre contrat par email, signez-le en ligne.",
+      "aide_contrat_signe": "Contrat signé : l'équipe vous met en ligne très bientôt.",
+      "aide_publie": "Vous êtes en ligne.",
+      "aide_suspendu": "Suspendu : {motif}. Envoyez la pièce à jour pour revenir en ligne.",
+      "grace": "À compléter avant le {date}, sinon votre fiche sera suspendue.",
+      "soumettre": "Soumettre mon dossier pour vérification",
+      "soumis": "Dossier soumis : l'équipe vous contacte."
+    },
+    "dossier": {
+      "titre": "Mes pièces",
+      "aide": "Photo ou PDF lisible. Le fichier est supprimé dès que l'équipe l'a vérifié : seuls le numéro et les dates sont gardés.",
+      "manquant": "À déposer",
+      "soumis": "En vérification",
+      "verifie": "Vérifiée",
+      "refuse": "Refusée",
+      "expire": "Expirée",
+      "refusee": "Refusée : {motif}",
+      "deposer": "Déposer",
+      "remplacer": "Remplacer",
+      "envoyer": "Envoyer la pièce",
+      "numero": "Numéro",
+      "delivre": "Date de délivrance",
+      "obtenu": "Obtenu le",
+      "validite": "Valable jusqu'au",
+      "categories": "Catégories du permis (B, D…)",
+      "pays": "Pays couverts (TG, BJ…)",
+      "titulaireCarteGrise": "Titulaire de la carte grise",
+      "fichier": "Fichier",
+      "depose": "Pièce envoyée : l'équipe la vérifie.",
+      "autres": "À compléter aussi"
+    },
+    "chauffeur": {
+      "titre": "Mon espace chauffeur",
+      "inscriptionTitre": "Devenir chauffeur partenaire",
+      "inscriptionIntro": "Remplissez votre fiche : Kwa-Ba vérifie ensuite vos pièces, vous rencontre pour un entretien et un essai de conduite, puis vous envoie le contrat (B5).",
+      "prenom": "Prénom",
+      "nom": "Nom",
+      "naissance": "Date de naissance (18 ans au moins)",
+      "aeroports": "Aéroports où vous travaillez",
+      "langues": "Langues parlées (fr, ee, en…)",
+      "missions": "Missions souhaitées",
+      "mission_transfert": "Transferts aéroport",
+      "mission_avec_chauffeur": "Voiture avec chauffeur",
+      "mission_chauffeur_seul": "Chauffeur pour le véhicule du client",
+      "disponibilites": "Disponibilités",
+      "urgenceNom": "Contact d'urgence",
+      "urgenceTelephone": "Téléphone du contact d'urgence",
+      "inscrire": "M'inscrire comme chauffeur",
+      "inscrit": "Inscription enregistrée : déposez maintenant vos pièces.",
+      "niveau": "Mon niveau",
+      "niveauStandard": "Standard : 6 000 FCFA par jour de mission.",
+      "niveauExcellence": "Excellence : 6 500 FCFA par jour de mission, priorité sur les séjours et entreprises.",
+      "niveauRegle": "Excellence : 20 missions, une note d'au moins 4,7 et aucun incident sur 3 mois, revue chaque trimestre.",
+      "photo": "Photo de profil : envoyez-la à l'équipe, elle est validée avant votre première course.",
+      "missionsTitre": "Mes missions",
+      "aucuneMission": "Pas encore de mission.",
+      "voiture": "Vous avez une voiture ? Proposez-la aussi :",
+      "voitureCta": "Mon espace propriétaire",
+      "connexion": "Connectez-vous pour devenir chauffeur partenaire."
+    },
+    "proprietaire": {
+      "titre": "Mon espace propriétaire",
+      "inscriptionTitre": "Proposer ma voiture sur Kwa-Ba",
+      "inscriptionIntro": "Inscrivez-vous comme propriétaire, puis ajoutez vos véhicules. Kwa-Ba vérifie vos pièces et vos véhicules, puis vous envoie le contrat (B4).",
+      "nom": "Nom (ou nom de l'agence)",
+      "contact": "Personne à contacter",
+      "type": "Vous êtes",
+      "particulier": "Un particulier",
+      "entreprise": "Une entreprise (agence de location)",
+      "rccm": "RCCM",
+      "nif": "NIF",
+      "representant": "Représentant légal",
+      "lieux": "Lieux où vous remettez vos véhicules",
+      "aussiChauffeur": "Je conduis aussi (chauffeur partenaire)",
+      "inscrire": "M'inscrire comme propriétaire",
+      "inscrit": "Inscription enregistrée : ajoutez votre premier véhicule.",
+      "fidelite": "Propriétaire Fidèle : {nombre}/{seuil} locations sans incident (commission 12 % ensuite).",
+      "commission": "Votre commission aujourd'hui : {taux} %",
+      "vehicules": "Mes véhicules",
+      "ajouter": "Ajouter un véhicule",
+      "aucunVehicule": "Pas encore de véhicule.",
+      "locations": "Mes locations",
+      "aucuneLocation": "Pas encore de location.",
+      "enLigne": "En ligne",
+      "horsLigne": "Hors ligne",
+      "connexion": "Connectez-vous pour proposer votre voiture."
+    },
+    "vehicule": {
+      "titre": "Mon véhicule",
+      "nouveau": "Nouveau véhicule",
+      "nom": "Nom affiché (ex. Toyota RAV4 2019)",
+      "gamme": "Gamme",
+      "modele": "Marque et modèle",
+      "annee": "Année",
+      "immatriculation": "Immatriculation",
+      "chassis": "Numéro de châssis (VIN)",
+      "circulation": "1re mise en circulation",
+      "couleur": "Couleur",
+      "kilometrage": "Kilométrage",
+      "places": "Places",
+      "bagages": "Valises",
+      "boite": "Boîte",
+      "manuelle": "Manuelle",
+      "automatique": "Automatique",
+      "carburant": "Carburant",
+      "essence": "Essence",
+      "diesel": "Diesel",
+      "hybride": "Hybride",
+      "electrique": "Électrique",
+      "climatisation": "Climatisation",
+      "prix": "Prix par jour (FCFA, sans chauffeur)",
+      "formules": "Proposé",
+      "sansChauffeur": "Sans chauffeur (le voyageur conduit)",
+      "avecChauffeur": "Avec un chauffeur partenaire",
+      "caution": "Caution (voiture seule)",
+      "caution0": "Sans caution",
+      "caution1": "Une journée de location",
+      "caution2": "Deux journées de location",
+      "kmJour": "Kilomètres inclus par jour (vide : illimité)",
+      "zone": "Zone de prise en charge",
+      "sortie": "Peut sortir du Togo",
+      "fumeur": "Fumeur accepté",
+      "animaux": "Animaux acceptés",
+      "equipements": "Équipements de sécurité",
+      "eq_ceintures_arriere": "Ceintures arrière",
+      "eq_airbags": "Airbags",
+      "eq_siege_enfant": "Siège enfant",
+      "eq_trousse": "Trousse de secours",
+      "eq_extincteur": "Extincteur",
+      "eq_triangle": "Triangle",
+      "eq_roue": "Roue de secours",
+      "verrouille": "Vérifié par Kwa-Ba : demandez la modification à l'équipe.",
+      "photos": "Photos (4 au moins pour la mise en ligne, 8 recommandées)",
+      "photosAide": "{nombre}/8 angles",
+      "angle_avant": "Avant",
+      "angle_arriere": "Arrière",
+      "angle_gauche": "Côté gauche",
+      "angle_droite": "Côté droit",
+      "angle_interieur_avant": "Intérieur avant",
+      "angle_interieur_arriere": "Intérieur arrière",
+      "angle_tableau_de_bord": "Tableau de bord",
+      "angle_coffre": "Coffre",
+      "envoyerPhoto": "Choisir la photo",
+      "creer": "Créer le véhicule",
+      "cree": "Véhicule créé : ajoutez ses photos et ses pièces.",
+      "fermer": "Fermer",
+      "modifier": "Modifier",
+      "supprimerPhoto": "Supprimer la photo",
+      "photoEnvoyee": "Photo enregistrée.",
+      "prixTransfert": "Mes prix en transfert aéroport",
+      "prixTransfertAide": "Le voyageur paie le barème Kwa-Ba ; votre part est calculée sur votre prix, à ± {marge} % du barème. Vide : le barème.",
+      "bareme": "barème {bareme}, de {minimum} à {maximum}",
+      "enregistrerPrix": "Enregistrer mes prix",
+      "prixEnregistres": "Prix enregistrés.",
+      "aucunPrix": "Pas de barème de transfert pour cette gamme.",
+      "indispo": "Mon calendrier",
+      "indispoAucune": "Disponible tous les jours (hors locations).",
+      "du": "Du",
+      "au": "Au (inclus)",
+      "motif": "Motif",
+      "bloquer": "Bloquer ces jours",
+      "retirer": "Retirer",
+      "indispoEnregistree": "Jours bloqués.",
+      "niveauInscrire": "Pour vous inscrire",
+      "niveauEnLigne": "Pour être mis en ligne",
+      "plusInfos": "Plus d'informations (facultatif)",
+      "franchise": "Franchise à la charge du conducteur (FCFA, 0 si aucune)",
+      "franchiseAide": "Obligatoire pour proposer le véhicule sans chauffeur : elle est affichée sur l'annonce. Le conducteur n'est responsable qu'à hauteur de ce montant, sauf faute grave.",
+      "engagementAutreConducteur": "Mon assurance couvre un autre conducteur",
+      "engagementChauffeur": "Mon assurance couvre la conduite par un chauffeur partenaire et le transport de mes passagers",
+      "fourchette": "Prix du marché : {min} à {max} par jour (indication)",
+      "rdvVisite": "Rendez-vous de la nouvelle visite technique (si expirée : 7 jours de plus)"
+    },
+    "formulaire": {
+      "sections": {
+        "coordonnees": "Vos coordonnées",
+        "activite": "Votre activité",
+        "versements": "Vos versements",
+        "entreprise": "Votre structure",
+        "validation": "Validation"
+      },
+      "langues": {
+        "fr": "Français",
+        "en": "Anglais",
+        "ee": "Éwé",
+        "kbp": "Kabiyè"
+      },
+      "autresLangues": "Autres langues (facultatif)",
+      "versementsAide": "Vos revenus sont versés sur ce compte, à votre nom.",
+      "etapesTitre": "Les étapes",
+      "aPreparer": "À préparer",
+      "aide": "Une question ? Écrivez-nous",
+      "securite": "Vos documents servent uniquement à la vérification et sont supprimés une fois contrôlés.",
+      "particulierAide": "Vous louez votre propre voiture.",
+      "entrepriseAide": "Agence de location ou flotte de véhicules."
+    }
+  },
+  "evasion": {
+    "badge": "Tout compris",
+    "safety": {
+      "title": "Sécurité baignade",
+      "warning": "La mer peut être dangereuse sur le littoral togolais : baignez-vous seulement aux endroits et heures indiqués par l'établissement."
+    },
+    "price": {
+      "allIncluded": "Prix tout compris",
+      "details": "voir le détail"
+    },
+    "filters": {
+      "zone": "Zone",
+      "allZones": "Toutes les zones",
+      "collection": "Kwa-Ba Évasion",
+      "noCollection": "Toutes les annonces",
+      "any": "Indifférent",
+      "yes": "Oui",
+      "no": "Non"
+    },
+    "host": {
+      "link": "Kwa-Ba Évasion",
+      "title": "Kwa-Ba Évasion",
+      "subtitle": "Proposez votre annonce dans une collection : vos réponses sont vérifiées par un agent Kwa-Ba.",
+      "unavailable": "Kwa-Ba Évasion n'est pas encore ouvert.",
+      "zone": "Zone de votre annonce",
+      "zoneHint": "Nous n'avons pas reconnu la ville de l'annonce : choisissez la zone où elle se trouve.",
+      "chooseZone": "Choisir une zone",
+      "maxCollections": "Une annonce peut rejoindre au plus {max} collections.",
+      "nothingToJoin": "Aucune collection n'est ouverte pour cette annonce dans sa zone pour le moment.",
+      "start": "Proposer",
+      "resume": "Reprendre",
+      "edit": "Modifier",
+      "full": "Votre annonce a déjà atteint le nombre maximal de collections.",
+      "propose": "Envoyer pour vérification",
+      "save": "Enregistrer",
+      "keepDraft": "Garder le brouillon",
+      "draftSaved": "Brouillon enregistré",
+      "saved": "Réponses enregistrées",
+      "remove": "Retirer de « {collection} »",
+      "removeQuestion": "Retirer cette annonce de la collection « {collection} » ?",
+      "removed": "Annonce retirée de « {collection} »",
+      "removedTitle": "Retirée par l'équipe Kwa-Ba",
+      "removedText": "Cette offre n'apparaît plus dans sa collection depuis le {date}. Motif : « {motif} ». Vous pouvez la corriger ; écrivez-nous ensuite pour qu'elle y revienne.",
+      "missing": "{count, plural, one {Il manque # élément} other {Il manque # éléments}}",
+      "disqualified": "Avec cette réponse, l'annonce ne peut pas rejoindre « {collection} ».",
+      "phoneCode": "Indicatif",
+      "phoneIncomplete": "Numéro incomplet : 8 chiffres après l'indicatif +228.",
+      "yes": "Oui",
+      "no": "Non",
+      "required": "obligatoire",
+      "document": "Document",
+      "removeFile": "Retirer le fichier",
+      "uploading": "Envoi en cours…",
+      "maxFiles": "{max, plural, one {# fichier au plus} other {# fichiers au plus}}",
+      "documentPrivate": "Visible seulement par vous et l'équipe Kwa-Ba",
+      "checkNote": "Note de l'agent : « {note} »",
+      "status": {
+        "declared": "En attente de vérification",
+        "verified": "Vérifiée par un agent Kwa-Ba",
+        "non_compliant": "Non conforme"
+      },
+      "recheck": {
+        "remote": "nouvelle vérification à distance",
+        "visit": "nouvelle vérification à la visite"
+      },
+      "review": {
+        "title": "À revoir",
+        "type_not_accepted": "Le type de l'annonce n'est plus accepté par la collection.",
+        "zone_closed": "La zone n'est plus ouverte pour cette collection.",
+        "zone_changed": "L'annonce a changé de zone.",
+        "form_changed": "Le formulaire de la collection a changé : complétez ou corrigez vos réponses."
+      }
+    },
+    "terms": {
+      "title": "Kwa-Ba Évasion : responsabilité et assurance de l'établissement",
+      "toBeCompleted": "À compléter : relecture juriste en cours."
+    },
+    "offer": {
+      "title": "Kwa-Ba Évasion · {collection}",
+      "yes": "Oui",
+      "no": "Non",
+      "hostNotes": "Précisions de l'hôte",
+      "hostNotesHint": "Écrites par l'hôte : rien n'y est compris dans le prix s'il ne le dit pas.",
+      "checked": "Engagements vérifiés par un agent Kwa-Ba"
+    },
+    "notice": {
+      "info": "Bon à savoir",
+      "vigilance": "Vigilance"
+    },
+    "invite": {
+      "title": "Votre logement peut rejoindre Kwa-Ba Évasion",
+      "titleAfterCreation": "Dernière étape conseillée : Kwa-Ba Évasion",
+      "duringCreation": "Une sélection de séjours que Kwa-Ba met en avant auprès des voyageurs, avec un badge sur votre annonce. Vous répondrez à quelques questions juste après l'envoi de l'annonce ; l'agent les vérifiera pendant la visite.",
+      "afterCreation": "Une sélection de séjours que Kwa-Ba met en avant auprès des voyageurs, avec un badge sur votre annonce. Répondez maintenant : l'agent vérifiera vos réponses pendant la même visite que votre annonce.",
+      "hostSpace": "Une sélection de séjours que Kwa-Ba met en avant auprès des voyageurs qui les cherchent, avec un badge sur votre annonce. L'agent vérifie vos réponses sur place.",
+      "join": "Proposer mon annonce",
+      "upToTwo": "Votre logement peut rejoindre jusqu'à 2 collections : une offre et quelques questions par collection."
+    },
+    "info": {
+      "label": "Qu'est-ce que Kwa-Ba Évasion ?",
+      "text": "Kwa-Ba Évasion, ce sont des séjours en bord de mer, en nature ou autour des traditions locales. Ce que l'hôte annonce pour cette offre (accès, formule, équipements…) a été vérifié sur place par un agent Kwa-Ba.",
+      "hostText": "Kwa-Ba Évasion regroupe des séjours en bord de mer, en nature ou autour des traditions locales. Rejoindre une collection donne un badge à votre annonce et la fait apparaître quand les voyageurs cherchent ce type de séjour. Vous répondez à quelques questions (accès, formule, équipements…) ; un agent Kwa-Ba les vérifie pendant la visite de votre logement. Votre annonce reste en ligne même sans collection."
+    }
+  },
+  "pro": {
+    "titre": "Espace établissement",
+    "indisponible": "L'espace établissement n'est pas encore ouvert.",
+    "reserve": "L'espace établissement est réservé aux hôtes qui proposent des chambres d'hôtel, des résidences ou des auberges, et aux membres de leur équipe.",
+    "retourEspaceHote": "Retour à l'espace hôte",
+    "erreur": "Impossible de charger l'établissement. Réessayez dans un instant.",
+    "votreRole": "Votre rôle : {role}",
+    "titulaireEst": "titulaire : {nom}",
+    "changerEtablissement": "Changer d'établissement",
+    "navigation": "Sections de l'espace établissement",
+    "ongletInterdit": "Votre rôle ne donne pas accès à cette section.",
+    "onglets": {
+      "tableau": "Tableau de bord",
+      "reception": "Réception",
+      "equipe": "Équipe",
+      "annonces": "Annonces",
+      "releves": "Relevés",
+      "canaux": "Canaux"
+    },
+    "roles": {
+      "titulaire": {
+        "nom": "Titulaire",
+        "description": "Le compte hôte de l'établissement : signe le contrat, reçoit les versements et gère l'équipe."
+      },
+      "gerant": {
+        "nom": "Gérant",
+        "description": "Suit l'activité et la réception du jour, modifie les annonces, les chambres et les prix, ferme des dates, lit les relevés et voit l'équipe."
+      },
+      "reception": {
+        "nom": "Réception",
+        "description": "Voit les arrivées, départs et séjours du jour avec le téléphone des voyageurs, pointe les arrivées et ferme des chambres."
+      },
+      "comptabilite": {
+        "nom": "Comptabilité",
+        "description": "Voit le tableau de bord et les relevés mensuels, sans le nom des voyageurs."
+      }
+    },
+    "creation": {
+      "surtitre": "Pour les hôtels et résidences",
+      "titre": "Gérez votre établissement en équipe",
+      "intro": "Un espace pour votre équipe : chacun avec son propre compte et ses droits, la réception du jour en un coup d'œil et vos chambres libres ce soir.",
+      "atouts": {
+        "equipe": {
+          "titre": "Chacun son compte",
+          "texte": "Invitez la réception, le gérant ou le comptable par e-mail. Retirez un accès en un clic, sans changer de mot de passe."
+        },
+        "reception": {
+          "titre": "La réception du jour",
+          "texte": "Arrivées, départs et séjours en cours, avec le téléphone du voyageur. Pointez les arrivées depuis une tablette."
+        },
+        "tableau": {
+          "titre": "Vos chambres ce soir",
+          "texte": "Chambres libres par type, arrivées à venir et annonces en ligne, mis à jour chaque minute."
+        }
+      },
+      "formulaire": "Créer l'espace de mon établissement",
+      "nom": "Nom de l'établissement",
+      "nomExemple": "Ex. Hôtel du Lac",
+      "nomAide": "Le nom que verra votre équipe. Il ne change pas vos annonces.",
+      "garanties": {
+        "rien": "Vos annonces, vos prix et vos réservations ne changent pas.",
+        "titulaire": "Vous restez titulaire : le contrat et les versements restent à votre nom."
+      },
+      "creer": "Créer l'espace",
+      "envoi": "Création…",
+      "cree": "Votre espace établissement est prêt."
+    },
+    "tableau": {
+      "aujourdhui": "Aujourd'hui",
+      "miseAJour": "Mis à jour chaque minute",
+      "occupationCeSoir": "Occupation ce soir",
+      "chambresOccupees": "{occupees} chambres occupées sur {total}",
+      "libresCeSoir": "{n, plural, =0 {Plus aucune chambre libre ce soir} one {# chambre encore libre ce soir} other {# chambres encore libres ce soir}}",
+      "arrivees": "Arrivées aujourd'hui",
+      "arriveesPointees": "{n} sur {total} déjà arrivées",
+      "aucuneArrivee": "Aucune arrivée prévue",
+      "departs": "Départs aujourd'hui",
+      "enSejour": "En séjour ce soir",
+      "aVenir": "Arrivées dans les 7 jours",
+      "semaineTitre": "Les 7 prochaines nuits",
+      "semaineAide": "Part des chambres occupées chaque nuit",
+      "infoBulle": "{occupees} sur {total} chambres · {taux} %",
+      "ceSoir": "Ce soir",
+      "nuit": "Nuit",
+      "occupeesColonne": "Chambres occupées",
+      "tauxColonne": "Occupation",
+      "canauxTitre": "Booking, Airbnb…",
+      "canaux": {
+        "ok": "Calendriers synchronisés",
+        "erreur": "{n, plural, one {Un calendrier} other {# calendriers}} en erreur",
+        "aucun": "Pas encore relié aux autres plateformes"
+      },
+      "canauxDetail": "{connectes} type(s) de chambre relié(s) sur {types} · {calendriers, plural, =0 {aucun calendrier importé} one {# calendrier importé} other {# calendriers importés}}",
+      "canauxLu": "Dernière lecture : {date}",
+      "canauxConnecter": "Relier Booking ou Airbnb",
+      "canauxGerer": "Gérer les canaux",
+      "ceMois": "Ce mois-ci, part de l'établissement",
+      "ceMoisDetail": "{sejours, plural, =0 {Aucun séjour terminé} one {# séjour terminé} other {# séjours terminés}} · {nuits, plural, one {# nuit} other {# nuits}}",
+      "voirReleve": "Voir le relevé",
+      "chambresCeSoir": "Chambres ce soir, par type",
+      "aucunType": "Aucun type de chambre actif dans vos annonces.",
+      "libres": "{n, plural, one {# libre} other {# libres}}",
+      "complet": "Complet",
+      "annoncesPubliees": "{total, plural, one {# annonce} other {# annonces}}, dont {publiees} en ligne",
+      "allerReception": "Voir la réception du jour"
+    },
+    "reception": {
+      "voyageur": "Voyageur",
+      "unites": "{n} chambres",
+      "voyageurs": "{n, plural, one {# voyageur} other {# voyageurs}}",
+      "sejour": "{arrivee} → {depart} · {nuits, plural, one {# nuit} other {# nuits}}",
+      "arrive": "Arrivée pointée à {heure} · {par}",
+      "annuler": "Annuler le pointage",
+      "pointer": "Pointer l'arrivée",
+      "attendu": "Attendu",
+      "veille": "Jour précédent",
+      "lendemain": "Jour suivant",
+      "aujourdhui": "Aujourd'hui",
+      "pointageAujourdhui": "Les arrivées se pointent le jour même : cette journée est en lecture seule.",
+      "sections": {
+        "arrivees": "Arrivées",
+        "departs": "Départs",
+        "en_sejour": "En séjour"
+      },
+      "vide": {
+        "arrivees": "Aucune arrivée ce jour-là.",
+        "departs": "Aucun départ ce jour-là.",
+        "en_sejour": "Aucun séjour en cours."
+      },
+      "pointe": "Arrivée pointée.",
+      "pointageAnnule": "Pointage annulé."
+    },
+    "equipe": {
+      "titre": "L'équipe",
+      "inviter": "Inviter un membre",
+      "email": "Adresse e-mail",
+      "emailExemple": "prenom@exemple.com",
+      "role": "Rôle",
+      "envoyer": "Envoyer l'invitation",
+      "inviterAide": "La personne reçoit un lien valable 14 jours. Elle se connecte (ou crée son compte) avec cette adresse pour rejoindre l'équipe.",
+      "invitationEnvoyee": "Invitation envoyée à {email}.",
+      "depuis": "Membre depuis le {date}",
+      "invitationExpiree": "Invitation expirée : renvoyez-la",
+      "invitationEnAttente": "Invitation envoyée le {date}",
+      "roleDe": "Rôle de {nom}",
+      "roleChange": "Rôle modifié.",
+      "renvoyer": "Renvoyer",
+      "invitationRenvoyee": "Invitation renvoyée.",
+      "retirer": "Retirer",
+      "retirerNom": "Retirer {nom}",
+      "retirerQuestion": "Retirer {nom} de l'équipe ? Son accès s'arrête immédiatement.",
+      "retire": "Membre retiré.",
+      "vide": "Personne d'autre pour l'instant. Invitez votre réception ou votre gérant.",
+      "quiFaitQuoi": "Qui peut faire quoi",
+      "nomEtablissement": "Nom de l'établissement",
+      "enregistrer": "Enregistrer",
+      "renomme": "Nom enregistré."
+    },
+    "invitation": {
+      "titre": "Rejoindre {nom}",
+      "texte": "On vous invite à rejoindre l'équipe avec le rôle {role}.",
+      "accepter": "Accepter l'invitation",
+      "autreAdresse": "Cette invitation a été envoyée à {email}. Connectez-vous avec cette adresse pour l'accepter.",
+      "invalideTitre": "Invitation introuvable",
+      "invalide": "Ce lien n'est plus valable. Demandez au titulaire de l'établissement de vous renvoyer l'invitation.",
+      "bienvenue": "Bienvenue dans l'équipe de {nom}.",
+      "accueil": "Retour à l'accueil"
+    },
+    "lien": {
+      "ouvrir": "Espace établissement",
+      "creer": "Créer l'espace de votre établissement",
+      "texte": "Votre équipe, la réception du jour et vos chambres libres ce soir."
+    },
+    "annonces": {
+      "vide": "Aucune chambre d'hôtel, résidence ou auberge dans les annonces du titulaire.",
+      "aideGerant": "Vous modifiez les annonces comme le titulaire : un changement de l'adresse ou des photos vérifiées remet l'annonce en vérification.",
+      "aideReception": "Fermez des chambres (panne, travaux) ou des dates depuis le calendrier de chaque annonce.",
+      "chambres": "{n, plural, one {# chambre} other {# chambres}}",
+      "enLigne": "En ligne",
+      "horsLigne": "Hors ligne",
+      "modifier": "Modifier l'annonce",
+      "chambresPrix": "Chambres et prix",
+      "calendrier": "Calendrier et fermetures",
+      "canaux": "Booking / Airbnb",
+      "canalRelie": "relié",
+      "canalErreur": "erreur"
+    },
+    "releves": {
+      "mois": "Mois",
+      "telecharger": "Télécharger (CSV)",
+      "export": "Export…",
+      "exportImpossible": "Export impossible.",
+      "aide": "Les séjours dont le départ tombe dans le mois, avec les montants figés à la réservation : prix des nuits, commission Kwa-Ba et part de l'établissement. Le fichier s'ouvre dans Excel.",
+      "totaux": {
+        "sejours": "Séjours",
+        "prixNuits": "Prix des nuits",
+        "commission": "Commission Kwa-Ba",
+        "partHote": "Part de l'établissement"
+      },
+      "vide": "Aucun séjour terminé ce mois-ci.",
+      "colonnes": {
+        "reference": "Référence",
+        "sejour": "Séjour",
+        "chambre": "Chambre",
+        "prix": "Prix des nuits",
+        "commission": "Commission",
+        "part": "Part"
+      },
+      "nuits": "{n, plural, one {# nuit} other {# nuits}}",
+      "versements": "Les dates et l'état des versements restent visibles dans l'espace hôte du titulaire."
+    },
+    "canaux": {
+      "titre": "Booking, Airbnb et les autres plateformes",
+      "intro": "Reliez chaque type de chambre à vos annonces des autres plateformes : une chambre vendue là-bas se ferme ici, et inversement. La synchronisation passe par les calendriers iCal, que toutes les grandes plateformes proposent.",
+      "etapes": {
+        "1": {
+          "titre": "Copiez l'adresse Kwa-Ba",
+          "texte": "Créez l'adresse du type de chambre, puis collez-la dans l'import de calendrier de Booking ou Airbnb."
+        },
+        "2": {
+          "titre": "Collez leur adresse ici",
+          "texte": "Sur l'autre plateforme, copiez l'adresse d'export du calendrier (.ics) et ajoutez-la ci-dessous."
+        },
+        "3": {
+          "titre": "C'est synchronisé",
+          "texte": "Kwa-Ba relit les calendriers toutes les 30 minutes ; chaque réservation de là-bas ferme une chambre ici."
+        }
+      },
+      "vide": "Aucun type de chambre dans les annonces de l'établissement.",
+      "chambres": "{n, plural, one {# chambre} other {# chambres}}"
+    }
+  },
+  "tarifsPeriode": {
+    "titre": "Prix par période et séjour minimum",
+    "aide": "Haute saison, week-ends, fêtes : le prix de chaque nuit suit la période qui la couvre. Une règle limitée à certaines nuits (week-end) l'emporte sur une saison. Les réservations déjà faites gardent leur prix.",
+    "vide": "Aucune période : le prix du type s'applique toutes les nuits.",
+    "nouvelle": "Ajouter une période",
+    "libelle": "Nom (facultatif)",
+    "libelleExemple": "Haute saison, Week-end, Noël…",
+    "du": "Du",
+    "au": "Au (jour de départ)",
+    "auAide": "La dernière nuit est celle de la veille, comme pour une réservation.",
+    "nuits": "Nuits concernées",
+    "nuitsAide": "Aucune sélection : toutes les nuits. Pour un week-end : vendredi et samedi.",
+    "jours": {
+      "0": "lun.",
+      "1": "mar.",
+      "2": "mer.",
+      "3": "jeu.",
+      "4": "ven.",
+      "5": "sam.",
+      "6": "dim."
+    },
+    "prix": "Prix par nuit (FCFA)",
+    "sejourMin": "Séjour minimum (nuits)",
+    "ajouter": "Ajouter",
+    "annuler": "Annuler",
+    "ajoute": "Période ajoutée.",
+    "sansNom": "Période",
+    "periode": "du {du} au {au}",
+    "minimumNuits": "{n} nuits min.",
+    "supprimer": "Supprimer la période",
+    "supprimerQuestion": "Supprimer cette période ? Les réservations déjà faites gardent leur prix."
+  },
+  "synchroIcal": {
+    "titre": "Synchroniser avec Booking, Airbnb…",
+    "exportTitre": "Adresse à donner aux autres plateformes",
+    "exportAide": "Collez-la dans l'import de calendrier (iCal) de Booking ou Airbnb : les nuits où plus aucune chambre de ce type n'est libre sur Kwa-Ba y seront fermées. Gardez-la secrète.",
+    "creerAdresse": "Créer l'adresse",
+    "copier": "Copier l'adresse",
+    "copiee": "Adresse copiée.",
+    "regenerer": "Nouvelle adresse",
+    "regenererQuestion": "Créer une nouvelle adresse ? L'ancienne cessera de fonctionner : il faudra la remplacer sur les autres plateformes.",
+    "regeneree": "Nouvelle adresse créée.",
+    "importTitre": "Calendriers des autres plateformes",
+    "importAide": "Collez l'adresse d'export (iCal, .ics) donnée par la plateforme. Chaque réservation de là-bas ferme une chambre de ce type ici ; le calendrier est relu toutes les 30 minutes.",
+    "nouveau": "Ajouter un calendrier",
+    "nom": "Plateforme",
+    "nomExemple": "Booking, Airbnb…",
+    "adresse": "Adresse du calendrier (.ics)",
+    "ajouter": "Ajouter",
+    "annuler": "Annuler",
+    "ajoute": "Calendrier ajouté et lu.",
+    "enErreur": "Erreur",
+    "nuitsImportees": "{n, plural, =0 {aucune réservation} one {# réservation} other {# réservations}}",
+    "lu": "Lu le {date}",
+    "jamaisLu": "Pas encore lu",
+    "synchroniser": "Relire maintenant",
+    "synchronise": "Calendrier relu.",
+    "supprimer": "Retirer le calendrier",
+    "supprimerQuestion": "Retirer le calendrier « {nom} » ? Les nuits qu'il fermait redeviennent réservables.",
+    "supprime": "Calendrier retiré."
+  },
+  "assistantChauffeur": {
+    "meta": "Devenir chauffeur partenaire · Kwa-Ba",
+    "quitter": "Enregistrer et quitter",
+    "retour": "Retour",
+    "suivant": "Suivant",
+    "passer": "Passer",
+    "commencer": "Commencer",
+    "envoyer": "Envoyer mon inscription",
+    "envoi": "Envoi…",
+    "progression": "Avancement de l’inscription",
+    "inscrit": "Inscription envoyée : bienvenue chez Kwa-Ba !",
+    "bienvenue": {
+      "titre": "Conduisez avec Kwa-Ba",
+      "texte": "Une dizaine de minutes, une question à la fois. Vos réponses restent sur cet appareil : vous pouvez vous arrêter et reprendre plus tard."
+    },
+    "phases": {
+      "1": {
+        "titre": "Vous",
+        "texte": "Votre identité et comment vous joindre"
+      },
+      "2": {
+        "titre": "Votre activité",
+        "texte": "Vos missions, vos aéroports, vos langues"
+      },
+      "3": {
+        "titre": "Finaliser",
+        "texte": "Vos versements et votre engagement"
+      }
+    },
+    "phase-1": {
+      "surtitre": "Étape 1",
+      "titre": "Faisons connaissance",
+      "texte": "Votre nom tel qu’il figure sur votre permis, et le numéro où l’équipe et les voyageurs vous joindront."
+    },
+    "identite": {
+      "titre": "Comment vous appelez-vous ?",
+      "texte": "Comme sur votre permis de conduire : l’équipe le vérifiera.",
+      "majeur": "Il faut avoir 18 ans au moins pour conduire avec Kwa-Ba."
+    },
+    "telephone": {
+      "titre": "Votre numéro de téléphone",
+      "texte": "Le numéro où l’équipe vous propose les missions, par appel ou WhatsApp."
+    },
+    "urgence": {
+      "titre": "Une personne à prévenir en cas d’urgence",
+      "texte": "Un proche que l’équipe peut appeler si quelque chose vous arrive pendant une mission."
+    },
+    "phase-2": {
+      "surtitre": "Étape 2",
+      "titre": "Votre activité",
+      "texte": "Dites-nous quelles missions vous voulez faire : vous ne recevrez que celles-là."
+    },
+    "missions": {
+      "titre": "Quelles missions voulez-vous faire ?",
+      "texte": "Choisissez-en une ou plusieurs.",
+      "aide": {
+        "transfert": "Accueillir les voyageurs à l’aéroport et les conduire à leur logement",
+        "avec_chauffeur": "Conduire une voiture louée avec chauffeur, à la journée",
+        "chauffeur_seul": "Conduire la voiture du voyageur"
+      }
+    },
+    "aeroports": {
+      "titre": "Depuis quels aéroports ?",
+      "texte": "Les aéroports où vous pouvez accueillir les voyageurs."
+    },
+    "langues": {
+      "titre": "Quelles langues parlez-vous ?",
+      "texte": "Les voyageurs choisissent souvent un chauffeur qui parle leur langue."
+    },
+    "disponibilites": {
+      "titre": "Quand êtes-vous disponible ?",
+      "texte": "Facultatif : jours, horaires, périodes. Vous pourrez le changer depuis votre espace.",
+      "exemple": "Ex. : du lundi au samedi, de 6 h à 20 h ; pas le dimanche."
+    },
+    "phase-3": {
+      "surtitre": "Étape 3",
+      "titre": "Presque fini",
+      "texte": "Le compte où vous recevrez vos gains, puis votre accord. Ensuite, l’équipe prend le relais."
+    },
+    "versement": {
+      "titre": "Où recevoir vos gains ?",
+      "texte": "Votre compte Mobile Money : vos gains y sont versés après chaque mission. Pour votre sécurité, ce numéro n’est pas gardé sur l’appareil."
+    },
+    "engagement": {
+      "titre": "Vérifiez et envoyez",
+      "texte": "Voici ce que vous envoyez. Vous pourrez tout modifier depuis votre espace chauffeur.",
+      "apres": {
+        "a": "Vous déposez vos pièces (permis, pièce d’identité, photo) dans votre espace",
+        "b": "L’équipe vérifie votre dossier et vous rencontre",
+        "c": "Vous signez le contrat, puis vous recevez vos premières missions"
+      },
+      "recap": {
+        "nom": "Nom",
+        "telephone": "Téléphone",
+        "missions": "Missions",
+        "aeroports": "Aéroports",
+        "langues": "Langues"
+      }
+    }
+  },
+  "assistantProprietaire": {
+    "meta": "Louer ma voiture avec Kwa-Ba",
+    "quitter": "Enregistrer et quitter",
+    "retour": "Retour",
+    "suivant": "Suivant",
+    "passer": "Passer",
+    "commencer": "Commencer",
+    "envoyer": "Envoyer mon inscription",
+    "envoi": "Envoi…",
+    "progression": "Avancement de l’inscription",
+    "inscrit": "Inscription envoyée : ajoutez maintenant votre première voiture.",
+    "bienvenue": {
+      "titre": "Louez votre voiture avec Kwa-Ba",
+      "texte": "Cinq minutes, une question à la fois. Vos réponses restent sur cet appareil : vous pouvez vous arrêter et reprendre plus tard. Vos voitures s’ajoutent ensuite, depuis votre espace."
+    },
+    "phases": {
+      "1": {
+        "titre": "Vous",
+        "texte": "Particulier ou entreprise, et comment vous joindre"
+      },
+      "2": {
+        "titre": "Vos lieux",
+        "texte": "Où vos voitures sont remises aux voyageurs"
+      },
+      "3": {
+        "titre": "Finaliser",
+        "texte": "Vos versements et votre engagement"
+      }
+    },
+    "phase-1": {
+      "surtitre": "Étape 1",
+      "titre": "Qui loue ?",
+      "texte": "Un particulier qui loue sa voiture, ou une entreprise de location : les pièces demandées ne sont pas les mêmes."
+    },
+    "type": {
+      "titre": "Vous louez en tant que…",
+      "texte": "Vous pourrez le changer avec l’équipe avant la signature du contrat."
+    },
+    "coordonnees": {
+      "titre": "Vos coordonnées",
+      "texte": "Le nom affiché aux voyageurs et la personne que l’équipe appelle.",
+      "nomParticulier": "Votre nom, ou le nom sous lequel vous louez.",
+      "nomEntreprise": "La raison sociale, comme sur le RCCM."
+    },
+    "entreprise": {
+      "titre": "Votre entreprise",
+      "texte": "Ces informations figurent sur votre registre du commerce (RCCM) et votre carte d’identification fiscale."
+    },
+    "phase-2": {
+      "surtitre": "Étape 2",
+      "titre": "Où remettez-vous vos voitures ?",
+      "texte": "Les voyageurs ne verront vos voitures que pour ces lieux."
+    },
+    "lieux": {
+      "titre": "Vos lieux de remise",
+      "texte": "Choisissez-en un ou plusieurs."
+    },
+    "phase-3": {
+      "surtitre": "Étape 3",
+      "titre": "Presque fini",
+      "texte": "Le compte où vous recevrez vos gains, puis votre accord. Ensuite, vous ajoutez vos voitures."
+    },
+    "versement": {
+      "titre": "Où recevoir vos gains ?",
+      "texte": "Votre compte Mobile Money : le prix de chaque location y est versé. Pour votre sécurité, ce numéro n’est pas gardé sur l’appareil."
+    },
+    "engagement": {
+      "titre": "Vérifiez et envoyez",
+      "texte": "Voici ce que vous envoyez. Vous pourrez tout modifier depuis votre espace propriétaire.",
+      "recap": {
+        "type": "Statut",
+        "nom": "Nom",
+        "contact": "Contact",
+        "entreprise": "RCCM · NIF",
+        "lieux": "Lieux de remise"
+      },
+      "apres": {
+        "a": "Vous ajoutez vos voitures, leurs photos et leurs prix depuis votre espace",
+        "b": "L’équipe vérifie vos pièces et inspecte chaque voiture",
+        "c": "Vous signez le contrat, puis vos voitures sont proposées aux voyageurs"
+      }
+    }
+  },
+  "assistantVehicule": {
+    "meta": "Ajouter une voiture",
+    "quitter": "Enregistrer et quitter",
+    "retour": "Retour",
+    "suivant": "Suivant",
+    "passer": "Passer",
+    "commencer": "Commencer",
+    "envoyer": "Créer ma voiture",
+    "envoi": "Création…",
+    "progression": "Avancement de l’ajout",
+    "inscrit": "Voiture créée : ajoutez maintenant ses photos et ses papiers.",
+    "bienvenue": {
+      "titre": "Ajoutons votre voiture",
+      "texte": "Trois minutes, une question à la fois. Vos réponses restent sur cet appareil : vous pouvez vous arrêter et reprendre plus tard. Les photos et les papiers viennent juste après."
+    },
+    "phases": {
+      "1": {
+        "titre": "La voiture",
+        "texte": "Sa gamme, son modèle et sa plaque"
+      },
+      "2": {
+        "titre": "Son confort",
+        "texte": "Places, boîte, équipements"
+      },
+      "3": {
+        "titre": "Vos conditions",
+        "texte": "Avec ou sans chauffeur, votre prix, vos règles"
+      }
+    },
+    "phase-1": {
+      "surtitre": "Étape 1",
+      "titre": "Parlez-nous de votre voiture",
+      "texte": "La gamme décide à quels voyageurs elle est proposée, et le prix du marché qui vous guide."
+    },
+    "gamme": {
+      "titre": "Dans quelle gamme est-elle ?",
+      "texte": "Le prix sous chaque gamme est celui du marché, par jour."
+    },
+    "modele": {
+      "titre": "Quel modèle ?",
+      "texte": "Le nom que verront les voyageurs.",
+      "exemple": "Toyota RAV4",
+      "anneeInvalide": "Cette année n’est pas valable."
+    },
+    "immatriculation": {
+      "titre": "Sa plaque d’immatriculation",
+      "texte": "Nécessaire pour la mettre en ligne. Vous n’avez pas la carte grise sous la main ? Passez : vous l’ajouterez depuis votre espace."
+    },
+    "phase-2": {
+      "surtitre": "Étape 2",
+      "titre": "Son confort",
+      "texte": "Ce que le voyageur regarde en premier : les places, les valises et la boîte."
+    },
+    "caracteristiques": {
+      "titre": "Comment est-elle équipée ?",
+      "texte": "Les places et les valises partent de la gamme : ajustez si besoin."
+    },
+    "equipements": {
+      "titre": "Ses équipements de sécurité",
+      "texte": "Ils rassurent les familles. Rien de tout cela ? Passez."
+    },
+    "phase-3": {
+      "surtitre": "Étape 3",
+      "titre": "Vos conditions",
+      "texte": "Comment vous la louez, à quel prix, et vos règles."
+    },
+    "formules": {
+      "titre": "Comment la proposez-vous ?",
+      "texte": "Une seule ou les deux.",
+      "sans": "Sans chauffeur",
+      "sansAide": "Le voyageur conduit lui-même : une caution et une franchise le responsabilisent.",
+      "avec": "Avec chauffeur",
+      "avecAide": "Un chauffeur partenaire Kwa-Ba la conduit pour le voyageur."
+    },
+    "conditions": {
+      "titre": "Caution et franchise",
+      "texte": "Pour la location sans chauffeur. La caution est bloquée puis rendue au retour de la voiture."
+    },
+    "prix": {
+      "titre": "Votre prix par jour",
+      "texte": "Le prix de la voiture seule : celui du chauffeur s’ajoute quand il conduit. Vous pourrez le changer à tout moment.",
+      "parJour": "FCFA / jour",
+      "bas": "En dessous du marché : vous serez souvent choisi.",
+      "dans": "Dans le prix du marché.",
+      "haut": "Au-dessus du marché : soignez les photos."
+    },
+    "regles": {
+      "titre": "Vos règles",
+      "texte": "Elles sont affichées aux voyageurs avant la réservation.",
+      "km": "Kilomètres inclus par jour",
+      "kmAide": "Vide : illimité.",
+      "zoneExemple": "Lomé et environs"
+    },
+    "recap": {
+      "titre": "Vérifiez et créez",
+      "texte": "Voici votre voiture. Tout se modifie ensuite depuis votre espace propriétaire.",
+      "capacite": "Capacité",
+      "capaciteValeur": "{places} places · {bagages} valises",
+      "conduite": "Conduite",
+      "sansCourt": "Sans chauffeur",
+      "avecCourt": "Avec chauffeur",
+      "franchise": "Franchise",
+      "prix": "Prix",
+      "parJour": "/ jour",
+      "km": "Kilomètres / jour",
+      "illimite": "Illimités",
+      "plusTard": "Plus tard",
+      "oui": "Oui",
+      "non": "Non",
+      "apres": {
+        "a": "Vous ajoutez ses photos (4 au moins, 8 conseillées) et ses papiers.",
+        "b": "L’équipe Kwa-Ba vérifie la voiture et planifie sa visite.",
+        "c": "Elle est mise en ligne : vous recevez les demandes de location."
+      }
+    }
+  },
+  "appareils": {
+    "titre": "Mes appareils",
+    "sousTitre": "Les appareils connectés à votre compte. Déconnectez ceux que vous ne reconnaissez pas.",
+    "chargement": "Chargement…",
+    "erreur": "Impossible de charger vos appareils. Réessayez plus tard.",
+    "erreurDeconnexion": "La déconnexion a échoué. Réessayez.",
+    "cetAppareil": "Cet appareil",
+    "derniereActivite": "Dernière activité : {date}",
+    "application": "application Kwa-Ba",
+    "deconnecter": "Déconnecter",
+    "deconnecterAppareil": "Déconnecter {nom}",
+    "toutDeconnecter": "Déconnecter tous les autres appareils",
+    "toutDeconnecterQuestion": "Déconnecter {nombre, plural, one {l'autre appareil} other {les # autres appareils}} ?",
+    "inconnu": {
+      "web": "Navigateur",
+      "ios": "iPhone",
+      "android": "Android"
+    }
+  },
+  "pasMoi": {
+    "titre": "Ce n'était pas moi",
+    "texte": "Si quelqu'un s'est connecté à votre compte sans vous, ce bouton ferme toutes les sessions ouvertes, sur tous les appareils, et désactive votre mot de passe. Vous en choisirez ensuite un nouveau.",
+    "confirmer": "Fermer toutes les sessions",
+    "envoi": "Fermeture…",
+    "fait": "Toutes les sessions de votre compte sont fermées. Choisissez un nouveau mot de passe.",
+    "erreur": "Impossible de fermer les sessions. Changez votre mot de passe avec « Mot de passe oublié ».",
+    "nouveauMotDePasse": "Choisir un nouveau mot de passe",
+    "visuelTitre": "Votre compte reste à vous",
+    "visuelTexte": "Un clic suffit pour couper l'accès à toute personne qui se serait connectée à votre place."
+  },
+  "encartPartenaire": {
+    "titre": "Vous êtes chauffeur ou vous avez une voiture ?",
+    "texte": "Rejoignez les partenaires Kwa-Ba : missions et locations payées par Mobile Money.",
+    "cta": "Devenir partenaire"
+  },
+  "visitStep": {
+    "candidature_refusee": {
+      "text": "Votre candidature d'hôte n'a pas été retenue : la visite ne peut pas être planifiée. Écrivez-nous si vous pensez qu'il s'agit d'une erreur."
+    },
+    "identite_absente": {
+      "text": "Envoyez votre pièce d'identité (en haut de cette page) : vous choisirez le créneau de la visite d'un agent Kwa-Ba une fois qu'elle sera vérifiée."
+    },
+    "identite_en_controle": {
+      "text": "Votre pièce d'identité est en cours de contrôle. Vous choisirez ensuite le créneau de la visite d'un agent Kwa-Ba."
+    },
+    "identite_refusee": {
+      "text": "Votre pièce d'identité a été refusée : envoyez-en une nouvelle en haut de cette page pour que la visite puisse être planifiée."
+    },
+    "contrat_non_signe": {
+      "text": "Votre identité est vérifiée. Signez votre contrat hôte : vous pourrez ensuite choisir le créneau de la visite.",
+      "action": "Signer le contrat"
+    },
+    "ready": {
+      "text": "Votre annonce attend la visite d'un agent Kwa-Ba : réservez ou consultez son créneau. Elle sera visible des voyageurs après cette visite.",
+      "action": "Voir la visite"
     }
   }
 }

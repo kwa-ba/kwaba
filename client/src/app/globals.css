@@ -94,6 +94,20 @@
   @apply bg-primary/80 backdrop-blur-lg border border-white/10 shadow-soft;
 }
 
+/* Booked nights of a calendar: red diagonal stripes, readable without colour (the day is also struck through) */
+@utility hachures {
+  background-color: #fef2f2;
+  background-image: repeating-linear-gradient(135deg, #fca5a5 0 1.5px, transparent 1.5px 7px);
+}
+
+/* Day another traveller arrives: free in the morning (check-out possible), booked from the evening */
+@utility hachures-depart {
+  background-color: #fef2f2;
+  background-image:
+    linear-gradient(to right, var(--color-surface) 50%, transparent 50%),
+    repeating-linear-gradient(135deg, #fca5a5 0 1.5px, transparent 1.5px 7px);
+}
+
 @utility text-glow {
   text-shadow: 0 0 10px rgba(212, 175, 55, 0.5);
 }

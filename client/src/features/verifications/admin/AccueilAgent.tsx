@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useSession } from "next-auth/react";
-import { ArrowRight, CheckCircle2, ClipboardList, Home, IdCard, Images, UserCheck } from "lucide-react";
+import { AlarmClock, ArrowRight, CheckCircle2, ClipboardList, Home, Hourglass, IdCard, Images, UserCheck } from "lucide-react";
 import { useTableauAgent, type TypeMission } from "../hooks";
+import MaJournee from "./MaJournee";
 
 const ICONES: Record<TypeMission, typeof Home> = { logement: Home, piece: IdCard, photos: Images };
 
@@ -14,6 +15,9 @@ export default function AccueilAgentPage() {
   const prenom = session?.user?.name?.split(" ")[0];
   const libres = data?.types.reduce((n, t) => n + t.libres, 0) ?? 0;
   const miennes = data?.types.reduce((n, t) => n + t.miennes, 0) ?? 0;
+  const retardLibres = data?.types.reduce((n, t) => n + (t.en_retard ?? 0), 0) ?? 0;
+  const retardMiennes = data?.types.reduce((n, t) => n + (t.miennes_en_retard ?? 0), 0) ?? 0;
+  const aRelancer = data?.types.reduce((n, t) => n + (t.miennes_a_relancer ?? 0), 0) ?? 0;
 
   return (
     <div>
@@ -26,6 +30,26 @@ export default function AccueilAgentPage() {
         <p className="mt-6 bg-red-50 text-red-700 rounded-2xl p-4 text-sm">Accès réservé aux agents de terrain.</p>
       ) : (
         <>
+          {aRelancer > 0 && (
+            <Link href="/agent/missions" className="mt-6 flex items-center gap-3 rounded-2xl bg-amber-50 text-amber-900 p-4 text-sm font-semibold">
+              <Hourglass size={20} aria-hidden className="shrink-0" />
+              <span className="flex-1">{aRelancer} mission{aRelancer > 1 ? "s" : ""} en attente à relancer aujourd&apos;hui</span>
+              <ArrowRight size={18} aria-hidden className="shrink-0" />
+            </Link>
+          )}
+          {(retardMiennes > 0 || retardLibres > 0) && (
+            <Link href={retardMiennes > 0 ? "/agent/missions" : "/agent/a-faire"}
+              className="mt-6 flex items-center gap-3 rounded-2xl bg-red-50 text-red-800 p-4 text-sm font-semibold">
+              <AlarmClock size={20} aria-hidden className="shrink-0" />
+              <span className="flex-1">
+                {retardMiennes > 0 && `${retardMiennes} de vos missions ${retardMiennes > 1 ? "sont" : "est"} en retard`}
+                {retardMiennes > 0 && retardLibres > 0 && " · "}
+                {retardLibres > 0 && `${retardLibres} en retard dans la file commune`}
+              </span>
+              <ArrowRight size={18} aria-hidden className="shrink-0" />
+            </Link>
+          )}
+          <MaJournee />
           <div className="grid grid-cols-3 gap-3 mt-6">
             <Chiffre href="/agent/a-faire" icone={ClipboardList} valeur={libres} libelle="À faire" chargement={isLoading} accent />
             <Chiffre href="/agent/missions" icone={UserCheck} valeur={miennes} libelle="Mes missions" chargement={isLoading} />
@@ -47,6 +71,8 @@ export default function AccueilAgentPage() {
                       <span className="block text-sm text-gray-500">
                         {t.libres} à prendre{t.miennes ? ` · ${t.miennes} à vous` : ""}{t.equipe ? ` · ${t.equipe} pris par l'équipe` : ""}
                       </span>
+                      {!!t.en_retard && <span className="block text-xs font-bold text-red-700">{t.en_retard} en retard</span>}
+                      {!!t.delai_heures && <span className="block text-xs text-gray-400">Délai : {t.delai_heures >= 48 && t.delai_heures % 24 === 0 ? `${t.delai_heures / 24} jours` : `${t.delai_heures} h`}</span>}
                     </span>
                     <ArrowRight size={18} className="text-gray-300 shrink-0" aria-hidden />
                   </Link>

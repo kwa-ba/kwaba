@@ -20,6 +20,7 @@ import RatingBadge from "@/components/ui/RatingBadge";
 import { AvisSection } from "@/features/avis";
 import { ProposerAuGroupe } from "@/features/voyages";
 import { CarteLogement } from "@/features/carte";
+import { OfferHeaderBadges, OfferSections, PackagePrice } from "@/features/evasion";
 import LogementsSimilaires from "./LogementsSimilaires";
 import { apiErrorMessage } from "@/lib/api";
 import { addDays, calculateNights, SERVICE_FEE_RATE, cn, FALLBACK_IMAGE, isoDate, prixNuitFraisInclus } from "@/lib/utils";
@@ -30,6 +31,7 @@ import Chargement from "@/components/ui/Chargement";
 import Visionneuse from "@/components/ui/Visionneuse";
 import { CONTOUR_FOCUS_PHOTO } from "@/components/ui/visionneuse-photos";
 import { StayDepositLines, useDevisSejour, useTaux } from "@/features/paiements";
+import { prixVariable } from "./tarifs";
 import { contacterHote } from "@/features/messaging";
 import { useTranslations } from "next-intl";
 import { useFormat } from "@/lib/format";
@@ -126,7 +128,7 @@ function HebergementContent() {
   const nights = calculateNights(checkIn, checkOut);
   const unitesMax = Math.min(typeLogement?.quantite ?? 1, 20);
   const nbUnites = Math.min(unites, unitesMax);
-  const { data: devis, isError: devisEnErreur } = useDevisSejour(params.id, nights, typeLogement?.id, nbUnites);
+  const { data: devis, isError: devisEnErreur } = useDevisSejour(params.id, nights, typeLogement?.id, nbUnites, checkIn || undefined);
 
   if (isLoading || status === "loading") {
     return (
@@ -168,7 +170,7 @@ function HebergementContent() {
   for (let d = checkIn; nights > 0 && d < checkOut; d = addDays(d, 1)) {
     if (indisponibles.has(d) || d < today) { datesPrises = true; break; }
   }
-  const canBook = nights > 0 && !dispoChargement && !datesPrises && !isOwner && hebergement.is_available;
+  const canBook = nights > 0 && !dispoChargement && !datesPrises && !isOwner && hebergement.is_available && !devis?.sejour_trop_court;
 
   const handleShare = async () => {
     const url = window.location.href;
@@ -225,6 +227,7 @@ function HebergementContent() {
                 <BadgeCheck size={14} /> {t("verifieSurPlace")}
               </p>
             )}
+            <OfferHeaderBadges listingId={hebergement.id} />
             <div className="flex items-center gap-x-3 gap-y-1 mt-2 flex-wrap text-sm">
               <a href="#avis" className="hover:underline" aria-label={hebergement.review_count ? t("noteVoirAvis", { note: hebergement.rating.toFixed(1), nombre: hebergement.review_count }) : t("nouveauVoirAvis")}>
                 <RatingBadge rating={hebergement.rating} count={hebergement.review_count} variant="full" />
@@ -336,6 +339,7 @@ function HebergementContent() {
               </div>
             </section>
 
+            <OfferSections listingId={hebergement.id} />
             <DetailsLogement h={hebergement} />
             <PhotosParPiece photos={gallery} legendes={hebergement.legendes_photos} nom={hebergement.name}
               onAgrandir={(url) => setPhotoAgrandie(gallery.indexOf(url))} />
@@ -368,9 +372,11 @@ function HebergementContent() {
                   <span className="text-dark font-heading font-bold text-3xl">{formatPrice(nuitTtc.total)}</span>
                   <span className="text-muted text-sm font-medium whitespace-nowrap">{t("parNuitFraisInclus")}</span>
                 </div>
-                <p className="text-xs text-gray-500 mt-1">
-                  {t("detailNuit", { prix: formatPrice(prixUnite), frais: formatPrice(nuitTtc.frais), taux: Math.round(tauxFrais * 100) })}
-                </p>
+                <PackagePrice listingId={hebergement.id}>
+                  <p className="text-xs text-gray-500 mt-1">
+                    {t("detailNuit", { prix: formatPrice(prixUnite), frais: formatPrice(nuitTtc.frais), taux: Math.round(tauxFrais * 100) })}
+                  </p>
+                </PackagePrice>
               </div>
 
               {types.length > 1 && (
@@ -437,11 +443,16 @@ function HebergementContent() {
                   checkIn={checkIn} checkOut={checkOut} typeLogement={typeLogement?.id} nbUnites={nbUnites} />
               )}
 
+              {devis?.sejour_trop_court && (
+                <p role="alert" className="text-sm bg-amber-50 text-amber-900 rounded-xl px-3 py-2">{t("sejourMinimum", { nombre: devis.sejour_min ?? 1 })}</p>
+              )}
               {nights > 0 && !datesPrises && (
                 <div className="space-y-3 py-4 border-t border-gray-100 text-sm">
                   <div className="flex justify-between gap-2">
                     <span className="text-gray-600">
-                      {formatPrice(prixUnite)} × {nbUnites > 1 && <>{t("unitesNombre", { nombre: nbUnites })} × </>}{t("nuits", { nombre: nights })}
+                      {prixVariable(devis?.prix_nuits, prixUnite, nbUnites, nights)
+                        ? <>{nbUnites > 1 && <>{t("unitesNombre", { nombre: nbUnites })} × </>}{t("nuitsPrixVariable", { nombre: nights })}</>
+                        : <>{formatPrice(prixUnite)} × {nbUnites > 1 && <>{t("unitesNombre", { nombre: nbUnites })} × </>}{t("nuits", { nombre: nights })}</>}
                     </span>
                     <span className="text-dark">{devis ? formatPrice(devis.prix_nuits) : <Chargement />}</span>
                   </div>
@@ -458,7 +469,7 @@ function HebergementContent() {
                       <span className="text-dark">{formatPrice(devis.frais_menage)}</span>
                     </div>
                   )}
-                  {devis && <StayDepositLines deposit={devis.deposit} guaranteeFee={devis.guarantee_fee}
+                  {devis && <StayDepositLines showNone deposit={devis.deposit} guaranteeFee={devis.guarantee_fee}
                     guaranteeCover={devis.guarantee_cover} />}
                   <div className="flex justify-between font-heading font-bold pt-3 border-t border-gray-100 text-lg">
                     <span className="text-dark">{t("total")}</span>

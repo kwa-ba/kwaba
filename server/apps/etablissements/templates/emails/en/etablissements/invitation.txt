@@ -1,0 +1,10 @@
+{% autoescape off %}Hello,
+
+{{ invite_par }} invites you to join the team of "{{ etablissement }}" on Kwa-Ba, with the role {{ role }}.
+
+To accept, open this link and sign in with this email address (or create your account with it): {{ url }}
+
+The link is valid for {{ jours }} days. If you do not know this establishment, simply ignore this message.
+
+The Kwa-Ba team
+{% endautoescape %}

@@ -24,6 +24,8 @@ export interface CategorieVehicule {
   /** Deposit (car only): 0, one or two days, 100,000 FCFA at most. */
   caution: number;
   caution_jours: 0 | 1 | 2;
+  /** Self-drive (F-10): the excess charged to the driver, null when self-drive is not offered */
+  franchise?: number | null;
 }
 
 export interface LieuRemise {
@@ -47,6 +49,7 @@ export interface CatalogueLocation {
   regles?: {
     delai_min_jours: number; duree_max_jours: number; annulation_gratuite_heures: number; conditions: string;
     caution_en_ligne: boolean; restitution_caution_heures: number;
+    conducteur_age_min?: number; conducteur_anciennete_permis?: number; contestation_heures?: number;
   };
   categories?: CategorieVehicule[];
   chauffeur?: TarifsChauffeur;
@@ -65,6 +68,8 @@ export interface DevisLocation {
   primes: number;
   prix: number;
   caution: number;
+  /** Deposit halved for a loyal customer (3 rentals without incident, terms of sale art. 14.3). */
+  caution_reduite: boolean;
   /** Deposit paid with the rental and kept by Kwa-Ba (otherwise paid to the owner at handover). */
   caution_en_ligne: boolean;
   /** Amount paid online: the rental and, where applicable, the deposit. */
@@ -99,10 +104,20 @@ export interface Location {
   chauffeur_demande: number | null;
   prix: number;
   caution: number;
+  /** Deposit halved for a loyal customer (frozen at booking). */
+  caution_reduite: boolean;
   caution_en_ligne: boolean;
   a_payer: number;
   /** Deposit kept by Kwa-Ba: refunded `restitution_heures` after the return, minus the withheld amount. */
-  caution_etat: { restituee: boolean; retenue: number; motif: string; restitution_heures: number } | null;
+  caution_etat: {
+    restituee: boolean; retenue: number; motif: string; restitution_heures: number;
+    /** F-10: the withholding proposed from the return check-in report, contestable 72 h */
+    retenue_proposee?: number; retenue_detail?: import("@/types/api/admin").RetenuesDetail | null;
+    contestable_jusqu_au?: string | null; contestee?: boolean; decidee?: boolean;
+  } | null;
+  franchise?: number | null;
+  /** F-12: the code the traveller gives at the return (while the rental is running) */
+  code_fin?: string | null;
   statut: StatutLocation;
   expire_le: string | null;
   annulee_par: string;
@@ -110,7 +125,7 @@ export interface Location {
   vehicule_attribue: {
     vehicule: string; immatriculation: string;
     /** The partner driver's level and photo (never their name nor phone on the site) */
-    chauffeur?: { photo: string | null; niveau: "standard" | "confirme" | "excellence"; niveau_libelle: string };
+    chauffeur?: { photo: string | null; niveau: "standard" | "excellence"; niveau_libelle: string };
   } | null;
   /** A finished rental with a driver: the traveller may rate the driver once */
   avis_chauffeur?: { donne: boolean } | null;

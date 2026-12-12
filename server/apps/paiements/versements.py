@@ -16,7 +16,11 @@ from django.utils import timezone
 
 from apps.users import api as users
 
-from .models import DamagePayoutModel, RecuperationModel, RetenueVersementModel, VersementModel
+from . import holder_names, host_payout_profile, payout_changes
+from .models import (
+    DamagePayoutModel, ProfilVersementModel, RecuperationModel, RetenueVersementModel,
+    VersementModel,
+)
 from .registre import PRODUITS
 
 logger = logging.getLogger('apps.paiements')
@@ -169,12 +173,30 @@ def _hotes(qs) -> list[dict]:
     lignes = list(qs)
     hotes = users.comptes({v.hote_id for v in lignes})
     references = _references('reservation', {v.reservation_id for v in lignes})
+    alertes = _alertes_compte_hote({v.hote_id for v in lignes}, hotes)
     return [{
         'type': 'hote', 'id': str(v.id), 'categorie': 'Hôte', 'beneficiaire': _nom(hotes.get(v.hote_id)),
         'objet': references.get(v.reservation_id, ''), 'montant': v.montant, 'retenue': v.retenue,
         'commission': v.commission, 'statut': v.statut, 'date_prevue': v.date_prevue, 'envoye_le': v.envoye_le,
-        'tentatives': v.tentatives, 'derniere_erreur': v.derniere_erreur,
+        'tentatives': v.tentatives, 'derniere_erreur': v.derniere_erreur, **alertes.get(v.hote_id, {}),
     } for v in lignes]
+
+
+def _alertes_compte_hote(hote_ids: set, hotes: dict) -> dict:
+    """ADR-056: a Mobile Money holder whose name differs from the account's, and a change of number waiting for its
+    delay. Read in two queries for the whole page."""
+    profils = {p.hote_id: p for p in ProfilVersementModel.objects.filter(hote_id__in=hote_ids)}
+    attentes = payout_changes.pending_changes(host_payout_profile.HOST, hote_ids)
+    alertes = {}
+    for hote_id in hote_ids:
+        profil, compte, attente = profils.get(hote_id), hotes.get(hote_id), attentes.get(hote_id)
+        alertes[hote_id] = {
+            'titulaire_different': bool(profil and compte and holder_names.holder_differs(
+                profil.titulaire, f'{compte.first_name} {compte.last_name}')),
+            'titulaire': profil.titulaire if profil else '',
+            'changement_numero_le': attente.effective_at if attente else None,
+        }
+    return alertes
 
 
 def _damage_payouts(statut: str | None) -> list[dict]:

@@ -55,7 +55,7 @@ def apple_api(monkeypatch):
 
     def post(url, timeout, data):
         calls.append((url, data))
-        body = {'refresh_token': 'apple-refresh-1'} if url == AppleSignIn.TOKEN_URL else {}
+        body = {'refresh_token': 'apple-refresh-1'} if url == AppleSignIn.GRANT_URL else {}
         return SimpleNamespace(status_code=200, json=lambda: body)
 
     monkeypatch.setattr(AppleSignIn.requests, 'post', post)
@@ -112,10 +112,26 @@ class TestRevocableToken:
             'client_id': APP, 'refresh_token': 'apple-refresh-1'}
         url, sent = apple_api[0]
         assert (url, sent['client_id'], sent['code'], sent['grant_type']) == (
-            AppleSignIn.TOKEN_URL, APP, 'code-1', 'authorization_code')
+            AppleSignIn.GRANT_URL, APP, 'code-1', 'authorization_code')
         secret = jwt.decode(sent['client_secret'], team_key.public_key(), algorithms=['ES256'],
                             audience=AppleSignIn.ISSUER)
         assert (secret['iss'], secret['sub']) == ('TEAM123456', APP)
+
+    def test_the_code_of_the_site_is_exchanged_with_its_return_address(self, team_key, apple_api, settings):
+        settings.FRONTEND_URL = 'https://kwa-ba.com'
+
+        AppleSignIn.encrypted_refresh_token('com.kwaba.web', 'code-web', 'https://kwa-ba.com/')
+
+        _, sent = apple_api[0]
+        assert (sent['client_id'], sent['redirect_uri']) == ('com.kwaba.web', 'https://kwa-ba.com/')
+
+    def test_a_foreign_return_address_is_not_sent(self, team_key, apple_api, settings):
+        settings.FRONTEND_URL = 'https://kwa-ba.com'
+
+        AppleSignIn.encrypted_refresh_token('com.kwaba.web', 'code-web', 'https://pirate.example/')
+
+        _, sent = apple_api[0]
+        assert 'redirect_uri' not in sent
 
     def test_a_refused_code_keeps_nothing(self, team_key, monkeypatch):
         monkeypatch.setattr(AppleSignIn.requests, 'post',

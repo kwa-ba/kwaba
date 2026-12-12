@@ -31,7 +31,7 @@ from zoneinfo import ZoneInfo
 
 from django.conf import settings
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import F, Q
 from django.utils import timezone
 
 from apps.paiements import api as paiements
@@ -39,11 +39,12 @@ from apps.reservations import api as reservations
 from apps.transferts import api as transferts
 from config.site import module_actif
 
-from . import cautions
+from . import cautions, owner_payout_account
 from .models import (
     CategorieVehiculeModel, LieuRemiseModel, LocationModel, ParametresLocationModel, PartenaireLocationModel,
     VersementChauffeurLocationModel, VersementPartenaireModel,
 )
+from shared.language.api import t
 
 logger = logging.getLogger('apps.locations')
 
@@ -57,7 +58,8 @@ PART_KWABA_JOUR = 1000
 PART_KWABA_JOUR_REDUITE = 500  # Excellence driver or "My driver": the driver gets 6,500
 PRIME_HORS_LOME = 1500
 PRIME_HORS_PAYS = 2000
-# Owner's commission
+# Owner's commission (the rate of the referential only: T-H10, no mobility value entered twice)
+COMMISSION_VEHICULE = Decimal('15')
 COMMISSION_FONDATEUR = Decimal('10')
 COMMISSION_FIDELE = Decimal('12')
 LOCATIONS_FIDELE = 20
@@ -75,6 +77,19 @@ def _parametre(cle: str, defaut):
         return type(defaut)(finance.parametre(cle))
     except ValueError:
         return defaut
+
+
+def commission_vehicule() -> Decimal:
+    """Owner's commission in %, before the Founders and Loyal rates (Finance → Paramètres, `commission_vehicule`)."""
+    return _parametre('commission_vehicule', COMMISSION_VEHICULE)
+
+
+def commission_fondateur() -> Decimal:
+    return _parametre('commission_vehicule_fondateur', COMMISSION_FONDATEUR)
+
+
+def commission_fidele() -> Decimal:
+    return _parametre('commission_vehicule_fidele', COMMISSION_FIDELE)
 
 
 def chauffeur_jour() -> int:
@@ -98,6 +113,31 @@ def prime_hors_pays() -> int:
     return _parametre('chauffeur_prime_hors_pays', PRIME_HORS_PAYS)
 
 
+# Self-drive (R11, F-10): Finance → Paramètres
+def locations_client_fidele() -> int:
+    return _parametre('caution_fidele_nb_locations', LOCATIONS_CLIENT_FIDELE)
+
+
+def reduction_client_fidele() -> int:
+    return _parametre('caution_fidele_reduction', 50)
+
+
+def conducteur_age_min() -> int:
+    return _parametre('conducteur_age_min', 23)
+
+
+def conducteur_anciennete_permis() -> int:
+    return _parametre('conducteur_anciennete_permis', 2)
+
+
+def contestation_heures() -> int:
+    return _parametre('contestation_retenue_heures', 72)
+
+
+def photos_etat_des_lieux_min() -> int:
+    return _parametre('etat_des_lieux_photos_min', 5)
+
+
 class LocationErreur(Exception):
     """Error whose message can be shown as is to the traveller."""
 
@@ -107,12 +147,22 @@ def _arrondi(montant) -> int:
 
 
 def categories_proposees():
-    """Active vehicles, with a price, whose insurance and roadworthiness test have not expired."""
+    """Active vehicles of an active owner, with a price, whose insurance and roadworthiness test have not expired.
+    A vehicle without owner (the former Kwa-Ba catalogue) is never offered (T-H13), nor a vehicle or an owner not
+    published by the mobility workflow (record checked, contract B4 signed: T-H7)."""
+    from apps.mobilite import api as mobilite  # local import: mobilite reads the vehicles of this module
+
     aujourd_hui = timezone.localdate()
-    return (CategorieVehiculeModel.objects.filter(actif=True, prix_jour__isnull=False)
-            .filter(Q(sans_chauffeur=True) | Q(avec_chauffeur=True))
-            .exclude(assurance_fin__lt=aujourd_hui).exclude(visite_technique_fin__lt=aujourd_hui)
-            .exclude(proprietaire__actif=False)
+    return (CategorieVehiculeModel.objects.filter(actif=True, prix_jour__isnull=False, proprietaire__actif=True)
+            .filter(Q(sans_chauffeur=True, franchise__isnull=False, assurance_autre_conducteur=True)
+                    | Q(avec_chauffeur=True))
+            .exclude(assurance_fin__lt=aujourd_hui)
+            # Decision 15: an expired roadworthiness test with an appointment is tolerated 7 days (setting)
+            .exclude(Q(visite_technique_fin__lt=aujourd_hui)
+                     & (Q(visite_technique_rdv__isnull=True)
+                        | Q(visite_technique_fin__lt=aujourd_hui - timedelta(days=mobilite.visite_technique_tolerance_jours()))))
+            .exclude(pk__in=mobilite.hors_ligne('vehicule'))
+            .exclude(proprietaire_id__in=mobilite.hors_ligne('proprietaire'))
             .prefetch_related('photos'))
 
 
@@ -127,6 +177,12 @@ def heure_locale(lieu: LieuRemiseModel, naive: datetime) -> datetime:
     return naive.replace(tzinfo=ZoneInfo(lieu.fuseau))
 
 
+def _mobilite():
+    from apps.mobilite import api as mobilite  # local import: mobilite reads the vehicles of this module
+
+    return mobilite
+
+
 def nombre_de_jours(debut: datetime, fin: datetime) -> int:
     """Per started 24 h period (pick-up at 10 am, return the next day at 12 pm: 2 days)."""
     return max(1, math.ceil((fin - debut) / timedelta(hours=24)))
@@ -134,16 +190,17 @@ def nombre_de_jours(debut: datetime, fin: datetime) -> int:
 
 # --- Taux -------------------------------------------------------------------------------------------
 
-def taux_commission(params: ParametresLocationModel, partenaire: PartenaireLocationModel | None, jour=None) -> Decimal:
-    """Owner's commission in %: 15 (settings), 10 during the Founders Programme, 12 with the Loyal status."""
-    taux = Decimal(params.commission_pourcent)
+def taux_commission(partenaire: PartenaireLocationModel | None, jour=None) -> Decimal:
+    """Owner's commission in %: 15, 10 during the Founders Programme, 12 with the Loyal status (all three read from
+    the referential of the finance module)."""
+    taux = commission_vehicule()
     if partenaire is None:
         return taux
     jour = jour or timezone.localdate()
     if partenaire.fondateur_debut and partenaire.fondateur_fin and partenaire.fondateur_debut <= jour <= partenaire.fondateur_fin:
-        taux = min(taux, _parametre('commission_vehicule_fondateur', COMMISSION_FONDATEUR))
+        taux = min(taux, commission_fondateur())
     if partenaire.locations.filter(statut='terminee', caution_retenue=0).count() >= LOCATIONS_FIDELE:
-        taux = min(taux, _parametre('commission_vehicule_fidele', COMMISSION_FIDELE))
+        taux = min(taux, commission_fidele())
     return taux
 
 
@@ -151,7 +208,8 @@ def client_sans_incident(voyageur) -> bool:
     """At least 3 finished rentals without any amount withheld from the deposit: deposit halved."""
     if not voyageur or not getattr(voyageur, 'is_authenticated', False):
         return False
-    return LocationModel.objects.filter(voyageur_id=voyageur.pk, statut='terminee', caution_retenue=0).count() >= LOCATIONS_CLIENT_FIDELE
+    return (LocationModel.objects.filter(voyageur_id=voyageur.pk, statut='terminee', caution_retenue=0).count()
+            >= locations_client_fidele())
 
 
 def mes_chauffeurs(voyageur) -> list[dict]:
@@ -176,6 +234,8 @@ class Devis:
     commission: int
     part_kwaba_chauffeur: int
     caution: int
+    # Deposit halved for a loyal customer (3 rentals without incident, terms of sale art. 14.3; T-H16)
+    caution_reduite: bool = False
 
 
 def chiffrer(params: ParametresLocationModel, categorie: CategorieVehiculeModel | None, formule: str,
@@ -183,46 +243,63 @@ def chiffrer(params: ParametresLocationModel, categorie: CategorieVehiculeModel 
              voyageur=None, jours_hors_lome: int = 0, jours_hors_pays: int = 0) -> Devis:
     jours = nombre_de_jours(debut, fin)
     if formule not in dict(LocationModel.FORMULES):
-        raise LocationErreur("Formule inconnue.")
+        raise LocationErreur(t('locations.option_unknown'))
     if formule == 'sans_chauffeur' and not module_actif('location_sans_chauffeur'):
         # Hors de l'offre de lancement (interrupteur MODULE_LOCATION_SANS_CHAUFFEUR)
-        raise LocationErreur("La location sans chauffeur n'est pas encore proposée.")
+        raise LocationErreur(t('locations.self_drive_not_offered'))
     avec_chauffeur = formule in ('avec_chauffeur', 'chauffeur_seul')
+    caution_reduite = False
     if formule == 'chauffeur_seul':
         prix_jour, frais, caution, commission = 0, 0, 0, 0
     else:
         if categorie is None or not categorie.propose(formule):
-            raise LocationErreur("Cette formule n'est pas proposée pour ce véhicule.")
+            raise LocationErreur(t('locations.option_not_for_vehicle'))
         prix_jour = categorie.prix_jour
         frais = lieu_prise.frais + lieu_retour.frais
-        taux = taux_commission(params, categorie.proprietaire)
+        taux = taux_commission(categorie.proprietaire)
         commission = _arrondi(Decimal(prix_jour * jours) * taux / 100)
         caution = categorie.caution if formule == 'sans_chauffeur' else 0
         if caution and client_sans_incident(voyageur):
-            caution = _arrondi(Decimal(caution) / 2)
+            caution, caution_reduite = _arrondi(Decimal(caution) * (100 - reduction_client_fidele()) / 100), True
     if not avec_chauffeur:
         jours_hors_lome = jours_hors_pays = 0
     if jours_hors_lome < 0 or jours_hors_pays < 0 or jours_hors_lome + jours_hors_pays > jours:
-        raise LocationErreur(f"Les jours hors de Lomé ne peuvent pas dépasser la durée de la location ({jours} jours).")
+        raise LocationErreur(t('locations.days_outside_lome', days=jours))
     prix_chauffeur = chauffeur_jour() * jours if avec_chauffeur else 0
     primes = prime_hors_lome() * jours_hors_lome + prime_hors_pays() * jours_hors_pays
     return Devis(
         jours=jours, prix_jour=prix_jour, frais_lieux=frais, prix_chauffeur=prix_chauffeur, primes=primes,
         prix=prix_jour * jours + frais + prix_chauffeur + primes, commission=commission,
         part_kwaba_chauffeur=part_kwaba_jour() * jours if avec_chauffeur else 0, caution=caution,
+        caution_reduite=caution_reduite,
     )
+
+
+def _annees(depuis, jour) -> int:
+    return jour.year - depuis.year - ((jour.month, jour.day) < (depuis.month, depuis.day))
+
+
+def verifier_conducteur(nom: str, naissance, permis_obtenu_le, debut: datetime) -> None:
+    """Self-drive (CGV art. 14, F-10): the driver declares their birth date and the date of their licence; blocked
+    under the minimum age or seniority of the licence on the day of the pick-up (settings: 23 years, 2 years)."""
+    if not (nom or '').strip() or naissance is None or permis_obtenu_le is None:
+        raise LocationErreur(t('locations.driver_and_licence_required'))
+    jour = timezone.localtime(debut).date()
+    if _annees(naissance, jour) < conducteur_age_min():
+        raise LocationErreur(t('locations.driver_too_young', age=conducteur_age_min()))
+    if permis_obtenu_le > jour or _annees(permis_obtenu_le, jour) < conducteur_anciennete_permis():
+        raise LocationErreur(t('locations.licence_too_recent', years=conducteur_anciennete_permis()))
 
 
 def verifier_dates(params: ParametresLocationModel, debut: datetime, fin: datetime) -> None:
     if fin <= debut:
-        raise LocationErreur("Le retour doit être après la prise du véhicule.")
+        raise LocationErreur(t('locations.return_after_pickup'))
     if debut - timezone.now() < timedelta(days=params.delai_min_jours):
         raise LocationErreur(
-            f"Réservez au moins {params.delai_min_jours} jours avant : "
-            "le propriétaire et le chauffeur ont besoin de ce délai pour se préparer."
+            t('locations.book_days_before', days=params.delai_min_jours)
         )
     if nombre_de_jours(debut, fin) > params.duree_max_jours:
-        raise LocationErreur(f"La location est limitée à {params.duree_max_jours} jours.")
+        raise LocationErreur(t('locations.max_days', days=params.duree_max_jours))
 
 
 def creer(*, voyageur, categorie: CategorieVehiculeModel | None, formule: str, lieu_prise: LieuRemiseModel,
@@ -230,24 +307,25 @@ def creer(*, voyageur, categorie: CategorieVehiculeModel | None, formule: str, l
           jours_hors_pays: int = 0, chauffeur_demande_id=None, **champs) -> LocationModel:
     params = ParametresLocationModel.courants()
     if not params or not active():
-        raise LocationErreur("La location de voitures n'est pas encore disponible.")
+        raise LocationErreur(t('locations.not_available_yet'))
     if formule == 'chauffeur_seul':
         categorie = None
     else:
         if categorie is None or not categories_proposees().filter(pk=categorie.pk).exists():
-            raise LocationErreur("Ce véhicule n'est plus proposé.")
+            raise LocationErreur(t('locations.vehicle_no_longer_offered'))
         if passagers > categorie.places:
-            raise LocationErreur(f"Ce véhicule accueille {categorie.places} personnes au plus.")
+            raise LocationErreur(t('locations.max_seats', count=categorie.places))
     if not (lieu_prise.actif and lieu_retour.actif):
-        raise LocationErreur("Ce lieu de remise n'est plus proposé.")
+        raise LocationErreur(t('locations.place_no_longer_offered'))
     for lieu, cle in ((lieu_prise, 'adresse_prise'), (lieu_retour, 'adresse_retour')):
         if lieu.adresse_requise and len(champs.get(cle, '').strip()) < 5:
-            raise LocationErreur(f"Indiquez l'adresse pour « {lieu.nom} ».")
-    if formule == 'sans_chauffeur' and not all(champs.get(c, '').strip() for c in ('conducteur', 'permis_numero', 'permis_pays')):
-        raise LocationErreur("Pour conduire vous-même, indiquez le nom du conducteur et son permis de conduire.")
+            raise LocationErreur(t('locations.address_for_place', place=lieu.nom))
+    if formule == 'sans_chauffeur':
+        verifier_conducteur(champs.get('conducteur', ''), champs.get('conducteur_naissance'),
+                            champs.get('permis_obtenu_le'), debut)
     if chauffeur_demande_id and (formule == 'sans_chauffeur'
                                  or chauffeur_demande_id not in {c['id'] for c in mes_chauffeurs(voyageur)}):
-        raise LocationErreur("Vous ne pouvez redemander qu'un chauffeur qui vous a déjà conduit.")
+        raise LocationErreur(t('locations.only_known_driver'))
     verifier_dates(params, debut, fin)
 
     if not paiements.reservation_possible():
@@ -255,26 +333,49 @@ def creer(*, voyageur, categorie: CategorieVehiculeModel | None, formule: str, l
     devis = chiffrer(params, categorie, formule, lieu_prise, lieu_retour, debut, fin, voyageur=voyageur,
                      jours_hors_lome=jours_hors_lome, jours_hors_pays=jours_hors_pays)
     en_ligne = paiements.paiement_actif()
-    return LocationModel.objects.create(
-        voyageur_id=voyageur.pk, categorie=categorie, formule=formule, lieu_prise=lieu_prise, lieu_retour=lieu_retour,
-        debut=debut, fin=fin, passagers=passagers, jours=devis.jours, prix_jour=devis.prix_jour,
-        frais_lieux=devis.frais_lieux, prix_chauffeur=devis.prix_chauffeur, primes=devis.primes, prix=devis.prix,
-        commission=devis.commission, part_kwaba_chauffeur=devis.part_kwaba_chauffeur, caution=devis.caution,
-        caution_en_ligne=params.caution_en_ligne and devis.caution > 0,
-        jours_hors_lome=jours_hors_lome if devis.prix_chauffeur else 0,
-        jours_hors_pays=jours_hors_pays if devis.prix_chauffeur else 0, chauffeur_demande_id=chauffeur_demande_id,
-        statut='en_attente_paiement' if en_ligne else 'confirmee',
-        expire_le=timezone.now() + paiements.delai_paiement() if en_ligne else None,
-        **champs,
-    )
+    with transaction.atomic():
+        if categorie is not None:
+            # One real vehicle (T-H3): its calendar is read under a lock, two travellers cannot book the same days
+            CategorieVehiculeModel.objects.select_for_update().filter(pk=categorie.pk).first()
+            if not disponible(categorie, debut, fin):
+                raise LocationErreur(t('locations.vehicle_unavailable'))
+        return LocationModel.objects.create(
+            voyageur_id=voyageur.pk, categorie=categorie, formule=formule, lieu_prise=lieu_prise, lieu_retour=lieu_retour,
+            debut=debut, fin=fin, passagers=passagers, jours=devis.jours, prix_jour=devis.prix_jour,
+            frais_lieux=devis.frais_lieux, prix_chauffeur=devis.prix_chauffeur, primes=devis.primes, prix=devis.prix,
+            commission=devis.commission, part_kwaba_chauffeur=devis.part_kwaba_chauffeur, caution=devis.caution,
+            caution_reduite=devis.caution_reduite, caution_en_ligne=params.caution_en_ligne and devis.caution > 0,
+            franchise=categorie.franchise if formule == 'sans_chauffeur' else None,
+            jours_hors_lome=jours_hors_lome if devis.prix_chauffeur else 0,
+            jours_hors_pays=jours_hors_pays if devis.prix_chauffeur else 0, chauffeur_demande_id=chauffeur_demande_id,
+            statut='en_attente_paiement' if en_ligne else 'confirmee', code_fin=_mobilite().code_fin(),
+            expire_le=timezone.now() + paiements.delai_paiement() if en_ligne else None,
+            **champs,
+        )
+
+
+# Rentals that hold their vehicle: waiting for a payment not expired yet, paid, assigned
+def disponible(categorie: CategorieVehiculeModel, debut: datetime, fin: datetime, *, sauf=None) -> bool:
+    """The vehicle is free from `debut` to `fin` (T-H5): no day kept by the owner, no other rental holding it."""
+    from .models import IndisponibiliteVehiculeModel
+
+    if IndisponibiliteVehiculeModel.objects.filter(categorie=categorie, debut__lte=timezone.localtime(fin).date(),
+                                                   fin__gte=timezone.localtime(debut).date()).exists():
+        return False
+    autres = (LocationModel.objects.filter(categorie=categorie, debut__lt=fin, fin__gt=debut)
+              .filter(Q(statut__in=('confirmee', 'partenaire_assigne'))
+                      | Q(statut='en_attente_paiement', expire_le__gt=timezone.now())))
+    if sauf is not None:
+        autres = autres.exclude(pk=sauf)
+    return not autres.exists()
 
 
 def demarrer_paiement(location: LocationModel, moyen: str, *, to_app: bool = False) -> str:
     """`to_app`: started from the mobile app, which the provider sends back to (ADR-041)."""
     if location.statut != 'en_attente_paiement':
-        raise paiements.PaiementErreur("Cette location n'attend pas de paiement.")
+        raise paiements.PaiementErreur(t('locations.not_awaiting_payment'))
     if location.expire_le and location.expire_le <= timezone.now():
-        raise paiements.PaiementErreur("Le délai de paiement est dépassé. Refaites la demande de location.")
+        raise paiements.PaiementErreur(t('locations.payment_time_over'))
     if location.moyen != moyen:
         location.moyen = moyen
         location.save(update_fields=['moyen'])
@@ -448,9 +549,9 @@ def annuler(location: LocationModel, par: str) -> int:
     with transaction.atomic():
         location = LocationModel.objects.select_for_update().get(pk=location.pk)
         if location.statut in ('annulee', 'terminee'):
-            raise LocationErreur("Cette location ne peut plus être annulée.")
+            raise LocationErreur(t('locations.cannot_cancel'))
         if par == 'voyageur' and location.debut <= timezone.now():
-            raise LocationErreur("La location a commencé : elle ne peut plus être annulée.")
+            raise LocationErreur(t('locations.cannot_cancel_started'))
 
         rembourse = 0
         if paiements.paiement_reussi('location', location.pk):
@@ -493,7 +594,7 @@ def retenir_caution(location: LocationModel, montant: int, motif: str, cgv_artic
         location = LocationModel.objects.select_for_update().get(pk=location.pk)
         if not location.caution_gardee:
             raise LocationErreur("Cette location n'a pas de caution gardée par Kwa-Ba.")
-        if location.statut != 'partenaire_assigne' or location.caution_restituee_le:
+        if location.statut not in ('partenaire_assigne', 'terminee') or location.caution_restituee_le:
             raise LocationErreur("La caution a déjà été restituée, ou la location n'est plus en cours.")
         if location.debut > timezone.now():
             raise LocationErreur("Le véhicule n'a pas encore été remis : rien à retenir sur la caution.")
@@ -507,11 +608,65 @@ def retenir_caution(location: LocationModel, montant: int, motif: str, cgv_artic
         except cautions.CautionErreur as exc:
             raise LocationErreur(str(exc)) from exc
         location.caution_retenue, location.caution_motif = montant, motif.strip() if montant else ''
-        location.save(update_fields=['caution_retenue', 'caution_motif'])
+        location.retenue_decidee_le = timezone.now()
+        location.save(update_fields=['caution_retenue', 'caution_motif', 'retenue_decidee_le'])
         VersementPartenaireModel.objects.filter(location=location, statut__in=('planifie', 'echoue')).update(
             **_montants_versement(location),
         )
     logger.info("Retenue de %s FCFA sur la caution de %s", montant, location.reference)
+    return location
+
+
+# --- Withholdings computed from the return check-in report (R11, F-10) ------------------------------------------
+
+def calculer_retenues(location: LocationModel, *, rendu_le: datetime, carburant_depart: int, carburant_retour: int,
+                      prix_huitieme: int = 0, dommages: int = 0, dommages_detail: str = '') -> dict:
+    """Lateness: 30 minutes allowed, then 10 % of the daily price per started hour, a whole day beyond 3 hours. Fuel:
+    missing eighths × the pump price entered, plus 2,000 F. Damage: the C5 scale or a quote. All from the settings."""
+    minutes = max(0, int((rendu_le - location.fin).total_seconds() // 60))
+    if minutes <= _parametre('retard_tolerance_minutes', 30):
+        retard = 0
+    elif minutes > _parametre('retard_seuil_journee_heures', 3) * 60:
+        retard = location.prix_jour
+    else:
+        retard = _arrondi(Decimal(location.prix_jour) * _parametre('retard_pct_heure', 10) * math.ceil(minutes / 60) / 100)
+    manque = max(0, carburant_depart - carburant_retour)
+    forfait = _parametre('carburant_forfait_service', 2000) if manque else 0
+    carburant = manque * prix_huitieme + forfait
+    total = retard + carburant + dommages
+    return {'retard': {'minutes': minutes, 'montant': retard},
+            'carburant': {'huitiemes': manque, 'prix_huitieme': prix_huitieme, 'forfait': forfait, 'montant': carburant},
+            'dommages': {'montant': dommages, 'detail': dommages_detail.strip()},
+            'total': total, 'a_retenir': min(total, location.caution_gardee)}
+
+
+def proposer_retenues(location: LocationModel, detail: dict) -> None:
+    """The owner's proposal (computed from the return report): the traveller sees it and may contest it."""
+    location.retenue_proposee, location.retenue_detail = detail['a_retenir'], detail
+    location.retenue_proposee_le = timezone.now()
+    location.save(update_fields=['retenue_proposee', 'retenue_detail', 'retenue_proposee_le'])
+
+
+def contestable_jusqu_au(location: LocationModel):
+    if not (location.retenue_proposee and location.retenue_proposee_le):
+        return None
+    return location.retenue_proposee_le + timedelta(hours=contestation_heures())
+
+
+def contester_retenue(location: LocationModel, motif: str) -> LocationModel:
+    """The traveller contests the proposed withholding within 72 h (settings); Kwa-Ba arbitrates, the deposit waits."""
+    limite = contestable_jusqu_au(location)
+    if limite is None:
+        raise LocationErreur(t('locations.nothing_to_contest'))
+    if location.retenue_contestee_le:
+        raise LocationErreur(t('locations.already_contested'))
+    if timezone.now() > limite:
+        raise LocationErreur(t('locations.contest_too_late', hours=contestation_heures()))
+    motif = ' '.join((motif or '').split())
+    if len(motif) < 10:
+        raise LocationErreur(t('locations.contest_reason'))
+    location.retenue_contestee_le, location.retenue_contestation = timezone.now(), motif[:2000]
+    location.save(update_fields=['retenue_contestee_le', 'retenue_contestation'])
     return location
 
 
@@ -533,10 +688,17 @@ def restituer_cautions() -> int:
     params = ParametresLocationModel.courants()
     limite = timezone.now() - timedelta(hours=params.restitution_caution_heures if params else 24)
     restituees = 0
-    a_restituer = LocationModel.objects.filter(
-        statut='partenaire_assigne', caution_en_ligne=True, caution__gt=0, caution_restituee_le__isnull=True,
-        fin__lte=limite,
-    ).values_list('pk', flat=True)[:50]
+    # F-10: a proposed withholding waits for Kwa-Ba's decision; a contested one for the arbitration; a withholding
+    # decided waits for the end of the contestation period
+    a_restituer = (LocationModel.objects.filter(
+        statut__in=('partenaire_assigne', 'terminee'), caution_en_ligne=True, caution__gt=0,
+        caution_restituee_le__isnull=True, fin__lte=limite,
+    ).exclude(retenue_proposee__gt=0, retenue_decidee_le__isnull=True)
+        .exclude(retenue_contestee_le__isnull=False, retenue_decidee_le__isnull=True)
+        .exclude(retenue_contestee_le__gt=F('retenue_decidee_le'))
+        .exclude(caution_retenue__gt=0, retenue_contestee_le__isnull=True,
+                 retenue_proposee_le__gt=timezone.now() - timedelta(hours=contestation_heures()))
+        .values_list('pk', flat=True)[:50])
     for pk in a_restituer:
         with transaction.atomic():
             loc = LocationModel.objects.select_for_update().get(pk=pk)
@@ -557,22 +719,24 @@ def envoyer_versements_partenaires() -> int:
         return 0
     envoyes = 0
     maintenant = timezone.now()
-    # Late cancellation: the rental is cancelled, but the kept share is still paid pro rata
-    statuts = ('partenaire_assigne', 'annulee')
+    # F-12: a finished rental (code, or confirmed by an agent); a late cancellation: the kept share, pro rata
+    statuts = ('terminee', 'annulee')
     # Online deposit: the owner is paid once the deposit is settled (any withheld amount is added)
     dus = VersementPartenaireModel.objects.filter(
-        statut='planifie', date_prevue__lte=maintenant, location__statut__in=statuts,
+        statut='planifie', date_prevue__lte=maintenant, location__statut__in=statuts, location__fin_a_confirmer=False,
     ).exclude(
         location__caution_en_ligne=True, location__caution__gt=0, location__caution_restituee_le__isnull=True,
     ).select_related('partenaire')[:50]
     for v in dus:
         p = v.partenaire
+        if owner_payout_account.holds_payout(v):
+            continue
         envoyes += paiements.envoyer_payout(
             v, mode=p.operateur_versement, numero=p.numero_versement, pays=p.pays_versement,
             email=p.email or settings.DEFAULT_FROM_EMAIL, titulaire=p.contact,
         )
     chauffeurs = VersementChauffeurLocationModel.objects.filter(
-        statut='planifie', date_prevue__lte=maintenant, location__statut__in=statuts,
+        statut='planifie', date_prevue__lte=maintenant, location__statut__in=statuts, location__fin_a_confirmer=False,
     )[:50]
     fiches = transferts.fiches_chauffeurs(v.chauffeur_id for v in chauffeurs)
     for v in chauffeurs:
@@ -587,13 +751,65 @@ def envoyer_versements_partenaires() -> int:
     for modele in (VersementPartenaireModel, VersementChauffeurLocationModel):
         for v in modele.objects.filter(statut='en_cours').exclude(payout_id='')[:50]:
             paiements.synchroniser_payout(v)
-    # Owner and driver paid: the rental is finished
-    (LocationModel.objects.filter(statut='partenaire_assigne')
-     .filter(Q(versement__isnull=False) | Q(versement_chauffeur__isnull=False))
-     .exclude(Q(versement__isnull=False) & ~Q(versement__statut__in=('envoye', 'annule')))
-     .exclude(Q(versement_chauffeur__isnull=False) & ~Q(versement_chauffeur__statut__in=('envoye', 'annule')))
-     .update(statut='terminee'))
     return envoyes
+
+
+# --- End of the rental (F-12, decision 16) ---------------------------------------------------------------------
+
+def _liberer_versements(location: LocationModel) -> None:
+    maintenant = timezone.now()
+    for modele in (VersementPartenaireModel, VersementChauffeurLocationModel):
+        modele.objects.filter(location=location, statut='planifie', date_prevue__gt=maintenant).update(date_prevue=maintenant)
+
+
+def terminer(location: LocationModel, code, *, par_agent: bool = False) -> LocationModel:
+    """The mission end code, given by the traveller at the return: « Terminée », the invoice and the payouts follow
+    (the owner's payout still waits for the deposit to be settled)."""
+    with transaction.atomic():
+        location = LocationModel.objects.select_for_update().get(pk=location.pk)
+        if location.statut != 'partenaire_assigne' or location.debut > timezone.now():
+            raise LocationErreur(t('locations.not_in_progress'))
+        if not _mobilite().code_fin_valide(location.code_fin, code):
+            raise LocationErreur(t('locations.end_code_wrong'))
+        location.statut, location.termine_le = 'terminee', timezone.now()
+        location.cloture = 'agent' if par_agent else 'code'
+        location.save(update_fields=['statut', 'termine_le', 'cloture'])
+        _liberer_versements(location)
+    return location
+
+
+def cloturer_sans_code() -> int:
+    """A rental still running `cloture_auto_heures` (24) after its planned return is closed « Terminée » with an alert
+    to the team; its payouts wait in « Versements à confirmer » (decision 16)."""
+    from . import notifications
+
+    limite = timezone.now() - timedelta(hours=_mobilite().cloture_auto_heures())
+    closes = 0
+    for location in LocationModel.objects.filter(statut='partenaire_assigne', fin__lte=limite):
+        if LocationModel.objects.filter(pk=location.pk, statut='partenaire_assigne').update(
+                statut='terminee', termine_le=timezone.now(), cloture='auto', fin_a_confirmer=True):
+            closes += 1
+            try:
+                notifications.fin_a_confirmer(location)
+            except Exception:
+                logger.exception("Alerte de clôture automatique de la location %s en échec", location.reference)
+    return closes
+
+
+def confirmer_fin(location: LocationModel, *, par_id=None, litige: str = '') -> LocationModel:
+    with transaction.atomic():
+        location = LocationModel.objects.select_for_update().get(pk=location.pk)
+        if not location.fin_a_confirmer:
+            raise LocationErreur("Cette location n'a pas de versement à confirmer.")
+        if litige.strip():
+            location.fin_litige = litige.strip()[:2000]
+            location.save(update_fields=['fin_litige'])
+            return location
+        location.fin_a_confirmer, location.fin_litige = False, ''
+        location.fin_confirmee_le, location.fin_confirmee_par_id = timezone.now(), par_id
+        location.save(update_fields=['fin_a_confirmer', 'fin_litige', 'fin_confirmee_le', 'fin_confirmee_par_id'])
+        _liberer_versements(location)
+    return location
 
 
 def passe() -> dict:
@@ -601,6 +817,7 @@ def passe() -> dict:
 
     return {
         'locations_expirees': expirer(),
+        'locations_cloturees_sans_code': cloturer_sans_code(),
         'cautions_restituees': restituer_cautions(),
         'versements_loueurs': envoyer_versements_partenaires(),
         'emails_locations': notifications.envoyer_notifications(),

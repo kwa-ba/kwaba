@@ -14,6 +14,7 @@ import EstimateurRevenus from "./EstimateurRevenus";
 import FraisMenageType from "./FraisMenageType";
 import DepositSettings, { type DepositValue } from "./DepositSettings";
 import { ChoixPosition, type PointCarte } from "@/features/carte";
+import { EvasionTeaser } from "@/features/evasion";
 import { ChampCorrige } from "@/features/correcteur";
 import Select from "@/components/ui/Select";
 import Stepper from "@/components/ui/Stepper";
@@ -247,6 +248,7 @@ export default function HebergementForm({ initial, brouillon, onSaved, onCancel 
           <input id="h-location" className={inputClass} value={form.location} onChange={set("location")} placeholder="Bè Kpota" maxLength={200} list="h-quartiers" />
           <datalist id="h-quartiers">{quartiersDe(form.city).map((q) => <option key={q} value={q} />)}</datalist>
         </div>
+        {!initial && <EvasionTeaser type={form.type} city={form.city} place={form.location} className="sm:col-span-2" />}
         <div className="sm:col-span-2">
           <label className={labelClass} htmlFor="h-repere">{t("pointRepere")}</label>
           <ChampCorrige id="h-repere" className={inputClass} valeur={form.point_repere} onValeur={setTexte("point_repere")}

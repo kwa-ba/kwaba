@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
+import { EstablishmentTermsPlaceholder } from "@/features/evasion";
 import { langueDe, metadataPage } from "@/lib/seo";
 import ContenuEn from "./en";
 import ContenuFr from "./fr";
@@ -16,5 +17,10 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function Page() {
   const locale = langueDe(await getLocale());
   const taux = await tauxCgv(locale);
-  return locale === "en" ? <ContenuEn taux={taux} /> : <ContenuFr taux={taux} />;
+  return (
+    <>
+      {locale === "en" ? <ContenuEn taux={taux} /> : <ContenuFr taux={taux} />}
+      <EstablishmentTermsPlaceholder />
+    </>
+  );
 }

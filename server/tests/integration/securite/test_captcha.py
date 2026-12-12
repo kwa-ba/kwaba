@@ -45,8 +45,16 @@ def test_cle_publique_exposee_seulement_si_actif(api_client, settings):
     assert api_client.get('/api/v1/auth/captcha/').data == {'site_key': 'site'}
 
 
-def test_connexion_refusee_sans_captcha_valide(api_client, make_user, password, turnstile):
+def test_connexion_sans_captcha_tant_qu_il_n_est_pas_demande(api_client, make_user, password, turnstile):
     user = make_user()
+    assert api_client.post(LOGIN, {'email': user.email, 'password': password}, format='json').status_code == 200
+    assert turnstile == []
+
+
+def test_connexion_refusee_sans_captcha_valide_une_fois_demande(api_client, make_user, password, turnstile):
+    user = make_user()
+    for _ in range(3):
+        api_client.post(LOGIN, {'email': user.email, 'password': 'mauvais'}, format='json')
     for jeton in (None, 'mauvais'):
         corps = {'email': user.email, 'password': password, **({'captcha': jeton} if jeton else {})}
         reponse = api_client.post(LOGIN, corps, format='json')

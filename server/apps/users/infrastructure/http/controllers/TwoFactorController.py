@@ -9,7 +9,7 @@ from shared.activity import api as activity
 from shared.securite.limites import Tentatives
 from apps.users.application.service.TwoFactorService import BACKUP
 from apps.users.domain.two_factor.exceptions import (
-    InvalidTwoFactorCode, NoPendingSetup, TwoFactorAlreadyEnabled, TwoFactorNotEnabled,
+    InvalidTwoFactorCode, NoPendingSetup, TwoFactorAlreadyEnabled, TwoFactorNotEnabled, UnreadableTwoFactorSecret,
 )
 from apps.users.infrastructure.http.refresh_lock import locked_refresh
 from apps.users.infrastructure.http.serializers.two_factor_serializers import (
@@ -28,6 +28,11 @@ NOT_ENABLED = {'detail': "La double authentification n'est pas active.", 'code':
 NO_PENDING = {'detail': "Recommencez l'activation : aucun QR code en attente.", 'code': 'no_pending_setup'}
 INVALID_CODE = {'detail': 'Code incorrect ou déjà utilisé.', 'code': 'invalid_code'}
 INVALID_SESSION = {'detail': 'Session expirée : reconnectez-vous.', 'code': 'session_invalid'}
+UNREADABLE_SECRET = {
+    'detail': 'Votre double authentification doit être réinitialisée : utilisez un code de secours '
+              'ou contactez un super admin.',
+    'code': 'two_factor_unreadable',
+}
 
 
 class IsAdminAccount(IsAuthenticated):
@@ -126,6 +131,10 @@ class TwoFactorVerifyView(APIView):
             return Response(NOT_ENABLED, status=status.HTTP_409_CONFLICT)
         except InvalidTwoFactorCode:
             return _invalid_code(request)
+        except UnreadableTwoFactorSecret:
+            # The attempt stays counted: resetting here would let backup codes be guessed without limit
+            activity.record('two_factor_unreadable', request, actor=request.user)
+            return Response(UNREADABLE_SECRET, status=status.HTTP_409_CONFLICT)
         attempts.reussite()
         activity.record('two_factor_verified', request, actor=request.user, method=method)
         if method == BACKUP:

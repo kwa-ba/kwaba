@@ -49,6 +49,11 @@ class FauxFedaPay:
         return {'id': identifiant, 'status': 'sent'}
 
 
+
+@pytest.fixture(autouse=True)
+def _publies(partenaires_publies):
+    """Not about the verification workflow: the seeded vehicles count as published (see test_workflow_mobilite)."""
+
 @pytest.fixture
 def faux(settings, monkeypatch):
     settings.FEDAPAY = FEDAPAY_TEST
@@ -78,6 +83,8 @@ def catalogue():
     berline.proprietaire, berline.prix_jour, berline.caution_jours = proprietaire, 30000, 2
     berline.exemple_modele, berline.immatriculation = 'Toyota Corolla', 'TG-5678-CD'
     berline.sans_chauffeur = berline.avec_chauffeur = berline.actif = True
+    # Self-drive (F-10): the excess and the owner's undertaking on the insurance
+    berline.franchise, berline.assurance_autre_conducteur = 150000, True
     berline.save()
     return {'berline': berline, 'aeroport': aeroport, 'livraison': livraison, 'proprietaire': proprietaire}
 
@@ -151,7 +158,8 @@ class TestCatalogue:
         devis = api_client.get(f'{LOCATIONS}devis/', q).data
         # 3 days + 2 started hours = 4 days; fees: 5,000 (airport) + 3,000 (delivery); deposit: 2 days
         assert devis == {'jours': 4, 'prix_jour': 30000, 'prix_vehicule': 120000, 'frais_lieux': 8000, 'prix_chauffeur': 0,
-                         'primes': 0, 'prix': 128000, 'caution': 60000, 'caution_en_ligne': True, 'a_payer': 188000}
+                         'primes': 0, 'prix': 128000, 'caution': 60000, 'caution_reduite': False,
+                         'caution_en_ligne': True, 'a_payer': 188000}
 
     def test_self_drive_refused_while_hidden(self, api_client, catalogue, settings):
         # Outside the launch offer: refused by the API while the switch is off
@@ -184,8 +192,17 @@ class TestReservation:
         client = client_for(make_user())
         r = client.post(LOCATIONS, _demande(catalogue, formule='sans_chauffeur'), format='json')
         assert r.status_code == 400 and 'permis' in r.data['detail']
+        # F-10 / R-08: under 23 years old, or less than 2 years of licence, refused
+        jeune = (timezone.localdate() - timedelta(days=21 * 366)).isoformat()
         r = client.post(LOCATIONS, _demande(catalogue, formule='sans_chauffeur', conducteur='Ama Kossi',
-                                            permis_numero='TG-123456', permis_pays='Togo'), format='json')
+                                            conducteur_naissance=jeune, permis_obtenu_le='2023-01-01'), format='json')
+        assert r.status_code == 400 and '23 ans' in r.data['detail']
+        recent = (timezone.localdate() - timedelta(days=365)).isoformat()
+        r = client.post(LOCATIONS, _demande(catalogue, formule='sans_chauffeur', conducteur='Ama Kossi',
+                                            conducteur_naissance='1990-01-01', permis_obtenu_le=recent), format='json')
+        assert r.status_code == 400 and '2 ans' in r.data['detail']
+        r = client.post(LOCATIONS, _demande(catalogue, formule='sans_chauffeur', conducteur='Ama Kossi',
+                                            conducteur_naissance='1990-01-01', permis_obtenu_le='2015-01-01'), format='json')
         assert r.status_code == 201 and r.data['caution'] == 60000
 
     def test_delivery_needs_an_address(self, client_for, make_user, faux, catalogue):
@@ -251,11 +268,16 @@ def test_full_cycle_owner_and_driver_payouts(client_for, make_user, faux, catalo
     vc = VersementChauffeurLocationModel.objects.get(location=loc)
     assert (vc.montant_brut, vc.commission, vc.montant) == (28000, 4000, 24000)  # 6,000 per day for the driver
     _payes(loc)
-    paiements.passe()  # envoi
-    paiements.passe()  # FedaPay confirms: paid, rental finished
-    assert sorted(p['montant'] for p in faux.payouts) == [24000, 112000]
+    paiements.passe()
+    assert faux.payouts == []  # F-12: nothing goes before the mission end code
+    LocationModel.objects.filter(pk=loc.pk).update(debut=timezone.now() - timedelta(days=3))
+    loc.refresh_from_db()
+    services.terminer(loc, loc.code_fin)  # the code the traveller gives at the return
     loc.refresh_from_db()
     assert loc.statut == 'terminee'
+    paiements.passe()  # envoi
+    paiements.passe()  # FedaPay confirms
+    assert sorted(p['montant'] for p in faux.payouts) == [24000, 112000]
 
 
 def test_driver_only_for_the_customer_s_car(client_for, make_user, faux, catalogue, chauffeur):
@@ -307,10 +329,12 @@ def test_founding_owner_and_loyal_customer(client_for, make_user, faux, catalogu
             commission=9000, statut='terminee',
         )
     r = client_for(voyageur).post(LOCATIONS, _demande(catalogue, formule='sans_chauffeur', conducteur='Ama Kossi',
-                                                      permis_numero='TG-123456', permis_pays='Togo'), format='json')
+                                                      conducteur_naissance='1990-01-01', permis_obtenu_le='2015-01-01'), format='json')
     assert r.status_code == 201, r.data
     loc = LocationModel.objects.get(pk=r.data['id'])
     assert loc.caution == 30000  # deposit halved
+    # T-H16: the halving is kept on the rental, and shown to the traveller and to the back-office
+    assert loc.caution_reduite is True and r.data['caution_reduite'] is True
     assert loc.commission == 12000  # 10 % during the Founders Programme
 
 
@@ -399,7 +423,8 @@ def test_unpaid_rental_expires(client_for, make_user, faux, catalogue):
 
 # --- Deposit paid online and kept by Kwa-Ba ---------------------------------------------------------------
 
-SANS_CHAUFFEUR = {'formule': 'sans_chauffeur', 'conducteur': 'Ama Kossi', 'permis_numero': 'TG-123456', 'permis_pays': 'Togo'}
+SANS_CHAUFFEUR = {'formule': 'sans_chauffeur', 'conducteur': 'Ama Kossi', 'conducteur_naissance': '1990-01-01',
+                  'permis_obtenu_le': '2015-01-01'}
 
 
 def photo(nom='retroviseur.jpg'):
@@ -429,12 +454,14 @@ def test_deposit_paid_online_then_refunded_minus_damages(client_for, make_user, 
     mail.outbox.clear()
     paiements.passe()
     au_loueur = next(m.body for m in mail.outbox if m.to == ['yao@test.kwaba'])
-    assert 'ne lui demandez rien' in au_loueur and 'Signalez-le à Kwa-Ba dans les 24 heures' in au_loueur
+    assert 'ne lui demandez rien' in au_loueur and 'Signalez-le à Kwa-Ba dans les 48 heures' in au_loueur
 
     # The deposit is the traveller's money, in the register from the payment (GL-13)
     assert (finance.caution('location', loc.pk)['montant'], finance.caution('location', loc.pk)['statut']) == (
         60000, 'detenue')
     loc = _vehicule_rendu(loc, heures=2)
+    services.terminer(loc, loc.code_fin)  # F-12: the owner enters the code at the return
+    loc.refresh_from_db()
     with pytest.raises(services.LocationErreur, match='pièce justificative'):
         services.retenir_caution(loc, 30000, 'Rétroviseur cassé')
     services.retenir_caution(loc, 30000, 'Rétroviseur cassé', justificatifs=[photo()])
@@ -444,7 +471,7 @@ def test_deposit_paid_online_then_refunded_minus_damages(client_for, make_user, 
     loc.refresh_from_db()
     assert loc.caution_restituee_le is None and faux.payouts == []  # reporting period not over: nothing goes out
 
-    loc = _vehicule_rendu(loc, heures=25)
+    loc = _vehicule_rendu(loc, heures=49)  # decision 13: given back 48 h after the return
     mail.outbox.clear()
     paiements.passe()
     loc.refresh_from_db()

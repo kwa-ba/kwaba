@@ -13,7 +13,7 @@ from rest_framework_simplejwt.views import TokenRefreshView
 
 from shared.securite import captcha
 from shared.activity import api as activity
-from shared.securite.limites import Tentatives, incrementer, limite_ip
+from shared.securite.limites import Tentatives, incrementer, ip_client, limite_ip
 from apps.users.api import revoquer_jetons
 from apps.users.application.dto.dto import GoogleAuthDTO, RegisterDTO, UserRole
 from apps.users.application.service.UserService import UserService
@@ -21,13 +21,18 @@ from apps.users.application.events.UserRegistered import UserRegistered
 from apps.users.application.events.PasswordResetRequested import PasswordResetRequested
 from apps.users.infrastructure.persistence.DjangoUserRepository import DjangoUserRepository
 from apps.users.infrastructure.messaging.FallbackEventBus import FallbackEventBus
+from apps.users.infrastructure.http.account_language import remember_language
+from apps.users.infrastructure.http.device import device_of
+from apps.users.infrastructure.http.login_attempts import LoginAttempts
+from apps.users.infrastructure.known_devices import recognise_device
 from apps.users.infrastructure.http.session_tokens import asks_long_session, tokens_for
 from apps.users.infrastructure.http.serializers.auth_serializers import (
     RegisterSerializer, LoginSerializer, PasswordResetConfirmSerializer, RefreshWithGracePeriodSerializer,
 )
-from apps.users.domain.exceptions import UserAlreadyExistsException, UserNotFoundException
+from apps.users.domain.exceptions import AccountAlreadyVerified, UserAlreadyExistsException, UserNotFoundException
 from apps.users.infrastructure.persistence.models import UserModel, VerificationCode
 from apps.users.infrastructure.external.GoogleAPITokenVerifier import GoogleAPITokenVerifier
+from shared.language.api import t
 
 RESEND_COOLDOWN = timedelta(seconds=60)
 # Code attempts (email verification and reset): a code is invalidated after MAX_ESSAIS_PAR_CODE failures,
@@ -35,9 +40,6 @@ RESEND_COOLDOWN = timedelta(seconds=60)
 # attempts per day out of 900,000 possible codes.
 MAX_ESSAIS_PAR_CODE = 5
 MAX_ESSAIS_PAR_HEURE = 10
-# Sign-in: 10 attempts per email address per quarter of an hour (a success resets the counter)
-MAX_ESSAIS_CONNEXION = 10
-FENETRE_CONNEXION = 15 * 60
 
 # Fingerprint computed once: checking the password even when the account does not exist evens out the response
 # time (otherwise the duration reveals which addresses have an account)
@@ -75,10 +77,20 @@ def _user_payload(user) -> dict:
     }
 
 
-def _tokens_for(user_id, request=None) -> dict:
-    """`request`: a sign-in from the mobile app gets a long session (ADR-043)."""
-    return tokens_for(UserModel.objects.get(id=user_id),
-                      long_session=request is not None and asks_long_session(request))
+def _tokens_for(user_id, request) -> dict:
+    """Opens a session on the requesting device (ADR-054). A sign-in from the mobile app gets a long session
+    (ADR-043), and its language becomes the account's (ADR-046)."""
+    remember_language(user_id)
+    return tokens_for(UserModel.objects.get(id=user_id), device_of(request),
+                      long_session=asks_long_session(request))
+
+
+def _signed_in(user_id, request, *, alert: bool = True) -> dict:
+    """Tokens of a new session, and the device token the client keeps (ADR-055), when it keeps one. `alert=False`:
+    no "new sign-in" email (the code that follows the sign-up)."""
+    payload = _tokens_for(user_id, request)
+    device_token = recognise_device(UserModel.objects.get(id=user_id), request, alert=alert)
+    return {**payload, 'device_token': device_token} if device_token else payload
 
 
 def _cle(email: str) -> str:
@@ -94,7 +106,7 @@ def _essais_code(email: str) -> Tentatives:
 def _trop_d_essais(attente: int, **extra) -> Response:
     minutes = attente // 60 + 1
     reponse = Response(
-        {'detail': f"Trop de tentatives. Réessayez dans {minutes} min.", 'retry_after': attente, **extra},
+        {'detail': t('users.too_many_attempts_minutes', minutes=minutes), 'retry_after': attente, **extra},
         status=status.HTTP_429_TOO_MANY_REQUESTS,
     )
     reponse['Retry-After'] = str(attente)
@@ -113,6 +125,13 @@ def _echec_code(email: str, vc: VerificationCode | None) -> None:
 
 def _captcha_refuse() -> Response:
     return Response({'detail': captcha.MESSAGE, 'code': 'captcha'}, status=status.HTTP_400_BAD_REQUEST)
+
+
+def _identifiants_incorrects(attempts: LoginAttempts) -> Response:
+    """Wrong email or password. `captcha_required`: the client shows the captcha for the next attempt (ADR-053)."""
+    attempts.failed()
+    return Response({'detail': t('users.invalid_credentials'), 'code': 'invalid_credentials',
+                     'captcha_required': attempts.captcha_required_next()}, status=status.HTTP_401_UNAUTHORIZED)
 
 
 class CaptchaView(APIView):
@@ -150,11 +169,12 @@ class RegisterView(APIView):
             result = _service().register(dto, FallbackEventBus(), _new_code())
         except UserAlreadyExistsException:
             if UserModel.objects.filter(email__iexact=data['email']).exists():
-                return Response({'email': ['Cette adresse email est déjà utilisée.']}, status=status.HTTP_409_CONFLICT)
-            return Response({'phone': ['Ce numéro de téléphone est déjà utilisé.']}, status=status.HTTP_409_CONFLICT)
+                return Response({'email': [t('users.email_taken')]}, status=status.HTTP_409_CONFLICT)
+            return Response({'phone': [t('users.phone_taken')]}, status=status.HTTP_409_CONFLICT)
         except IntegrityError:
-            return Response({'email': ['Ce compte existe déjà.']}, status=status.HTTP_409_CONFLICT)
+            return Response({'email': [t('users.account_exists')]}, status=status.HTTP_409_CONFLICT)
 
+        remember_language(result.id)
         activity.record('inscription', request, actor=result.id, email=str(result.email))
         return Response(_user_payload(result), status=status.HTTP_201_CREATED)
 
@@ -169,38 +189,38 @@ class LoginView(APIView):
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
         data = serializer.validated_data
-        if not captcha.valide(request.data.get('captcha')):
-            return _captcha_refuse()
-
-        # Counted before the check: simultaneous attempts cannot exceed the limit
-        essais = Tentatives(f"connexion:{_cle(data['email'])}", MAX_ESSAIS_CONNEXION, FENETRE_CONNEXION)
-        if not essais.essayer():
+        attempts = LoginAttempts(_cle(data['email']), ip_client(request))
+        if not attempts.start():
             activity.record('connexion_bloquee', request, email=data['email'])
-            return _trop_d_essais(essais.attente, code='too_many_attempts')
+            return _trop_d_essais(attempts.wait_seconds, code='too_many_attempts')
+
+        if attempts.captcha_required() and not captcha.valide(request.data.get('captcha')):
+            return Response({'detail': captcha.MESSAGE, 'code': 'captcha', 'captcha_required': True},
+                            status=status.HTTP_400_BAD_REQUEST)
 
         try:
             user = _service().find_for_authentication(data['email'])
         except UserNotFoundException:
             check_password(data['password'], _EMPREINTE_FACTICE)
             activity.record('connexion_echec', request, email=data['email'])
-            return Response({'detail': 'Identifiants invalides.'}, status=status.HTTP_401_UNAUTHORIZED)
+            return _identifiants_incorrects(attempts)
 
         if not check_password(data['password'], str(user.password_hash)):
             activity.record('connexion_echec', request, actor=user.id, email=data['email'])
-            return Response({'detail': 'Identifiants invalides.'}, status=status.HTTP_401_UNAUTHORIZED)
+            return _identifiants_incorrects(attempts)
 
         if not user.is_active:
-            return Response({'detail': 'Compte désactivé.', 'code': 'inactive'}, status=status.HTTP_403_FORBIDDEN)
+            return Response({'detail': t('users.account_disabled'), 'code': 'inactive'}, status=status.HTTP_403_FORBIDDEN)
 
         if not user.is_verified:
             return Response(
-                {'detail': "Compte non vérifié. Veuillez vérifier votre adresse email.", 'code': 'unverified_email'},
+                {'detail': t('users.email_not_verified'), 'code': 'unverified_email'},
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        essais.reussite()
+        attempts.succeeded()
         activity.record('connexion', request, actor=user.id, email=data['email'])
-        return Response({**_tokens_for(user.id, request), 'user': _user_payload(user)}, status=status.HTTP_200_OK)
+        return Response({**_signed_in(user.id, request), 'user': _user_payload(user)}, status=status.HTTP_200_OK)
 
 
 class GoogleAuthView(APIView):
@@ -210,7 +230,7 @@ class GoogleAuthView(APIView):
     def post(self, request):
         id_token = request.data.get('id_token')
         if not id_token:
-            return Response({'detail': 'id_token requis.'}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'detail': t('users.id_token_required')}, status=status.HTTP_400_BAD_REQUEST)
 
         try:
             result = _service().google_authenticate(GoogleAuthDTO(id_token=id_token), GoogleAPITokenVerifier())
@@ -218,10 +238,10 @@ class GoogleAuthView(APIView):
             return Response({'detail': str(e)}, status=status.HTTP_401_UNAUTHORIZED)
 
         if not result.is_active:
-            return Response({'detail': 'Compte désactivé.', 'code': 'inactive'}, status=status.HTTP_403_FORBIDDEN)
+            return Response({'detail': t('users.account_disabled'), 'code': 'inactive'}, status=status.HTTP_403_FORBIDDEN)
 
         activity.record('connexion_google', request, actor=result.id, email=str(result.email))
-        return Response({**_tokens_for(result.id, request), 'user': _user_payload(result)}, status=status.HTTP_200_OK)
+        return Response({**_signed_in(result.id, request), 'user': _user_payload(result)}, status=status.HTTP_200_OK)
 
 
 class VerifyEmailView(APIView):
@@ -233,7 +253,7 @@ class VerifyEmailView(APIView):
         code = str(request.data.get("code", "")).strip()
 
         if not email or not code:
-            return Response({"detail": "Email et code requis."}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"detail": t('users.email_and_code_required')}, status=status.HTTP_400_BAD_REQUEST)
 
         essais = _essais_code(email)
         if not essais.essayer():
@@ -246,20 +266,21 @@ class VerifyEmailView(APIView):
             user_id = _service().verify_email(email, code, FallbackEventBus())
         except UserNotFoundException:
             # Same response as a wrong code: which addresses have an account is not revealed
-            return Response({"detail": "Code invalide ou expiré.", "code": "invalid_code"}, status=status.HTTP_400_BAD_REQUEST)
-        except ValueError as e:
-            if 'déjà' in str(e):
-                return Response({"detail": str(e), "code": "already_verified"}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"detail": t('users.invalid_code'), "code": "invalid_code"}, status=status.HTTP_400_BAD_REQUEST)
+        except AccountAlreadyVerified:
+            return Response({"detail": t('users.already_verified'), "code": "already_verified"},
+                            status=status.HTTP_400_BAD_REQUEST)
+        except ValueError:
             _echec_code(email, vc)
-            return Response({"detail": str(e), "code": "invalid_code"}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"detail": t('users.invalid_code'), "code": "invalid_code"}, status=status.HTTP_400_BAD_REQUEST)
 
         essais.reussite()
         activity.record('email_verifie', request, actor=user_id, email=email)
         # The code proves ownership of the email: the session is opened directly
         user = _service().get_by_id(user_id)
         return Response({
-            "detail": "Compte vérifié avec succès.",
-            **_tokens_for(user_id, request),
+            "detail": t('users.account_verified'),
+            **_signed_in(user_id, request, alert=False),
             "user": _user_payload(user),
         }, status=status.HTTP_200_OK)
 
@@ -272,16 +293,16 @@ class ResendCodeView(APIView):
         email = str(request.data.get('email', '')).strip().lower()
 
         if not email:
-            return Response({'detail': 'Email requis.'}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'detail': t('users.email_required')}, status=status.HTTP_400_BAD_REQUEST)
 
-        envoye = Response({'detail': 'Code renvoyé.'}, status=status.HTTP_200_OK)
+        envoye = Response({'detail': t('users.code_resent')}, status=status.HTTP_200_OK)
         user_model = UserModel.objects.filter(email__iexact=email).first()
         if not user_model:
             # Same response as a successful sending: which addresses have an account is not revealed
             return envoye
 
         if user_model.is_verified:
-            return Response({'detail': 'Compte déjà vérifié.', 'code': 'already_verified'}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'detail': t('users.already_verified'), 'code': 'already_verified'}, status=status.HTTP_400_BAD_REQUEST)
 
         last = VerificationCode.objects.filter(user=user_model).order_by('-expires_at').first()
         if last:
@@ -289,7 +310,7 @@ class ResendCodeView(APIView):
             wait = (sent_at + RESEND_COOLDOWN - timezone.now()).total_seconds()
             if wait > 0:
                 return Response(
-                    {'detail': f'Veuillez patienter {int(wait) + 1} s avant de redemander un code.', 'retry_after': int(wait) + 1},
+                    {'detail': t('users.wait_before_new_code', seconds=int(wait) + 1), 'retry_after': int(wait) + 1},
                     status=status.HTTP_429_TOO_MANY_REQUESTS,
                 )
 
@@ -314,11 +335,11 @@ class PasswordResetRequestView(APIView):
     def post(self, request):
         email = str(request.data.get('email', '')).strip().lower()
         if not email:
-            return Response({'email': ['Email requis.']}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'email': [t('users.email_required')]}, status=status.HTTP_400_BAD_REQUEST)
 
         # Same response whether the account exists or not (no email enumeration)
         generic = Response(
-            {'detail': 'Si un compte existe pour cette adresse, un code vient de vous être envoyé.'},
+            {'detail': t('users.reset_code_sent')},
             status=status.HTTP_200_OK,
         )
 
@@ -366,7 +387,7 @@ class PasswordResetConfirmView(APIView):
             ).order_by('-expires_at').first()
         if not vc or not vc.correspond(data['code']):
             _echec_code(email, vc)
-            return Response({'code': ['Code invalide ou expiré.']}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'code': [t('users.invalid_code')]}, status=status.HTTP_400_BAD_REQUEST)
 
         user_model.set_password(data['password'])
         user_model.is_verified = True  # the code proves ownership of the email
@@ -376,7 +397,7 @@ class PasswordResetConfirmView(APIView):
         revoquer_jetons(user_model.id)
         essais.reussite()
         activity.record('mdp_reinitialise', request, actor=user_model, email=email)
-        return Response({'detail': 'Mot de passe modifié.'}, status=status.HTTP_200_OK)
+        return Response({'detail': t('users.password_reset_done')}, status=status.HTTP_200_OK)
 
 
 class RefreshView(TokenRefreshView):

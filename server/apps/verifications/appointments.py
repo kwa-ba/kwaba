@@ -4,15 +4,16 @@ from zoneinfo import ZoneInfo
 
 from django.conf import settings
 from django.db import transaction
-from django.utils import timezone
+from django.utils import formats, timezone
 
 from apps.agenda import api as agenda
 from apps.hebergements import api as hebergements
 from apps.terrain import api as terrain
 from apps.users import api as users
 
-from . import services
+from . import services, visit_checks
 from .models import VisitInvitationModel
+from shared.language.api import DEFAULT, current_language, in_language
 
 MISSION_TYPE = 'logement'
 WEEKDAYS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche']
@@ -94,13 +95,15 @@ def _waiting_since(listings: list[dict]):
 def _request(host_id, listings, start, agent_id=None):
     return agenda.BookingRequest(
         requester_id=host_id, city=listings[0]['city'], targets=_targets(listings), start=start,
-        address=listings[0]['location'] or '', agent_id=agent_id, waiting_since=_waiting_since(listings))
+        address=listings[0]['location'] or '', agent_id=agent_id, waiting_since=_waiting_since(listings),
+        extra_minutes=visit_checks.extra_minutes(c['id'] for c in listings))
 
 
 def free_slots(host, listing_ids) -> list:
     listings = _selection(host.pk, listing_ids)
     try:
-        return agenda.free_slots(listings[0]['city'], len(listings), _assigned_agent(listings))
+        return agenda.free_slots(listings[0]['city'], len(listings), _assigned_agent(listings),
+                                 extra_minutes=visit_checks.extra_minutes(c['id'] for c in listings))
     except agenda.AgendaError as exc:
         raise _from_agenda(exc) from None
 
@@ -112,8 +115,7 @@ def free_slots_to_move(host, appointment_id) -> list:
         raise _from_agenda(exc) from None
     if appointment.requester_id != host.pk:
         raise AppointmentError("Rendez-vous introuvable.", 404)
-    return agenda.free_slots(appointment.city, len(appointment.targets), appointment.agent_id,
-                             exclude=appointment.id)
+    return agenda.free_slots_to_move(appointment.id)
 
 
 def _take_missions(listing_ids, agent_id) -> None:
@@ -238,9 +240,9 @@ def remind_hosts() -> dict:
             VisitInvitationModel.objects.filter(pk=invitation.pk).update(reminded_at=now)
             host = users.compte(listing['host_id'])
             if host:
-                services._envoyer('booking_reminder', f"Réservez la visite de votre logement : {listing['name']}",
-                                  [host.email], {'first_name': host.first_name, 'listing': listing['name'],
-                                                 'url': f"{settings.FRONTEND_URL}/hote/espace/visite"})
+                services.send_to_host('booking_reminder', 'verifications.email_book_visit', host, {
+                    'first_name': host.first_name, 'listing': listing['name'],
+                    'url': f"{settings.FRONTEND_URL}/hote/espace/visite"}, name=listing['name'])
     if to_alert:
         cities = sorted({c['city'] for _, c in to_alert})
         hosts = users.comptes(c['host_id'] for _, c in to_alert)
@@ -264,7 +266,10 @@ def _listing_urls(listing_id) -> dict:
 
 
 def _when(appointment) -> str:
+    """"lundi 7/12 à 9 h" in French, "Monday 7/12 at 09:00" in English."""
     local = appointment.start.astimezone(ZoneInfo(agenda.DEFAULT_TIMEZONE))
+    if current_language() != DEFAULT:
+        return formats.date_format(local, 'l j/m \\a\\t H:i')
     return f"{WEEKDAYS[local.weekday()]} {local.day}/{local.month:02d} à {local.hour} h{local.minute:02d}".replace(' h00', ' h')
 
 
@@ -295,9 +300,11 @@ def validated_without_visit(listing: dict, admin, reason: str, keep_visit: bool)
                                   'url': f"{settings.FRONTEND_URL}/agent/agenda/{appointment.id}",
                               })
     if host:
-        services._envoyer('validated_without_visit_host', f"Votre logement est vérifié : {listing['name']}",
-                          [host.email], {'first_name': host.first_name, 'listing': listing['name'], 'visit': visit,
-                                         **_listing_urls(listing['id'])})
+        with in_language(host.language):
+            visit = {**visit, 'when': _when(appointment)} if visit else None
+        services.send_to_host('validated_without_visit_host', 'verifications.email_listing_verified', host, {
+            'first_name': host.first_name, 'listing': listing['name'], 'visit': visit,
+            **_listing_urls(listing['id'])}, name=listing['name'])
 
 
 @transaction.atomic
@@ -324,11 +331,11 @@ def post_check(user, appointment_id, compliant: bool, reason: str):
     for target in appointment.targets:
         hebergements.enregistrer_verification(target.id, False, reason)
         if host:
-            services._envoyer('annonce_refusee', f"Votre annonce n'est plus publiée : {target.title}", [host.email], {
+            services.send_to_host('annonce_refusee', 'verifications.email_listing_unpublished', host, {
                 'prenom': host.first_name, 'hebergement': target.title, 'motif': reason,
                 'url_espace': f"{settings.FRONTEND_URL}/hote/espace",
                 'url_annonce': f"{settings.FRONTEND_URL}/hebergements/{target.id}",
-            })
+            }, name=target.title)
     services._envoyer('post_check_failed', f"[Kwa-Ba] Contrôle non conforme : {appointment.title}",
                       users.emails_actifs(['admin']), {
                           'title': appointment.title, 'city': appointment.city, 'reason': reason,

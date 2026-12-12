@@ -46,6 +46,14 @@ class TestSaving:
         liste = host.get(BROUILLONS).data['results']
         assert [b['donnees'] for b in liste] == [{'name': 'Studio Bè', 'price_per_night': 25000}]
 
+    def test_draft_with_a_deposit_saved(self, host):
+        cree = host.post(BROUILLONS, {'donnees': {'name': 'Studio Bè'}}, format='json').data
+
+        reponse = host.patch(f"{BROUILLONS}{cree['id']}/", {'donnees': {'deposit_option': 'enhanced_guarantee'}}, format='json')
+
+        assert reponse.status_code == 200, reponse.data
+        assert 'guarantee_fee' in reponse.data['erreurs']
+
     def test_traveller_refused(self, client_for, make_user):
         voyageur = client_for(make_user(role='voyageur'))
 

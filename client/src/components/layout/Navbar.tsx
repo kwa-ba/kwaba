@@ -1,10 +1,11 @@
 "use client";
 
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
-import { Search, Menu, ArrowRight, LogIn, UserPlus, MessageCircle, Heart, CalendarCheck, User, LogOut, Home, ShieldCheck, Plane, Car, Users, Sparkles, HandHeart, ClipboardCheck } from "lucide-react";
+import { Search, Menu, ArrowRight, LogIn, UserPlus, MessageCircle, Heart, CalendarCheck, User, LogOut, Home, ShieldCheck, Plane, Car, Users, Sparkles, HandHeart, ClipboardCheck, ChevronDown, UserRound, Handshake } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSession, signOut } from "next-auth/react";
 import { compterNonLus } from "@/features/messaging";
+import { useProfilsPartenaire } from "@/features/mobilite";
 import { accesEspaceHote, useMoi } from "@/features/users";
 import { usePolling } from "@/lib/usePolling";
 import { useTranslations } from "next-intl";
@@ -26,8 +27,101 @@ const NAV_LINKS = [
   { href: "/transfert", label: "transferts" },
   { href: "/together", label: "together" },
   { href: "/give", label: "give" },
-  { href: "/hote", label: "devenirHote" },
 ];
+
+// Partner menu: hosts, car owners and drivers. An account already registered in a role sees its space instead.
+const CHEMINS_PARTENAIRE = ["/hote", "/auto", "/chauffeur", "/partenaire"];
+
+type LienPartenaire = { href: string; label: string; texte: string; icon: typeof Home };
+
+function useLiensPartenaire(isHost: boolean, labelHote: string, connecte: boolean): { liens: LienPartenaire[]; inscrit: boolean } {
+  const t = useTranslations("nav");
+  const { data: profils } = useProfilsPartenaire(connecte);
+  const proprietaire = !!profils?.proprietaire;
+  const chauffeur = !!profils?.chauffeur;
+  return {
+    inscrit: isHost || proprietaire || chauffeur,
+    liens: [
+      isHost
+        ? { href: "/hote/espace", label: labelHote, texte: t("partenaireLogementEspace"), icon: Home }
+        : { href: "/hote", label: t("partenaireLogement"), texte: t("partenaireLogementTexte"), icon: Home },
+      proprietaire
+        ? { href: "/auto/espace", label: t("espaceProprietaire"), texte: t("espaceProprietaireTexte"), icon: Car }
+        : { href: "/auto/inscription", label: t("partenaireVoiture"), texte: t("partenaireVoitureTexte"), icon: Car },
+      chauffeur
+        ? { href: "/chauffeur/espace", label: t("espaceChauffeur"), texte: t("espaceChauffeurTexte"), icon: UserRound }
+        : { href: "/chauffeur/inscription", label: t("partenaireChauffeur"), texte: t("partenaireChauffeurTexte"), icon: UserRound },
+    ],
+  };
+}
+
+function MenuPartenaire({ liens, inscrit }: { liens: LienPartenaire[]; inscrit: boolean }) {
+  const t = useTranslations("nav");
+  const pathname = usePathname();
+  const [ouvert, setOuvert] = useState(false);
+  const racine = useRef<HTMLDivElement>(null);
+  const bouton = useRef<HTMLButtonElement>(null);
+  const actif = CHEMINS_PARTENAIRE.some((c) => pathname === c || pathname.startsWith(`${c}/`));
+
+  useEffect(() => {
+    if (!ouvert) return;
+    const clic = (e: MouseEvent) => {
+      if (!racine.current?.contains(e.target as Node)) setOuvert(false);
+    };
+    const touche = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOuvert(false);
+        bouton.current?.focus();
+      }
+    };
+    document.addEventListener("mousedown", clic);
+    document.addEventListener("keydown", touche);
+    return () => {
+      document.removeEventListener("mousedown", clic);
+      document.removeEventListener("keydown", touche);
+    };
+  }, [ouvert]);
+
+  return (
+    <div ref={racine} className="relative">
+      <button
+        ref={bouton}
+        type="button"
+        onClick={() => setOuvert((o) => !o)}
+        aria-expanded={ouvert}
+        aria-controls="menu-partenaire"
+        className={cn("flex items-center gap-1 text-sm font-semibold whitespace-nowrap rounded-full px-3 py-1.5 border transition-colors",
+          actif || ouvert ? "border-primary text-brand bg-primary/5" : "border-primary/30 text-brand hover:border-primary hover:bg-primary/5")}
+      >
+        {t(inscrit ? "espacePartenaire" : "devenirPartenaire")}
+        <ChevronDown size={14} className={cn("transition-transform", ouvert && "rotate-180")} />
+      </button>
+      {ouvert && (
+        <div id="menu-partenaire" className="absolute right-0 top-full mt-3 w-80 rounded-2xl bg-surface border border-gray-100 shadow-xl p-2 z-50">
+          <ul>
+            {liens.map(({ href, label, texte, icon: Icon }) => (
+              <li key={href}>
+                <Link href={href} onClick={() => setOuvert(false)} className="flex items-start gap-3 rounded-xl p-3 hover:bg-gray-50 transition-colors">
+                  <span className="w-10 h-10 rounded-xl bg-primary/10 text-brand flex items-center justify-center shrink-0">
+                    <Icon size={20} />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-bold text-dark">{label}</span>
+                    <span className="block text-xs text-gray-500">{texte}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <Link href="/partenaire" onClick={() => setOuvert(false)} className="mt-1 flex items-center justify-between rounded-xl px-3 py-2.5 text-xs font-bold text-brand hover:bg-primary/5">
+            {t("partenaireTout")}
+            <ArrowRight size={14} />
+          </Link>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function SearchForm({ onDone, className, focus }: { onDone?: () => void; className?: string; focus?: boolean }) {
   const router = useRouter();
@@ -121,6 +215,7 @@ export default function Navbar() {
   const modules = useReglagesSite().data?.modules;
   const liensBarre = filtrerLiens(NAV_LINKS, modules);
   const liensMobile = <T extends { href: string }>(liens: T[]) => filtrerLiens(liens, modules);
+  const partenaire = useLiensPartenaire(isHost, labelHote, authenticated);
 
   return (
     <header className="sticky top-0 z-50 bg-background/95 backdrop-blur-sm border-b border-gray-100 shadow-xs">
@@ -148,13 +243,14 @@ export default function Navbar() {
             {liensBarre.map(({ href, label }) => (
               <Link
                 key={href}
-                href={isHost && href === "/hote" ? "/hote/espace" : href}
+                href={href}
                 className={cn("text-sm font-medium transition-colors whitespace-nowrap",
                   pathname.startsWith(href) ? "text-brand" : "text-dark hover:text-brand")}
               >
-                {isHost && href === "/hote" ? labelHote : t(label)}
+                {t(label)}
               </Link>
             ))}
+            <MenuPartenaire liens={partenaire.liens} inscrit={partenaire.inscrit} />
           </nav>
 
           <SelecteurLangue />
@@ -274,7 +370,6 @@ export default function Navbar() {
                   { href: "/profil", label: t("monProfil"), icon: User },
                 ]
               : []),
-            { href: isHost ? "/hote/espace" : "/hote", label: isHost ? labelHote : t("devenirHote"), icon: Home },
             ...(isAdmin ? [{ href: "/backoffice", label: "Back-office", icon: ShieldCheck }] : []),
           ]).map(({ href, label, icon: Icon }) => (
             <DrawerItem key={href + label}>
@@ -289,6 +384,23 @@ export default function Navbar() {
             </DrawerItem>
           ))}
         </nav>
+
+        {/* Partners: hosts, car owners and drivers */}
+        <DrawerItem className="mt-4 rounded-2xl bg-primary/5 border border-primary/15 p-2">
+          <p className="flex items-center gap-2 px-2 pt-1 pb-2 text-xs font-bold uppercase tracking-wide text-brand">
+            <Handshake size={15} /> {t(partenaire.inscrit ? "espacePartenaire" : "devenirPartenaire")}
+          </p>
+          {partenaire.liens.map(({ href, label, icon: Icon }) => (
+            <Link key={href} href={href} onClick={() => setMobileOpen(false)}
+              className={cn("flex items-center gap-3 px-3 py-3 rounded-xl text-[15px] font-medium transition-colors", pathname === href ? "bg-primary/10 text-brand" : "text-dark hover:bg-surface")}>
+              <Icon size={18} className="text-brand" />
+              {label}
+            </Link>
+          ))}
+          <Link href="/partenaire" onClick={() => setMobileOpen(false)} className="flex items-center gap-1 px-3 pt-1 pb-2 text-xs font-bold text-brand">
+            {t("partenaireTout")} <ArrowRight size={13} />
+          </Link>
+        </DrawerItem>
 
         <DrawerItem className="mt-4 flex flex-wrap gap-2">
           <SelecteurLangue complet />

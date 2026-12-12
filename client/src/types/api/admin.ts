@@ -1,4 +1,5 @@
 import type { StatutContrat, TypeContrat } from "@/features/contrats";
+import type { VisitBlocker } from "@/features/verifications";
 
 // Contrat : documentation/modules/backoffice-api.md
 
@@ -103,6 +104,8 @@ export interface AdminHebergement {
   archivee_le: string | null;
   validated_without_visit_at: string | null;
   validated_without_visit_reason: string;
+  /** Why a pending listing is not in the visit queue (ADR-064), null otherwise. */
+  visit_blocker: VisitBlocker | null;
 }
 
 export interface AdminReservation {
@@ -142,7 +145,8 @@ export interface AdminReservationDetail extends AdminReservation {
   caution: AdminStayDeposit;
 }
 
-/** Deposit of a stay (ADR-036, ADR-038): escrowed deposit or enhanced guarantee, withholding and settlement */
+/** Deposit of a stay (ADR-036, ADR-038, ADR-048): escrowed deposit or enhanced guarantee, damage claim, decision
+ * and settlement */
 export interface AdminStayDeposit {
   option: "none" | "enhanced_guarantee" | "escrow";
   montant: number;
@@ -155,6 +159,15 @@ export interface AdminStayDeposit {
   date_limite: string | null;
   document: string;
   justificatifs: number;
+  /** Amount the host claims for a damage, held while it is decided */
+  reclame: number;
+  reclamation_motif: string;
+  reclamation_avant: string | null;
+  /** Given back before the settlement: the part not claimed, then what the decision set aside */
+  deja_rendu: number;
+  part_rendue_le: string | null;
+  decidee_le: string | null;
+  contestation_avant: string | null;
 }
 
 export interface AdminAvis {
@@ -181,13 +194,16 @@ export interface AdminReviewReport {
 // --- Location de voiture (back-office) ---------------------------------------------------------
 
 export interface ReglesLocation {
-  commission_pourcent: string;
+  /** Read only: the parameter `commission_vehicule` of Finance → Paramètres (T-H10). */
+  commission_pourcent: number;
   delai_min_jours: number;
   duree_max_jours: number;
   annulation_gratuite_heures: number;
   conditions: string;
   caution_en_ligne: boolean;
   restitution_caution_heures: number;
+  /** F-11: market price range by range ({suv: [35000, 50000]}), an indication next to the price */
+  fourchettes_prix?: Record<string, [number, number]>;
 }
 
 export type CategorieExperience = "activites" | "restaurants" | "loisirs" | "sites";
@@ -218,13 +234,17 @@ export interface ExperienceAdmin {
 export interface PhotoVehicule {
   id: number;
   url: string;
+  /** One of the 8 angles of record C4 (empty: another photo) */
+  angle?: string;
 }
 
 /** Vehicle of a partner owner (historical technical name: category). */
 export interface CategorieVehicule {
   id: number;
   nom: string;
-  gamme: "citadine" | "berline" | "suv" | "4x4" | "minibus" | "utilitaire";
+  /** Range of the shared mobility referential (T-H1). */
+  gamme: string;
+  gamme_libelle?: string;
   exemple_modele: string;
   description: string;
   places: number;
@@ -235,6 +255,9 @@ export interface CategorieVehicule {
   /** The first one is the main photo. */
   photos: PhotoVehicule[];
   proprietaire: number | null;
+  proprietaire_nom?: string;
+  /** Partner drivers who drive this vehicle for the transfers (T-H2). */
+  chauffeurs?: string[];
   /** Vehicle price per day, set by the owner (without the driver). */
   prix_jour: number | null;
   sans_chauffeur: boolean;
@@ -247,6 +270,24 @@ export interface CategorieVehicule {
   annee: number | null;
   assurance_fin: string | null;
   visite_technique_fin: string | null;
+  /** Decision 15 (F-14): with an appointment, online 7 days after the end of the test */
+  visite_technique_rdv?: string | null;
+  /** Record C4 (T-H5 / T-H20) */
+  numero_chassis?: string;
+  premiere_circulation?: string | null;
+  couleur?: string;
+  kilometrage?: number | null;
+  equipements_securite?: string[];
+  km_inclus_jour?: number | null;
+  sortie_territoire?: boolean;
+  zone_prise_en_charge?: string;
+  fumeur?: boolean;
+  animaux?: boolean;
+  /** Self-drive (F-10): the excess charged to the driver (0 accepted) and the owner's undertakings on the insurance */
+  franchise?: number | null;
+  assurance_autre_conducteur?: boolean;
+  assurance_chauffeur_passagers?: boolean;
+  dossier?: import("@/features/mobilite").ResumeDossier;
   actif: boolean;
   ordre: number;
 }
@@ -260,6 +301,8 @@ export interface LieuRemise {
   frais: number;
   actif: boolean;
   ordre: number;
+  /** Single referential of the places (T-H8): this place is the airport of this IATA code */
+  aeroport_code?: string;
 }
 
 export interface Loueur {
@@ -268,6 +311,19 @@ export interface Loueur {
   contact: string;
   telephone: string;
   email: string;
+  /** Their Kwa-Ba account (decision 3: the same account may be a partner driver). Written through `compte_email`. */
+  compte?: import("@/features/mobilite").CompteLie | null;
+  compte_email?: string;
+  aussi_chauffeur?: boolean;
+  type_partenaire?: "particulier" | "entreprise";
+  rccm?: string;
+  nif?: string;
+  representant?: string;
+  titulaire_mobile_money?: string;
+  consentement?: boolean;
+  consentement_donnees_le?: string | null;
+  consentement_donnees_version?: string;
+  dossier?: import("@/features/mobilite").ResumeDossier;
   categories: number[];
   lieux: number[];
   actif: boolean;
@@ -280,6 +336,14 @@ export interface Loueur {
   nb_vehicules: number;
   /** Rate applied today: 15, 10 (founder) or 12 (Loyal Owner). */
   commission_pourcent: number | null;
+}
+
+export interface RetenuesDetail {
+  retard: { minutes: number; montant: number };
+  carburant: { huitiemes: number; prix_huitieme: number; forfait: number; montant: number };
+  dommages: { montant: number; detail: string };
+  total: number;
+  a_retenir: number;
 }
 
 export interface AdminLocation {
@@ -312,6 +376,8 @@ export interface AdminLocation {
   passagers: number;
   prix: number;
   caution: number;
+  /** Deposit halved for a loyal customer (frozen at booking). */
+  caution_reduite: boolean;
   caution_en_ligne: boolean;
   caution_retenue: number;
   caution_motif: string;
@@ -320,6 +386,22 @@ export interface AdminLocation {
   conducteur: string;
   permis_numero: string;
   permis_pays: string;
+  /** Self-drive (F-10): declared at booking; the licence is seen in original at the handover */
+  conducteur_naissance?: string | null;
+  permis_obtenu_le?: string | null;
+  permis_verifie_le?: string | null;
+  franchise?: number | null;
+  /** End of the mission (F-12): closed with the code, automatically (payouts to confirm) or by an agent */
+  termine_le?: string | null;
+  cloture?: "" | "code" | "auto" | "agent";
+  cloture_libelle?: string;
+  fin_a_confirmer?: boolean;
+  fin_litige?: string;
+  /** Withholding proposed from the return check-in report, contestable 72 h by the traveller */
+  retenues?: {
+    proposee: number; detail: RetenuesDetail | Record<string, never>; proposee_le: string | null;
+    contestable_jusqu_au: string | null; contestee_le: string | null; contestation: string; decidee_le: string | null;
+  };
   partenaire: { id: number; nom: string } | null;
   vehicule: string;
   immatriculation: string;
@@ -330,7 +412,8 @@ export interface AdminLocation {
 
 // --- Airport transfers (back-office) ---------------------------------------------------------
 
-export type CategorieTransfert = "berline" | "confort" | "van";
+/** A range of the shared mobility referential (T-H1): berline, suv, minibus… */
+export type CategorieTransfert = string;
 
 export interface AeroportAdmin {
   code: string;
@@ -339,7 +422,10 @@ export interface AeroportAdmin {
   pays: string;
   fuseau: string;
   actif: boolean;
-  tarifs: { categorie: CategorieTransfert; prix: number; actif: boolean }[];
+  /** Booking open to the travellers (the airports abroad stay closed until their prices are validated, T-H9) */
+  reservation_ouverte?: boolean;
+  /** Reference prices: departure × arrival zone × range (F-04) */
+  tarifs: { zone: string; categorie: CategorieTransfert; prix: number; actif: boolean }[];
 }
 
 export interface ChauffeurAdmin {
@@ -350,12 +436,42 @@ export interface ChauffeurAdmin {
   email: string;
   aeroports: string[];
   categorie: CategorieTransfert;
+  categorie_libelle?: string;
+  /** Every range they can drive, the main one (`categorie`) first. */
+  gammes?: CategorieTransfert[];
   vehicule: string;
   immatriculation: string;
+  /** The vehicle record they drive (module locations): it gives the range, the name and the plate (T-H2). */
+  vehicule_id?: number | null;
+  vehicule_fiche?: import("@/features/mobilite").VehiculeFiche | null;
+  /** Their Kwa-Ba account: the same account may be an owner (decision 3). Written through `compte_email`. */
+  compte?: import("@/features/mobilite").CompteLie | null;
+  compte_email?: string;
+  /** Record C4 part 2 (T-H4 / T-H18); the documents are in the record (module mobilite) */
+  date_naissance?: string | null;
+  langues?: string[];
+  types_missions?: ("transfert" | "avec_chauffeur" | "chauffeur_seul")[];
+  disponibilites?: string;
+  contact_urgence_nom?: string;
+  contact_urgence_telephone?: string;
+  /** Optional: A+, A-, B+, B-, AB+, AB-, O+, O- or inconnu; empty when not given */
+  groupe_sanguin?: "" | "A+" | "A-" | "B+" | "B-" | "AB+" | "AB-" | "O+" | "O-" | "inconnu";
+  /** F-16: optional (a district, never a precise address) */
+  quartier?: string;
+  nationalite?: string;
+  titulaire_mobile_money?: string;
+  /** Consent to the processing of the personal data (T-H22): written with `consentement: true` */
+  consentement?: boolean;
+  consentement_donnees_le?: string | null;
+  consentement_donnees_version?: string;
+  dossier?: import("@/features/mobilite").ResumeDossier;
   actif: boolean;
   /** "Excellence Driver" status: 6,500 FCFA per day instead of 6,000; follows the level, set by the quarterly review. */
   excellence: boolean;
-  niveau?: "standard" | "confirme" | "excellence";
+  niveau?: "standard" | "excellence";
+  /** Founders Programme (10 first drivers, 6 months): Excellence from fewer missions */
+  fondateur_debut?: string | null;
+  fondateur_fin?: string | null;
   niveau_libelle?: string;
   niveau_depuis?: string | null;
   /** Profile photo; without a photo validated by the team, the driver receives no ride */
@@ -364,6 +480,8 @@ export interface ChauffeurAdmin {
   pays_versement: string;
   operateur_versement: string;
   numero_versement: string;
+  /** F-15: finished missions of the review period, the figure of the review */
+  nb_missions?: number;
   nb_transferts: number;
 }
 
@@ -376,6 +494,17 @@ export interface ChoixAttribution {
 export interface AdminTransfert {
   id: string;
   reference: string;
+  /** Arrival zone, board and lodging of the driver abroad (F-04, F-08) */
+  zone?: string;
+  logement_repas?: number;
+  logement_fixe?: boolean;
+  nuitees?: number;
+  /** End of the mission (F-12): closed with the code, automatically (payouts to confirm) or by an agent */
+  termine_le?: string | null;
+  cloture?: "" | "code" | "auto" | "agent";
+  cloture_libelle?: string;
+  fin_a_confirmer?: boolean;
+  fin_litige?: string;
   statut: "en_attente_paiement" | "confirme" | "chauffeur_assigne" | "termine" | "annule";
   statut_libelle: string;
   voyageur: { nom: string; email: string };
@@ -392,6 +521,9 @@ export interface AdminTransfert {
   prix: number;
   majoration_nuit: boolean;
   chauffeur: { id: number; nom: string; telephone: string; vehicule: string } | null;
+  /** Split of the price by role, frozen at the assignment (T-H14) */
+  repartition?: { kwaba: number; chauffeur: number; proprietaire: number; prix_vehicule: number | null; jours_mission: number; nuitees: number } | null;
+  transfrontalier?: boolean;
   cree_le: string;
 }
 

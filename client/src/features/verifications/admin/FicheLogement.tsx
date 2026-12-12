@@ -6,12 +6,14 @@ import { CalendarClock, Camera, CheckCircle2, FileText, MapPin, Phone, XCircle }
 import { apiErrorMessage } from "@/lib/api";
 import { deciderVisite } from "../api";
 import { cn, formatPrice, libelleType } from "@/lib/utils";
-import Visionneuse from "@/components/ui/Visionneuse";
 import { ouvrirPiece } from "./documents";
 import { useTranslations } from "next-intl";
 import { libellePiece } from "@/features/hebergements";
+import GaleriePhotos from "./GaleriePhotos";
 import PositionSurPlace from "./PositionSurPlace";
 import { champsPosition, type PositionMesuree } from "./position";
+import GrilleProduits from "./GrilleProduits";
+import { hasGrids, verdictsComplete, verdictsToSend, type ProductGrids, type Verdicts } from "./productChecks";
 
 const PLANNED = new Intl.DateTimeFormat("fr-FR", { timeZone: "Africa/Lome", weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 
@@ -34,6 +36,8 @@ export interface Logement {
   legendes_photos?: Record<string, string>;
   modifiee_apres_verification: boolean;
   cree_le: string;
+  /** What the products ask to check at this visit (ADR-060): an Évasion offer, for example. */
+  checks?: ProductGrids;
   hote: {
     id: string;
     nom: string;
@@ -66,14 +70,15 @@ export default function FicheLogement({ logement, controlesLibelles, maxPhotos, 
   const [photos, setPhotos] = useState<File[]>([]);
   const [position, setPosition] = useState<PositionMesuree | null>(null);
   const [envoi,setEnvoi] = useState<"validee" | "refusee" | null>(null);
+  const [verdicts, setVerdicts] = useState<Verdicts>({});
+  const grilles = logement.checks ?? {};
+  // The agent is on site: every product item is judged before the listing is published
+  const verdictsDonnes = verdictsComplete(grilles, verdicts);
 
   const tPieces = useTranslations("pieces");
-  const tVisionneuse = useTranslations("visionneuse");
   // The cover also appears in the gallery: each photo only once
   const galerie = Array.from(new Set(logement.photos));
   const legende = (url: string) => (logement.legendes_photos?.[url] ? libellePiece(logement.legendes_photos[url], tPieces) : undefined);
-  // Photo open in the full-screen viewer, to go from one to the next on the phone during the visit
-  const [photoAgrandie, setPhotoAgrandie] = useState<number | null>(null);
   const toutCoche = Object.keys(controlesLibelles).every((cle) => controles[cle]);
   const piece = PIECE[logement.hote.piece.statut];
   // Verified: shown again at the visit, to compare with the person met
@@ -98,6 +103,8 @@ export default function FicheLogement({ logement, controlesLibelles, maxPhotos, 
     donnees.append("controles", JSON.stringify(controles));
     donnees.append("commentaire", commentaire);
     if (earlyVisit) donnees.append("early_reason", earlyReason);
+    // A refused listing is not published: its products' verdicts would mean nothing
+    if (decision === "validee" && hasGrids(grilles)) donnees.append("checks", JSON.stringify(verdictsToSend(verdicts)));
     photos.forEach((photo) => donnees.append("photos", photo));
     if (position) Object.entries(champsPosition(position)).forEach(([cle, valeur]) => donnees.append(cle, valeur));
     try {
@@ -145,20 +152,8 @@ export default function FicheLogement({ logement, controlesLibelles, maxPhotos, 
         {logement.point_repere && <p className="text-sm text-dark">Point de repère : {logement.point_repere}</p>}
         {logement.amenities.length > 0 && <p className="text-sm text-gray-600">Équipements annoncés : {logement.amenities.join(", ")}</p>}
         {logement.description && <p className="text-sm text-gray-600 whitespace-pre-line">{logement.description}</p>}
-        <div className="flex gap-2 overflow-x-auto pb-1">
-          {galerie.map((url, i) => (
-            <button key={url} type="button" onClick={() => setPhotoAgrandie(i)} className="group shrink-0 text-left cursor-zoom-in focus-visible:outline-hidden"
-              aria-label={tVisionneuse("agrandir", { photo: `${logement.name}, photo ${i + 1}` })}>
-              {/* Focus drawn inside the thumbnail: the scrolling row cuts what is outside */}
-              <img src={url} alt="" className="w-32 h-24 object-cover rounded-lg group-focus-visible:outline-solid group-focus-visible:outline-[3px] group-focus-visible:outline-offset-[-3px] group-focus-visible:outline-primary" />
-              {legende(url) && <span className="block text-xs text-gray-600 mt-1">{legende(url)}</span>}
-            </button>
-          ))}
-        </div>
+        <GaleriePhotos photos={galerie} nom={logement.name} legende={legende} />
       </section>
-      {photoAgrandie !== null && (
-        <Visionneuse photos={galerie} depart={photoAgrandie} nom={logement.name} legende={legende} onClose={() => setPhotoAgrandie(null)} />
-      )}
 
       <section className="bg-background rounded-2xl border border-gray-100 shadow-xs p-4 space-y-3">
         <h2 className="text-xs font-bold uppercase tracking-wide text-gray-500">Contrôles sur place</h2>
@@ -187,6 +182,8 @@ export default function FicheLogement({ logement, controlesLibelles, maxPhotos, 
         </label>
       </section>
 
+      {hasGrids(grilles) && <GrilleProduits grids={grilles} verdicts={verdicts} desactive={!peutDecider || !!envoi} onChange={setVerdicts} />}
+
       {peutDecider && earlyVisit && (
         <section className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
           <p className="flex items-start gap-2 text-sm font-semibold text-amber-900">
@@ -207,8 +204,8 @@ export default function FicheLogement({ logement, controlesLibelles, maxPhotos, 
           <button onClick={() => decider("refusee")} disabled={!!envoi} className="flex items-center justify-center gap-2 py-4 rounded-xl border border-red-200 bg-surface text-red-700 font-bold disabled:opacity-50">
             <XCircle size={18} aria-hidden /> {envoi === "refusee" ? "Envoi…" : "Refuser"}
           </button>
-          <button onClick={() => decider("validee")} disabled={!!envoi || !toutCoche || logement.hote.piece.statut === "absente" || logement.hote.piece.statut === "refusee"}
-            title={toutCoche ? undefined : "Cochez tous les contrôles pour valider"}
+          <button onClick={() => decider("validee")} disabled={!!envoi || !toutCoche || !verdictsDonnes || logement.hote.piece.statut === "absente" || logement.hote.piece.statut === "refusee"}
+            title={!toutCoche ? "Cochez tous les contrôles pour valider" : !verdictsDonnes ? "Donnez un verdict pour chaque offre à contrôler" : undefined}
             className="flex items-center justify-center gap-2 py-4 rounded-xl bg-primary text-white font-bold disabled:opacity-40">
             <CheckCircle2 size={18} aria-hidden /> {envoi === "validee" ? "Envoi…" : "Valider et publier"}
           </button>

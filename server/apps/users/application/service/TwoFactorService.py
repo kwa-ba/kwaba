@@ -10,7 +10,7 @@ from datetime import datetime
 from apps.users.application.ports.TwoFactorPorts import OneTimePasswords, SecretCipher, TwoFactorRepository
 from apps.users.domain.two_factor.codes import backup_code, current_step, is_totp_code, matching_step, new_backup_codes
 from apps.users.domain.two_factor.exceptions import (
-    InvalidTwoFactorCode, NoPendingSetup, TwoFactorAlreadyEnabled, TwoFactorNotEnabled,
+    InvalidTwoFactorCode, NoPendingSetup, TwoFactorAlreadyEnabled, TwoFactorNotEnabled, UnreadableTwoFactorSecret,
 )
 
 TOTP, BACKUP = 'totp', 'backup'
@@ -59,7 +59,12 @@ class TwoFactorService:
             raise TwoFactorAlreadyEnabled()
         if not (record and record.pending_secret):
             raise NoPendingSetup()
-        step = self._matching_step(self._cipher.decrypt(record.pending_secret), code)
+        try:
+            pending_secret = self._cipher.decrypt(record.pending_secret)
+        except UnreadableTwoFactorSecret as exc:
+            # Encrypted with a former key: a new QR code is all it takes
+            raise NoPendingSetup() from exc
+        step = self._matching_step(pending_secret, code)
         if step is None:
             raise InvalidTwoFactorCode()
         codes = new_backup_codes()
@@ -68,7 +73,9 @@ class TwoFactorService:
         return codes
 
     def verify(self, user_id: uuid.UUID, code: str) -> str:
-        """TOTP code (never twice the same step) or backup code (used once). Returns TOTP or BACKUP."""
+        """TOTP code (never twice the same step) or backup code (used once). Returns TOTP or BACKUP.
+
+        A TOTP code raises UnreadableTwoFactorSecret if the secret cannot be decrypted; backup codes still work."""
         record = self._repository.get(user_id)
         if not (record and record.enabled_at):
             raise TwoFactorNotEnabled()

@@ -5,6 +5,7 @@ from functools import cached_property
 from django.db import models
 
 from .operateurs import OPERATEUR_CHOICES, PAYS_CHOICES
+from .payout_change_models import PayoutAccountChangeModel  # noqa: F401  (re-exported: one place for the models)
 
 
 class ProfilVersementModel(models.Model):

@@ -42,7 +42,9 @@ export default function Versements() {
   const colonnes: Colonne<VersementPartenaire>[] = [
     { titre: "Bénéficiaire", cellule: (v) => (
       <span className="block min-w-0"><strong>{v.beneficiaire || "—"}</strong>
-        <span className="block text-xs text-muted">{v.categorie} · {v.objet}</span></span>
+        <span className="block text-xs text-muted">{v.categorie} · {v.objet}</span>
+        {v.titulaire_different && <span className="block text-xs text-amber-700">Titulaire Mobile Money : {v.titulaire}</span>}
+        {v.changement_numero_le && <span className="block text-xs text-amber-700">Nouveau numéro à partir du {formatDate(v.changement_numero_le)}</span>}</span>
     ), masquerMobile: true },
     { titre: "Prévu le", cellule: (v) => (
       <span className={cn("whitespace-nowrap", v.en_retard && "text-red-700 font-semibold")}>{formatDate(v.date_prevue)}{v.en_retard && " · en retard"}</span>

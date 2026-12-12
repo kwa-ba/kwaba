@@ -1,0 +1,8 @@
+{% autoescape off %}Bonjour,
+
+{{ piece }} de {{ partenaire }} : fin de validité le {{ echeance }}, dans {{ jours }} jour{{ jours|pluralize }}.
+
+Envoyez la nouvelle pièce à Kwa-Ba avant cette date (ou déposez-la dans le back-office, Mobilité). Sans elle, {{ partenaire }} sera suspendu automatiquement le jour de l'échéance : plus de location ni de course.
+
+Kwa-Ba
+{% endautoescape %}

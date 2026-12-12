@@ -1,0 +1,18 @@
+{% autoescape off %}Hello {{ first_name }},
+
+The Mobile Money number that receives your Kwa-Ba payouts has just been changed.
+
+Previous number: {{ ancien }}
+New number: {{ nouveau }}
+In use from: {{ date_effet }}
+
+For your security, the new number is only used after {{ heures }} hours. Your planned payouts wait until then.
+
+If it was you, there is nothing to do.
+
+If it was not you, someone is using your account. This link cancels the change and closes every session of your account (it is valid for 24 hours):
+
+It was not me: {{ url }}
+
+The Kwa-Ba team
+{% endautoescape %}

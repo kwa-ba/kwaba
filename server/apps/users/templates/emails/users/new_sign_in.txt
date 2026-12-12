@@ -1,0 +1,15 @@
+{% autoescape off %}Bonjour {{ first_name }},
+
+Votre compte Kwa-Ba vient d'être ouvert depuis un appareil que nous ne connaissions pas.
+
+Appareil : {{ device }}
+Heure : {{ time }} (heure de Lomé)
+
+Si c'était vous, il n'y a rien à faire.
+
+Si ce n'était pas vous, quelqu'un connaît peut-être votre mot de passe. Ce lien ferme toutes les sessions de votre compte, puis vous choisirez un nouveau mot de passe (il est valable {{ hours }} heures) :
+
+Ce n'était pas moi : {{ url }}
+
+L'équipe Kwa-Ba
+{% endautoescape %}

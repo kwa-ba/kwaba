@@ -24,6 +24,9 @@ export interface DevisSejour {
   guarantee_fee: number;
   guarantee_cover: number;
   total: number;
+  /** Minimum stay for this arrival day, and whether the stay is shorter (prices by period, ADR-051) */
+  sejour_min?: number;
+  sejour_trop_court?: boolean;
 }
 
 export interface ConfigPaiement {
@@ -57,8 +60,16 @@ export interface DepositRules {
   rounding: number;
   /** The enhanced guarantee covers damages up to this multiple of its fee. */
   guarantee_multiple: number;
+  /** Damage procedure (terms of sale 13.6): deposit given back after `restitution_hours`, host's claim within
+   * `host_claim_hours`, customer's reply within `customer_reply_hours`, contestation within `contest_days`. */
+  restitution_hours?: number;
+  host_claim_hours?: number;
+  customer_reply_hours?: number;
+  contest_days?: number;
   /** Option c open to the hosts (off until FedaPay confirms an escrow without fees). */
   escrow_open: boolean;
+  /** Option b open to the hosts (a switch to close it quickly if the CIMA lawyer asks). */
+  guarantee_open: boolean;
 }
 
 export type StatutPaiement = "en_attente" | "reussi" | "echoue" | "annule";
@@ -76,6 +87,23 @@ export interface ProfilVersement {
   numero: string;
   titulaire: string;
   mis_a_jour_le?: string;
+  /** New number confirmed, waiting for its delay before it serves (ADR-056) */
+  changement_en_attente?: ChangementVersement | null;
+}
+
+export interface ChangementVersement {
+  operateur: string;
+  numero_masque: string;
+  titulaire: string;
+  effective_at: string;
+}
+
+/** A new payout number is confirmed by the password, or by an emailed code for an account without one. */
+export type MethodeConfirmation = "password" | "code";
+
+export interface ConfirmationIdentite {
+  password?: string;
+  code?: string;
 }
 
 export type StatutVersement = "planifie" | "en_cours" | "envoye" | "echoue";

@@ -37,6 +37,25 @@ export interface WeeklySlot {
   end: string;
 }
 
+/** A city typed by hosts on their listings (ADR-022: an agent covers exact names). */
+export interface ListingCity {
+  name: string;
+  waiting: number;
+}
+
+export interface TimeSlot {
+  start: string;
+  end: string;
+}
+
+/** A day of a dated week (ADR-066): its real slots, and whether an exception moves it away from the weekly slots. */
+export interface DatedDay {
+  day: string;
+  slots: TimeSlot[];
+  custom: boolean;
+  past: boolean;
+}
+
 export interface AvailabilityException {
   id: number;
   day: string;
@@ -140,6 +159,7 @@ export interface AgendaSettingsValues {
   decision_alert_hours: number;
   host_reminder_days: number;
   host_alert_days: number;
+  evasion_offer_minutes: number;
 }
 
 export interface AgendaSettings {

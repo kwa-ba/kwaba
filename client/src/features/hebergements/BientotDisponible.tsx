@@ -13,6 +13,7 @@ import { apiErrorMessage } from "@/lib/api";
 import { EVENEMENT, lireConsentement } from "@/lib/consentement";
 import { filtrerLiens, useReglagesSite } from "@/lib/site";
 import { useFormat } from "@/lib/format";
+import { useLocationOuverte } from "@/features/locations";
 
 // Old key that kept the window from coming back: cleared from the browsers that still have it
 const ANCIENNE_CLE = "kwaba_bientot_ferme";
@@ -99,6 +100,7 @@ export default function BientotDisponible() {
   const aucunLogement = useAucunLogement();
   const { data: reglages, isFetched: reglagesLus } = useReglagesSite();
   const modules = reglages?.modules;
+  const locationOuverte = useLocationOuverte();
   const banniereCookies = !!reglages?.mesure_audience;
   const [ouverte, setOuverte] = useState(false);
   // Client-side rendering only (portal): no mismatch with the server HTML
@@ -157,7 +159,10 @@ export default function BientotDisponible() {
     { href: "/transfert", icone: Plane, libelle: t("transfert") },
     { href: "/location", icone: Car, libelle: t("location") },
     { href: "/give", icone: HandHeart, libelle: t("give") },
-  ].filter((s) => filtrerLiens([s], modules).length > 0);
+  ]
+    // « Déjà disponible » only for what can really be booked: rental needs its published vehicles, as on /location
+    .filter((s) => s.href !== "/location" || locationOuverte)
+    .filter((s) => filtrerLiens([s], modules).length > 0);
 
   return createPortal(
     <AnimatePresence>

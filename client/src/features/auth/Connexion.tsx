@@ -6,7 +6,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { signIn } from "next-auth/react";
 import { useSearchParams } from "next/navigation";
 import AuthShell from "./AuthShell";
-import GoogleButton from "./GoogleButton";
+import FournisseursConnexion from "./FournisseursConnexion";
 import Captcha, { type CaptchaHandle } from "./Captcha";
 import FormField from "@/components/ui/FormField";
 import { safeCallback } from "@/lib/redirection";
@@ -26,6 +26,8 @@ function LoginForm() {
   const [unverified, setUnverified] = useState(false);
   const [captcha, setCaptcha] = useState<string | null>(null);
   const [captchaRequis, setCaptchaRequis] = useState(false);
+  // The captcha is only shown once the API asks for it, after 3 failures (ADR-053 of kwaba)
+  const [captchaAffiche, setCaptchaAffiche] = useState(false);
   // Button enabled once the page is ready (JavaScript loaded): an earlier click would send the form without it
   const [pret, setPret] = useState(false);
   useEffect(() => {
@@ -65,7 +67,11 @@ function LoginForm() {
       // The captcha token can only be used once
       captchaRef.current?.reset();
       if (res.code === "captcha") {
+        setCaptchaAffiche(true);
         setError(t("captchaRequis"));
+      } else if (res.code === "invalid_credentials_captcha") {
+        setCaptchaAffiche(true);
+        setError(t("identifiantsIncorrects"));
       } else if (res.code === "unverified_email") {
         setUnverified(true);
         setError(t("nonVerifie"));
@@ -98,7 +104,7 @@ function LoginForm() {
         </div>
       )}
 
-      <GoogleButton label={t("continuerGoogle")} callbackUrl={callbackUrl} onError={setError} />
+      <FournisseursConnexion mode="connexion" callbackUrl={callbackUrl} onError={setError} />
 
       <form method="post" className="space-y-5" onSubmit={handleSubmit}>
         {error && (
@@ -139,7 +145,9 @@ function LoginForm() {
           </div>
         </div>
 
-        <Captcha ref={captchaRef} onToken={setCaptcha} onActif={() => setCaptchaRequis(true)} />
+        {captchaAffiche && (
+          <Captcha ref={captchaRef} onToken={setCaptcha} onActif={() => setCaptchaRequis(true)} />
+        )}
 
         <button
           type="submit"

@@ -3,10 +3,12 @@
 import { useTranslations } from "next-intl";
 import { ArrowRight, Send } from "lucide-react";
 import { Link } from "@/i18n/navigation";
-import { Motif, TuileFlottante } from "./Decor";
+import { Motif, TuileFlottante } from "@/components/assistant/Decor";
+import { HostInvitation } from "@/features/evasion";
 
-/** End of the wizard: what happens now, so that the wait for the agent's visit is not a surprise. */
-export default function AnnonceEnvoyee() {
+/** End of the wizard: what happens now, so that the wait for the agent's visit is not a surprise, and the Evasion
+ * collections the new listing could join (ADR-063). */
+export default function AnnonceEnvoyee({ annonceId }: { annonceId?: string }) {
   const t = useTranslations("assistantHote.envoyee");
   return (
     <div className="relative overflow-hidden min-h-dvh bg-light-muted flex flex-col items-center justify-center gap-6 px-6 py-10 text-center">
@@ -23,6 +25,7 @@ export default function AnnonceEnvoyee() {
             </li>
           ))}
         </ol>
+        {annonceId && <HostInvitation listingId={annonceId} moment="after_creation" className="mt-6" />}
       </div>
       <Link href="/hote/espace" className="relative inline-flex items-center gap-2 px-7 py-3.5 rounded-2xl bg-primary text-white font-bold shadow-button hover:bg-primary-600">
         {t("espace")} <ArrowRight size={18} aria-hidden />

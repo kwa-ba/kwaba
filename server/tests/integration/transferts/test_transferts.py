@@ -52,7 +52,7 @@ def faux(settings, monkeypatch):
 @pytest.fixture
 def chauffeur():
     c = ChauffeurModel.objects.create(photo_validee=True, 
-        prenom='Komi', nom='Ablodé', telephone='+228 90 11 22 33', email='komi@test.kwaba', categorie='confort',
+        prenom='Komi', nom='Ablodé', telephone='+228 90 11 22 33', email='komi@test.kwaba', categorie='suv',
         vehicule='Toyota RAV4 grise', immatriculation='TG-1234-AB',
         pays_versement='TG', operateur_versement='togocel', numero_versement='90112233',
     )
@@ -88,12 +88,16 @@ def test_aeroports_de_lancement_et_devis():
     aeroports = api.get(f'{TRANSFERTS}aeroports/').data
     codes = {a['code'] for a in aeroports}
     # "From" price of each vehicle, shown before the traveller chooses
-    assert next(a for a in aeroports if a['code'] == 'LFW')['prix'] == {'berline': 10000, 'confort': 15000, 'van': 25000}
-    assert {'LFW', 'COO', 'OUA', 'NIM', 'BKO'} <= codes
+    # T-H1: the ranges of the mobility referential; the former codes stay for the published mobile app
+    assert next(a for a in aeroports if a['code'] == 'LFW')['prix'] == {
+        'berline': 10000, 'suv': 15000, 'minibus': 25000, 'confort': 15000, 'van': 25000}
+    # The airports abroad stay closed until their real prices are validated (T-H9)
+    assert 'LFW' in codes and not codes & {'COO', 'OUA', 'NIM', 'BKO'}
 
     jour = api.get(f'{TRANSFERTS}devis/', {'aeroport': 'LFW', 'arrivee': _arrivee(), 'passagers': 4, 'bagages': 2}).data
     prix = {o['categorie']: (o['prix'], o['disponible']) for o in jour['options']}
-    assert prix == {'berline': (10000, False), 'confort': (15000, True), 'van': (25000, True)}
+    assert prix == {'berline': (10000, False), 'suv': (15000, True), 'minibus': (25000, True)}
+    assert {o['nom'] for o in jour['options']} == {'Berline', 'SUV', 'Minibus'}  # one word per range, « SUV » everywhere
 
     # Same price at night (surcharge removed)
     nuit = api.get(f'{TRANSFERTS}devis/', {'aeroport': 'LFW', 'arrivee': _arrivee(heure='23:40')}).data
@@ -101,6 +105,13 @@ def test_aeroports_de_lancement_et_devis():
 
 
 def test_heure_saisie_dans_le_fuseau_de_l_aeroport(client_for, make_user, faux):
+    from apps.transferts.models import AeroportModel
+
+    from apps.transferts.models import TarifTransfertModel
+
+    AeroportModel.objects.filter(pk='COO').update(reservation_ouverte=True)  # opened by the team
+    # F-05: with its own price to Togo (the prices copied on Lomé are gone)
+    TarifTransfertModel.objects.filter(aeroport_id='COO', zone='grand_lome').update(actif=True, prix=30000)
     client = client_for(make_user())
     r = client.post(TRANSFERTS, _payload(aeroport='COO', arrivee=_arrivee(heure='14:30')), format='json')
     assert r.status_code == 201, r.data
@@ -153,11 +164,15 @@ def test_cycle_complet_paiement_attribution_versement(client_for, make_user, fau
     v = VersementChauffeurModel.objects.get(transfert=t)
     assert (v.montant, v.commission) == (8500, 1500)
     VersementChauffeurModel.objects.filter(pk=v.pk).update(date_prevue=timezone.now() - timedelta(minutes=1))
-    paiements.passe()  # envoi
-    paiements.passe()  # FedaPay confirms: paid, ride finished
-    assert faux.payouts[0]['mode'] == 'togocel' and faux.payouts[0]['montant'] == 8500
+    paiements.passe()
+    assert faux.payouts == []  # F-12: nothing goes before the mission end code
+    t.refresh_from_db()
+    services.terminer(t, t.code_fin)  # the driver enters the code the traveller gives them
     t.refresh_from_db()
     assert t.statut == 'termine'
+    paiements.passe()  # envoi
+    paiements.passe()  # FedaPay confirms
+    assert faux.payouts[0]['mode'] == 'togocel' and faux.payouts[0]['montant'] == 8500
 
 
 def test_annulation_gratuite_plus_de_24h(client_for, make_user, faux, chauffeur):

@@ -1,4 +1,4 @@
-"""Public site settings: module switches, legal numbers and audience measurement (settings.MODULES,
+"""Public site settings: module switches (and the seaside zones open with Evasion), legal numbers and audience measurement (settings.MODULES,
 settings.MENTIONS_LEGALES, settings.SOCIETE_EN_FORMATION and settings.GOOGLE_ANALYTICS_ID).
 
 They come from the API environment, so a restart of the API is enough to change them: the website reads them from

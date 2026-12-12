@@ -21,6 +21,7 @@ import { EQUIPEMENTS_PRINCIPAUX, IDS_EQUIPEMENTS, estRegle, useEquipements } fro
 import { CarteResultats } from "@/features/carte";
 import { useFormat } from "@/lib/format";
 import { ICONES_TYPES, TYPES_LOGEMENT } from "@/components/hebergement/TypeLogement";
+import { EvasionFilters, OfferCardBadges, clearedEvasionParams, evasionParams, useEvasionOffers } from "@/features/evasion";
 
 const SORTS = [
   { id: "", label: "pertinence" },
@@ -72,7 +73,10 @@ function RechercheContent() {
     setPriceMax(searchParams.get("price_max") ?? "");
   }, [searchParams]);
 
-  const pushParams = (patch: Partial<Record<(typeof FILTER_KEYS)[number], string>>) => {
+  // Kwa-Ba Évasion: its collection, zone and field filters (f_<field>) go to the API as they are
+  const evasion = evasionParams(searchParams);
+
+  const pushParams = (patch: Partial<Record<(typeof FILTER_KEYS)[number], string>> | Record<string, string>) => {
     const next = new URLSearchParams(searchParams.toString());
     for (const [k, v] of Object.entries(patch)) {
       if (v) next.set(k, v);
@@ -100,7 +104,7 @@ function RechercheContent() {
     queryFn: async () => {
       const query: Record<string, string> = {};
       for (const k of FILTER_KEYS) if (params[k]) query[k] = params[k];
-      return chercherHebergements(query);
+      return chercherHebergements({ ...query, ...evasion });
     },
     enabled: status !== "loading",
   });
@@ -116,7 +120,8 @@ function RechercheContent() {
     const suivants = equipements.includes(id) ? equipements.filter((e) => e !== id) : [...equipements, id];
     pushParams({ equipements: suivants.join(",") });
   };
-  const activeCount = [params.type, params.sort, params.price_min, params.price_max, params.petit_dejeuner].filter(Boolean).length + equipements.length;
+  const activeCount = [params.type, params.sort, params.price_min, params.price_max, params.petit_dejeuner, evasion.evasion_collection].filter(Boolean).length + equipements.length;
+  const { data: offresEvasion } = useEvasionOffers(results.map((h) => h.id));
   const grille = cn("grid grid-cols-1 sm:grid-cols-2 gap-5", !carte && "xl:grid-cols-3");
 
   const typesChips = (
@@ -174,6 +179,8 @@ function RechercheContent() {
         />
       </div>
 
+      <EvasionFilters search={searchParams} onChange={pushParams} />
+
       <label className="flex items-center gap-3 cursor-pointer">
         <input type="checkbox" className="accent-primary w-5 h-5" checked={params.petit_dejeuner === "inclus"}
           onChange={(e) => pushParams({ petit_dejeuner: e.target.checked ? "inclus" : "" })} />
@@ -194,7 +201,7 @@ function RechercheContent() {
 
       {activeCount > 0 && (
         <button
-          onClick={() => { setPriceMin(""); setPriceMax(""); pushParams({ type: "", sort: "", price_min: "", price_max: "", petit_dejeuner: "", equipements: "" }); }}
+          onClick={() => { setPriceMin(""); setPriceMax(""); pushParams({ type: "", sort: "", price_min: "", price_max: "", petit_dejeuner: "", equipements: "", ...clearedEvasionParams(searchParams) }); }}
           className="w-full text-sm font-semibold text-gray-500 hover:text-brand"
         >
           {t("effacerFiltres")}
@@ -313,8 +320,9 @@ function RechercheContent() {
                 <section aria-labelledby="liste-resultats" className={grille}>
                   <h2 id="liste-resultats" className="sr-only">{t("listeResultats")}</h2>
                   {results.map((h) => (
-                    <div key={h.id} onMouseEnter={carte ? () => setSurvol(h.id) : undefined} onMouseLeave={carte ? () => setSurvol(null) : undefined}>
+                    <div key={h.id} className="relative" onMouseEnter={carte ? () => setSurvol(h.id) : undefined} onMouseLeave={carte ? () => setSurvol(null) : undefined}>
                       <PropertyCard property={h} query={stayQuery} />
+                      <OfferCardBadges offers={offresEvasion?.[h.id]} />
                     </div>
                   ))}
                 </section>

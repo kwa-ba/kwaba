@@ -1,0 +1,7 @@
+{
+  "captcha": "Confirm that you are not a robot (tick the box), then try again.",
+  "image_not_allowed": "Image not allowed: use a photo uploaded to Kwa-Ba.",
+  "app_update_required": "Update Kwa-Ba to continue.",
+  "password_breached": "This password has appeared in a data breach, choose another one.",
+  "password_breached_help": "Your password must not appear in a known data breach."
+}

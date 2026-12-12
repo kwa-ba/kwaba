@@ -21,7 +21,7 @@ class Event:
 
 
 def escape(text: str) -> str:
-    return (text.replace('\\', '\\\\').replace(';', '\;').replace(',', '\\,')
+    return (text.replace('\\', '\\\\').replace(';', '\\;').replace(',', '\\,')
             .replace('\r\n', '\n').replace('\r', '\n').replace('\n', '\\n'))
 
 

@@ -2,6 +2,12 @@ import type { TwoFactorStatus } from "@/types/api/admin";
 
 export type GateScreen = "loading" | "open" | "setup" | "code";
 
+/** The guard waits only for the first read of the session. useSession().update(), which sends the code, also sets the
+ * status to "loading": blanking the page then would remove the code screen and lose its error message. */
+export function waitsForSession(sessionStatus: string, hasSession: boolean): boolean {
+  return sessionStatus === "loading" && !hasSession;
+}
+
 /** Which screen the back-office guard shows. The API stays the only judge: an unreadable status opens the page,
  * whose requests are refused if the second factor is missing. */
 export function gateScreen({ isAdmin, loading, status, now }: {
@@ -33,6 +39,17 @@ export function groupKey(secret: string): string {
 /** Only digits, at most 6: what the code field keeps of what is typed or pasted. */
 export function onlyDigits(value: string): string {
   return value.replace(/\D/g, "").slice(0, 6);
+}
+
+/** A code ready to send: 6 digits of the app, or the 8 characters of a backup code. */
+export function isComplete(code: string, backup: boolean): boolean {
+  return backup ? code.replace(/-/g, "").length === 8 : code.length === 6;
+}
+
+/** Sent without the button as soon as the last character is typed or pasted: only when the code has just become
+ * complete, and never while a code is on its way (no double sending when typing fast). */
+export function sendsByItself(previous: string, next: string, backup: boolean, sending: boolean): boolean {
+  return !sending && isComplete(next, backup) && !isComplete(previous, backup);
 }
 
 /** Backup code being typed, in capitals, letters, digits and dash only. */

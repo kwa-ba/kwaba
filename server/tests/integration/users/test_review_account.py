@@ -17,7 +17,7 @@ PASSWORD = 'Relecture-Kwaba-2026!'
 @pytest.fixture
 def run(monkeypatch):
     def _run(password=PASSWORD, email=EMAIL):
-        monkeypatch.setenv(create_review_account.PASSWORD_VARIABLE, password)
+        monkeypatch.setenv(create_review_account.VARIABLE_ENVIRONNEMENT, password)
         out = StringIO()
         call_command('create_review_account', email, stdout=out)
         return out.getvalue()
@@ -69,7 +69,7 @@ def test_a_weak_password_is_refused(run):
 
 
 def test_the_typed_password_must_be_confirmed(monkeypatch):
-    monkeypatch.delenv(create_review_account.PASSWORD_VARIABLE, raising=False)
+    monkeypatch.delenv(create_review_account.VARIABLE_ENVIRONNEMENT, raising=False)
     answers = iter([PASSWORD, 'autre-chose'])
     monkeypatch.setattr(create_review_account.getpass, 'getpass', lambda prompt: next(answers))
 
@@ -78,7 +78,7 @@ def test_the_typed_password_must_be_confirmed(monkeypatch):
 
 
 def test_a_typed_and_confirmed_password_is_used(monkeypatch, api_client):
-    monkeypatch.delenv(create_review_account.PASSWORD_VARIABLE, raising=False)
+    monkeypatch.delenv(create_review_account.VARIABLE_ENVIRONNEMENT, raising=False)
     monkeypatch.setattr(create_review_account.getpass, 'getpass', lambda prompt: PASSWORD)
 
     call_command('create_review_account', EMAIL, stdout=StringIO())
