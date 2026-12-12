@@ -111,9 +111,16 @@ function creerFormats(langueFormat: "fr" | "en") {
     /** Where room is tight (prices on the map): "45 000 F" or "69 €". */
     formatPrixCourt: (price: number | string) => (deviseCourante === "XOF" ? formatFcfa(price).replace(/FCFA$/, "F") : formatPrice(price)),
 
-    formatDate(d: string, opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" }) {
+    /** Date only: toLocaleDateString throws on timeStyle, so the type refuses it (use formatDateTime). */
+    formatDate(d: string, opts: Omit<Intl.DateTimeFormatOptions, "timeStyle"> = { day: "numeric", month: "short", year: "numeric" }) {
       if (!d) return "-";
       return new Date(d).toLocaleDateString(locale, opts);
+    },
+
+    /** "2 nov. 2026, 14:30" / "2 Nov 2026, 14:30". */
+    formatDateTime(d: string) {
+      if (!d) return "-";
+      return new Date(d).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
     },
 
     /** "samedi 2 novembre à 14 h 30" / "Saturday 2 November at 14:30" from the ticket time

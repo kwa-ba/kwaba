@@ -27,6 +27,12 @@ describe("formats", () => {
     expect(formats("en").formatDate("")).toBe("-");
   });
 
+  it("formats date and time in the requested language", () => {
+    expect(formats("fr").formatDateTime("2026-11-02T14:30:00")).toBe("2 nov. 2026, 14:30");
+    expect(formats("en").formatDateTime("2026-11-02T14:30:00")).toBe("2 Nov 2026, 14:30");
+    expect(formats("fr").formatDateTime("")).toBe("-");
+  });
+
   it("date de vol lisible", () => {
     expect(formats("fr").dateVol("2026-11-02T14:30")).toBe("lundi 2 novembre à 14 h 30");
     expect(formats("en").dateVol("2026-11-02T14:30")).toBe("Monday 2 November at 14:30");

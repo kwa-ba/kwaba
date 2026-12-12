@@ -140,6 +140,7 @@ class AgendaSettingsModel(models.Model):
     decision_alert_hours = models.PositiveSmallIntegerField(default=2)
     host_reminder_days = models.PositiveSmallIntegerField(default=2)
     host_alert_days = models.PositiveSmallIntegerField(default=3)
+    evasion_offer_minutes = models.PositiveSmallIntegerField(default=20)
     updated_at = models.DateTimeField(null=True, blank=True)
     updated_by_id = models.UUIDField(null=True, blank=True)
 

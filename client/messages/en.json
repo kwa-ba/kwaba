@@ -150,7 +150,21 @@
     "mesFavoris": "My favourites",
     "fermerMenu": "Close menu",
     "location": "Car hire",
-    "maCandidature": "My application"
+    "maCandidature": "My application",
+    "devenirPartenaire": "Become a partner",
+    "partenaireLogement": "Rent out my home",
+    "partenaireLogementTexte": "Free listing, verification visit",
+    "partenaireVoiture": "List my car",
+    "partenaireVoitureTexte": "Rentals and airport transfers",
+    "partenaireChauffeur": "Become a driver",
+    "partenaireChauffeurTexte": "Missions paid by Mobile Money",
+    "partenaireTout": "All about partners",
+    "espacePartenaire": "Partner space",
+    "partenaireLogementEspace": "My home, my bookings",
+    "espaceProprietaire": "My car owner space",
+    "espaceProprietaireTexte": "My vehicles, rentals and earnings",
+    "espaceChauffeur": "My driver space",
+    "espaceChauffeurTexte": "My missions, record and earnings"
   },
   "logo": {
     "accueil": "Kwa-Ba, home"
@@ -268,9 +282,6 @@
         "texte": "You have time to report a problem before the host is paid."
       }
     },
-    "devenezHote": "Become a Kwa-Ba host",
-    "devenezHoteTexte": "Earn extra income by sharing your home and show travellers your region.",
-    "commencer": "Get started",
     "confiance": {
       "verifies": "Hosts checked on site",
       "paiement": "Mobile Money or card",
@@ -309,10 +320,31 @@
       "titre": "They stayed with Kwa-Ba",
       "texte": "Reviews left only after a real stay."
     },
-    "hoteChiffres": {
-      "gratuit": "Free listing",
-      "agent": "Visit by a Kwa-Ba agent",
-      "versement": "Paid 24 h after arrival"
+    "partenaires": {
+      "surtitre": "Kwa-Ba partners",
+      "titre": "Earn with Kwa-Ba",
+      "texte": "Your home, your car or your driving skills: join a network of verified partners and welcome travellers from all over the world.",
+      "logement": {
+        "titre": "I have a home",
+        "texte": "Share it with travellers: you set your prices and your calendar.",
+        "cta": "Become a host"
+      },
+      "voiture": {
+        "titre": "I have a car",
+        "texte": "Rent it out with or without a driver, or for airport transfers.",
+        "cta": "List my car"
+      },
+      "chauffeur": {
+        "titre": "I'm a driver",
+        "texte": "Drive Kwa-Ba travellers: airport transfers and chauffeured rentals.",
+        "cta": "Become a driver"
+      },
+      "atouts": {
+        "inscription": "Free online sign-up",
+        "verification": "Profile checked by our team",
+        "versements": "Payouts by Mobile Money"
+      },
+      "toutSavoir": "All about partners"
     }
   },
   "auth": {
@@ -789,7 +821,13 @@
       "candidature": "My application",
       "candidatureTexte": "Pick up where you left off",
       "appareils": "My devices",
-      "appareilsTexte": "See and sign out your sessions"
+      "appareilsTexte": "See and sign out your sessions",
+      "espaceProprietaire": "Car owner space",
+      "espaceProprietaireTexte": "Your vehicles, rentals and earnings",
+      "espaceChauffeur": "Driver space",
+      "espaceChauffeurTexte": "Your missions, record and earnings",
+      "devenirPartenaire": "Become a partner",
+      "devenirPartenaireTexte": "List your car or become a driver"
     },
     "verifie": "Email confirmed",
     "membreDepuis": "Member since {date}",
@@ -1631,7 +1669,6 @@
     "contacterNom": "Contact {nom}",
     "verification": {
       "enAttente": "Awaiting verification",
-      "enAttenteAide": "Once your identity is verified, you choose the slot of a Kwa-Ba agent's visit yourself. Travellers will see the listing after that visit.",
       "refusee": "Declined",
       "refuseeAide": "Fix this, then save the listing: it will be checked again.",
       "verifiee": "Verified",
@@ -2995,86 +3032,9 @@
     }
   },
   "evasion": {
-    "collection": "Seaside",
     "badge": "All inclusive",
-    "zones": {
-      "lome_beach": "Lomé beach",
-      "baguida": "Baguida",
-      "avepozo": "Avépozo",
-      "agbodrafo": "Agbodrafo / Lake Togo",
-      "aneho": "Aného"
-    },
-    "views": {
-      "sea": "Sea view",
-      "lagoon": "Lagoon view",
-      "garden": "Garden view"
-    },
-    "boards": {
-      "room_only": {
-        "name": "Room only",
-        "description": "Accommodation only"
-      },
-      "breakfast": {
-        "name": "Bed and breakfast",
-        "description": "Nights and breakfast"
-      },
-      "half_board": {
-        "name": "Half board",
-        "description": "Nights, breakfast and dinner"
-      },
-      "full_board": {
-        "name": "Full board",
-        "description": "Nights and three meals"
-      },
-      "all_inclusive": {
-        "name": "All inclusive",
-        "description": "Nights, meals and the establishment's activities"
-      }
-    },
-    "groups": {
-      "activities": "Activities",
-      "comfort": "Comfort",
-      "food": "Food and drinks"
-    },
-    "inclusions": {
-      "pool_access": "Pool access",
-      "sun_loungers": "Sun loungers",
-      "kayak": "Kayak",
-      "paddle": "Paddle board",
-      "pedal_boat": "Pedal boat",
-      "beach_volleyball": "Beach volleyball",
-      "water_sports_initiation": "Water sports introduction",
-      "beach_gear": "Beach gear on loan",
-      "dj_night": "DJ night",
-      "bonfire": "Bonfire",
-      "kids_club": "Kids club",
-      "spa": "Spa",
-      "airport_transfer": "Airport transfer",
-      "beach_shuttle": "Beach shuttle",
-      "air_conditioning": "Air conditioning",
-      "daily_housekeeping": "Daily housekeeping",
-      "wifi": "Wi-Fi",
-      "wristband": "All-inclusive wristband",
-      "seafood_table": "Seafood table d'hôte",
-      "beach_barbecue": "Beach barbecue",
-      "sunset_cocktail": "Sunset cocktail",
-      "private_dinner": "Private dinner",
-      "drinks": "Drinks"
-    },
-    "included": {
-      "title": "What is included",
-      "byEstablishment": "Everything included is provided by the establishment and part of its price."
-    },
     "safety": {
       "title": "Swimming safety",
-      "supervisedBeach": "Supervised beach",
-      "pool": "Pool",
-      "rules": "Swimming rules",
-      "answers": {
-        "yes": "Yes",
-        "no": "No",
-        "unknown": "Not stated"
-      },
       "warning": "The sea can be dangerous on the Togolese coast: only swim where and when the establishment says you can."
     },
     "price": {
@@ -3084,37 +3044,95 @@
     "filters": {
       "zone": "Area",
       "allZones": "All areas",
-      "view": "View",
-      "allViews": "All views",
-      "board": "Board",
-      "allBoards": "All boards"
+      "collection": "Kwa-Ba Évasion",
+      "noCollection": "All listings",
+      "any": "Any",
+      "yes": "Yes",
+      "no": "No"
     },
     "host": {
-      "link": "Seaside",
-      "title": "Board & inclusions",
-      "subtitle": "\"Seaside\" collection",
-      "unavailable": "The \"Seaside\" collection is not open yet.",
-      "zone": "Coastal area",
-      "view": "View",
-      "noView": "Not stated",
-      "board": "Board",
-      "breakfastHint": "A board with breakfast requires the listing to say breakfast is \"included\".",
-      "inclusions": "What is included",
-      "inclusionsHint": "Only what your establishment provides itself and includes in its price.",
-      "poolHint": "The pool is ticked in the listing's amenities.",
-      "rulesPlaceholder": "E.g.: lifeguards from 9 am to 6 pm, red flag: no swimming.",
-      "priceHint": "The price stays the listing's: enter the price of the board there.",
+      "link": "Kwa-Ba Evasion",
+      "title": "Kwa-Ba Evasion",
+      "subtitle": "Offer your listing in a collection: your answers are checked by a Kwa-Ba agent.",
+      "unavailable": "Kwa-Ba Evasion is not open yet.",
+      "zone": "Area of your listing",
+      "zoneHint": "We did not recognise the listing's city: choose the area it is in.",
+      "chooseZone": "Choose an area",
+      "maxCollections": "A listing may join at most {max} collections.",
+      "nothingToJoin": "No collection is open for this listing in its area for now.",
+      "start": "Offer",
+      "resume": "Resume",
+      "edit": "Edit",
+      "full": "Your listing has already joined the maximum number of collections.",
+      "propose": "Send for checking",
       "save": "Save",
-      "remove": "Remove from \"Seaside\"",
-      "removeQuestion": "Remove this listing from the \"Seaside\" collection?",
-      "saved": "Board saved",
-      "removed": "Listing removed from \"Seaside\"",
+      "keepDraft": "Keep as draft",
+      "draftSaved": "Draft saved",
+      "saved": "Answers saved",
+      "remove": "Remove from \"{collection}\"",
+      "removeQuestion": "Remove this listing from the \"{collection}\" collection?",
+      "removed": "Listing removed from \"{collection}\"",
       "removedTitle": "Removed by the Kwa-Ba team",
-      "removedText": "This board has not been shown in the \"Seaside\" collection since {date}. Reason: \"{motif}\". You may correct it, then write to us to have it back."
+      "removedText": "This offer has not been shown in its collection since {date}. Reason: \"{motif}\". You may correct it, then write to us to have it back.",
+      "missing": "{count, plural, one {# item missing} other {# items missing}}",
+      "disqualified": "With this answer, the listing cannot join \"{collection}\".",
+      "phoneCode": "Country code",
+      "phoneIncomplete": "Incomplete number: 8 digits after the +228 code.",
+      "yes": "Yes",
+      "no": "No",
+      "required": "required",
+      "document": "Document",
+      "removeFile": "Remove the file",
+      "uploading": "Uploading…",
+      "maxFiles": "{max, plural, one {# file at most} other {# files at most}}",
+      "documentPrivate": "Seen only by you and the Kwa-Ba team",
+      "checkNote": "Agent's note: \"{note}\"",
+      "status": {
+        "declared": "Waiting to be checked",
+        "verified": "Checked by a Kwa-Ba agent",
+        "non_compliant": "Not compliant"
+      },
+      "recheck": {
+        "remote": "new remote check",
+        "visit": "new check at a visit"
+      },
+      "review": {
+        "title": "To review",
+        "type_not_accepted": "The collection no longer accepts the listing's type.",
+        "zone_closed": "The area is no longer open for this collection.",
+        "zone_changed": "The listing moved to another area.",
+        "form_changed": "The collection's form changed: complete or correct your answers."
+      }
     },
     "terms": {
       "title": "Kwa-Ba Évasion: liability and insurance of the establishment",
       "toBeCompleted": "To be completed: under review by our lawyer."
+    },
+    "offer": {
+      "title": "Kwa-Ba Évasion · {collection}",
+      "yes": "Yes",
+      "no": "No",
+      "hostNotes": "Host's notes",
+      "hostNotesHint": "Written by the host: nothing here is included in the price unless they say so.",
+      "checked": "Commitments checked by a Kwa-Ba agent"
+    },
+    "notice": {
+      "info": "Good to know",
+      "vigilance": "Caution"
+    },
+    "invite": {
+      "title": "Your place can join Kwa-Ba Évasion",
+      "titleAfterCreation": "Recommended last step: Kwa-Ba Évasion",
+      "duringCreation": "A selection of stays Kwa-Ba puts forward to travellers, with a badge on your listing. You will answer a few questions right after sending the listing; the agent will check them during the visit.",
+      "afterCreation": "A selection of stays Kwa-Ba puts forward to travellers, with a badge on your listing. Answer now: the agent will check your answers during the same visit as your listing.",
+      "hostSpace": "A selection of stays Kwa-Ba puts forward to the travellers looking for them, with a badge on your listing. The agent checks your answers on site.",
+      "join": "Put my listing forward",
+      "upToTwo": "Your place can join up to 2 collections: one offer and a few questions per collection."
+    },
+    "info": {
+      "label": "What is Kwa-Ba Évasion?",
+      "text": "Kwa-Ba Évasion offers stays by the sea, in nature or around local traditions. What the host promises for this offer (access, board, facilities…) was checked on site by a Kwa-Ba agent.",
+      "hostText": "Kwa-Ba Évasion gathers stays by the sea, in nature or around local traditions. Joining a collection gives your listing a badge and shows it when travellers look for this kind of stay. You answer a few questions (access, board, facilities…); a Kwa-Ba agent checks them during the visit of your place. Your listing stays online even without a collection."
     }
   },
   "pro": {
@@ -3738,5 +3756,32 @@
     "nouveauMotDePasse": "Choose a new password",
     "visuelTitre": "Your account stays yours",
     "visuelTexte": "One click cuts off anyone who signed in in your place."
+  },
+  "encartPartenaire": {
+    "titre": "Are you a driver or do you own a car?",
+    "texte": "Join Kwa-Ba partners: missions and rentals paid by Mobile Money.",
+    "cta": "Become a partner"
+  },
+  "visitStep": {
+    "candidature_refusee": {
+      "text": "Your host application was not accepted: the visit cannot be scheduled. Write to us if you think this is a mistake."
+    },
+    "identite_absente": {
+      "text": "Send your identity document (at the top of this page): you will choose the time of a Kwa-Ba agent's visit once it is checked."
+    },
+    "identite_en_controle": {
+      "text": "Your identity document is being checked. You will then choose the time of a Kwa-Ba agent's visit."
+    },
+    "identite_refusee": {
+      "text": "Your identity document was refused: send a new one at the top of this page so that the visit can be scheduled."
+    },
+    "contrat_non_signe": {
+      "text": "Your identity is verified. Sign your host agreement: you can then choose the time of the visit.",
+      "action": "Sign the agreement"
+    },
+    "ready": {
+      "text": "Your listing waits for a Kwa-Ba agent's visit: book or check its time. It will be visible to travellers after this visit.",
+      "action": "See the visit"
+    }
   }
 }

@@ -1,7 +1,9 @@
+import { useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, ChevronRight, Home, IdCard, Images, MapPin, UserRound, XCircle } from "lucide-react";
+import { AlarmClock, CheckCircle2, ChevronRight, Home, Hourglass, IdCard, Images, MapPin, UserRound, XCircle } from "lucide-react";
 import { urlMission, type MissionResume, type TypeMission } from "../hooks";
 import { cn, formatDate } from "@/lib/utils";
+import { urgence } from "./urgence";
 
 const ICONES: Record<TypeMission, typeof Home> = { logement: Home, piece: IdCard, photos: Images };
 
@@ -30,7 +32,15 @@ export default function CarteMission({ mission, action, historique }: {
           <span>{historique ? "Le " : ""}{formatDate(mission.date)}</span>
           {mission.etiquette && !historique && <span className="text-gray-400">{mission.etiquette}</span>}
         </span>
+        {!historique && mission.echeance && <Urgence echeance={mission.echeance} enRetard={!!mission.en_retard} />}
         {etat && <Etat etat={etat} historique={historique} />}
+        {!historique && etat?.attente && (
+          <span className={cn("inline-flex items-center gap-1 mt-1.5 ml-1.5 text-xs font-bold rounded-full px-2 py-0.5",
+            etat.attente.a_relancer ? "bg-amber-50 text-amber-800" : "bg-blue-50 text-blue-800")}>
+            <Hourglass size={12} aria-hidden />
+            {etat.attente.a_relancer ? "À relancer" : `En attente · relance le ${formatDate(etat.attente.relance_le, { day: "numeric", month: "short" })}`}
+          </span>
+        )}
       </span>
     </>
   );
@@ -49,6 +59,19 @@ export default function CarteMission({ mission, action, historique }: {
         {action}
       </div>
     </article>
+  );
+}
+
+/** Deadline of a mission: red once passed, amber in the last 24 hours, grey before. */
+function Urgence({ echeance, enRetard }: { echeance: string; enRetard: boolean }) {
+  // Time the card was shown; `en_retard` from the server stays the reference when the list is fetched again
+  const [maintenant] = useState(() => Date.now());
+  const { ton, texte } = urgence(echeance, enRetard, maintenant);
+  return (
+    <span className={cn("inline-flex items-center gap-1 mt-1.5 mr-1.5 text-xs font-bold rounded-full px-2 py-0.5",
+      ton === "retard" ? "bg-red-50 text-red-700" : ton === "bientot" ? "bg-amber-50 text-amber-800" : "bg-gray-100 text-gray-600")}>
+      <AlarmClock size={12} aria-hidden /> {texte}
+    </span>
   );
 }
 

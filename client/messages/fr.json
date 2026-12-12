@@ -150,7 +150,21 @@
     "mesFavoris": "Mes favoris",
     "fermerMenu": "Fermer le menu",
     "location": "Location de voiture",
-    "maCandidature": "Ma candidature"
+    "maCandidature": "Ma candidature",
+    "devenirPartenaire": "Devenir partenaire",
+    "partenaireLogement": "Louer mon logement",
+    "partenaireLogementTexte": "Publication gratuite, visite de vérification",
+    "partenaireVoiture": "Proposer ma voiture",
+    "partenaireVoitureTexte": "Location et transferts aéroport",
+    "partenaireChauffeur": "Devenir chauffeur",
+    "partenaireChauffeurTexte": "Missions payées par Mobile Money",
+    "partenaireTout": "Tout savoir sur les partenaires",
+    "espacePartenaire": "Espace partenaire",
+    "partenaireLogementEspace": "Mon logement, mes réservations",
+    "espaceProprietaire": "Mon espace propriétaire",
+    "espaceProprietaireTexte": "Mes véhicules, mes locations, mes revenus",
+    "espaceChauffeur": "Mon espace chauffeur",
+    "espaceChauffeurTexte": "Mes missions, mon dossier, mes revenus"
   },
   "logo": {
     "accueil": "Kwa-Ba, accueil"
@@ -268,9 +282,6 @@
         "texte": "Vous avez le temps de signaler un problème avant que l'hôte ne soit payé."
       }
     },
-    "devenezHote": "Devenez hôte Kwa-Ba",
-    "devenezHoteTexte": "Gagnez un revenu complémentaire en partageant votre logement et faites découvrir votre région.",
-    "commencer": "Commencer maintenant",
     "confiance": {
       "verifies": "Hôtes vérifiés sur place",
       "paiement": "Mobile Money ou carte",
@@ -309,10 +320,31 @@
       "titre": "Ils ont séjourné avec Kwa-Ba",
       "texte": "Des avis laissés uniquement après un séjour réel."
     },
-    "hoteChiffres": {
-      "gratuit": "Publication gratuite",
-      "agent": "Visite d'un agent Kwa-Ba",
-      "versement": "Versement 24 h après l'arrivée"
+    "partenaires": {
+      "surtitre": "Partenaires Kwa-Ba",
+      "titre": "Gagnez avec Kwa-Ba",
+      "texte": "Votre logement, votre voiture ou votre volant : rejoignez un réseau de partenaires vérifiés et recevez des voyageurs du monde entier.",
+      "logement": {
+        "titre": "J'ai un logement",
+        "texte": "Partagez-le avec des voyageurs : vous fixez vos prix et votre calendrier.",
+        "cta": "Devenir hôte"
+      },
+      "voiture": {
+        "titre": "J'ai une voiture",
+        "texte": "Louez-la avec ou sans chauffeur, ou pour les transferts aéroport.",
+        "cta": "Proposer ma voiture"
+      },
+      "chauffeur": {
+        "titre": "Je suis chauffeur",
+        "texte": "Conduisez les voyageurs Kwa-Ba : transferts aéroport et locations avec chauffeur.",
+        "cta": "Devenir chauffeur"
+      },
+      "atouts": {
+        "inscription": "Inscription gratuite en ligne",
+        "verification": "Dossier vérifié par notre équipe",
+        "versements": "Versements par Mobile Money"
+      },
+      "toutSavoir": "Tout savoir sur les partenaires"
     }
   },
   "auth": {
@@ -789,7 +821,13 @@
       "candidature": "Ma candidature",
       "candidatureTexte": "Reprenez là où vous en étiez",
       "appareils": "Mes appareils",
-      "appareilsTexte": "Voir et déconnecter vos sessions"
+      "appareilsTexte": "Voir et déconnecter vos sessions",
+      "espaceProprietaire": "Espace propriétaire",
+      "espaceProprietaireTexte": "Vos véhicules, vos locations et vos revenus",
+      "espaceChauffeur": "Espace chauffeur",
+      "espaceChauffeurTexte": "Vos missions, votre dossier et vos revenus",
+      "devenirPartenaire": "Devenir partenaire",
+      "devenirPartenaireTexte": "Proposez votre voiture ou devenez chauffeur"
     },
     "verifie": "Email confirmé",
     "membreDepuis": "Membre depuis {date}",
@@ -1631,7 +1669,6 @@
     "contacterNom": "Contacter {nom}",
     "verification": {
       "enAttente": "En attente de vérification",
-      "enAttenteAide": "Une fois votre identité vérifiée, vous choisirez vous-même le créneau de la visite d'un agent Kwa-Ba. L'annonce sera visible des voyageurs après cette visite.",
       "refusee": "Refusée",
       "refuseeAide": "Corrigez ce point puis enregistrez l'annonce : elle repassera en vérification.",
       "verifiee": "Vérifiée",
@@ -2995,86 +3032,9 @@
     }
   },
   "evasion": {
-    "collection": "Bord de mer",
     "badge": "Tout compris",
-    "zones": {
-      "lome_beach": "Lomé-plage",
-      "baguida": "Baguida",
-      "avepozo": "Avépozo",
-      "agbodrafo": "Agbodrafo / lac Togo",
-      "aneho": "Aného"
-    },
-    "views": {
-      "sea": "Vue mer",
-      "lagoon": "Vue lagune",
-      "garden": "Vue jardin"
-    },
-    "boards": {
-      "room_only": {
-        "name": "Nuitée sèche",
-        "description": "Hébergement seul"
-      },
-      "breakfast": {
-        "name": "Petit-déjeuner",
-        "description": "Nuits et petit-déjeuner"
-      },
-      "half_board": {
-        "name": "Demi-pension",
-        "description": "Nuits, petit-déjeuner et dîner"
-      },
-      "full_board": {
-        "name": "Pension complète",
-        "description": "Nuits et trois repas"
-      },
-      "all_inclusive": {
-        "name": "Tout compris",
-        "description": "Nuits, repas et activités de l'établissement"
-      }
-    },
-    "groups": {
-      "activities": "Activités",
-      "comfort": "Confort",
-      "food": "Restauration"
-    },
-    "inclusions": {
-      "pool_access": "Accès piscine",
-      "sun_loungers": "Transats",
-      "kayak": "Kayak",
-      "paddle": "Paddle",
-      "pedal_boat": "Pédalo",
-      "beach_volleyball": "Beach-volley",
-      "water_sports_initiation": "Initiation nautique",
-      "beach_gear": "Prêt de matériel de plage",
-      "dj_night": "Soirée DJ",
-      "bonfire": "Feu de camp",
-      "kids_club": "Mini-club",
-      "spa": "Spa",
-      "airport_transfer": "Transfert aéroport",
-      "beach_shuttle": "Navette plage",
-      "air_conditioning": "Climatisation",
-      "daily_housekeeping": "Ménage quotidien",
-      "wifi": "Wi-Fi",
-      "wristband": "Bracelet tout compris",
-      "seafood_table": "Table d'hôte fruits de mer",
-      "beach_barbecue": "Barbecue de plage",
-      "sunset_cocktail": "Cocktail au coucher du soleil",
-      "private_dinner": "Dîner privatif",
-      "drinks": "Boissons"
-    },
-    "included": {
-      "title": "Ce qui est inclus",
-      "byEstablishment": "Tout ce qui est inclus est assuré par l'établissement et compris dans son prix."
-    },
     "safety": {
       "title": "Sécurité baignade",
-      "supervisedBeach": "Plage surveillée",
-      "pool": "Piscine",
-      "rules": "Consignes de baignade",
-      "answers": {
-        "yes": "Oui",
-        "no": "Non",
-        "unknown": "Non précisé"
-      },
       "warning": "La mer peut être dangereuse sur le littoral togolais : baignez-vous seulement aux endroits et heures indiqués par l'établissement."
     },
     "price": {
@@ -3084,37 +3044,95 @@
     "filters": {
       "zone": "Zone",
       "allZones": "Toutes les zones",
-      "view": "Vue",
-      "allViews": "Toutes les vues",
-      "board": "Formule",
-      "allBoards": "Toutes les formules"
+      "collection": "Kwa-Ba Évasion",
+      "noCollection": "Toutes les annonces",
+      "any": "Indifférent",
+      "yes": "Oui",
+      "no": "Non"
     },
     "host": {
-      "link": "Bord de mer",
-      "title": "Formule & inclus",
-      "subtitle": "Collection « Bord de mer »",
-      "unavailable": "La collection « Bord de mer » n'est pas encore ouverte.",
-      "zone": "Zone du littoral",
-      "view": "Vue",
-      "noView": "Non précisée",
-      "board": "Formule",
-      "breakfastHint": "Une formule avec petit-déjeuner demande que l'annonce indique le petit-déjeuner « inclus ».",
-      "inclusions": "Ce qui est inclus",
-      "inclusionsHint": "Seulement ce que votre établissement assure lui-même et comprend dans son prix.",
-      "poolHint": "La piscine se coche dans les équipements de l'annonce.",
-      "rulesPlaceholder": "Ex. : baignade surveillée de 9 h à 18 h, drapeau rouge : baignade interdite.",
-      "priceHint": "Le prix reste celui de l'annonce : saisissez-y le prix de la formule.",
+      "link": "Kwa-Ba Évasion",
+      "title": "Kwa-Ba Évasion",
+      "subtitle": "Proposez votre annonce dans une collection : vos réponses sont vérifiées par un agent Kwa-Ba.",
+      "unavailable": "Kwa-Ba Évasion n'est pas encore ouvert.",
+      "zone": "Zone de votre annonce",
+      "zoneHint": "Nous n'avons pas reconnu la ville de l'annonce : choisissez la zone où elle se trouve.",
+      "chooseZone": "Choisir une zone",
+      "maxCollections": "Une annonce peut rejoindre au plus {max} collections.",
+      "nothingToJoin": "Aucune collection n'est ouverte pour cette annonce dans sa zone pour le moment.",
+      "start": "Proposer",
+      "resume": "Reprendre",
+      "edit": "Modifier",
+      "full": "Votre annonce a déjà atteint le nombre maximal de collections.",
+      "propose": "Envoyer pour vérification",
       "save": "Enregistrer",
-      "remove": "Retirer du « Bord de mer »",
-      "removeQuestion": "Retirer cette annonce de la collection « Bord de mer » ?",
-      "saved": "Formule enregistrée",
-      "removed": "Annonce retirée du « Bord de mer »",
+      "keepDraft": "Garder le brouillon",
+      "draftSaved": "Brouillon enregistré",
+      "saved": "Réponses enregistrées",
+      "remove": "Retirer de « {collection} »",
+      "removeQuestion": "Retirer cette annonce de la collection « {collection} » ?",
+      "removed": "Annonce retirée de « {collection} »",
       "removedTitle": "Retirée par l'équipe Kwa-Ba",
-      "removedText": "Cette formule n'apparaît plus dans la collection « Bord de mer » depuis le {date}. Motif : « {motif} ». Vous pouvez la corriger ; écrivez-nous ensuite pour qu'elle y revienne."
+      "removedText": "Cette offre n'apparaît plus dans sa collection depuis le {date}. Motif : « {motif} ». Vous pouvez la corriger ; écrivez-nous ensuite pour qu'elle y revienne.",
+      "missing": "{count, plural, one {Il manque # élément} other {Il manque # éléments}}",
+      "disqualified": "Avec cette réponse, l'annonce ne peut pas rejoindre « {collection} ».",
+      "phoneCode": "Indicatif",
+      "phoneIncomplete": "Numéro incomplet : 8 chiffres après l'indicatif +228.",
+      "yes": "Oui",
+      "no": "Non",
+      "required": "obligatoire",
+      "document": "Document",
+      "removeFile": "Retirer le fichier",
+      "uploading": "Envoi en cours…",
+      "maxFiles": "{max, plural, one {# fichier au plus} other {# fichiers au plus}}",
+      "documentPrivate": "Visible seulement par vous et l'équipe Kwa-Ba",
+      "checkNote": "Note de l'agent : « {note} »",
+      "status": {
+        "declared": "En attente de vérification",
+        "verified": "Vérifiée par un agent Kwa-Ba",
+        "non_compliant": "Non conforme"
+      },
+      "recheck": {
+        "remote": "nouvelle vérification à distance",
+        "visit": "nouvelle vérification à la visite"
+      },
+      "review": {
+        "title": "À revoir",
+        "type_not_accepted": "Le type de l'annonce n'est plus accepté par la collection.",
+        "zone_closed": "La zone n'est plus ouverte pour cette collection.",
+        "zone_changed": "L'annonce a changé de zone.",
+        "form_changed": "Le formulaire de la collection a changé : complétez ou corrigez vos réponses."
+      }
     },
     "terms": {
       "title": "Kwa-Ba Évasion : responsabilité et assurance de l'établissement",
       "toBeCompleted": "À compléter : relecture juriste en cours."
+    },
+    "offer": {
+      "title": "Kwa-Ba Évasion · {collection}",
+      "yes": "Oui",
+      "no": "Non",
+      "hostNotes": "Précisions de l'hôte",
+      "hostNotesHint": "Écrites par l'hôte : rien n'y est compris dans le prix s'il ne le dit pas.",
+      "checked": "Engagements vérifiés par un agent Kwa-Ba"
+    },
+    "notice": {
+      "info": "Bon à savoir",
+      "vigilance": "Vigilance"
+    },
+    "invite": {
+      "title": "Votre logement peut rejoindre Kwa-Ba Évasion",
+      "titleAfterCreation": "Dernière étape conseillée : Kwa-Ba Évasion",
+      "duringCreation": "Une sélection de séjours que Kwa-Ba met en avant auprès des voyageurs, avec un badge sur votre annonce. Vous répondrez à quelques questions juste après l'envoi de l'annonce ; l'agent les vérifiera pendant la visite.",
+      "afterCreation": "Une sélection de séjours que Kwa-Ba met en avant auprès des voyageurs, avec un badge sur votre annonce. Répondez maintenant : l'agent vérifiera vos réponses pendant la même visite que votre annonce.",
+      "hostSpace": "Une sélection de séjours que Kwa-Ba met en avant auprès des voyageurs qui les cherchent, avec un badge sur votre annonce. L'agent vérifie vos réponses sur place.",
+      "join": "Proposer mon annonce",
+      "upToTwo": "Votre logement peut rejoindre jusqu'à 2 collections : une offre et quelques questions par collection."
+    },
+    "info": {
+      "label": "Qu'est-ce que Kwa-Ba Évasion ?",
+      "text": "Kwa-Ba Évasion, ce sont des séjours en bord de mer, en nature ou autour des traditions locales. Ce que l'hôte annonce pour cette offre (accès, formule, équipements…) a été vérifié sur place par un agent Kwa-Ba.",
+      "hostText": "Kwa-Ba Évasion regroupe des séjours en bord de mer, en nature ou autour des traditions locales. Rejoindre une collection donne un badge à votre annonce et la fait apparaître quand les voyageurs cherchent ce type de séjour. Vous répondez à quelques questions (accès, formule, équipements…) ; un agent Kwa-Ba les vérifie pendant la visite de votre logement. Votre annonce reste en ligne même sans collection."
     }
   },
   "pro": {
@@ -3738,5 +3756,32 @@
     "nouveauMotDePasse": "Choisir un nouveau mot de passe",
     "visuelTitre": "Votre compte reste à vous",
     "visuelTexte": "Un clic suffit pour couper l'accès à toute personne qui se serait connectée à votre place."
+  },
+  "encartPartenaire": {
+    "titre": "Vous êtes chauffeur ou vous avez une voiture ?",
+    "texte": "Rejoignez les partenaires Kwa-Ba : missions et locations payées par Mobile Money.",
+    "cta": "Devenir partenaire"
+  },
+  "visitStep": {
+    "candidature_refusee": {
+      "text": "Votre candidature d'hôte n'a pas été retenue : la visite ne peut pas être planifiée. Écrivez-nous si vous pensez qu'il s'agit d'une erreur."
+    },
+    "identite_absente": {
+      "text": "Envoyez votre pièce d'identité (en haut de cette page) : vous choisirez le créneau de la visite d'un agent Kwa-Ba une fois qu'elle sera vérifiée."
+    },
+    "identite_en_controle": {
+      "text": "Votre pièce d'identité est en cours de contrôle. Vous choisirez ensuite le créneau de la visite d'un agent Kwa-Ba."
+    },
+    "identite_refusee": {
+      "text": "Votre pièce d'identité a été refusée : envoyez-en une nouvelle en haut de cette page pour que la visite puisse être planifiée."
+    },
+    "contrat_non_signe": {
+      "text": "Votre identité est vérifiée. Signez votre contrat hôte : vous pourrez ensuite choisir le créneau de la visite.",
+      "action": "Signer le contrat"
+    },
+    "ready": {
+      "text": "Votre annonce attend la visite d'un agent Kwa-Ba : réservez ou consultez son créneau. Elle sera visible des voyageurs après cette visite.",
+      "action": "Voir la visite"
+    }
   }
 }

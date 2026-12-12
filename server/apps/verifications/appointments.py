@@ -11,7 +11,7 @@ from apps.hebergements import api as hebergements
 from apps.terrain import api as terrain
 from apps.users import api as users
 
-from . import services
+from . import services, visit_checks
 from .models import VisitInvitationModel
 from shared.language.api import DEFAULT, current_language, in_language
 
@@ -95,13 +95,15 @@ def _waiting_since(listings: list[dict]):
 def _request(host_id, listings, start, agent_id=None):
     return agenda.BookingRequest(
         requester_id=host_id, city=listings[0]['city'], targets=_targets(listings), start=start,
-        address=listings[0]['location'] or '', agent_id=agent_id, waiting_since=_waiting_since(listings))
+        address=listings[0]['location'] or '', agent_id=agent_id, waiting_since=_waiting_since(listings),
+        extra_minutes=visit_checks.extra_minutes(c['id'] for c in listings))
 
 
 def free_slots(host, listing_ids) -> list:
     listings = _selection(host.pk, listing_ids)
     try:
-        return agenda.free_slots(listings[0]['city'], len(listings), _assigned_agent(listings))
+        return agenda.free_slots(listings[0]['city'], len(listings), _assigned_agent(listings),
+                                 extra_minutes=visit_checks.extra_minutes(c['id'] for c in listings))
     except agenda.AgendaError as exc:
         raise _from_agenda(exc) from None
 
@@ -113,8 +115,7 @@ def free_slots_to_move(host, appointment_id) -> list:
         raise _from_agenda(exc) from None
     if appointment.requester_id != host.pk:
         raise AppointmentError("Rendez-vous introuvable.", 404)
-    return agenda.free_slots(appointment.city, len(appointment.targets), appointment.agent_id,
-                             exclude=appointment.id)
+    return agenda.free_slots_to_move(appointment.id)
 
 
 def _take_missions(listing_ids, agent_id) -> None:

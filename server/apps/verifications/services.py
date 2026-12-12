@@ -17,13 +17,12 @@ from django.utils import timezone
 
 from apps.agenda import api as agenda
 from apps.contrats import api as contrats
-from apps.documents import api as documents
 from apps.hebergements import api as hebergements
 from shared.notifications.api import send_mail
 from shared.activity import api as activity
 from apps.users import api as users
 
-from . import positions
+from . import obstacles, positions
 from .fichiers import image_normalisee
 from .models import PhotoVisiteModel, PieceIdentiteModel, VisitInvitationModel, VisiteModel
 from shared.language.api import in_language, t
@@ -32,6 +31,29 @@ logger = logging.getLogger('apps.verifications')
 
 ROLES_VERIFICATEURS = ('agent', 'admin')
 MAX_PHOTOS_VISITE = 10
+# What the agent ticks before validating a check made from a distance (the visit has VisiteModel.CONTROLES)
+CONTROLES_PIECE = {
+    'lisible': 'Le document est net, entier et lisible',
+    'validite': 'Il est en cours de validité',
+    'nom': "Il est au nom de l'hôte (nom du compte)",
+    'versement': 'Le titulaire du compte de versement est la même personne',
+}
+CONTROLES_PHOTOS = {
+    'logement': 'Chaque photo gardée montre bien ce logement',
+    'prive': "Aucune personne, plaque d'immatriculation ni document privé n'est reconnaissable",
+    'contact': "Aucun numéro de téléphone, lien ni publicité n'apparaît",
+}
+
+
+def controles_coches(attendus: dict, controles: dict | None) -> dict | None:
+    """The ticks sent by the agent, all required; None when none were sent (older app: the check is then the agent's
+    word, as before). Raises VerificationErreur when one is missing."""
+    if controles is None:
+        return None
+    coches = {cle: bool(controles.get(cle)) for cle in attendus}
+    if not all(coches.values()):
+        raise VerificationErreur('Cochez chaque contrôle avant de valider.')
+    return coches
 # Unverified listings a host may have while their identity is not verified (against abuse)
 MAX_ANNONCES_HOTE_NON_VERIFIE = 3
 
@@ -67,7 +89,7 @@ def _verificateurs() -> list[str]:
 
 def contrats_disponibles() -> bool:
     """The host agreement becomes required as soon as Kwa-Ba is registered (RCCM and NIF filled in)."""
-    return documents.societe_immatriculee()
+    return obstacles.agreement_required()
 
 
 def contrat_manquant(hote) -> bool:
@@ -83,9 +105,7 @@ def annonces_a_visiter(ville: str = '') -> list[dict]:
     """Listings an agent can visit now, oldest first: waiting, host identity verified, and host agreement signed once
     it is required. Same list in the agent space and in the counters."""
     hotes = set(PieceIdentiteModel.objects.filter(statut='verifiee').values_list('hote_id', flat=True))
-    if contrats_disponibles():
-        hotes = contrats.hotes_ayant_signe(hotes)
-    return hebergements.annonces_en_attente(hotes - users.candidatures_refusees(hotes), ville)
+    return hebergements.annonces_en_attente(obstacles.hosts_ready_for_visit(hotes), ville)
 
 
 def statut_piece(hote) -> str:
@@ -158,7 +178,7 @@ def annonces_photos_a_controler() -> list[dict]:
     return hebergements.photos_ajoutees()
 
 
-def decider_photos(hebergement_id, agent, *, retirer: list[str], motif: str = '') -> dict:
+def decider_photos(hebergement_id, agent, *, retirer: list[str], motif: str = '', controles: dict | None = None) -> dict:
     """The agent has checked the added photos from a distance: the ones in `retirer` leave the listing, and the host
     is told why. Nobody checks the photos of their own listing."""
     annonce = hebergements.fiche(hebergement_id)
@@ -169,6 +189,7 @@ def decider_photos(hebergement_id, agent, *, retirer: list[str], motif: str = ''
     motif = motif.strip()
     if retirer and not motif:
         raise VerificationErreur("Indiquez à l'hôte pourquoi ces photos sont retirées.")
+    controles_coches(CONTROLES_PHOTOS, controles)
     resultat = hebergements.controler_photos(hebergement_id, retirer)
     if resultat is None:
         raise VerificationErreur("Cette annonce n'a plus de photos à contrôler.")
@@ -199,7 +220,7 @@ def piece_a_controler(piece) -> None:
 
 
 @transaction.atomic
-def decider_piece(hote, verificateur, *, decision: str, motif: str = '') -> PieceIdentiteModel:
+def decider_piece(hote, verificateur, *, decision: str, motif: str = '', controles: dict | None = None) -> PieceIdentiteModel:
     """Remote check of the identity document. Verified: the document is kept (the agent compares it with the person
     met at the visit) and the host's pending listings are sent to the agents for a visit. Refused: it is deleted."""
     if hote.pk == verificateur.pk:
@@ -211,6 +232,7 @@ def decider_piece(hote, verificateur, *, decision: str, motif: str = '') -> Piec
     contexte = {'prenom': hote.first_name, 'url_espace': f"{settings.FRONTEND_URL}/hote/espace"}
 
     if decision == 'verifiee':
+        controles_coches(CONTROLES_PIECE, controles)
         piece.statut, piece.verifiee_le, piece.verifiee_par_id, piece.motif_refus = (
             'verifiee', timezone.now(), verificateur.pk, '')
         piece.save()

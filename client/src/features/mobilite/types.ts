@@ -63,6 +63,8 @@ export interface DocumentPartenaire {
   motif_refus: string;
   /** The file is kept until the team decides (then deleted). */
   fichier: boolean;
+  /** The back of a two-sided document (identity card, licence) */
+  fichier_verso?: boolean;
   actif: boolean;
   depose_le: string;
   verifie_le: string | null;

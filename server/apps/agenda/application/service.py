@@ -5,7 +5,9 @@ from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
 from typing import Callable
 
+from apps.agenda.domain import dated_week as dw
 from apps.agenda.domain import rules as r
+from apps.agenda.domain.dated_week import DatedDay
 from apps.agenda.domain.entities import (
     BLOCK, CANCELLED, CONFIRMED, DONE, EXTRA, ORIGIN_HOST, ORIGIN_PHONE, Agenda, Appointment, AvailabilityException,
     Target, WeeklySlot,
@@ -36,6 +38,8 @@ class BookingRequest:
     address: str = ''
     agent_id: uuid.UUID | None = None
     waiting_since: datetime | None = None
+    # Asked by the products for what the agent checks on site (ADR-060)
+    extra_minutes: int = 0
 
 
 @dataclass(frozen=True)
@@ -85,13 +89,13 @@ class AgendaService:
 
     def set_week(self, agent_id: uuid.UUID, cities: list[str], slots: list[WeeklySlot]) -> Agenda:
         r.check_weekly_slots(slots)
-        clean = []
-        for city in cities:
-            city = ' '.join(city.split())
-            if city and r.normalize_city(city) not in {r.normalize_city(c) for c in clean}:
-                clean.append(city[:100])
         with self.tx.atomic():
-            self.agendas.save_week(self.agenda(agent_id), clean, slots)
+            self.agendas.save_week(self.agenda(agent_id), r.clean_cities(cities), slots)
+        return self.agenda(agent_id)
+
+    def set_cities(self, agent_id: uuid.UUID, cities: list[str]) -> Agenda:
+        """Only the covered cities, saved as soon as the agent adds or removes one: the weekly slots stay as they are."""
+        self.agendas.save_cities(self.agenda(agent_id), r.clean_cities(cities))
         return self.agenda(agent_id)
 
     def add_exception(self, agent_id: uuid.UUID, exception: AvailabilityException) -> AvailabilityException:
@@ -111,6 +115,20 @@ class AgendaService:
     def delete_exception(self, agent_id: uuid.UUID, exception_id: int) -> None:
         if not self.agendas.delete_exception(self.agenda(agent_id), exception_id):
             raise AppointmentNotFound("Exception introuvable.")
+
+    def dated_week(self, agent_id: uuid.UUID, monday: date) -> list[DatedDay]:
+        agenda = self.agenda(agent_id)
+        return dw.dated_week(agenda, monday, r.local_day(agenda, self.clock.now()))
+
+    def set_dated_week(self, agent_id: uuid.UUID, monday: date, days: dict[date, list[dw.Slot]]) -> list[DatedDay]:
+        """Each day sent offers exactly its slots (ADR-066): its exceptions are replaced, in one transaction."""
+        agenda = self.agenda(agent_id)
+        dw.check_days(monday, list(days), r.local_day(agenda, self.clock.now()))
+        replacements = {day: dw.exceptions_for(agenda, day, slots) for day, slots in days.items()}
+        with self.tx.atomic():
+            for day, exceptions in replacements.items():
+                self.agendas.replace_day_exceptions(agenda, day, exceptions)
+        return self.dated_week(agent_id, monday)
 
     def set_day_limit(self, agent_id: uuid.UUID, day: date, max_visits: int | None) -> Agenda:
         if max_visits is not None and not 1 <= max_visits <= self.rules.per_day_ceiling:
@@ -143,8 +161,16 @@ class AgendaService:
         return [(a, [x for x in found if x.agenda_id == a.id]) for a in agendas]
 
     def free_slots(self, city: str, listing_count: int, agent_id: uuid.UUID | None = None,
-                   exclude: uuid.UUID | None = None) -> list[datetime]:
-        length = r.duration(listing_count, self.rules)
+                   exclude: uuid.UUID | None = None, extra_minutes: int = 0) -> list[datetime]:
+        return self._free_slots(city, r.duration(listing_count, self.rules, extra_minutes), agent_id, exclude)
+
+    def free_slots_to_move(self, appointment: Appointment) -> list[datetime]:
+        """Slots where this appointment fits with its own length, which may be longer than a new visit's."""
+        return self._free_slots(appointment.city, appointment.end - appointment.start, appointment.agent_id,
+                                appointment.id)
+
+    def _free_slots(self, city: str, length: timedelta, agent_id: uuid.UUID | None,
+                    exclude: uuid.UUID | None) -> list[datetime]:
         now = self.clock.now()
         found = set()
         for agenda, appointments in self._with_appointments(self._candidates(city, agent_id)):
@@ -170,7 +196,7 @@ class AgendaService:
             raise AlreadyBooked(t('agenda.already_booked'))
 
     def book(self, request: BookingRequest) -> Appointment:
-        length = r.duration(len(request.targets), self.rules)
+        length = r.duration(len(request.targets), self.rules, request.extra_minutes)
         r.check_same_site(request.targets, self.rules)
         now = self.clock.now()
         with self.tx.atomic():
@@ -195,7 +221,7 @@ class AgendaService:
         return appointment
 
     def book_by_phone(self, agent_id: uuid.UUID, request: BookingRequest) -> Appointment:
-        length = r.duration(len(request.targets), self.rules)
+        length = r.duration(len(request.targets), self.rules, request.extra_minutes)
         r.check_same_site(request.targets, self.rules)
         now = self.clock.now()
         if request.start <= now:

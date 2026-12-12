@@ -1,13 +1,14 @@
 import pytest
 
-from apps.evasion.models import EvasionOfferModel
+from apps.evasion.models import EvasionOfferModel, EvasionZoneOpeningModel
 
 OFFERS = '/api/v1/evasion/listings/'
+SEASIDE_ANSWERS = {'beach_access_on_foot': True, 'board_type': 'all_inclusive'}
 LISTINGS = '/api/v1/hebergements/'
 
 
-def offer_url(listing) -> str:
-    return f'{OFFERS}{listing.id}/'
+def offer_url(listing, collection='seaside') -> str:
+    return f'{OFFERS}{listing.id}/offers/{collection}/'
 
 
 @pytest.fixture
@@ -25,9 +26,21 @@ def hotel(make_user, make_hebergement):
 
 @pytest.fixture
 def make_offer():
-    def _make(listing, **fields):
-        fields.setdefault('coastal_zone', 'aneho')
-        fields.setdefault('board_type', 'all_inclusive')
-        return EvasionOfferModel.objects.create(listing_id=listing.id, **fields)
+    """A verified offer, by default of Bord de mer (columns as keyword arguments, other keyword arguments as
+    answers)."""
+    columns = {'status', 'recheck_mode', 'needs_review', 'review_reason', 'removed_at', 'removed_by_id',
+               'removal_reason'}
+
+    def _make(listing, collection='seaside', zone='aneho', **fields):
+        data = {'beach_access_on_foot': True, 'board_type': 'all_inclusive'} if collection == 'seaside' else {}
+        data.update({key: value for key, value in fields.items() if key not in columns})
+        return EvasionOfferModel.objects.create(
+            listing_id=listing.id, collection_id=collection, zone_id=zone, country='TG', form_version=1, data=data,
+            **{'status': 'verified', **{key: value for key, value in fields.items() if key in columns}})
 
     return _make
+
+
+def close_for_seaside(*zones):
+    """Closes these zones for Bord de mer, as a super administrator would in the back-office."""
+    EvasionZoneOpeningModel.objects.filter(collection_id='seaside', zone_id__in=zones).update(is_open=False)

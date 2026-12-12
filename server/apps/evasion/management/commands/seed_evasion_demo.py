@@ -1,13 +1,17 @@
-"""Seaside boards of the demo establishments (Kwa-Ba Evasion, ADR-049): one per coastal zone, with varied boards,
-views and swimming answers, to try every filter of the collection. Run seed_demo first: it creates the listings."""
+"""Bord de mer offers of the demo establishments (Kwa-Ba Evasion, ADR-049, ADR-059): one per coastal zone, with
+varied boards, views and swimming answers, to try every filter of the collection. They are created as a host would,
+then marked verified as an agent would. Other establishments show the other states of an offer (_demo_states.py).
+Run seed_demo first: it creates the listings."""
 from django.core.management.base import BaseCommand, CommandError
 
-from apps.hebergements import api as hebergements
+from apps.evasion.domain.entities import VERIFIED
+from apps.evasion.infrastructure.container import evasion_service
+from apps.evasion.infrastructure.lookups.backoffice import listing_ids_by_name
 from config.demo import refuser_en_production
 
-from ... import services
+from ._demo_states import DRAFTS, SEASIDE, STATE_OFFERS, seed_states
 
-# Listing of seed_demo → its board
+# Listing of seed_demo → its zone and its answers
 DEMO_OFFERS = {
     'Hôtel Sarakawa View': {
         'coastal_zone': 'lome_beach', 'view': 'sea', 'board_type': 'breakfast',
@@ -47,8 +51,8 @@ DEMO_OFFERS = {
 
 def _demo_listing(name: str) -> dict | None:
     """The listing of seed_demo with exactly this name."""
-    for listing_id in hebergements.ids_par_nom(name):
-        listing = hebergements.fiche(listing_id)
+    for listing_id in listing_ids_by_name(name):
+        listing = evasion_service().listings.listing(listing_id)
         if listing and listing['name'] == name:
             return listing
     return None
@@ -59,9 +63,16 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         refuser_en_production()
-        missing = [name for name in DEMO_OFFERS if _demo_listing(name) is None]
+        missing = [name for name in (*DEMO_OFFERS, *STATE_OFFERS, *DRAFTS) if _demo_listing(name) is None]
         if missing:
             raise CommandError(f"Annonces de démonstration absentes ({', '.join(missing)}) : lancez seed_demo d'abord.")
-        for name, offer in DEMO_OFFERS.items():
-            services.save_offer(_demo_listing(name), offer)
-        self.stdout.write(self.style.SUCCESS(f"{len(DEMO_OFFERS)} formule(s) « Bord de mer » prêtes."))
+        service = evasion_service()
+        for name, board in DEMO_OFFERS.items():
+            answers = {'beach_access_on_foot': True, **{k: v for k, v in board.items() if k != 'coastal_zone'}}
+            answers = {k: v for k, v in answers.items() if v not in (None, '')}
+            offer = service.save_offer(_demo_listing(name), SEASIDE, answers, board['coastal_zone'])
+            offer.status, offer.recheck_mode = VERIFIED, ''
+            service.offers.save(offer)
+        others = seed_states(service, _demo_listing)
+        self.stdout.write(self.style.SUCCESS(
+            f"{len(DEMO_OFFERS)} formule(s) « Bord de mer » vérifiée(s), {others} dans un autre état ou en brouillon."))

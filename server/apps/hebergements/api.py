@@ -5,7 +5,7 @@ from datetime import date, timedelta
 from django.db.models import Count, Max, Q
 from django.utils import timezone
 
-from . import collections, disponibilites
+from . import collections, disponibilites, suivis
 from .collections import Collection as Collection
 from .deposit import settings as deposit_settings
 from . import occupations
@@ -101,6 +101,16 @@ def annonces_en_attente(hote_ids: Iterable[uuid.UUID], ville: str = '') -> list[
     return [{**_fiche(h), 'latitude': h.latitude, 'longitude': h.longitude} for h in qs.order_by('created_at')]
 
 
+def villes_des_annonces() -> list[dict]:
+    """Cities as hosts typed them on their listings (free text), with how many wait for their visit: what field agents
+    may cover. Archived listings aside."""
+    groupes = (HebergementModel.objects.values('city')
+               .annotate(total=Count('id'), en_attente=Count('id', filter=Q(statut_verification='en_attente')))
+               .order_by('city'))
+    return [{'ville': g['city'].strip(), 'total': g['total'], 'en_attente': g['en_attente']}
+            for g in groupes if g['city'].strip()]
+
+
 def points_repere(hebergement_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, str]:
     """Landmarks of these listings, for the travellers whose booking is paid."""
     return dict(HebergementModel.tous.filter(pk__in=list(hebergement_ids)).values_list('pk', 'point_repere'))
@@ -130,6 +140,11 @@ def enregistrer_verification(hebergement_id: uuid.UUID, verifiee: bool, motif: s
     else:
         HebergementModel.objects.filter(pk=hebergement_id).update(
             statut_verification='refusee', motif_refus=motif, updated_at=maintenant)
+
+
+def enregistrer_suivi(suivi) -> None:
+    """`suivi(listing_id)` is called after each save of a listing, once committed (ADR-060)."""
+    suivis.enregistrer(suivi)
 
 
 def register_collection(name: str, collection: Collection) -> None:

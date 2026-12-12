@@ -64,6 +64,40 @@ def test_chauffeur(admin):
                        format='json').status_code == 400
 
 
+def test_le_groupe_sanguin_du_chauffeur_est_facultatif(admin):
+    """Optional; one of the eight groups or « inconnu », nothing else."""
+    c = _chauffeur()
+    assert admin.get(f'{B}chauffeurs/{c.pk}/').data['groupe_sanguin'] == ''
+    r = admin.patch(f'{B}chauffeurs/{c.pk}/', {'groupe_sanguin': 'AB-'}, format='json')
+    assert r.status_code == 200 and r.data['groupe_sanguin'] == 'AB-'
+    assert admin.patch(f'{B}chauffeurs/{c.pk}/', {'groupe_sanguin': 'Z+'}, format='json').status_code == 400
+    assert admin.patch(f'{B}chauffeurs/{c.pk}/', {'groupe_sanguin': ''}, format='json').data['groupe_sanguin'] == ''
+
+
+def test_un_chauffeur_conduit_plusieurs_gammes(admin):
+    """The ranges driven, the main one first; an old client sending only `categorie` keeps the others."""
+    c = _chauffeur()
+    assert admin.get(f'{B}chauffeurs/{c.pk}/').data['gammes'] == ['berline']
+    r = admin.patch(f'{B}chauffeurs/{c.pk}/', {'gammes': ['suv', 'berline', 'suv']}, format='json')
+    assert r.status_code == 200, r.data
+    assert r.data['gammes'] == ['suv', 'berline'] and r.data['categorie'] == 'suv'
+    r = admin.patch(f'{B}chauffeurs/{c.pk}/', {'categorie': 'van'}, format='json')
+    assert r.data['gammes'] == ['minibus', 'suv', 'berline'] and r.data['categorie'] == 'minibus'
+    assert admin.patch(f'{B}chauffeurs/{c.pk}/', {'gammes': []}, format='json').status_code == 400
+    assert admin.patch(f'{B}chauffeurs/{c.pk}/', {'gammes': ['fusee']}, format='json').status_code == 400
+
+
+def test_une_autre_gamme_conduite_suffit_pour_le_transfert(admin, transfert):
+    """A driver whose main range is too small still receives the ride when they also drive a large enough one."""
+    transfert.categorie = 'minibus'
+    transfert.save(update_fields=['categorie'])
+    c = _chauffeur()
+    assert c.id not in [x['id'] for x in admin.get(f'{B}transferts/{transfert.id}/chauffeurs/').data]
+    c.gammes = ['berline', 'minibus']
+    c.save(update_fields=['gammes'])
+    assert c.id in [x['id'] for x in admin.get(f'{B}transferts/{transfert.id}/chauffeurs/').data]
+
+
 def test_attribution_et_annulation(admin, transfert):
     bon = _chauffeur()
     trop_petit = ChauffeurModel.objects.create(photo_validee=True, prenom='A', nom='B', telephone='+22890000002', categorie='berline',

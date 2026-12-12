@@ -20,7 +20,7 @@ import RatingBadge from "@/components/ui/RatingBadge";
 import { AvisSection } from "@/features/avis";
 import { ProposerAuGroupe } from "@/features/voyages";
 import { CarteLogement } from "@/features/carte";
-import { PackagePrice, SeasideSections } from "@/features/evasion";
+import { OfferHeaderBadges, OfferSections, PackagePrice } from "@/features/evasion";
 import LogementsSimilaires from "./LogementsSimilaires";
 import { apiErrorMessage } from "@/lib/api";
 import { addDays, calculateNights, SERVICE_FEE_RATE, cn, FALLBACK_IMAGE, isoDate, prixNuitFraisInclus } from "@/lib/utils";
@@ -227,6 +227,7 @@ function HebergementContent() {
                 <BadgeCheck size={14} /> {t("verifieSurPlace")}
               </p>
             )}
+            <OfferHeaderBadges listingId={hebergement.id} />
             <div className="flex items-center gap-x-3 gap-y-1 mt-2 flex-wrap text-sm">
               <a href="#avis" className="hover:underline" aria-label={hebergement.review_count ? t("noteVoirAvis", { note: hebergement.rating.toFixed(1), nombre: hebergement.review_count }) : t("nouveauVoirAvis")}>
                 <RatingBadge rating={hebergement.rating} count={hebergement.review_count} variant="full" />
@@ -338,7 +339,7 @@ function HebergementContent() {
               </div>
             </section>
 
-            <SeasideSections listingId={hebergement.id} hasPool={hebergement.amenities.includes("piscine")} />
+            <OfferSections listingId={hebergement.id} />
             <DetailsLogement h={hebergement} />
             <PhotosParPiece photos={gallery} legendes={hebergement.legendes_photos} nom={hebergement.name}
               onAgrandir={(url) => setPhotoAgrandie(gallery.indexOf(url))} />

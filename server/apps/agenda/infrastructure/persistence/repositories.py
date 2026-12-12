@@ -67,6 +67,9 @@ class DjangoAgendaRepository(AgendaRepository):
         WeeklySlotModel.objects.bulk_create(
             [WeeklySlotModel(agenda_id=agenda.id, weekday=s.weekday, start=s.start, end=s.end) for s in slots])
 
+    def save_cities(self, agenda, cities):
+        AgendaModel.objects.filter(pk=agenda.id).update(cities=cities)
+
     def add_exception(self, agenda, exception):
         m = AvailabilityExceptionModel.objects.create(agenda_id=agenda.id, day=exception.day, kind=exception.kind,
                                                       start=exception.start, end=exception.end)
@@ -75,6 +78,12 @@ class DjangoAgendaRepository(AgendaRepository):
     def delete_exception(self, agenda, exception_id):
         deleted, _ = AvailabilityExceptionModel.objects.filter(agenda_id=agenda.id, pk=exception_id).delete()
         return bool(deleted)
+
+    def replace_day_exceptions(self, agenda, day, exceptions):
+        AvailabilityExceptionModel.objects.filter(agenda_id=agenda.id, day=day).delete()
+        AvailabilityExceptionModel.objects.bulk_create(
+            [AvailabilityExceptionModel(agenda_id=agenda.id, day=e.day, kind=e.kind, start=e.start, end=e.end)
+             for e in exceptions])
 
     def set_day_limit(self, agenda, day, max_visits):
         if max_visits is None:

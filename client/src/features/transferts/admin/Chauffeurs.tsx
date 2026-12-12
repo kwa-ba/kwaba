@@ -23,6 +23,8 @@ import type { ChauffeurAdmin } from "@/types/api/admin";
 type Formulaire = Omit<ChauffeurAdmin, "id" | "nb_transferts" | "nb_missions" | "niveau" | "niveau_libelle" | "niveau_depuis" | "photo" | "photo_validee"
   | "compte" | "vehicule_fiche" | "categorie_libelle" | "compte_email" | "vehicule_id" | "dossier" | "consentement_donnees_le"
   | "consentement_donnees_version"> & { compte_email: string; vehicule_id: number | null };
+/** Ticks or unticks a range, the order of the ticks kept (the first is the main range). */
+const basculer = (liste: string[], code: string) => (liste.includes(code) ? liste.filter((x) => x !== code) : [...liste, code]);
 const MISSIONS: [NonNullable<ChauffeurAdmin["types_missions"]>[number], string][] = [
   ["transfert", "Transferts aéroport"], ["avec_chauffeur", "Voiture avec chauffeur"], ["chauffeur_seul", "Chauffeur pour le véhicule du client"]];
 // Levels of the project book (charter B6): Standard and Excellence
@@ -35,10 +37,15 @@ const INCIDENTS: Record<TypeIncident, string> = {
   retard: "Retard de plus de 15 min", absence: "Absence", plainte: "Plainte fondée", accident: "Accident responsable",
   grave: "Incident grave", autre: "Autre",
 };
-const VIDE: Formulaire = { prenom: "", nom: "", telephone: "", email: "", aeroports: [], categorie: "berline", vehicule: "", immatriculation: "",
+// Optional, told to the emergency services after an accident
+const GROUPES_SANGUINS: { value: NonNullable<ChauffeurAdmin["groupe_sanguin"]>; label: string }[] = [
+  { value: "", label: "Non renseigné" }, { value: "A+", label: "A+" }, { value: "A-", label: "A−" }, { value: "B+", label: "B+" },
+  { value: "B-", label: "B−" }, { value: "AB+", label: "AB+" }, { value: "AB-", label: "AB−" }, { value: "O+", label: "O+" },
+  { value: "O-", label: "O−" }, { value: "inconnu", label: "Inconnu" }];
+const VIDE: Formulaire = { prenom: "", nom: "", telephone: "", email: "", aeroports: [], categorie: "berline", gammes: ["berline"], vehicule: "", immatriculation: "",
   actif: true, excellence: false, fondateur_debut: null, fondateur_fin: null, pays_versement: "TG", operateur_versement: "", numero_versement: "",
   compte_email: "", vehicule_id: null, date_naissance: null, langues: ["fr"], types_missions: ["transfert"], disponibilites: "",
-  contact_urgence_nom: "", contact_urgence_telephone: "", titulaire_mobile_money: "", quartier: "", nationalite: "", consentement: false };
+  contact_urgence_nom: "", contact_urgence_telephone: "", groupe_sanguin: "", titulaire_mobile_money: "", quartier: "", nationalite: "", consentement: false };
 
 export default function Chauffeurs() {
   const queryClient = useQueryClient();
@@ -62,13 +69,13 @@ export default function Chauffeurs() {
     setEdition(c);
     if (c === "nouveau") setForm(VIDE);
     else {
-      const { prenom, nom, telephone, email, aeroports, categorie, vehicule, immatriculation, actif, excellence, pays_versement,
+      const { prenom, nom, telephone, email, aeroports, categorie, gammes: gammesConduites = [categorie], vehicule, immatriculation, actif, excellence, pays_versement,
         operateur_versement, numero_versement, fondateur_debut = null, fondateur_fin = null, compte, vehicule_id = null,
         date_naissance = null, langues = [], types_missions = [], disponibilites = "", contact_urgence_nom = "",
-        contact_urgence_telephone = "", titulaire_mobile_money = "", quartier = "", nationalite = "" } = c;
-      setForm({ prenom, nom, telephone, email, aeroports, categorie, vehicule, immatriculation, actif, excellence, pays_versement,
+        contact_urgence_telephone = "", groupe_sanguin = "", titulaire_mobile_money = "", quartier = "", nationalite = "" } = c;
+      setForm({ prenom, nom, telephone, email, aeroports, categorie, gammes: gammesConduites, vehicule, immatriculation, actif, excellence, pays_versement,
         operateur_versement, numero_versement, fondateur_debut, fondateur_fin, compte_email: compte?.email ?? "", vehicule_id,
-        date_naissance, langues, types_missions, disponibilites, contact_urgence_nom, contact_urgence_telephone,
+        date_naissance, langues, types_missions, disponibilites, contact_urgence_nom, contact_urgence_telephone, groupe_sanguin,
         titulaire_mobile_money, quartier, nationalite, consentement: false });
     }
     setErreurs({});
@@ -110,7 +117,7 @@ export default function Chauffeurs() {
   };
   const colonnes: Colonne<ChauffeurAdmin>[] = [
     { titre: "Chauffeur", masquerMobile: true, cellule: (c) => <div><p className="font-semibold text-dark">{c.prenom} {c.nom}</p><p className="text-xs text-muted">{c.telephone}{c.compte && ` · compte ${c.compte.email}`}</p></div> },
-    { titre: "Véhicule", cellule: (c) => <span className="text-xs">{nomCategorie(c.categorie)} · {c.vehicule} · {c.immatriculation}</span> },
+    { titre: "Véhicule", cellule: (c) => <span className="text-xs">{(c.gammes?.length ? c.gammes : [c.categorie]).map(nomCategorie).join(", ")}{c.vehicule ? ` · ${c.vehicule} · ${c.immatriculation}` : ""}</span> },
     { titre: "Aéroports", cellule: (c) => <span className="text-xs">{c.aeroports.join(", ") || "-"}</span> },
     // F-15: the same figure as « Missions » in the review of the levels (finished missions of the period)
     { titre: "Missions", cellule: (c) => <span className="tabular-nums" title="Missions terminées sur la période de la revue">{c.nb_missions ?? 0}</span> },
@@ -167,10 +174,29 @@ export default function Chauffeurs() {
           <Liste value={form.vehicule_id ? String(form.vehicule_id) : ""} onChange={(e) => setForm({ ...form, vehicule_id: e.target.value ? Number(e.target.value) : null })}
             options={[{ value: "", label: "Aucun véhicule attitré (conduit les véhicules des propriétaires)" }, ...vehiculesAvecProprietaire.map((v) => ({ value: String(v.id), label: `${v.nom} · ${v.immatriculation || "sans plaque"} · ${v.proprietaire_nom ?? ""}` }))]} />
         </Champ>
+        <fieldset>
+          <legend className="block text-xs font-bold text-dark uppercase tracking-wide mb-1.5">
+            {form.vehicule_id ? "Autres gammes qu'il sait conduire" : "Gammes qu'il sait conduire"}
+          </legend>
+          <p className="text-xs text-muted mb-1.5">
+            {form.vehicule_id ? "La gamme de son véhicule est comptée d'office." : "La première cochée est sa gamme principale."}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {gammes.map((g) => {
+              const actif = (form.gammes ?? []).includes(g.code);
+              return (
+                <button key={g.code} type="button" aria-pressed={actif}
+                  onClick={() => setForm({ ...form, gammes: basculer(form.gammes ?? [], g.code) })}
+                  className={cn("relative zone-tactile px-3 py-1.5 rounded-full text-sm border", actif ? "bg-primary text-white border-primary" : "bg-surface text-dark border-gray-200")}>
+                  {g.nom}
+                </button>
+              );
+            })}
+          </div>
+          {(erreurs.gammes || erreurs.categorie) && <p role="alert" className="text-xs text-red-600 mt-1">{erreurs.gammes || erreurs.categorie}</p>}
+        </fieldset>
         {!form.vehicule_id && (
           <>
-            <Champ label="Gamme" aide="Celle des véhicules qu'il conduit" erreur={erreurs.categorie}><Liste value={form.categorie} onChange={(e) => setForm({ ...form, categorie: e.target.value })}
-              options={gammes.map((g) => ({ value: g.code, label: g.nom }))} /></Champ>
             {/* F-01: a vehicle typed by hand before the vehicle records is replaced by its record, never typed again */}
             {form.vehicule && edition && edition !== "nouveau" && (
               <div role="status" className="rounded-xl bg-amber-50 text-amber-900 text-sm p-3 space-y-2">
@@ -217,7 +243,11 @@ export default function Chauffeurs() {
           <Champ label="Téléphone du contact" erreur={erreurs.contact_urgence_telephone}>
             <Saisie value={form.contact_urgence_telephone ?? ""} onChange={(e) => setForm({ ...form, contact_urgence_telephone: e.target.value })} />
           </Champ>
-          <Champ label="Disponibilités" erreur={erreurs.disponibilites} className="col-span-2">
+          <Champ label="Groupe sanguin (facultatif)" erreur={erreurs.groupe_sanguin}>
+            <Liste value={form.groupe_sanguin ?? ""} options={GROUPES_SANGUINS}
+              onChange={(e) => setForm({ ...form, groupe_sanguin: e.target.value as Formulaire["groupe_sanguin"] })} />
+          </Champ>
+          <Champ label="Disponibilités" erreur={erreurs.disponibilites}>
             <Saisie value={form.disponibilites ?? ""} onChange={(e) => setForm({ ...form, disponibilites: e.target.value })} placeholder="Tous les jours, 6 h – 22 h" />
           </Champ>
         </div>

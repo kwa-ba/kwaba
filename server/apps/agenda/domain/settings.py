@@ -23,6 +23,8 @@ class AgendaSettings:
     decision_alert_hours: int = 2
     host_reminder_days: int = 2
     host_alert_days: int = 3
+    # Added to a visit for each Evasion offer to check on site (ADR-060)
+    evasion_offer_minutes: int = 20
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -41,6 +43,7 @@ BOUNDS: dict[str, tuple[int, int]] = {
     'decision_alert_hours': (1, 48),
     'host_reminder_days': (1, 14),
     'host_alert_days': (1, 14),
+    'evasion_offer_minutes': (0, 60),
 }
 
 
