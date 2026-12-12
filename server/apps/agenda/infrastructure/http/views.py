@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from apps.agenda.domain import rules as r
 from apps.agenda.domain.entities import CANCELLED, Appointment, AvailabilityException, WeeklySlot
 from apps.agenda.domain.exceptions import AgendaError
 from apps.agenda.domain.settings import PER_DAY_CEILING
@@ -15,6 +16,7 @@ from apps.agenda.infrastructure.container import agenda_service, current_setting
 from shared.export import api as export
 from shared.activity import api as activity
 from shared.securite.permissions import agent_space_access
+from apps.hebergements import api as hebergements
 from apps.users import api as users
 
 MAX_PERIOD_DAYS = 62
@@ -134,6 +136,28 @@ class AvailabilityView(APIView):
         except AgendaError as exc:
             return _error(exc)
         return Response(_agenda_json(agenda))
+
+
+class CitiesView(APIView):
+    """The covered cities alone, saved as soon as the agent adds or removes one."""
+    permission_classes = [IsAgent]
+
+    def put(self, request):
+        cities = request.data.get('cities')
+        if not isinstance(cities, list):
+            return Response({'detail': 'Villes invalides.'}, status=400)
+        agenda = agenda_service().set_cities(request.user.pk, [str(c) for c in cities])
+        return Response(_agenda_json(agenda))
+
+
+class ListingCitiesView(APIView):
+    """Cities typed by hosts on their listings, with those waiting for a visit: the agent covers these exact names."""
+    permission_classes = [IsAgent]
+
+    def get(self, request):
+        rows = [(c['ville'], c['total'], c['en_attente']) for c in hebergements.villes_des_annonces()]
+        return Response({'cities': [{'name': name, 'waiting': waiting}
+                                    for name, waiting in r.merge_city_counts(rows)]})
 
 
 class ExceptionsView(APIView):

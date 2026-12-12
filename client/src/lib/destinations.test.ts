@@ -32,7 +32,7 @@ describe("destinations", () => {
 
   it("recognises the city typed by a host", () => {
     expect(villeDuNom(" LOME ")).toBe(lome);
-    expect(villeDuNom("Tsévié")).toBeUndefined();
+    expect(villeDuNom("Cotonou")).toBeUndefined();
   });
 
   it("puts a listing in one district, by whole words", () => {

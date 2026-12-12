@@ -244,3 +244,16 @@ class TestClosedVisits:
 def test_the_products_lengthen_a_visit():
     assert r.duration(1, RULES, extra_minutes=40) == timedelta(minutes=100)
     assert r.duration(1, RULES, extra_minutes=-5) == timedelta(minutes=60)
+
+
+class TestCities:
+    def test_each_city_once_whatever_its_accents(self):
+        assert r.clean_cities(['Lomé', ' lome ', 'Avé  pozo', '']) == ['Lomé', 'Avé pozo']
+
+    def test_counts_of_the_same_city_add_up_most_waiting_first(self):
+        rows = [('Lomé', 5, 1), ('Baguida', 2, 2), ('lome', 1, 2)]
+        assert r.merge_city_counts(rows) == [('Lomé', 3), ('Baguida', 2)]
+
+    def test_the_spelling_of_most_listings_wins_then_a_capital(self):
+        assert r.merge_city_counts([('baguida', 1, 1), ('Baguida', 1, 0)]) == [('Baguida', 1)]
+        assert r.merge_city_counts([('avepozo', 3, 0), ('Avépozo', 1, 0)]) == [('avepozo', 0)]
