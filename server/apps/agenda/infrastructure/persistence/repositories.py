@@ -67,6 +67,9 @@ class DjangoAgendaRepository(AgendaRepository):
         WeeklySlotModel.objects.bulk_create(
             [WeeklySlotModel(agenda_id=agenda.id, weekday=s.weekday, start=s.start, end=s.end) for s in slots])
 
+    def save_cities(self, agenda, cities):
+        AgendaModel.objects.filter(pk=agenda.id).update(cities=cities)
+
     def add_exception(self, agenda, exception):
         m = AvailabilityExceptionModel.objects.create(agenda_id=agenda.id, day=exception.day, kind=exception.kind,
                                                       start=exception.start, end=exception.end)

@@ -101,6 +101,16 @@ def annonces_en_attente(hote_ids: Iterable[uuid.UUID], ville: str = '') -> list[
     return [{**_fiche(h), 'latitude': h.latitude, 'longitude': h.longitude} for h in qs.order_by('created_at')]
 
 
+def villes_des_annonces() -> list[dict]:
+    """Cities as hosts typed them on their listings (free text), with how many wait for their visit: what field agents
+    may cover. Archived listings aside."""
+    groupes = (HebergementModel.objects.values('city')
+               .annotate(total=Count('id'), en_attente=Count('id', filter=Q(statut_verification='en_attente')))
+               .order_by('city'))
+    return [{'ville': g['city'].strip(), 'total': g['total'], 'en_attente': g['en_attente']}
+            for g in groupes if g['city'].strip()]
+
+
 def points_repere(hebergement_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, str]:
     """Landmarks of these listings, for the travellers whose booking is paid."""
     return dict(HebergementModel.tous.filter(pk__in=list(hebergement_ids)).values_list('pk', 'point_repere'))

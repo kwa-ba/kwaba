@@ -89,13 +89,13 @@ class AgendaService:
 
     def set_week(self, agent_id: uuid.UUID, cities: list[str], slots: list[WeeklySlot]) -> Agenda:
         r.check_weekly_slots(slots)
-        clean = []
-        for city in cities:
-            city = ' '.join(city.split())
-            if city and r.normalize_city(city) not in {r.normalize_city(c) for c in clean}:
-                clean.append(city[:100])
         with self.tx.atomic():
-            self.agendas.save_week(self.agenda(agent_id), clean, slots)
+            self.agendas.save_week(self.agenda(agent_id), r.clean_cities(cities), slots)
+        return self.agenda(agent_id)
+
+    def set_cities(self, agent_id: uuid.UUID, cities: list[str]) -> Agenda:
+        """Only the covered cities, saved as soon as the agent adds or removes one: the weekly slots stay as they are."""
+        self.agendas.save_cities(self.agenda(agent_id), r.clean_cities(cities))
         return self.agenda(agent_id)
 
     def add_exception(self, agent_id: uuid.UUID, exception: AvailabilityException) -> AvailabilityException:

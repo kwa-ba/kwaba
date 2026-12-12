@@ -37,6 +37,12 @@ export interface WeeklySlot {
   end: string;
 }
 
+/** A city typed by hosts on their listings (ADR-022: an agent covers exact names). */
+export interface ListingCity {
+  name: string;
+  waiting: number;
+}
+
 export interface TimeSlot {
   start: string;
   end: string;

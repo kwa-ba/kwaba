@@ -3,13 +3,13 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { ArrowLeft, CalendarPlus, Copy, Plus, RefreshCw, Trash2, X } from "lucide-react";
+import { ArrowLeft, CalendarPlus, Copy, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { apiErrorMessage } from "@/lib/api";
 import { addException, deleteException, regenerateFeed, saveWeek, setDayLimit } from "../api";
 import { useAgendaMutation, useAvailability, useFeed } from "../hooks";
 import { dayKey, formatDuration } from "../time";
 import type { WeeklySlot } from "../types";
-import CityPicker from "./CityPicker";
+import CoveredCities from "./CoveredCities";
 import DatedWeek from "./DatedWeek";
 
 const WEEKDAYS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
@@ -19,24 +19,20 @@ const cardClass = "rounded-3xl bg-surface shadow-xs p-5 sm:p-6 mt-4";
 
 export default function Availability() {
   const { data, isLoading, isError } = useAvailability();
-  const [cities, setCities] = useState<string[]>([]);
   const [slots, setSlots] = useState<WeeklySlot[]>([]);
 
   useEffect(() => {
     if (data) {
-      setCities(data.cities);
       setSlots(data.weekly_slots);
     }
   }, [data]);
 
-  const save = useAgendaMutation(() => saveWeek({ cities, weekly_slots: slots }));
+  // The cities are saved on their own (CoveredCities): the week sends back those already saved
+  const save = useAgendaMutation(() => saveWeek({ cities: data?.cities ?? [], weekly_slots: slots }));
 
   if (isLoading) return <p className="text-sm text-gray-500">Chargement…</p>;
   if (isError || !data) return <p className="text-sm text-red-700">Vos disponibilités n&apos;ont pas pu être chargées.</p>;
 
-  const addCity = (value: string) => {
-    if (!cities.some((c) => c.toLowerCase() === value.toLowerCase())) setCities([...cities, value]);
-  };
   const updateSlot = (index: number, change: Partial<WeeklySlot>) =>
     setSlots(slots.map((s, i) => (i === index ? { ...s, ...change } : s)));
 
@@ -52,6 +48,8 @@ export default function Availability() {
         {" "}{data.rules.notice_h} h à l&apos;avance et sur {data.rules.horizon_days} jours. Retirer une plage n&apos;annule jamais un rendez-vous déjà pris.
       </p>
 
+      <CoveredCities cities={data.cities} />
+
       <form className={cardClass} onSubmit={(e) => {
         e.preventDefault();
         save.mutate(undefined, {
@@ -59,19 +57,7 @@ export default function Availability() {
           onError: (err) => toast.error(apiErrorMessage(err, "Enregistrement impossible.")),
         });
       }}>
-        <h2 className="font-heading font-bold text-lg text-dark">Villes couvertes</h2>
-        <div className="flex flex-wrap gap-2 mt-3">
-          {cities.map((c) => (
-            <span key={c} className="inline-flex items-center gap-1 rounded-full bg-primary/10 text-brand font-semibold text-sm pl-3 pr-1 py-1">
-              {c}
-              <button type="button" onClick={() => setCities(cities.filter((x) => x !== c))} aria-label={`Retirer ${c}`}
-                className="w-6 h-6 rounded-full flex items-center justify-center hover:bg-primary/10"><X size={14} /></button>
-            </span>
-          ))}
-          <CityPicker chosen={cities} onAdd={addCity} />
-        </div>
-
-        <h2 className="font-heading font-bold text-lg text-dark mt-6">Semaine type</h2>
+        <h2 className="font-heading font-bold text-lg text-dark">Semaine type</h2>
         <div className="mt-3 divide-y divide-gray-100">
           {WEEKDAYS.map((label, weekday) => {
             const ofDay = slots.map((s, i) => ({ ...s, index: i })).filter((s) => s.weekday === weekday);

@@ -46,6 +46,10 @@ class AgendaRepository(ABC):
         pass
 
     @abstractmethod
+    def save_cities(self, agenda: Agenda, cities: list[str]) -> None:
+        pass
+
+    @abstractmethod
     def add_exception(self, agenda: Agenda, exception: AvailabilityException) -> AvailabilityException:
         pass
 
