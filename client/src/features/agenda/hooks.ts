@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   listAgents, listAppointments, readAgendaSettings, readPlanning, readTargetAppointment, listFreeSlots, listMoveSlots, readAppointment, readAvailability, readCoverage,
-  readFeed, readMyVisit, listMyDay,
+  readFeed, readMyVisit, listMyDay, readDatedWeek,
 } from "./api";
 
 export const agendaKeys = {
   all: ["agenda"] as const,
   availability: () => [...agendaKeys.all, "availability"] as const,
+  datedWeek: (monday: string) => [...agendaKeys.all, "availability", "week", monday] as const,
   appointments: (start: string, end: string, agent: string) => [...agendaKeys.all, "appointments", start, end, agent] as const,
   appointment: (id: string) => [...agendaKeys.all, "appointment", id] as const,
   myDay: (day: string) => [...agendaKeys.all, "my-day", day] as const,
@@ -23,6 +24,10 @@ export const agendaKeys = {
 
 export function useAvailability() {
   return useQuery({ queryKey: agendaKeys.availability(), queryFn: readAvailability });
+}
+
+export function useDatedWeek(monday: string) {
+  return useQuery({ queryKey: agendaKeys.datedWeek(monday), queryFn: () => readDatedWeek(monday) });
 }
 
 export function useAppointments(start: string, end: string, agent = "") {

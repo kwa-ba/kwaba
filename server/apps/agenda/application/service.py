@@ -5,7 +5,9 @@ from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
 from typing import Callable
 
+from apps.agenda.domain import dated_week as dw
 from apps.agenda.domain import rules as r
+from apps.agenda.domain.dated_week import DatedDay
 from apps.agenda.domain.entities import (
     BLOCK, CANCELLED, CONFIRMED, DONE, EXTRA, ORIGIN_HOST, ORIGIN_PHONE, Agenda, Appointment, AvailabilityException,
     Target, WeeklySlot,
@@ -113,6 +115,20 @@ class AgendaService:
     def delete_exception(self, agent_id: uuid.UUID, exception_id: int) -> None:
         if not self.agendas.delete_exception(self.agenda(agent_id), exception_id):
             raise AppointmentNotFound("Exception introuvable.")
+
+    def dated_week(self, agent_id: uuid.UUID, monday: date) -> list[DatedDay]:
+        agenda = self.agenda(agent_id)
+        return dw.dated_week(agenda, monday, r.local_day(agenda, self.clock.now()))
+
+    def set_dated_week(self, agent_id: uuid.UUID, monday: date, days: dict[date, list[dw.Slot]]) -> list[DatedDay]:
+        """Each day sent offers exactly its slots (ADR-066): its exceptions are replaced, in one transaction."""
+        agenda = self.agenda(agent_id)
+        dw.check_days(monday, list(days), r.local_day(agenda, self.clock.now()))
+        replacements = {day: dw.exceptions_for(agenda, day, slots) for day, slots in days.items()}
+        with self.tx.atomic():
+            for day, exceptions in replacements.items():
+                self.agendas.replace_day_exceptions(agenda, day, exceptions)
+        return self.dated_week(agent_id, monday)
 
     def set_day_limit(self, agent_id: uuid.UUID, day: date, max_visits: int | None) -> Agenda:
         if max_visits is not None and not 1 <= max_visits <= self.rules.per_day_ceiling:
