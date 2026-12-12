@@ -3123,14 +3123,16 @@
     "invite": {
       "title": "Votre logement peut rejoindre Kwa-Ba Évasion",
       "titleAfterCreation": "Dernière étape conseillée : Kwa-Ba Évasion",
-      "duringCreation": "Kwa-Ba Évasion met en avant des séjours sélectionnés et vérifiés par un agent Kwa-Ba. Vous pourrez y proposer votre logement juste après l'envoi de l'annonce.",
-      "afterCreation": "Kwa-Ba Évasion met en avant des séjours sélectionnés et vérifiés. Répondez maintenant : l'agent vérifiera vos réponses pendant la même visite que votre annonce.",
-      "hostSpace": "Kwa-Ba Évasion met en avant des séjours sélectionnés et vérifiés par un agent Kwa-Ba, auprès des voyageurs qui les cherchent.",
-      "join": "Proposer mon annonce"
+      "duringCreation": "Une sélection de séjours que Kwa-Ba met en avant auprès des voyageurs, avec un badge sur votre annonce. Vous répondrez à quelques questions juste après l'envoi de l'annonce ; l'agent les vérifiera pendant la visite.",
+      "afterCreation": "Une sélection de séjours que Kwa-Ba met en avant auprès des voyageurs, avec un badge sur votre annonce. Répondez maintenant : l'agent vérifiera vos réponses pendant la même visite que votre annonce.",
+      "hostSpace": "Une sélection de séjours que Kwa-Ba met en avant auprès des voyageurs qui les cherchent, avec un badge sur votre annonce. L'agent vérifie vos réponses sur place.",
+      "join": "Proposer mon annonce",
+      "upToTwo": "Votre logement peut rejoindre jusqu'à 2 collections : une offre et quelques questions par collection."
     },
     "info": {
       "label": "Qu'est-ce que Kwa-Ba Évasion ?",
-      "text": "Kwa-Ba Évasion, ce sont des séjours en bord de mer, en nature ou autour des traditions locales. Ce que l'hôte annonce pour cette offre (accès, formule, équipements…) a été vérifié sur place par un agent Kwa-Ba."
+      "text": "Kwa-Ba Évasion, ce sont des séjours en bord de mer, en nature ou autour des traditions locales. Ce que l'hôte annonce pour cette offre (accès, formule, équipements…) a été vérifié sur place par un agent Kwa-Ba.",
+      "hostText": "Kwa-Ba Évasion regroupe des séjours en bord de mer, en nature ou autour des traditions locales. Rejoindre une collection donne un badge à votre annonce et la fait apparaître quand les voyageurs cherchent ce type de séjour. Vous répondez à quelques questions (accès, formule, équipements…) ; un agent Kwa-Ba les vérifie pendant la visite de votre logement. Votre annonce reste en ligne même sans collection."
     }
   },
   "pro": {

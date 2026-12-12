@@ -97,6 +97,8 @@ Page `/hote/espace/evasion/<id>` du site et écran `hote/evasion/<id>` de l'appl
 
 L'hôte découvre Évasion pendant la création de son annonce : un encart « Votre logement peut rejoindre Kwa-Ba <collection> » apparaît sur l'écran de l'adresse de l'assistant et sous la ville du formulaire classique, dès que la zone est déduite et qu'une collection y est ouverte pour ce type. Juste après l'envoi, l'écran « Annonce envoyée » propose la page Évasion de la nouvelle annonce ; le formulaire classique y mène directement. Dans l'espace hôte, une annonce qui peut encore rejoindre une collection porte un encart explicite. L'offre peut ainsi être remplie avant la visite de l'agent et vérifiée pendant la même visite.
 
+L'encart dit d'abord ce qu'apporte Évasion (mise en avant, badge, vérification pendant la visite), puis liste les collections, avec « jusqu'à 2 collections » quand plusieurs sont possibles. Le bouton ⓘ à côté du titre (`EvasionInfo`, version hôte) détaille ce que l'hôte gagne et ce qu'on lui demande. L'accroche de chaque collection (« Dormez au pied des sentiers… ») vient du back-office : elle doit rester vraie pour toutes les zones où la collection est ouverte.
+
 Dans l'application, un formulaire qui contient un type de champ inconnu de la version installée affiche « À compléter sur le site » et ouvre la page du site.
 
 ## Back-office (ADR-050, ADR-059, ADR-062)
