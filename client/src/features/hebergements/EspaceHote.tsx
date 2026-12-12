@@ -27,6 +27,8 @@ import { contacterVoyageur as conversationAvecVoyageur } from "@/features/messag
 import { useTranslations } from "next-intl";
 import { useFormat } from "@/lib/format";
 import { useReglagesSite } from "@/lib/site";
+import { HostInvitation, HostOfferLink, evasionPageAfterCreation } from "@/features/evasion";
+import { VisitStepHint } from "@/features/verifications";
 
 type Tab = "annonces" | "reservations" | "revenus";
 
@@ -164,7 +166,7 @@ function EspaceHoteContent() {
         initial={editing === "new" ? undefined : editing}
         brouillon={editing === "new" ? reprise ?? undefined : undefined}
         onCancel={fermer}
-        onSaved={(h) => {
+        onSaved={async (h) => {
           if (editing === "new") toast.success(t("publiee"));
           // What the agent checked changed (address, a photo they saw): offline until their visit
           else if (h.statut_annonce === "en_verification" && editing.statut_annonce !== "en_verification") toast.success(t("miseAJourVerification"));
@@ -173,7 +175,8 @@ function EspaceHoteContent() {
           else toast.success(t("miseAJour"));
           fermer();
           refresh();
-          if (editing === "new") router.push(`/hebergements/${h.id}`);
+          // A new listing that could join an Evasion collection goes to its Evasion page first (ADR-063)
+          if (editing === "new") router.push((await evasionPageAfterCreation(h.id)) ?? `/hebergements/${h.id}`);
         }}
       />
     );
@@ -300,13 +303,16 @@ function EspaceHoteContent() {
                   ) : (
                     <div className="mt-3 text-sm bg-amber-50 text-amber-900 rounded-xl px-3 py-2">
                       <p className="flex items-center gap-1.5 font-bold"><Clock size={14} /> {tVerif("enAttente")}</p>
-                      <p className="mt-1 text-xs">{tVerif("enAttenteAide")}</p>
+                      {/* What the host must do next, from the API (ADR-064) */}
+                      <VisitStepHint />
                     </div>
                   )}
+                  <HostInvitation listingId={h.id} moment="host_space" className="mt-3" />
                   <div className="flex flex-wrap gap-2 mt-auto pt-4">
                     <button onClick={() => setEditing(h)} className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-gray-100 text-dark text-sm font-medium hover:bg-gray-200"><Pencil size={14} /> {t("modifierCourt")}</button>
                     <Link href={`/hote/espace/calendrier/${h.id}`} className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-gray-100 text-dark text-sm font-medium hover:bg-gray-200"><CalendarDays size={14} /> {t("calendrier")}</Link>
                     <Link href={`/hote/espace/types/${h.id}`} className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-gray-100 text-dark text-sm font-medium hover:bg-gray-200"><BedDouble size={14} /> {t("typesLogement")}</Link>
+                    <HostOfferLink listingId={h.id} listingType={h.type} className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-gray-100 text-dark text-sm font-medium hover:bg-gray-200" />
                     <button onClick={() => toggleAvailability(h)} className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-gray-100 text-dark text-sm font-medium hover:bg-gray-200">
                       {h.is_available ? <><EyeOff size={14} /> {t("masquer")}</> : <><Eye size={14} /> {t("publier")}</>}
                     </button>

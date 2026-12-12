@@ -17,20 +17,43 @@ from django.utils import timezone
 
 from apps.agenda import api as agenda
 from apps.contrats import api as contrats
-from apps.documents import api as documents
 from apps.hebergements import api as hebergements
 from shared.notifications.api import send_mail
 from shared.activity import api as activity
 from apps.users import api as users
 
-from . import positions
+from . import obstacles, positions
 from .fichiers import image_normalisee
 from .models import PhotoVisiteModel, PieceIdentiteModel, VisitInvitationModel, VisiteModel
+from shared.language.api import in_language, t
 
 logger = logging.getLogger('apps.verifications')
 
 ROLES_VERIFICATEURS = ('agent', 'admin')
 MAX_PHOTOS_VISITE = 10
+# What the agent ticks before validating a check made from a distance (the visit has VisiteModel.CONTROLES)
+CONTROLES_PIECE = {
+    'lisible': 'Le document est net, entier et lisible',
+    'validite': 'Il est en cours de validité',
+    'nom': "Il est au nom de l'hôte (nom du compte)",
+    'versement': 'Le titulaire du compte de versement est la même personne',
+}
+CONTROLES_PHOTOS = {
+    'logement': 'Chaque photo gardée montre bien ce logement',
+    'prive': "Aucune personne, plaque d'immatriculation ni document privé n'est reconnaissable",
+    'contact': "Aucun numéro de téléphone, lien ni publicité n'apparaît",
+}
+
+
+def controles_coches(attendus: dict, controles: dict | None) -> dict | None:
+    """The ticks sent by the agent, all required; None when none were sent (older app: the check is then the agent's
+    word, as before). Raises VerificationErreur when one is missing."""
+    if controles is None:
+        return None
+    coches = {cle: bool(controles.get(cle)) for cle in attendus}
+    if not all(coches.values()):
+        raise VerificationErreur('Cochez chaque contrôle avant de valider.')
+    return coches
 # Unverified listings a host may have while their identity is not verified (against abuse)
 MAX_ANNONCES_HOTE_NON_VERIFIE = 3
 
@@ -39,17 +62,25 @@ class VerificationErreur(Exception):
     """Message that can be shown to the agent."""
 
 
-def _envoyer(gabarit: str, sujet: str, destinataires: list[str], contexte: dict) -> None:
-    """After the transaction is committed; a sending failure never cancels the verification."""
+def _envoyer(gabarit: str, sujet: str, destinataires: list[str], contexte: dict, language: str | None = None) -> None:
+    """After the transaction is committed; a sending failure never cancels the verification. The template is the one
+    of `language` (the recipient's), French for the team."""
     def envoyer():
         try:
-            send_mail(sujet, render_to_string(f'emails/verifications/{gabarit}.txt', contexte),
-                      settings.DEFAULT_FROM_EMAIL, destinataires)
+            with in_language(language):
+                corps = render_to_string(f'emails/verifications/{gabarit}.txt', contexte)
+            send_mail(sujet, corps, settings.DEFAULT_FROM_EMAIL, destinataires)
         except Exception:
             logger.exception("Email %s non envoyé", gabarit)
 
     if destinataires:
         transaction.on_commit(envoyer)
+
+
+def send_to_host(template: str, subject_key: str, host, context: dict, **subject_values) -> None:
+    """An email in the host's language (ADR-046): subject `subject_key`, template of their language."""
+    _envoyer(template, t(subject_key, language=host.language, **subject_values), [host.email], context,
+             language=host.language)
 
 
 def _verificateurs() -> list[str]:
@@ -58,7 +89,7 @@ def _verificateurs() -> list[str]:
 
 def contrats_disponibles() -> bool:
     """The host agreement becomes required as soon as Kwa-Ba is registered (RCCM and NIF filled in)."""
-    return documents.societe_immatriculee()
+    return obstacles.agreement_required()
 
 
 def contrat_manquant(hote) -> bool:
@@ -74,9 +105,7 @@ def annonces_a_visiter(ville: str = '') -> list[dict]:
     """Listings an agent can visit now, oldest first: waiting, host identity verified, and host agreement signed once
     it is required. Same list in the agent space and in the counters."""
     hotes = set(PieceIdentiteModel.objects.filter(statut='verifiee').values_list('hote_id', flat=True))
-    if contrats_disponibles():
-        hotes = contrats.hotes_ayant_signe(hotes)
-    return hebergements.annonces_en_attente(hotes - users.candidatures_refusees(hotes), ville)
+    return hebergements.annonces_en_attente(obstacles.hosts_ready_for_visit(hotes), ville)
 
 
 def statut_piece(hote) -> str:
@@ -99,14 +128,13 @@ def verifier_limite_annonces(hote) -> None:
         return
     if not hote.phone:
         raise VerificationErreur(
-            "Ajoutez votre numéro de téléphone dans votre profil : l'agent Kwa-Ba vous appellera pour la visite.")
+            t('verifications.phone_for_visit'))
     if identite_verifiee(hote):
         return
     en_attente = hebergements.nb_annonces_non_verifiees(hote.pk)
     if en_attente >= MAX_ANNONCES_HOTE_NON_VERIFIE:
         raise VerificationErreur(
-            f"Vous avez déjà {en_attente} annonces en attente. Attendez la vérification de votre identité "
-            "avant d'en ajouter d'autres.")
+            t('verifications.too_many_pending_listings', count=en_attente))
 
 
 def visite_a_planifier(hebergement_id, modification: bool = False) -> None:
@@ -125,10 +153,10 @@ def _visite_a_planifier(annonce: dict, hote, modification: bool = False) -> None
     VisitInvitationModel.objects.update_or_create(
         listing_id=annonce['id'],
         defaults={'host_id': hote.pk, 'invited_at': timezone.now(), 'reminded_at': None, 'alerted_at': None})
-    _envoyer('book_visit', f"Réservez la visite de votre logement : {annonce['name']}", [hote.email], {
+    send_to_host('book_visit', 'verifications.email_book_visit', hote, {
         'first_name': hote.first_name, 'modification': modification, 'listing': annonce['name'],
         'city': annonce['city'], 'url': f"{settings.FRONTEND_URL}/hote/espace/visite",
-    })
+    }, name=annonce['name'])
 
 
 def photos_a_controler(hebergement_id, nombre: int) -> None:
@@ -150,7 +178,7 @@ def annonces_photos_a_controler() -> list[dict]:
     return hebergements.photos_ajoutees()
 
 
-def decider_photos(hebergement_id, agent, *, retirer: list[str], motif: str = '') -> dict:
+def decider_photos(hebergement_id, agent, *, retirer: list[str], motif: str = '', controles: dict | None = None) -> dict:
     """The agent has checked the added photos from a distance: the ones in `retirer` leave the listing, and the host
     is told why. Nobody checks the photos of their own listing."""
     annonce = hebergements.fiche(hebergement_id)
@@ -161,15 +189,16 @@ def decider_photos(hebergement_id, agent, *, retirer: list[str], motif: str = ''
     motif = motif.strip()
     if retirer and not motif:
         raise VerificationErreur("Indiquez à l'hôte pourquoi ces photos sont retirées.")
+    controles_coches(CONTROLES_PHOTOS, controles)
     resultat = hebergements.controler_photos(hebergement_id, retirer)
     if resultat is None:
         raise VerificationErreur("Cette annonce n'a plus de photos à contrôler.")
     if resultat['retirees']:
         hote = users.compte(annonce['host_id'])
-        _envoyer('photos_retirees', f"Photos retirées de votre annonce « {annonce['name']} »", [hote.email], {
+        send_to_host('photos_retirees', 'verifications.email_photos_removed', hote, {
             'prenom': hote.first_name, 'hebergement': annonce['name'], 'nombre': len(resultat['retirees']),
             'motif': motif, 'url': f"{settings.FRONTEND_URL}/hote/espace",
-        })
+        }, name=annonce['name'])
     return resultat
 
 
@@ -191,7 +220,7 @@ def piece_a_controler(piece) -> None:
 
 
 @transaction.atomic
-def decider_piece(hote, verificateur, *, decision: str, motif: str = '') -> PieceIdentiteModel:
+def decider_piece(hote, verificateur, *, decision: str, motif: str = '', controles: dict | None = None) -> PieceIdentiteModel:
     """Remote check of the identity document. Verified: the document is kept (the agent compares it with the person
     met at the visit) and the host's pending listings are sent to the agents for a visit. Refused: it is deleted."""
     if hote.pk == verificateur.pk:
@@ -203,14 +232,15 @@ def decider_piece(hote, verificateur, *, decision: str, motif: str = '') -> Piec
     contexte = {'prenom': hote.first_name, 'url_espace': f"{settings.FRONTEND_URL}/hote/espace"}
 
     if decision == 'verifiee':
+        controles_coches(CONTROLES_PIECE, controles)
         piece.statut, piece.verifiee_le, piece.verifiee_par_id, piece.motif_refus = (
             'verifiee', timezone.now(), verificateur.pk, '')
         piece.save()
         annonces = hebergements.annonces_en_attente([hote.pk])
         for annonce in annonces:
             _visite_a_planifier(annonce, hote)
-        _envoyer('identite_verifiee', "Votre identité est vérifiée", [hote.email],
-                 {**contexte, 'nb_annonces': len(annonces), 'contrat_a_signer': contrat_manquant(hote)})
+        send_to_host('identite_verifiee', 'verifications.email_identity_verified', hote,
+                     {**contexte, 'nb_annonces': len(annonces), 'contrat_a_signer': contrat_manquant(hote)})
     elif decision == 'refusee':
         if len(motif) < 10:
             raise VerificationErreur("Expliquez le motif du refus à l'hôte (10 caractères au moins).")
@@ -218,8 +248,7 @@ def decider_piece(hote, verificateur, *, decision: str, motif: str = '') -> Piec
         if piece.fichier:
             piece.fichier.delete(save=False)
         piece.save()
-        _envoyer('identite_refusee', "Votre pièce d'identité n'a pas pu être vérifiée", [hote.email],
-                 {**contexte, 'motif': motif})
+        send_to_host('identite_refusee', 'verifications.email_identity_refused', hote, {**contexte, 'motif': motif})
     else:
         raise VerificationErreur("Décision inconnue.")
     return piece
@@ -350,10 +379,10 @@ def decider(hebergement_id, agent, *, decision: str, controles: dict, commentair
         if users.passer_hote(hote.pk):
             activity.record('role_modifie', actor=agent, target=activity.Target('account', str(hote.pk), hote.email),
                             avant='voyageur', apres='hote', annonce_id=str(hebergement_id), annonce=annonce['name'])
-        _envoyer('annonce_verifiee', f"Votre logement est vérifié : {annonce['name']}", [hote.email], contexte)
+        send_to_host('annonce_verifiee', 'verifications.email_listing_verified', hote, contexte, name=annonce['name'])
     else:
-        _envoyer('annonce_refusee', f"Votre annonce n'est pas encore publiée : {annonce['name']}", [hote.email],
-                 {**contexte, 'motif': commentaire})
+        send_to_host('annonce_refusee', 'verifications.email_listing_not_published', hote,
+                     {**contexte, 'motif': commentaire}, name=annonce['name'])
     return visite
 
 

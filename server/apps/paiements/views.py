@@ -14,9 +14,11 @@ from rest_framework.views import APIView
 from shared.activity import api as activity
 from apps.users import api as users
 
-from . import deposit, fedapay, paypal, services, tarifs
+from . import deposit, fedapay, host_payout_profile, payout_changes, paypal, services, tarifs
 from .models import ProfilVersementModel, VersementModel
 from .operateurs import PAYS, operateurs_ouverts, pays_ouverts
+from .payout_confirmation import refused_confirmation
+from shared.language.api import t, t_lazy
 
 logger = logging.getLogger('apps.paiements')
 
@@ -87,7 +89,7 @@ class WebhookFedaPayView(APIView):
 # --- Host --------------------------------------------------------------------------------
 
 class EstHote(IsAuthenticated):
-    message = "Réservé aux hôtes."
+    message = t_lazy('paiements.hosts_only')
 
     def has_permission(self, request, view):
         return super().has_permission(request, view) and users.peut_gerer_annonces(request.user)
@@ -97,10 +99,10 @@ def _valider_compte(data):
     """Operator available in the country, number with the right number of digits."""
     pays = data['pays']
     if data['operateur'] not in operateurs_ouverts(pays):
-        raise serializers.ValidationError({'operateur': "Cet opérateur n'est pas disponible dans le pays choisi."})
+        raise serializers.ValidationError({'operateur': t('paiements.operator_not_in_country')})
     attendu = PAYS[pays]['chiffres']
     if len(data['numero']) != attendu:
-        raise serializers.ValidationError({'numero': f"Le numéro doit comporter {attendu} chiffres (sans l'indicatif +{PAYS[pays]['indicatif']})."})
+        raise serializers.ValidationError({'numero': t('paiements.number_digits', digits=attendu, code=PAYS[pays]['indicatif'])})
     return data
 
 
@@ -132,7 +134,7 @@ class ProfilVersementSerializer(serializers.ModelSerializer):
     def validate_titulaire(self, valeur):
         valeur = ' '.join(valeur.split())
         if len(valeur) < 3:
-            raise serializers.ValidationError("Indiquez le nom complet du titulaire du compte.")
+            raise serializers.ValidationError(t('paiements.holder_name_required'))
         return valeur
 
     def validate(self, data):
@@ -140,27 +142,36 @@ class ProfilVersementSerializer(serializers.ModelSerializer):
 
 
 class ProfilVersementView(APIView):
+    """The host's payout account. A new number is confirmed, announced by email and only serves after
+    PAYOUT_CHANGE_DELAY_HOURS (ADR-056); the first entry and a change of the holder's name alone apply at once."""
     permission_classes = [EstHote]
 
     def get(self, request):
         profil = ProfilVersementModel.objects.filter(hote_id=request.user.pk).first()
-        return Response(ProfilVersementSerializer(profil).data if profil else None)
+        return Response(_profil_et_changement(request.user.pk, profil) if profil else None)
 
     def put(self, request):
         profil = ProfilVersementModel.objects.filter(hote_id=request.user.pk).first()
         serializer = ProfilVersementSerializer(profil, data=request.data)
         serializer.is_valid(raise_exception=True)
-        ancien = (profil.operateur, profil.numero) if profil else None
-        serializer.save(hote_id=request.user.pk)
-        if ancien != (serializer.instance.operateur, serializer.instance.numero):
-            # Changing the account that receives the money is the action targeted after an account takeover: it is logged
-            activity.record('profil_versement_modifie', request, actor=request.user,
-                            operateur=serializer.instance.operateur, numero_fin=serializer.instance.numero[-2:])
-            # Scheduled payouts start again from zero toward the new account: those blocked for lack of a profile, and
-            # those whose tries failed toward the previous one. A failed payout ("echoue") stays with the administrators,
-            # who were alerted: they may have paid it by hand.
-            VersementModel.objects.filter(hote_id=request.user.pk, statut='planifie').update(derniere_erreur='', tentatives=0)
-        return Response(serializer.data)
+        current, new = host_payout_profile.account_of(profil), payout_changes.PayoutAccount(**serializer.validated_data)
+        if not payout_changes.needs_delay(current, new):
+            profil = host_payout_profile.save_host_account(request.user.pk, new)
+            if current is None:
+                activity.record('profil_versement_modifie', request, actor=request.user, operateur=new.operateur,
+                                numero_fin=new.numero[-2:])
+            return Response(_profil_et_changement(request.user.pk, profil))
+        refus = refused_confirmation(request)
+        if refus is not None:
+            return refus
+        payout_changes.request_change(host_payout_profile.HOST, request.user.pk, request.user.pk, current, new, request)
+        return Response(_profil_et_changement(request.user.pk, profil), status=status.HTTP_202_ACCEPTED)
+
+
+def _profil_et_changement(hote_id, profil: ProfilVersementModel) -> dict:
+    """The account in use, and the change waiting for its delay if there is one."""
+    attente = payout_changes.pending_change(host_payout_profile.HOST, hote_id)
+    return {**ProfilVersementSerializer(profil).data, 'changement_en_attente': payout_changes.describe(attente)}
 
 
 def _type_partenaire(hote) -> str:

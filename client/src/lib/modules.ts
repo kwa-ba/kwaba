@@ -1,5 +1,5 @@
 /** Modules masquables (interrupteurs MODULE_… de l'environnement de l'API, voir server/config/site.py). */
-export type Module = "experiences" | "together" | "give" | "concierge" | "location_sans_chauffeur" | "paiements_non_ouverts" | "assistant_hote";
+export type Module = "experiences" | "together" | "give" | "concierge" | "location_sans_chauffeur" | "paiements_non_ouverts" | "assistant_hote" | "evasion" | "etablissements";
 
 export interface ReglagesSite {
   modules: Record<Module, boolean>;
@@ -24,6 +24,7 @@ export const PAGES_MODULES: Record<string, Module> = {
   "/give": "give",
   "/concierge": "concierge",
   "/hote/annonce": "assistant_hote",
+  "/pro": "etablissements",
 };
 
 export function moduleDuChemin(chemin: string): Module | null {

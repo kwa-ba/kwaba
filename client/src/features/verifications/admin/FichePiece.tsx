@@ -7,6 +7,7 @@ import { apiErrorMessage } from "@/lib/api";
 import { deciderPiece } from "../api";
 import { formatDate } from "@/lib/utils";
 import { ouvrirPiece } from "./documents";
+import ListeControles, { toutCoche } from "./ListeControles";
 
 export interface Piece {
   type_libelle: string;
@@ -18,14 +19,18 @@ export interface Piece {
 
 /** Remote check of an identity document: readable, valid, in the host's name. Kept if verified (shown again at the
  * visit), deleted if refused. */
-export default function FichePiece({ piece, peutDecider, onTerminee }: {
+export default function FichePiece({ piece, controlesLibelles = {}, peutDecider, onTerminee }: {
   piece: Piece;
+  /** The checklist to tick before « Identité conforme » */
+  controlesLibelles?: Record<string, string>;
   peutDecider: boolean;
   onTerminee: (message: string) => void;
 }) {
   const [refus, setRefus] = useState(false);
   const [motif, setMotif] = useState("");
   const [envoi, setEnvoi] = useState(false);
+  const [controles, setControles] = useState<Record<string, boolean>>({});
+  const pret = toutCoche(controlesLibelles, controles);
 
   const decider = async (decision: "verifiee" | "refusee") => {
     if (decision === "refusee" && motif.trim().length < 10) {
@@ -34,7 +39,7 @@ export default function FichePiece({ piece, peutDecider, onTerminee }: {
     }
     setEnvoi(true);
     try {
-      await deciderPiece(piece.hote.id, { decision, motif });
+      await deciderPiece(piece.hote.id, { decision, motif, ...(decision === "verifiee" && Object.keys(controlesLibelles).length ? { controles } : {}) });
       onTerminee(decision === "verifiee"
         ? "Identité vérifiée : ses logements passent dans les visites à faire."
         : "Refus envoyé à l'hôte, le document est supprimé.");
@@ -69,6 +74,10 @@ export default function FichePiece({ piece, peutDecider, onTerminee }: {
         <p className="text-xs text-gray-500">Vérifiez qu&apos;il est lisible, en cours de validité et au nom de l&apos;hôte. Chaque consultation est enregistrée.</p>
       </section>
 
+      {Object.keys(controlesLibelles).length > 0 && (
+        <ListeControles titre="Contrôles" libelles={controlesLibelles} valeurs={controles} onChange={setControles} disabled={!peutDecider} />
+      )}
+
       {peutDecider && (refus ? (
         <section className="bg-background rounded-2xl border border-gray-100 shadow-xs p-4 space-y-3">
           <label className="block text-xs font-bold text-dark uppercase tracking-wide" htmlFor="motif-refus">Motif (envoyé à l&apos;hôte)</label>
@@ -89,8 +98,8 @@ export default function FichePiece({ piece, peutDecider, onTerminee }: {
             className="py-4 rounded-xl font-bold text-red-700 border border-red-200 bg-surface disabled:opacity-60">
             Refuser
           </button>
-          <button type="button" disabled={envoi} onClick={() => decider("verifiee")}
-            className="flex items-center justify-center gap-2 bg-secondary text-white font-bold py-4 rounded-xl disabled:opacity-60">
+          <button type="button" disabled={envoi || !pret} onClick={() => decider("verifiee")} title={pret ? undefined : "Cochez chaque contrôle"}
+            className="flex items-center justify-center gap-2 bg-secondary text-white font-bold py-4 rounded-xl disabled:opacity-40">
             <CheckCircle2 size={18} aria-hidden /> Identité conforme
           </button>
         </div>

@@ -1,9 +1,10 @@
 from django.urls import path
 
 from .admin_views import (
-    AeroportView, AeroportsView, ChauffeurPhotoView, ChauffeurView, ChauffeursView, NiveauxChauffeursView,
-    SuiviChauffeurView, TarifsView, TransfertAnnulerView, TransfertAttribuerView, TransfertChauffeursView,
-    TransfertsView,
+    AeroportView, AeroportsView, ChauffeurPhotoView, ChauffeurVehiculeView, ChauffeurView, ChauffeursView,
+    NiveauxChauffeursView,
+    SuiviChauffeurView, TarifsView, TransfertAnnulerView, TransfertFinView, TransfertAttribuerView, TransfertChauffeursView,
+    TransfertsView, PrixVehiculeView, TransfertLogementView, ZoneView, ZonesView,
 )
 
 urlpatterns = [
@@ -17,8 +18,14 @@ urlpatterns = [
     path('transferts/chauffeurs/<int:pk>/photo/<str:action>/', ChauffeurPhotoView.as_view(),
          name='admin-chauffeur-photo-action'),
     path('transferts/chauffeurs/<int:pk>/suivi/', SuiviChauffeurView.as_view(), name='admin-chauffeur-suivi'),
+    path('transferts/chauffeurs/<int:pk>/vehicule/', ChauffeurVehiculeView.as_view(), name='admin-chauffeur-vehicule'),
+    path('transferts/vehicules/<int:vehicule_id>/prix/', PrixVehiculeView.as_view(), name='admin-transferts-prix-vehicule'),
+    path('transferts/zones/', ZonesView.as_view(), name='admin-transferts-zones'),
+    path('transferts/zones/<str:code>/', ZoneView.as_view(), name='admin-transferts-zone'),
     path('transferts/transferts/', TransfertsView.as_view(), name='admin-transferts'),
+    path('transferts/transferts/<uuid:pk>/logement/', TransfertLogementView.as_view(), name='admin-transfert-logement'),
     path('transferts/transferts/<uuid:pk>/chauffeurs/', TransfertChauffeursView.as_view(), name='admin-transfert-chauffeurs'),
     path('transferts/transferts/<uuid:pk>/attribuer/', TransfertAttribuerView.as_view(), name='admin-transfert-attribuer'),
     path('transferts/transferts/<uuid:pk>/annuler/', TransfertAnnulerView.as_view(), name='admin-transfert-annuler'),
+    path('transferts/transferts/<uuid:pk>/fin/', TransfertFinView.as_view(), name='admin-transfert-fin'),
 ]

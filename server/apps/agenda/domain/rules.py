@@ -5,6 +5,7 @@ from datetime import date, datetime, time, timedelta
 
 from .entities import BLOCK, EXTRA, Agenda, Appointment, Target, WeeklySlot
 from .exceptions import DailyLimitReached, InvalidRule, SlotUnavailable
+from shared.language.api import t
 
 
 @dataclass(frozen=True)
@@ -26,17 +27,41 @@ def normalize_city(city: str) -> str:
     return ' '.join(without_accents.casefold().replace('-', ' ').split())
 
 
+def clean_cities(cities: list[str]) -> list[str]:
+    """Spaces tidied, each city once (accents and case aside), 100 characters at most."""
+    clean: list[str] = []
+    for city in cities:
+        city = ' '.join(city.split())
+        if city and normalize_city(city) not in {normalize_city(c) for c in clean}:
+            clean.append(city[:100])
+    return clean
+
+
+def merge_city_counts(rows: list[tuple[str, int, int]]) -> list[tuple[str, int]]:
+    """Cities typed by hosts, as (city, listings, waiting): the same city once whatever its accents or case, under the
+    spelling of most listings (a capital first on a tie), the most waiting listings first."""
+    groups: dict[str, list[tuple[str, int, int]]] = {}
+    for row in rows:
+        groups.setdefault(normalize_city(row[0]), []).append(row)
+    merged = []
+    for spellings in groups.values():
+        name = max(spellings, key=lambda s: (s[1], s[0][:1].isupper()))[0]
+        merged.append((name, sum(s[2] for s in spellings)))
+    return sorted(merged, key=lambda item: (-item[1], normalize_city(item[0])))
+
+
 def covers(agenda: Agenda, city: str) -> bool:
     wanted = normalize_city(city)
     return bool(wanted) and any(normalize_city(c) == wanted for c in agenda.cities)
 
 
-def duration(listing_count: int, rules: Rules) -> timedelta:
+def duration(listing_count: int, rules: Rules, extra_minutes: int = 0) -> timedelta:
+    """Visit of these listings, plus the minutes the products ask for (offers to check on site, ADR-060)."""
     if listing_count < 1:
-        raise InvalidRule("Choisissez au moins une annonce.")
+        raise InvalidRule(t('agenda.choose_a_listing'))
     if listing_count > rules.max_listings:
-        raise InvalidRule(f"Une visite groupée compte {rules.max_listings} annonces au plus.")
-    return rules.visit_duration + (listing_count - 1) * rules.extra_listing
+        raise InvalidRule(t('agenda.max_grouped_listings', count=rules.max_listings))
+    return rules.visit_duration + (listing_count - 1) * rules.extra_listing + timedelta(minutes=max(extra_minutes, 0))
 
 
 def distance_m(a: tuple[float, float], b: tuple[float, float]) -> float:
@@ -49,16 +74,15 @@ def check_same_site(targets: list[Target], rules: Rules) -> None:
     if len(targets) <= 1:
         return
     if len({t.id for t in targets}) != len(targets):
-        raise InvalidRule("Une annonce apparaît deux fois.")
+        raise InvalidRule(t('agenda.listing_twice'))
     if any(t.latitude is None or t.longitude is None for t in targets):
-        raise InvalidRule("Chaque annonce d'une visite groupée doit avoir sa position sur la carte.")
+        raise InvalidRule(t('agenda.grouped_need_position'))
     positions = [(float(t.latitude), float(t.longitude)) for t in targets]
     for i, a in enumerate(positions):
         for b in positions[i + 1:]:
             if distance_m(a, b) > rules.same_site_distance_m:
                 raise InvalidRule(
-                    f"Ces annonces ne sont pas sur le même site (plus de {rules.same_site_distance_m} m) : "
-                    "réservez une visite pour chacune.")
+                    t('agenda.not_same_site', meters=rules.same_site_distance_m))
 
 
 def check_weekly_slots(slots: list[WeeklySlot]) -> None:
@@ -82,7 +106,7 @@ def _subtract(intervals, start, end):
     return result
 
 
-def _merge(intervals):
+def merge_intervals(intervals):
     merged = []
     for a, b in sorted(intervals):
         if merged and a <= merged[-1][1]:
@@ -109,7 +133,7 @@ def day_windows(agenda: Agenda, day: date) -> list[tuple[datetime, datetime]]:
             intervals = _subtract(intervals, at(e.start), at(e.end))
     intervals += [(at(e.start), at(e.end)) for e in of_the_day
                   if e.kind == EXTRA and e.start is not None and e.end is not None]
-    return _merge(intervals)
+    return merge_intervals(intervals)
 
 
 def local_day(agenda: Agenda, moment: datetime) -> date:
@@ -132,10 +156,10 @@ def _check_occupancy(agenda, appointments, start, length, rules, exclude) -> Non
     blocked_until = start + length + rules.margin
     for a in appointments:
         if a.active and a.id != exclude and _overlaps(start, blocked_until, a.start, a.blocked_until):
-            raise SlotUnavailable("Ce créneau vient d'être pris : choisissez-en un autre.")
+            raise SlotUnavailable(t('agenda.slot_just_taken'))
     day = local_day(agenda, start)
     if visits_on_day(agenda, appointments, day, exclude) >= day_limit(agenda, day, rules):
-        raise DailyLimitReached("La limite de visites de cette journée est atteinte.")
+        raise DailyLimitReached(t('agenda.daily_limit'))
 
 
 def fits_windows(agenda: Agenda, start: datetime, length: timedelta) -> bool:
@@ -147,11 +171,11 @@ def check(agenda: Agenda, appointments: list[Appointment], start: datetime, leng
           rules: Rules, check_availability: bool = True, exclude=None) -> None:
     if check_availability:
         if start < now + rules.notice:
-            raise SlotUnavailable("Une visite se réserve au moins 24 h à l'avance.")
+            raise SlotUnavailable(t('agenda.book_24h_ahead'))
         if start > now + rules.horizon:
-            raise SlotUnavailable("Une visite se réserve dans les 14 prochains jours.")
+            raise SlotUnavailable(t('agenda.book_within_14_days'))
         if not fits_windows(agenda, start, length):
-            raise SlotUnavailable("Ce créneau n'est plus disponible : choisissez-en un autre.")
+            raise SlotUnavailable(t('agenda.slot_unavailable'))
     _check_occupancy(agenda, appointments, start, length, rules, exclude)
 
 

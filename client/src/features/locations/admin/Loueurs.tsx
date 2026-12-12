@@ -13,12 +13,17 @@ import PhoneInput, { useErreurTelephone } from "@/components/ui/PhoneInput";
 import { PAYS_PAR_DEFAUT } from "@/lib/telephone/countries";
 import { composerTelephone, decomposerTelephone, estCodePays } from "@/lib/telephone/telephone";
 import type { Loueur } from "@/types/api/admin";
+import { DossierPartenaire } from "@/features/mobilite";
 
-type Formulaire = Omit<Loueur, "id" | "nb_locations" | "nb_vehicules" | "commission_pourcent" | "fondateur_debut" | "fondateur_fin"> & {
+type Formulaire = Omit<Loueur, "id" | "nb_locations" | "nb_vehicules" | "commission_pourcent" | "fondateur_debut" | "fondateur_fin"
+  | "compte" | "compte_email" | "aussi_chauffeur" | "dossier" | "consentement_donnees_le" | "consentement_donnees_version"> & {
   fondateur_debut: string; fondateur_fin: string;
+  /** Email of the owner's Kwa-Ba account (empty: not linked) */
+  compte_email: string;
 };
-const VIDE: Formulaire = { nom: "", contact: "", telephone: "", email: "", categories: [], lieux: [], actif: true,
-  fondateur_debut: "", fondateur_fin: "", pays_versement: "TG", operateur_versement: "", numero_versement: "" };
+const VIDE: Formulaire = { nom: "", contact: "", telephone: "", email: "", compte_email: "", categories: [], lieux: [], actif: true,
+  fondateur_debut: "", fondateur_fin: "", pays_versement: "TG", operateur_versement: "", numero_versement: "",
+  type_partenaire: "particulier", rccm: "", nif: "", representant: "", titulaire_mobile_money: "", consentement: false };
 
 /** Checkboxes as chips (categories, places). */
 function Choix<T extends { id: number; nom: string }>({ label, elements, valeur, onChange, erreur }: {
@@ -61,8 +66,13 @@ export default function Loueurs() {
 
   const ouvrir = (l: Loueur | "nouveau") => {
     setEdition(l);
-    setForm(l === "nouveau" ? { ...VIDE, operateur_versement: "" }
-      : { ...l, fondateur_debut: l.fondateur_debut ?? "", fondateur_fin: l.fondateur_fin ?? "" });
+    if (l === "nouveau") setForm({ ...VIDE, operateur_versement: "" });
+    else {
+      const { compte, aussi_chauffeur: _a, id: _i, nb_locations: _n, nb_vehicules: _v, commission_pourcent: _c, dossier: _d,
+        consentement_donnees_le: _cl, consentement_donnees_version: _cv, ...reste } = l;
+      setForm({ ...reste, compte_email: compte?.email ?? "", fondateur_debut: l.fondateur_debut ?? "", fondateur_fin: l.fondateur_fin ?? "",
+        consentement: false });
+    }
     setErreurs({});
   };
 
@@ -90,10 +100,11 @@ export default function Loueurs() {
 
   const nomsDe = <T extends { id: number; nom: string }>(ids: number[], liste: T[]) => liste.filter((x) => ids.includes(x.id)).map((x) => x.nom).join(", ") || "-";
   const colonnes: Colonne<Loueur>[] = [
-    { titre: "Propriétaire", masquerMobile: true, cellule: (l) => <div><p className="font-semibold text-dark">{l.nom}</p><p className="text-xs text-muted">{l.contact} · {l.telephone}</p></div> },
+    { titre: "Propriétaire", masquerMobile: true, cellule: (l) => <div><p className="font-semibold text-dark">{l.nom}{l.aussi_chauffeur && <> <Pill ton="bleu">Aussi chauffeur</Pill></>}</p><p className="text-xs text-muted">{l.contact} · {l.telephone}{l.compte && ` · compte ${l.compte.email}`}</p></div> },
     { titre: "Véhicules", cellule: (l) => <span className="tabular-nums">{l.nb_vehicules}</span> },
+    { titre: "Dossier", cellule: (l) => l.dossier && <Pill ton={l.dossier.complet ? "vert" : "orange"}>{l.dossier.complet ? "Complet" : `${l.dossier.manquants.length} à compléter`}</Pill> },
     { titre: "Commission", cellule: (l) => <span className="text-xs whitespace-nowrap">{l.commission_pourcent ?? "-"} %{l.fondateur_fin ? ` · fondateur jusqu'au ${formatDate(l.fondateur_fin)}` : ""}</span> },
-    { titre: "Lieux", cellule: (l) => <span className="text-xs">{nomsDe(l.lieux, lieux)}</span> },
+    { titre: "Lieux", cellule: (l) => <span className="text-xs">{l.lieux.length ? nomsDe(l.lieux, lieux) : "Aéroport de Lomé (par défaut)"}</span> },
     { titre: "Locations", cellule: (l) => <span className="tabular-nums">{l.nb_locations}</span> },
     { titre: "Statut", cellule: (l) => <Pill ton={l.actif ? "vert" : "gris"}>{l.actif ? "Actif" : "Désactivé"}</Pill> },
   ];
@@ -121,6 +132,31 @@ export default function Loueurs() {
         </div>
         <Champ label="Email (facultatif)" aide="Reçoit le détail des locations attribuées" erreur={erreurs.email}>
           <Saisie type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+        </Champ>
+        <div className="grid grid-cols-2 gap-3">
+          <Champ label="Type" erreur={erreurs.type_partenaire}>
+            <Liste value={form.type_partenaire ?? "particulier"} onChange={(e) => setForm({ ...form, type_partenaire: e.target.value as Formulaire["type_partenaire"] })}
+              options={[{ value: "particulier", label: "Particulier" }, { value: "entreprise", label: "Entreprise (agence)" }]} />
+          </Champ>
+          <Champ label="Titulaire du compte Mobile Money" erreur={erreurs.titulaire_mobile_money}>
+            <Saisie value={form.titulaire_mobile_money ?? ""} onChange={(e) => setForm({ ...form, titulaire_mobile_money: e.target.value })} />
+          </Champ>
+          {form.type_partenaire === "entreprise" && (
+            <>
+              <Champ label="RCCM" erreur={erreurs.rccm}><Saisie value={form.rccm ?? ""} onChange={(e) => setForm({ ...form, rccm: e.target.value })} /></Champ>
+              <Champ label="NIF" erreur={erreurs.nif}><Saisie value={form.nif ?? ""} onChange={(e) => setForm({ ...form, nif: e.target.value })} /></Champ>
+              <Champ label="Représentant légal" erreur={erreurs.representant} className="col-span-2"><Saisie value={form.representant ?? ""} onChange={(e) => setForm({ ...form, representant: e.target.value })} /></Champ>
+            </>
+          )}
+        </div>
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" className="accent-primary w-4 h-4 mt-0.5" checked={!!form.consentement} onChange={(e) => setForm({ ...form, consentement: e.target.checked })} />
+          <span>Le propriétaire consent au traitement de ses données personnelles (loi 2019-014)
+            {edition && edition !== "nouveau" && edition.consentement_donnees_le && <span className="text-muted"> · déjà donné le {edition.consentement_donnees_le.slice(0, 10)}</span>}</span>
+        </label>
+        {edition && edition !== "nouveau" && <DossierPartenaire objet="proprietaire" id={edition.id} />}
+        <Champ label="Compte Kwa-Ba (email du compte)" aide="Le même compte peut aussi être chauffeur partenaire : les rôles se cumulent" erreur={erreurs.compte_email}>
+          <Saisie type="email" value={form.compte_email} onChange={(e) => setForm({ ...form, compte_email: e.target.value })} placeholder="Non lié" />
         </Champ>
         {form.categories.length > 0 && (
           <Choix label="Ancien catalogue (véhicules sans propriétaire)" elements={categories.filter((c) => !c.proprietaire)} valeur={form.categories}

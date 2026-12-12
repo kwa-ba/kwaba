@@ -65,6 +65,10 @@ export const SECTIONS: { title: string; fields: SettingField[] }[] = [
         help: (v) => `Pour une visite groupée, chaque annonce en plus ajoute ce temps. Trois chambres d'un même hôtel : ${formatDuration(v.visit_minutes + 2 * v.extra_listing_minutes)} de visite.`,
       },
       {
+        key: "evasion_offer_minutes", label: "Supplément par offre Évasion", kind: "duration",
+        help: (v) => `Chaque offre Kwa-Ba Évasion à vérifier sur place ajoute ce temps à la visite. Une annonce avec deux offres : ${formatDuration(v.visit_minutes + 2 * v.evasion_offer_minutes)} de visite.`,
+      },
+      {
         key: "margin_minutes", label: "Écart entre deux visites", kind: "duration",
         help: (v) => v.margin_minutes === 0
           ? "Aucun écart : après une visite qui finit à 10 h, la suivante peut commencer à 10 h. Prévoyez du temps de trajet !"

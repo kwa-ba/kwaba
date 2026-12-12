@@ -74,14 +74,18 @@ INSTALLED_APPS = [
     'shared.activity.apps.ActivityConfig',
     'apps.verifications.apps.VerificationsConfig',
     'apps.locations.apps.LocationsConfig',
+    'apps.mobilite.apps.MobiliteConfig',
     'apps.documents.apps.DocumentsConfig',
     'apps.contrats.apps.ContratsConfig',
     'apps.experiences.apps.ExperiencesConfig',
     'apps.terrain.apps.TerrainConfig',
     'apps.correcteur.apps.CorrecteurConfig',
     'shared.export.apps.ExportConfig',
+    'shared.language.apps.LanguageConfig',
     'apps.agenda.apps.AgendaConfig',
     'apps.finance.apps.FinanceConfig',
+    'apps.evasion.apps.EvasionConfig',
+    'apps.etablissements.apps.EtablissementsConfig',
 ]
 
 MIDDLEWARE = [
@@ -91,6 +95,8 @@ MIDDLEWARE = [
     'django.contrib.sessions.middleware.SessionMiddleware',
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.common.CommonMiddleware',
+    # Language of the answer from Accept-Language (ADR-046), before anything that may answer in it
+    'shared.language.middleware.LanguageMiddleware',
     # Mobile app too old for the API: 426 (APP_MIN_VERSION)
     'shared.securite.app_version.AppVersionMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -105,8 +111,12 @@ TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
         'DIRS': [],
-        'APP_DIRS': True,
         'OPTIONS': {
+            # Emails in the language of their recipient: emails/en/… when English is active (ADR-046)
+            'loaders': [('shared.language.templates.Loader', [
+                'django.template.loaders.filesystem.Loader',
+                'django.template.loaders.app_directories.Loader',
+            ])],
             'context_processors': [
                 'django.template.context_processors.debug',
                 'django.template.context_processors.request',
@@ -148,12 +158,15 @@ AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'},
     {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
     {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
+    {'NAME': 'shared.securite.pwned_passwords.PwnedPasswordValidator'},
 ]
 
 
 # Internationalization
 
 LANGUAGE_CODE = 'fr-fr'
+# Languages of Django's and DRF's own messages; ours come from shared/language (ADR-046)
+LANGUAGES = [('fr', 'Français'), ('en', 'English')]
 TIME_ZONE = 'UTC'
 USE_I18N = True
 USE_TZ = True
@@ -204,6 +217,8 @@ REST_FRAMEWORK = {
     # Client address behind the trusted proxies (see NUM_PROXIES): used by the DRF throttles
     'NUM_PROXIES': None,
     'DEFAULT_THROTTLE_RATES': {
+        # iCal calendars added or read on demand (ADR-051, lot 4): each one fetches another platform
+        'ical_synchro': '30/hour',
         'messaging_conversation_create': '10/hour',
         'messaging_moderation_check': '60/minute',
         'messaging_report': '20/hour',
@@ -344,6 +359,7 @@ ASSISTANCE_CONTACT = os.getenv('ASSISTANCE_CONTACT', 'info@kwa-ba.com')
 # to True in the API environment and restart the API: no code deployment is needed.
 MODULES = {nom: _env_bool(f'MODULE_{nom.upper()}', 'False') for nom in (
     'experiences', 'together', 'give', 'concierge', 'location_sans_chauffeur', 'paiements_non_ouverts', 'assistant_hote',
+    'evasion', 'etablissements',
 )}
 
 # Legal notices expected after registration (empty: "to be completed" on the site). The RCCM and NIF
@@ -426,6 +442,8 @@ JWT_SIGNING_KEY = os.getenv('JWT_SIGNING_KEY') or hmac.new(
 
 # Back-office two-factor authentication (ADR-028): a verification is valid this many hours, then asked again
 TWO_FACTOR_VALIDITY_HOURS = int(os.getenv('TWO_FACTOR_VALIDITY_HOURS', '12'))
+# A new payout number serves only after this delay (ADR-056): the holder has time to say "it was not me"
+PAYOUT_CHANGE_DELAY_HOURS = int(os.getenv('PAYOUT_CHANGE_DELAY_HOURS', '48'))
 # Name shown by the authenticator app: one per environment ("Kwa-Ba Prod", "Kwa-Ba Préprod"), so that an admin with
 # an account on each one tells their codes apart
 TWO_FACTOR_ISSUER = os.getenv('TWO_FACTOR_ISSUER', 'Kwa-Ba Dev')
@@ -474,6 +492,8 @@ APPLE_TOKEN_ENCRYPTION_KEY = os.getenv('APPLE_TOKEN_ENCRYPTION_KEY') or base64.u
 # Cloudflare dashboard (Turnstile), without hosting the domain at Cloudflare. Without a secret key: disabled.
 TURNSTILE_SITE_KEY = os.getenv('TURNSTILE_SITE_KEY', '')
 TURNSTILE_SECRET_KEY = os.getenv('TURNSTILE_SECRET_KEY', '')
+# Leaked passwords (ADR-052): k-anonymity range API. Empty: no check
+PWNED_PASSWORDS_URL = os.getenv('PWNED_PASSWORDS_URL', 'https://api.pwnedpasswords.com/range/')
 
 # Delay during which a refresh token that was just renewed still returns the same new pair.
 # NextAuth renews the same token in parallel when a page loads: without this delay, only the first

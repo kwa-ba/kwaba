@@ -12,3 +12,12 @@ def type_par_defaut(sender, instance, raw=False, **kwargs):
         return
     from .types_logement import assurer_type_par_defaut
     assurer_type_par_defaut(instance)
+
+
+@receiver(post_save, sender=HebergementModel, dispatch_uid='hebergements.suivis')
+def prevenir_les_suivis(sender, instance, raw=False, **kwargs):
+    """The modules that follow the listings reread it (ADR-060)."""
+    if raw:
+        return
+    from .suivis import annonce_enregistree
+    annonce_enregistree(instance.pk)

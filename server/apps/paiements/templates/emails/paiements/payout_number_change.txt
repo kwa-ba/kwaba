@@ -1,0 +1,18 @@
+{% autoescape off %}Bonjour {{ first_name }},
+
+Le numéro Mobile Money qui reçoit vos versements Kwa-Ba vient d'être modifié.
+
+Ancien numéro : {{ ancien }}
+Nouveau numéro : {{ nouveau }}
+En service à partir du : {{ date_effet }}
+
+Par sécurité, le nouveau numéro ne sert qu'après {{ heures }} heures. Vos versements prévus attendent jusque-là.
+
+Si c'est vous, il n'y a rien à faire.
+
+Si ce n'est pas vous, quelqu'un utilise votre compte. Ce lien annule le changement et ferme toutes les sessions de votre compte (il est valable 24 heures) :
+
+Ce n'était pas moi : {{ url }}
+
+L'équipe Kwa-Ba
+{% endautoescape %}

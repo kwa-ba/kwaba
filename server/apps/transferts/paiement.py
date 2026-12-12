@@ -9,15 +9,17 @@ from django.db.models import Q
 from apps.paiements.api import ProduitPaye, Relance, VersementErreur, ligne_a_verser, remettre_en_route
 
 from . import services
-from .models import TransfertModel, VersementChauffeurModel
+from .models import TransfertModel, VersementChauffeurModel, VersementProprietaireTransfertModel
+from shared.language.api import t
 
 FUSEAU = ZoneInfo('Africa/Lome')
 
 
-def _decrire(t) -> dict:
-    return {'voyageur': t.voyageur, 'montant': t.prix, 'url': f"{settings.FRONTEND_URL}/transfert/{t.id}",
-            'quoi': f"votre transfert depuis l'aéroport de {t.aeroport.ville} "
-                    f"({formats.date_format(t.arrivee.astimezone(FUSEAU), 'j F Y')})"}
+def _decrire(transfert) -> dict:
+    return {'voyageur': transfert.voyageur, 'montant': transfert.prix,
+            'url': f"{settings.FRONTEND_URL}/transfert/{transfert.id}",
+            'quoi': t('transferts.reminder_what', city=transfert.aeroport.ville,
+                      date=formats.date_format(transfert.arrivee.astimezone(FUSEAU), 'j F Y'))}
 
 
 def _decrire_paiement(transfert_id) -> dict | None:
@@ -33,12 +35,25 @@ def _a_regarder(qs, debut, fin):
     return qs.filter(Q(envoye_le__gte=debut, envoye_le__lt=fin) | Q(statut__in=('planifie', 'en_cours', 'echoue')))
 
 
+def _proprietaire(proprietaire_id) -> str:
+    from apps.locations import api as locations  # local import: the owners are in the module locations
+
+    return (locations.proprietaire(proprietaire_id) or {}).get('nom') or f'Propriétaire {proprietaire_id}'
+
+
 def _versements_periode(debut, fin) -> list[dict]:
-    return [{
+    chauffeurs = [{
         'categorie': 'Chauffeur (transfert)', 'beneficiaire': str(v.chauffeur), 'objet': v.transfert.reference,
         'montant': v.montant, 'commission': v.commission, 'statut': v.statut, 'date_prevue': v.date_prevue,
         'envoye_le': v.envoye_le,
     } for v in _a_regarder(VersementChauffeurModel.objects.select_related('chauffeur', 'transfert'), debut, fin)]
+    # The owner's part of a transfer driven with their vehicle (T-H14), a line of its own
+    proprietaires = [{
+        'categorie': 'Propriétaire (transfert)', 'beneficiaire': _proprietaire(v.proprietaire_id),
+        'objet': v.transfert.reference, 'montant': v.montant, 'commission': v.commission, 'statut': v.statut,
+        'date_prevue': v.date_prevue, 'envoye_le': v.envoye_le,
+    } for v in _a_regarder(VersementProprietaireTransfertModel.objects.select_related('transfert'), debut, fin)]
+    return chauffeurs + proprietaires
 
 
 A_VERSER = ('planifie', 'en_cours', 'echoue')
@@ -48,12 +63,17 @@ def _a_verser(statut=None) -> list[dict]:
     """Drivers' payouts still to send, or of the state given (GL-11)."""
     qs = VersementChauffeurModel.objects.select_related('chauffeur', 'transfert')
     qs = qs.filter(statut=statut) if statut else qs.filter(statut__in=A_VERSER)
-    return [ligne_a_verser(v, categorie='Chauffeur (transfert)', beneficiaire=str(v.chauffeur),
-                           objet=v.transfert.reference) for v in qs[:500]]
+    proprietaires = VersementProprietaireTransfertModel.objects.select_related('transfert')
+    proprietaires = proprietaires.filter(statut=statut) if statut else proprietaires.filter(statut__in=A_VERSER)
+    return ([ligne_a_verser(v, categorie='Chauffeur (transfert)', beneficiaire=str(v.chauffeur),
+                            objet=v.transfert.reference) for v in qs[:500]]
+            + [ligne_a_verser(v, categorie='Propriétaire (transfert)', beneficiaire=_proprietaire(v.proprietaire_id),
+                              objet=v.transfert.reference) for v in proprietaires[:500]])
 
 
 def _relancer(versement_id) -> None:
-    v = VersementChauffeurModel.objects.select_for_update().filter(pk=versement_id).first()
+    v = (VersementChauffeurModel.objects.select_for_update().filter(pk=versement_id).first()
+         or VersementProprietaireTransfertModel.objects.select_for_update().filter(pk=versement_id).first())
     if v is None:
         raise VersementErreur('Versement introuvable.')
     remettre_en_route(v)
@@ -68,7 +88,8 @@ PRODUIT_PAYE = ProduitPaye(
     decrire=_decrire_paiement,
     paiement_recu=services.paiement_recu,
     passe=services.passe,
-    versements=lambda payout_id: list(VersementChauffeurModel.objects.filter(payout_id=payout_id, statut='en_cours')),
+    versements=lambda payout_id: [*VersementChauffeurModel.objects.filter(payout_id=payout_id, statut='en_cours'),
+                                  *VersementProprietaireTransfertModel.objects.filter(payout_id=payout_id, statut='en_cours')],
     relance=Relance(
         requete=lambda: TransfertModel.objects.select_related('aeroport'), champ_statut='statut',
         en_attente='en_attente_paiement', annule='annule', champ_annule_par='annule_par', decrire=_decrire,

@@ -307,6 +307,23 @@ class TestControleIdentite:
         assert data['count'] == 1
         assert data['results'][0]['hote']['email'] == hote.email
 
+    def test_the_ticks_sent_must_all_be_checked(self, client_for, hote, agent, stockage_temporaire):
+        """The checklist of the remote check: every tick is required when the app sends them (the mission page
+        gives their labels); an older app that sends none is still accepted."""
+        _envoyer_piece(client_for(hote))
+        url = f'{IDENTITES}{hote.id}/decision/'
+        controles = client_for(agent).get(f'/api/v1/agent/missions/piece/{hote.id}/').data['controles']
+        assert set(controles) == {'lisible', 'validite', 'nom', 'versement'}
+
+        incomplet = client_for(agent).post(url, {'decision': 'verifiee', 'controles': {'lisible': True}}, format='json')
+        assert incomplet.status_code == 400 and 'Cochez' in incomplet.data['detail']
+        assert client_for(agent).post(url, {'decision': 'verifiee', 'controles': 'pas du json'},
+                                      format='json').status_code == 400
+
+        reponse = client_for(agent).post(url, {'decision': 'verifiee', 'controles': {c: True for c in controles}},
+                                         format='json')
+        assert reponse.status_code == 200 and reponse.data['statut'] == 'verifiee'
+
     def test_verified_identity_keeps_the_document_and_requests_the_visits(
             self, client_for, hote, agent, en_attente, stockage_temporaire, django_capture_on_commit_callbacks):
         _envoyer_piece(client_for(hote))

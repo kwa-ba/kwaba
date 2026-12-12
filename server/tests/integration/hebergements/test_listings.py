@@ -1,6 +1,7 @@
 import pytest
 
 from apps.hebergements.models import HebergementModel
+from apps.paiements.models import ConditionsHoteModel
 
 HEBERGEMENTS = '/api/v1/hebergements/'
 
@@ -19,6 +20,22 @@ def _listing(**overrides):
 
 
 class TestCreate:
+    def test_host_creates_listing_with_a_deposit(self, client_for, make_user):
+        response = client_for(make_user(role='hote')).post(
+            HEBERGEMENTS, _listing(deposit_option='enhanced_guarantee', guarantee_fee=5_000), format='json')
+
+        assert response.status_code == 201, response.data
+        assert HebergementModel.objects.get().guarantee_fee == 5_000
+
+    def test_hotel_host_cannot_create_listing_with_a_deposit(self, client_for, make_user):
+        hotel = make_user(role='hote')
+        ConditionsHoteModel.objects.create(hote_id=hotel.pk, categorie='hotel')
+
+        response = client_for(hotel).post(
+            HEBERGEMENTS, _listing(deposit_option='enhanced_guarantee', guarantee_fee=5_000), format='json')
+
+        assert response.status_code == 400 and 'hôtel' in str(response.data)
+
     def test_host_creates_listing(self, client_for, make_user):
         host = make_user(role='hote')
         response = client_for(host).post(HEBERGEMENTS, _listing(rating=5, review_count=99), format='json')

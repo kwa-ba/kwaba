@@ -5,6 +5,7 @@ import { AdresseSociete, CapitalSociete } from "@/components/legal/IdentiteSocie
 import MentionSociete from "@/components/legal/MentionSociete";
 import type { TauxCgv } from "./taux";
 import LegalPage, { AC, VersionFrancaiseFaitFoi } from "@/components/legal/LegalPage";
+import { BaremeCaution } from "@/features/paiements";
 
 /** Numbered paragraph of an article (“6.1. …”). */
 function N({ n, children }: { n: string; children: React.ReactNode }) {
@@ -17,7 +18,7 @@ export default function ContenuEn({ taux }: { taux: TauxCgv }) {
   return (
     <LegalPage
       titre="Terms of sale"
-      miseAJour="19 November 2026"
+      miseAJour="30 November 2026"
       intro={
         <>
           <VersionFrancaiseFaitFoi />
@@ -162,7 +163,7 @@ export default function ContenuEn({ taux }: { taux: TauxCgv }) {
               <N n="7.2">Depending on the service, the price is either collected by KWA-BA on behalf of the provider under the mandate given by the provider (payment to KWA-BA then counts as payment to the provider), or paid to the provider through the Platform. The applicable mode is shown at payment.</N>
               <N n="7.3">The price is always paid in F CFA. For a card issued outside the franc zone, the conversion is made by the customer’s bank at its rate. If PayPal is offered, the euro amount is shown before validation (fixed parity €1 = 655.957 F CFA). Any fees charged by the customer’s bank remain payable by the customer.</N>
               <N n="7.4">Payment provider fees are borne by KWA-BA, unless otherwise stated before payment.</N>
-              <N n="7.5"><strong>Payment outside the Platform is forbidden.</strong> No payment may be made to the provider, driver or a canvasser in cash or by any other means for a service booked through the Platform. The only exception is an accommodation security deposit handed to the host against a receipt (article 13.5). A direct payment outside this case is not covered by the Kwa-Ba Guarantee.</N>
+              <N n="7.5"><strong>Payment outside the Platform is forbidden.</strong> No payment may be made to the provider, driver or a canvasser in cash or by any other means for a service booked through the Platform. The host may not ask for any deposit or any sum on arrival: any security deposit is paid through the Platform with the booking (article 13.5). A direct payment is not covered by the Kwa-Ba Guarantee.</N>
               <N n="7.6"><strong>Payment disputes:</strong> a customer who disputes with their bank or operator a payment for a service actually provided may have their account suspended and the sums due recovered. They are invited to contact KWA-BA first (article 21).</N>
               <N n="7.7"><strong>Payment by a third party:</strong> the customer may ask another person with an account on the Platform (the payer) to pay their booking in full, through a personal link valid for 24 hours or from a Kwa-Ba Together group trip. The customer remains the only party to the contract: they receive the confirmation, communicate with the provider and may cancel under these Terms. The payer receives their receipt. In the event of cancellation, the refund due is paid to the payer, on the payment method used, and never to the customer. The dates stay held only for the usual payment period: after that, the payment is accepted only if the service is still available. The payer receives neither the address of the accommodation nor the contact details of the customer or the provider.</N>
             </>
@@ -245,8 +246,28 @@ export default function ContenuEn({ taux }: { taux: TauxCgv }) {
               <N n="13.2">The customer shows an identity document to the provider if requested for the guest register.</N>
               <N n="13.3">A departure after the scheduled time without the host’s agreement may be charged according to the scale shown on the listing, up to one night.</N>
               <N n="13.4"><strong>Illegal activities</strong>: prostitution, drugs, weapons, hosting unaccompanied minors, serious disturbance. They lead to the immediate end of the stay without refund and may be reported to the authorities.</N>
-              <N n="13.5"><strong>Security deposit for accommodation</strong>: the host may request one provided it is shown on the listing before booking. It is limited to one night and to 50,000 F CFA at most. It is handed over on arrival against a receipt and returned on departure, or at the latest within 48 hours. If damage is declared under article 13.6, the host only keeps the corresponding amount, pending KWA-BA’s opinion. No other deposit may be required.</N>
-              <N n="13.6"><strong>Damage caused by the customer.</strong> The host declares damage within <strong>48 hours</strong> of departure, through the Platform, with photos and a quote or invoice. The customer has <strong>72 hours</strong> to reply. Failing agreement, KWA-BA gives a reasoned opinion, taking normal wear and tear into account. The amount retained is first taken from any security deposit. The balance is paid by the customer within 7 days through the Platform; otherwise KWA-BA may suspend their account and the host keeps its remedies.</N>
+              <N n="13.5"><strong>Security deposit for accommodation.</strong> Only a private host may request one, when the Platform offers it; a hotel or a residence does not request one through the Platform. It is shown on the listing and in the summary before payment.</N>
+              <ul>
+                <li>Its amount is a <strong>percentage of the price of the nights only</strong> (excluding service and cleaning fees), chosen by the host <strong>up to 40%</strong>, rounded to 500 F CFA and <strong>capped at 150,000 F CFA</strong>. <strong>Below 5,000 F CFA, no deposit is requested.</strong> The recommended rate and the calculation method are set out in the scale in force published on the Platform (<a href="#annexe-3">annex 3</a>), available before payment.</li>
+                <li>The amount applicable to a booking is <strong>frozen at payment</strong> and is not altered by a later change of the scale.</li>
+                <li>It is <strong>paid through the Platform with the booking</strong> and held by KWA-BA during the stay. It <strong>remains the customer’s property</strong>: KWA-BA never pays it to the host, except for a deduction decided under article 13.6. The host may not ask for any deposit or any sum on arrival.</li>
+                <li>It is <strong>returned in full 72 hours after departure</strong> if there is no deduction, to the payment method used, with a return receipt.</li>
+                <li>It is <strong>always returned in full if the booking is cancelled</strong>, whichever party cancels.</li>
+              </ul>
+              <N n="13.6"><strong>Damage caused by the customer.</strong> The host declares damage to KWA-BA <strong>within 48 hours</strong> of departure, through the Platform, with photos and a quote or invoice. KWA-BA informs the customer, who has <strong>48 hours to reply</strong>. KWA-BA then gives a <strong>reasoned opinion</strong>, taking normal wear and tear into account.</N>
+              <ul>
+                <li><strong>The undisputed part of the security deposit is returned to the customer 72 hours after departure.</strong> Only the disputed amount may be held beyond 72 hours, pending the customer’s reply and KWA-BA’s reasoned decision.</li>
+                <li>The amount finally retained is taken from the deposit and <strong>paid to the host</strong>. The customer receives the balance of the deposit and a <strong>deduction notice</strong> stating the amount, the reason, the evidence and the basis of the decision.</li>
+                <li>The customer may <strong>contest the notice within 7 days</strong>, through the Platform; KWA-BA then reviews the file on the evidence (article 12).</li>
+                <li>If the damage exceeds the deposit, or if there is no deposit, the balance is paid by the customer <strong>within 7 days</strong> through the Platform. Otherwise, KWA-BA may suspend their account, and the host keeps its remedies.</li>
+              </ul>
+              <N n="13.7"><strong>Enhanced Kwa-Ba Guarantee.</strong> Instead of a security deposit, a private host may offer the Enhanced Kwa-Ba Guarantee, a KWA-BA service charged as a <strong>fixed amount</strong>, shown on the listing and in the summary before payment, and paid through the Platform with the booking.</N>
+              <ul>
+                <li>The amount pays for this KWA-BA service; it is <strong>not refundable</strong>, unless the booking is cancelled by the host or by KWA-BA.</li>
+                <li>For <strong>minor damage</strong> caused by the customer during the stay and declared under article 13.6, the host waives any claim against the customer up to a limit equal to <strong>five times this amount</strong>, and KWA-BA takes charge of this damage on a commercial basis up to the same limit, from its own resources (internal guarantee fund). The customer is therefore not asked to pay for such minor damage.</li>
+                <li>This service is a <strong>commercial commitment of KWA-BA</strong>, ancillary to its intermediation service. It is not an insurance transaction: there is no pooling of premiums and no taking charge of a risk on behalf of an insured third party, and KWA-BA does not act as an insurer.</li>
+                <li>Beyond this limit, and for damage caused by an intentional fault or an illegal activity (article 13.4), article 13.6 applies to the customer for the excess.</li>
+              </ul>
             </>
           ),
         },
@@ -256,13 +277,13 @@ export default function ContenuEn({ taux }: { taux: TauxCgv }) {
           contenu: (
             <>
               <N n="14.1"><strong>Driver (without chauffeur)</strong>: at least <strong>23 years old</strong>; driving licence held for at least <strong>2 years</strong> and valid in Togo; international licence or translation if required. The owner may set stricter conditions on the listing. Only drivers declared at booking may drive.</N>
-              <N n="14.2"><strong>Check-in and check-out inspection</strong>: at departure and return, the customer and the owner photograph the vehicle (body, interior, odometer, fuel level). A defect not recorded at departure is presumed to have occurred during the rental, unless proven otherwise.</N>
+              <N n="14.2"><strong>Check-in and check-out inspection</strong>: at departure and return, the vehicle is photographed, with time-stamped photos: front, back, left side, right side and dashboard (odometer and fuel level), plus a close-up of each defect. The driver’s licence number and original are checked when the keys are handed over. A defect not recorded at departure is presumed to have occurred during the rental, unless proven otherwise.</N>
               <N n="14.3"><strong>Security deposit (without driver only)</strong>:</N>
               <ul>
-                <li>when publishing, the owner chooses between no deposit (“No deposit” badge), one day of rental or two days, up to 100,000 F CFA;</li>
+                <li>when publishing, the owner chooses between no deposit (“No deposit” badge), one day of rental or two days, up to 100,000 F CFA according to the scale in force published on the Platform;</li>
                 <li>the deposit is halved for a customer who has completed 3 rentals without incident;</li>
                 <li>it is <strong>paid online with the rental and held by KWA-BA</strong> during the rental; the owner does not ask for any deposit when handing over the keys;</li>
-                <li>the owner reports any damage, missing fuel or delay, with photos, within 24 hours of the vehicle’s return; the deposit, minus any deductions, is refunded to the customer <strong>within 48 hours</strong> of the return;</li>
+                <li>deductions (missing fuel, delay, damage) are calculated from the return inspection and proposed to the customer, who may <strong>contest them within 72 hours</strong> through the Platform; the deposit, minus the deductions confirmed by KWA-BA, is refunded to the customer <strong>48 hours</strong> after the return;</li>
                 <li>only the amounts on the displayed scale (missing fuel, delay, abnormal cleaning, minor damage) or those justified by the inspection and a quote may be deducted;</li>
                 <li>in case of disagreement, KWA-BA arbitrates and may hold the disputed amount until the dispute is settled.</li>
               </ul>
@@ -415,10 +436,17 @@ export default function ContenuEn({ taux }: { taux: TauxCgv }) {
                 <tr><td>Short stay</td><td>Price of nights + {taux.voyageur} ({taux.reduits} with the Stay Pack or as a Loyal customer, 4% for companies under a framework agreement)</td></tr>
                 <tr><td>Car</td><td>Price set by the owner, no service fee</td></tr>
                 <tr><td>Airport transfer</td><td>Flat price per trip, driver included</td></tr>
+                <tr><td>Stay deposit</td><td>As shown on the listing: none, a returned security deposit (article 13.5) or the Enhanced Kwa-Ba Guarantee fee (article 13.7), according to the scale in force (annex 3)</td></tr>
                 <tr><td>Driver</td><td>7,000 F CFA per day + any allowances (1,500 or 2,000 F CFA per day) + overtime (1,000 F CFA)</td></tr>
               </tbody>
             </table>
           ),
+        },
+        {
+          id: "annexe-3",
+          numero: "",
+          titre: "Annex 3 – Scale of the stays’ deposit",
+          contenu: <BaremeCaution langue="en" />,
         },
       ]}
     />

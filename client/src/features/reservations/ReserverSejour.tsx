@@ -1,6 +1,6 @@
 "use client";
 
-import { lireHebergement } from "@/features/hebergements";
+import { lireHebergement, prixVariable } from "@/features/hebergements";
 import { creerReservation } from "./api";
 import { clesReservations } from "./hooks";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -65,7 +65,7 @@ function ReservationContent() {
   const nights = calculateNights(checkIn, checkOut);
   const typeLogement = hebergement?.types?.find((u) => u.id === typeDemande) ?? hebergement?.types?.[0];
   const nbUnites = Math.min(unitesDemandees, typeLogement?.quantite ?? 1);
-  const { data: devis, isError: devisEnErreur } = useDevisSejour(params.id, hebergement ? nights : 0, typeLogement?.id, nbUnites);
+  const { data: devis, isError: devisEnErreur } = useDevisSejour(params.id, hebergement ? nights : 0, typeLogement?.id, nbUnites, checkIn || undefined);
 
   if (isLoading) {
     return <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10"><div className="h-96 skeleton rounded-3xl" /></div>;
@@ -248,9 +248,14 @@ function ReservationContent() {
                 <>
                   <div className="py-5 space-y-3 border-b border-gray-100 text-sm">
                     <h3 className="font-heading font-bold text-dark text-base mb-2">{t("detailsPrix")}</h3>
+                    {devis?.sejour_trop_court && (
+                      <p role="alert" className="text-sm bg-amber-50 text-amber-900 rounded-xl px-3 py-2 mb-2">{tFiche("sejourMinimum", { nombre: devis.sejour_min ?? 1 })}</p>
+                    )}
                     <div className="flex justify-between gap-2">
                       <span className="text-gray-600">
-                        {formatPrice(prixUnite)} × {nbUnites > 1 && <>{tFiche("unitesNombre", { nombre: nbUnites })} × </>}{tFiche("nuits", { nombre: nights })}
+                        {prixVariable(devis?.prix_nuits, prixUnite, nbUnites, nights)
+                          ? <>{nbUnites > 1 && <>{tFiche("unitesNombre", { nombre: nbUnites })} × </>}{tFiche("nuitsPrixVariable", { nombre: nights })}</>
+                          : <>{formatPrice(prixUnite)} × {nbUnites > 1 && <>{tFiche("unitesNombre", { nombre: nbUnites })} × </>}{tFiche("nuits", { nombre: nights })}</>}
                       </span>
                       <span className="font-medium text-dark">{devis ? formatPrice(devis.prix_nuits) : <Chargement />}</span>
                     </div>
@@ -267,7 +272,7 @@ function ReservationContent() {
                         <span className="font-medium text-dark">{formatPrice(devis.frais_menage)}</span>
                       </div>
                     )}
-                    {devis && <StayDepositLines deposit={devis.deposit} guaranteeFee={devis.guarantee_fee}
+                    {devis && <StayDepositLines showNone deposit={devis.deposit} guaranteeFee={devis.guarantee_fee}
                       guaranteeCover={devis.guarantee_cover} amountClassName="font-medium text-dark" />}
                   </div>
 
@@ -303,7 +308,7 @@ function ReservationContent() {
                 </span>
               </label>
 
-              <button onClick={handleConfirm} disabled={submitting || datesInvalid || !accepte || !devis} className="w-full bg-secondary hover:bg-secondary-600 text-white font-bold py-4 rounded-2xl shadow-md transition-all text-base disabled:opacity-60">
+              <button onClick={handleConfirm} disabled={submitting || datesInvalid || !accepte || !devis || devis.sejour_trop_court} className="w-full bg-secondary hover:bg-secondary-600 text-white font-bold py-4 rounded-2xl shadow-md transition-all text-base disabled:opacity-60">
                 {datesInvalid ? tFiche("selectionnezDates") : !devis ? t("confirmerReservation") : submitting
                   ? enLigne ? t("redirection") : t("traitement")
                   : enLigne ? t("payer", { montant: moyenChoisi === "paypal" && config ? enEuros(total, config.fcfa_par_euro) : formatFcfa(total) }) : t("confirmerReservation")}

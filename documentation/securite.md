@@ -64,11 +64,16 @@ pgAdmin et la console de gestion RabbitMQ (`compose.yaml` sert au développement
 
 ### Authentification
 
-- **Connexion** : 10 essais par adresse email par quart d'heure, comptés avant la vérification du mot de passe (exact même avec des requêtes simultanées). Le temps de réponse est le même que le compte existe ou non.
+- **Connexion** (ADR-053) : les essais sont comptés avant la vérification du mot de passe (exact même avec des requêtes simultanées), par couple (email, adresse IP), sur une fenêtre glissante de 15 minutes que chaque essai repousse :
+  - le captcha est demandé à partir du 4ᵉ essai (`401` avec `captcha_required: true` après le 3ᵉ échec, puis `400 {"code": "captcha"}` sans jeton valable) ;
+  - le 10ᵉ échec bloque le couple (`429`, `code: "too_many_attempts"`) ; le titulaire se connecte toujours depuis son adresse ;
+  - 30 échecs en une heure sur un compte, toutes adresses confondues, imposent le captcha à chaque connexion de ce compte jusqu'à la fin de l'heure ;
+  - une connexion réussie remet le couple à zéro. Le temps de réponse est le même que le compte existe ou non.
 - **Codes à 6 chiffres** (vérification d'email, réinitialisation) :
   - stockés sous forme d'empreinte HMAC ;
   - un code est invalidé après 5 échecs ;
   - 10 essais par heure et par adresse, nouveaux codes compris : redemander un code ne donne pas d'essais supplémentaires.
+- **Mots de passe fuités** (ADR-052) : à l'inscription, à la réinitialisation et au changement, le validateur `shared.securite.pwned_passwords` envoie les 5 premiers caractères de l'empreinte SHA-1 à Have I Been Pwned (avec `Add-Padding`) et refuse un mot de passe déjà vu dans une fuite. Si le service ne répond pas dans les 2 s, le mot de passe est accepté et l'incident journalisé. `PWNED_PASSWORDS_URL` vide désactive le contrôle (c'est le cas dans les tests).
 - **Une seule adresse par compteur** : les compteurs par adresse email prennent sa forme en majuscules, celle que la base compare (`iexact`). Toutes les orthographes qui trouvent le même compte (« ı » sans point, « ſ ») partagent donc les mêmes essais.
 - **Connexion Google sur un compte jamais vérifié** : n'importe qui peut créer un compte avec l'adresse d'un autre, sans pouvoir la vérifier. Quand Google prouve l'adresse, le mot de passe choisi avant est effacé et les sessions sont fermées : la connexion se fait par Google, ou par un mot de passe créé avec « Mot de passe oublié ».
 - **Modification du profil** : elle n'écrit que le nom et le téléphone (`DjangoUserRepository.update(…, champs=…)`). Le rôle et l'activation, qu'un administrateur peut changer en même temps, ne sont jamais réécrits par une lecture plus ancienne.
@@ -78,7 +83,10 @@ pgAdmin et la console de gestion RabbitMQ (`compose.yaml` sert au développement
 - **Jetons** :
   - jeton d'accès valable 15 minutes ;
   - les jetons portent une empreinte du mot de passe, donc en changer invalide tous les jetons d'accès émis avant ;
-  - une réinitialisation ou une désactivation met tous les refresh tokens sur liste noire ;
+  - une réinitialisation ou une désactivation met tous les refresh tokens sur liste noire et ferme toutes les sessions ;
+  - chaque connexion est une session identifiée (claim `sid`, ADR-054), listée dans « Mes appareils ». Une session fermée y est refusée tout de suite, jeton d'accès compris ;
+  - une connexion depuis un appareil jamais vu sur le compte envoie un email avec un lien « Ce n'était pas moi », qui ferme toutes les sessions et rend le mot de passe inutilisable (ADR-055). L'appareil est reconnu par un jeton créé par le serveur, jamais par l'adresse IP ;
+  - un nouveau numéro Mobile Money de versement demande le mot de passe (ou un code par email), est annoncé par email avec le lien « Ce n'était pas moi » et ne sert qu'après 48 heures, pendant lesquelles les versements attendent (ADR-056) ;
   - la déconnexion met le refresh token de la session sur liste noire (`POST /v1/auth/logout/`, appelé par le serveur Next.js). Le jeton d'accès reste valable jusqu'à son expiration, 15 minutes au plus. Une lecture de session encore en cours peut remettre le cookie juste après son effacement : le serveur Next.js garde la session en mémoire (`lib/sessions-fermees.ts`) et la lecture suivante la referme.
 - **Session NextAuth** : l'identité et le rôle viennent toujours de l'API (`/users/me/`), jamais du navigateur.
 - **Aucun jeton dans le navigateur** : les jetons de l'API restent dans le cookie de session chiffré, `HttpOnly`, et `/api/auth/session` n'en renvoie aucun.
@@ -94,7 +102,8 @@ pgAdmin et la console de gestion RabbitMQ (`compose.yaml` sert au développement
   - c'est l'API qui l'impose : `EstAdministrateur` et l'accès des admins à l'espace agent (`agent_space_access`) lisent la marque `two_factor_verified_at` du jeton (`shared/securite/two_factor.py`) et répondent `403 {"code": "two_factor_required"}`. Une nouvelle vue du back-office est donc protégée d'office ;
   - seul `POST /v1/auth/two-factor/verify/`, appelé par le serveur Next.js, pose la marque. Elle garde son heure d'origine à chaque renouvellement du jeton, et un changement de mot de passe la fait disparaître avec les jetons ;
   - le secret est chiffré au repos (Fernet, `TWO_FACTOR_ENCRYPTION_KEY`), les codes de secours ne sont gardés qu'en empreinte HMAC, un même code ne sert jamais deux fois, 5 essais par quart d'heure et par compte ;
-  - téléphone perdu : un super admin réinitialise la double authentification d'un autre admin (liste des utilisateurs, motif obligatoire), ou `manage.py reset_two_factor <email> --reason "…"` sur le serveur. Les sessions de l'admin concerné sont fermées.
+  - téléphone perdu : un super admin réinitialise la double authentification d'un autre admin (liste des utilisateurs, motif obligatoire), ou `manage.py reset_two_factor <email> --reason "…"` sur le serveur. Les sessions de l'admin concerné sont fermées ;
+  - secret illisible (la clé de chiffrement a changé depuis l'activation) : l'API répond `409 {"code": "two_factor_unreadable"}` et journalise `two_factor_unreadable`, au lieu d'une erreur 500. Les codes de secours restent valables ; sinon, il faut réinitialiser l'admin comme pour un téléphone perdu.
 
 ### Données et entrées
 

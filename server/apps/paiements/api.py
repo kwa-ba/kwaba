@@ -15,6 +15,13 @@ from .services import (
     reservation_possible,
     synchroniser_paiement, synchroniser_payout,
 )
+from .holder_names import holder_differs
+from .payout_changes import (
+    PayoutAccount, describe as describe_payout_change, holds_payout, needs_delay as payout_change_needs_delay,
+    pending_change as pending_payout_change, pending_changes as pending_payout_changes,
+    register_payout_beneficiary, request_change as request_payout_change,
+)
+from .payout_confirmation import refused_confirmation
 from .return_address import asked_from_app, return_address
 from .versements import VersementErreur, remettre_en_route
 from .views import CompteRemboursementSerializer
@@ -29,9 +36,12 @@ __all__ = [
     'indiquer_numero_remboursement', 'moyens_actifs', 'paiement_actif', 'paiement_reussi', 'recu_pdf', 'rembourser',
     'reservation_possible', 'synchroniser_paiement', 'synchroniser_payout', 'texte_politique', 'total_sejour',
     'devis_sejour', 'frais_reduits', 'frais_reduits_sejour', 'montants_de', 'hotes_deja_visites', 'rembourser_en_partie',
-    'paye_par_un_tiers', 'statut_paiement_de', 'settle_stay_deposit',
+    'paye_par_un_tiers', 'statut_paiement_de', 'settle_stay_deposit', 'give_back_stay_deposit_part',
     # Payouts page (GL-11): a failed payout row of a product planned again
     'VersementErreur', 'remettre_en_route', 'ligne_a_verser',
+    # Change of a payout number (ADR-056): confirmed, announced, applied after its delay
+    'PayoutAccount', 'describe_payout_change', 'holder_differs', 'holds_payout', 'payout_change_needs_delay',
+    'pending_payout_change', 'pending_payout_changes', 'refused_confirmation', 'register_payout_beneficiary', 'request_payout_change',
     # Ledger of the finance module (grand_livre.py)
     'arrivee', 'commission_a_l_arrivee', 'encaisser_sejour', 'frais_rectifies', 'offre_sejour',
 ]
@@ -155,19 +165,31 @@ def apercu_annulation_sejour(reservation) -> dict | None:
             'plateforme': montants.total}
 
 
-def settle_stay_deposit(reservation, *, withheld: int = 0, reason: str = '') -> bool:
+def settle_stay_deposit(reservation, *, withheld: int = 0, reason: str = '', already_given_back: int = 0) -> bool:
     """The escrowed deposit of a paid stay settled after the stay (ADR-036, ADR-038): the ledger, the refund of what is
-    given back, and the payout to the host of what is withheld for a damage. False if never paid."""
+    given back, and the payout to the host of what is withheld for a damage. `already_given_back`: what a dispute gave
+    back before (ADR-048). False if never paid."""
     paiement = _paiement_reussi('reservation', reservation.pk)
     if not paiement:
         return False
-    returned = reservation.deposit_amount - withheld
+    returned = reservation.deposit_amount - withheld - already_given_back
     grand_livre.stay_deposit_settled(reservation, paiement, returned=returned, withheld=withheld,
                                      motif=f'{reason} (décision {reservation.reference})' if withheld else '')
     if returned:
         rembourser(paiement, returned, 'Restitution de la caution')
     if withheld:
         damage_payouts.schedule(reservation, amount=withheld, reason=reason)
+    return True
+
+
+def give_back_stay_deposit_part(reservation, *, amount: int, step: str) -> bool:
+    """Part of a disputed stay deposit given back before its settlement (ADR-048): the ledger and the refund. False if
+    the stay was never paid."""
+    paiement = _paiement_reussi('reservation', reservation.pk)
+    if not paiement:
+        return False
+    grand_livre.stay_deposit_part_given_back(reservation, paiement, amount=amount, step=step)
+    rembourser(paiement, amount, 'Restitution de la part non contestée de la caution')
     return True
 
 

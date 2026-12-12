@@ -32,6 +32,7 @@ const COLUMNS: { title: string; links: { href: string; label?: string; nom?: str
     links: [
       { href: "/hote", label: "devenirHote" },
       { href: "/hote/espace", label: "espaceHote" },
+      { href: "/partenaire", label: "devenirPartenaire" },
     ],
   },
   {
@@ -39,7 +40,7 @@ const COLUMNS: { title: string; links: { href: string; label?: string; nom?: str
     title: "destinations",
     links: [
       { href: cheminPays("tg"), label: "logementsTogo" },
-      ...villesDuPays("tg").map((v) => ({ href: cheminVille(v), nom: v.nom })),
+      ...villesDuPays("tg").filter((v) => !v.localite).map((v) => ({ href: cheminVille(v), nom: v.nom })),
       { href: "/preparer-voyage/togo", label: "preparerTogo" },
     ],
   },

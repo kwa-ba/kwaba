@@ -48,6 +48,12 @@ def _http_test_client(settings):
 
 
 @pytest.fixture(autouse=True)
+def _no_leaked_password_lookup(settings):
+    # Tests never call Have I Been Pwned (ADR-052); its own tests set the URL and mock the answer
+    settings.PWNED_PASSWORDS_URL = ''
+
+
+@pytest.fixture(autouse=True)
 def _modules_affiches(settings):
     # A module's tests assume it is displayed; the hidden launch state has its own tests (tests/integration/site)
     # The host wizard is the exception: it closes the direct creation of listings that other tests use

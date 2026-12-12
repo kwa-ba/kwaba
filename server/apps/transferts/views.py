@@ -8,23 +8,40 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from config.prelancement import verifier_ouverture
+from apps.mobilite import api as mobilite
 from apps.paiements import api as paiements
 from apps.reservations import api as reservations
 
 from . import services, tarifs
 from .models import AeroportModel, AvisChauffeurModel, TransfertModel
+from shared.language.api import t
 
 
 class AeroportSerializer(serializers.ModelSerializer):
     # Price of each vehicle from this airport (the same by day and by night): shown before any choice
     prix = serializers.SerializerMethodField()
 
+    # Arrival zones open from this airport, each with the price of its ranges (F-04): a zone without price is absent
+    zones = serializers.SerializerMethodField()
+
     class Meta:
         model = AeroportModel
-        fields = ['code', 'nom', 'ville', 'pays', 'fuseau', 'prix']
+        fields = ['code', 'nom', 'ville', 'pays', 'fuseau', 'prix', 'zones']
+
+    def get_zones(self, obj):
+        zones = []
+        for zone in tarifs.zones_autorisees(obj):
+            prix = {t.categorie: t.prix for t in obj.tarifs.all() if t.actif and t.zone == zone}
+            if prix and tarifs.zone_ouverte(obj, zone):
+                zones.append({'code': zone, 'prix': prix})
+        return zones
 
     def get_prix(self, obj):
-        return {t.categorie: t.prix for t in obj.tarifs.all() if t.actif}
+        # Grand Lomé (the published mobile app reads this one)
+        prix = {t.categorie: t.prix for t in obj.tarifs.all() if t.actif and t.zone == tarifs.GREATER_LOME}
+        # The published mobile app still reads the former codes (« confort », « van »): until it is updated
+        prix.update({ancien: prix[code] for ancien, code in mobilite.ALIAS.items() if code in prix})
+        return prix
 
 
 class TransfertSerializer(serializers.ModelSerializer):
@@ -38,19 +55,25 @@ class TransfertSerializer(serializers.ModelSerializer):
     remboursement = serializers.SerializerMethodField()
     annulation_gratuite = serializers.SerializerMethodField()
     reservation = serializers.UUIDField(source='reservation_id', read_only=True)
+    # F-12: the code the traveller gives the driver at the end of the ride (only while the ride is running)
+    code_fin = serializers.SerializerMethodField()
 
     class Meta:
         model = TransfertModel
         fields = [
             'id', 'reference', 'aeroport', 'aeroport_detail', 'arrivee', 'arrivee_locale', 'numero_vol', 'passagers',
-            'bagages', 'categorie', 'vehicule', 'destination', 'telephone', 'message', 'reservation', 'prix',
+            'bagages', 'categorie', 'vehicule', 'destination', 'zone', 'logement_repas', 'logement_fixe',
+            'telephone', 'message', 'reservation', 'prix',
             'majoration_nuit', 'moyen', 'statut', 'expire_le', 'annule_par', 'chauffeur', 'avis_chauffeur', 'paiement',
             'remboursement',
-            'annulation_gratuite', 'cree_le',
+            'annulation_gratuite', 'code_fin', 'cloture', 'termine_le', 'cree_le',
         ]
 
     def get_vehicule(self, obj):
-        return tarifs.CATEGORIES[obj.categorie]
+        return tarifs.vehicle(obj.categorie)
+
+    def get_code_fin(self, obj):
+        return obj.code_fin if obj.statut == 'chauffeur_assigne' else None
 
     def get_arrivee_locale(self, obj):
         """Arrival time in the airport's time zone, without offset: it is the one of the plane ticket."""
@@ -83,15 +106,17 @@ class TransfertSerializer(serializers.ModelSerializer):
 
 
 class TransfertCreationSerializer(serializers.Serializer):
-    aeroport = serializers.PrimaryKeyRelatedField(queryset=AeroportModel.objects.filter(actif=True))
+    aeroport = serializers.PrimaryKeyRelatedField(queryset=AeroportModel.objects.filter(actif=True, reservation_ouverte=True))
     arrivee = serializers.DateTimeField(help_text="Heure locale d'atterrissage, sans fuseau (ex. 2026-11-02T14:30)")
     numero_vol = serializers.RegexField(r'^[A-Za-z0-9]{2}\s?\d{1,4}[A-Za-z]?$', max_length=10, error_messages={
         'invalid': "Numéro de vol invalide (par exemple AF 520 ou ET935).",
     })
     passagers = serializers.IntegerField(min_value=1, max_value=7)
     bagages = serializers.IntegerField(min_value=0, max_value=10)
-    categorie = serializers.ChoiceField(choices=tarifs.CATEGORIE_CHOICES)
+    categorie = serializers.CharField(max_length=20)
     destination = serializers.CharField(max_length=255)
+    # Arrival zone (F-04); the published mobile app sends none: Grand Lomé
+    zone = serializers.ChoiceField(choices=list(tarifs.ZONES), default=tarifs.GREATER_LOME)
     telephone = serializers.RegexField(r'^\+?[\d\s]{8,20}$', error_messages={
         'invalid': "Indiquez un numéro joignable à l'arrivée, avec l'indicatif (par ex. +33 6 12 34 56 78).",
     })
@@ -101,9 +126,15 @@ class TransfertCreationSerializer(serializers.Serializer):
     def validate_numero_vol(self, valeur):
         return valeur.replace(' ', '').upper()
 
+    def validate_categorie(self, valeur):
+        code = mobilite.normaliser(valeur)
+        if code not in tarifs.categories():
+            raise serializers.ValidationError(t('transferts.vehicle_not_at_airport'))
+        return code
+
     def validate_reservation(self, valeur):
         if valeur and not reservations.appartient_au_voyageur(valeur, self.context['request'].user.id):
-            raise serializers.ValidationError("Réservation introuvable.")
+            raise serializers.ValidationError(t('transferts.booking_not_found'))
         return valeur
 
     def validate(self, data):
@@ -126,7 +157,7 @@ class AeroportsView(APIView):
     authentication_classes = []
 
     def get(self, request):
-        aeroports = AeroportModel.objects.filter(actif=True, tarifs__actif=True).distinct().prefetch_related('tarifs')
+        aeroports = AeroportModel.objects.filter(actif=True, reservation_ouverte=True, tarifs__actif=True).distinct().prefetch_related('tarifs')
         return Response(AeroportSerializer(aeroports, many=True).data)
 
 
@@ -137,18 +168,22 @@ class DevisView(APIView):
 
     def get(self, request):
         q = request.query_params
-        aeroport = AeroportModel.objects.filter(pk=q.get('aeroport', '').upper(), actif=True).first()
+        aeroport = AeroportModel.objects.filter(pk=q.get('aeroport', '').upper(), actif=True, reservation_ouverte=True).first()
         if not aeroport:
-            return Response({'detail': 'Aéroport inconnu.'}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'detail': t('transferts.airport_unknown')}, status=status.HTTP_400_BAD_REQUEST)
         arrivee = _arrivee(aeroport, q.get('arrivee', ''))
         if not arrivee:
-            return Response({'detail': "Heure d'arrivée invalide."}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'detail': t('transferts.arrival_time_invalid')}, status=status.HTTP_400_BAD_REQUEST)
         try:
             passagers, bagages = int(q.get('passagers', 1)), int(q.get('bagages', 0))
         except ValueError:
-            return Response({'detail': 'Nombre de passagers ou de bagages invalide.'}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'detail': t('transferts.passengers_or_bags_invalid')}, status=status.HTTP_400_BAD_REQUEST)
+        zone = q.get('zone') or tarifs.GREATER_LOME
+        if zone not in tarifs.ZONES:
+            return Response({'detail': t('transferts.zone_closed')}, status=status.HTTP_400_BAD_REQUEST)
         return Response({
-            'options': services.devis(aeroport, arrivee, passagers, bagages),
+            'options': services.devis(aeroport, arrivee, passagers, bagages, zone=zone),
+            'zone': zone,
             'trop_tard': arrivee - timezone.now() < tarifs.DELAI_MIN_RESERVATION,
             'delai_min_heures': int(tarifs.DELAI_MIN_RESERVATION.total_seconds() // 3600),
             'attente_incluse_minutes': tarifs.ATTENTE_INCLUSE_MINUTES,
@@ -171,7 +206,7 @@ class TransfertsView(APIView):
             try:
                 qs = qs.filter(reservation_id=uuid.UUID(reservation))
             except ValueError:
-                return Response({'reservation': ['Identifiant invalide.']}, status=status.HTTP_400_BAD_REQUEST)
+                return Response({'reservation': [t('transferts.id_invalid')]}, status=status.HTTP_400_BAD_REQUEST)
         data = TransfertSerializer(qs, many=True).data
         return Response({'results': data, 'count': len(data)})
 
@@ -192,7 +227,7 @@ class TransfertView(APIView):
     def get(self, request, pk):
         transfert = _du_voyageur(pk, request.user)
         if not transfert:
-            return Response({'detail': 'Transfert introuvable.'}, status=status.HTTP_404_NOT_FOUND)
+            return Response({'detail': t('transferts.not_found')}, status=status.HTTP_404_NOT_FOUND)
         # Return page after payment: the transaction is read again at the provider
         if paiements.synchroniser_dernier_paiement('transfert', transfert.pk):
             transfert = _du_voyageur(pk, request.user)
@@ -201,13 +236,13 @@ class TransfertView(APIView):
     def delete(self, request, pk):
         transfert = _du_voyageur(pk, request.user)
         if not transfert:
-            return Response({'detail': 'Transfert introuvable.'}, status=status.HTTP_404_NOT_FOUND)
+            return Response({'detail': t('transferts.not_found')}, status=status.HTTP_404_NOT_FOUND)
         try:
             rembourse = services.annuler(transfert, par='voyageur')
         except services.TransfertErreur as exc:
             return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         numero_requis = paiements.numero_remboursement_requis('transfert', transfert.pk)
-        return Response({'detail': 'Transfert annulé.', 'rembourse': rembourse, 'numero_requis': numero_requis})
+        return Response({'detail': t('transferts.cancelled'), 'rembourse': rembourse, 'numero_requis': numero_requis})
 
 
 class PayerTransfertView(APIView):
@@ -217,7 +252,7 @@ class PayerTransfertView(APIView):
         verifier_ouverture()
         transfert = _du_voyageur(pk, request.user)
         if not transfert:
-            return Response({'detail': 'Transfert introuvable.'}, status=status.HTTP_404_NOT_FOUND)
+            return Response({'detail': t('transferts.not_found')}, status=status.HTTP_404_NOT_FOUND)
         try:
             url = services.demarrer_paiement(transfert, request.data.get('moyen') or transfert.moyen,
                                              to_app=paiements.asked_from_app(request.data))
@@ -232,12 +267,12 @@ class CompteRemboursementTransfertView(APIView):
     def put(self, request, pk):
         transfert = _du_voyageur(pk, request.user)
         if not transfert:
-            return Response({'detail': 'Transfert introuvable.'}, status=status.HTTP_404_NOT_FOUND)
+            return Response({'detail': t('transferts.not_found')}, status=status.HTTP_404_NOT_FOUND)
         serializer = paiements.CompteRemboursementSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         if not paiements.indiquer_numero_remboursement('transfert', transfert.pk, **serializer.validated_data):
-            return Response({'detail': "Aucun remboursement n'attend de numéro pour ce transfert."}, status=status.HTTP_400_BAD_REQUEST)
-        return Response({'detail': 'Numéro enregistré : le remboursement va être envoyé.'})
+            return Response({'detail': t('transferts.no_refund_awaiting_number')}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({'detail': t('transferts.refund_number_saved')})
 
 
 class AvisChauffeurSerializer(serializers.Serializer):
@@ -258,7 +293,7 @@ class AvisChauffeurTransfertView(APIView):
 
         transfert = _du_voyageur(pk, request.user)
         if not transfert or transfert.statut != 'termine' or not transfert.chauffeur_id:
-            return Response({'detail': 'Transfert introuvable ou pas encore effectué.'}, status=status.HTTP_404_NOT_FOUND)
+            return Response({'detail': t('transferts.not_found_or_not_done')}, status=status.HTTP_404_NOT_FOUND)
         serializer = AvisChauffeurSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         try:
@@ -266,4 +301,4 @@ class AvisChauffeurTransfertView(APIView):
                           voyageur_id=request.user.pk, **serializer.validated_data)
         except niveaux.NiveauErreur as exc:
             return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
-        return Response({'detail': 'Merci pour votre avis.'}, status=status.HTTP_201_CREATED)
+        return Response({'detail': t('transferts.thanks_for_review')}, status=status.HTTP_201_CREATED)

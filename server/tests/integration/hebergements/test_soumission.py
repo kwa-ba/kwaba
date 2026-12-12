@@ -77,6 +77,15 @@ class TestEnvoi:
         assert _soumettre(client, pret).status_code == 404
         assert HebergementModel.objects.count() == 1
 
+    def test_draft_with_a_deposit_creates_the_listing(self, client_for, candidat, pret):
+        pret.donnees = {**pret.donnees, 'deposit_option': 'enhanced_guarantee', 'guarantee_fee': 5_000}
+        pret.save()
+
+        reponse = _soumettre(client_for(candidat), pret)
+
+        assert reponse.status_code == 201, reponse.data
+        assert HebergementModel.objects.get().guarantee_fee == 5_000
+
     def test_someone_elses_draft(self, client_for, make_user, pret):
         assert _soumettre(client_for(make_user(role='hote')), pret).status_code == 404
         assert not HebergementModel.objects.exists()

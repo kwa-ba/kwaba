@@ -15,11 +15,14 @@ export function useConfigPaiement() {
 }
 
 /** Amounts of a stay, computed by the API: rates of this host and of this visitor, who may be a loyal customer. */
-export function useDevisSejour(hebergementId: string, nuits: number, typeLogement: string | undefined, nbUnites: number) {
+/** `debut`: arrival day, for the prices by period and the minimum stay of the room type. */
+export function useDevisSejour(hebergementId: string, nuits: number, typeLogement: string | undefined, nbUnites: number, debut?: string) {
   const { status } = useSession();
   return useQuery({
-    queryKey: ["hebergement", hebergementId, "devis", nuits, typeLogement, nbUnites, status],
-    queryFn: () => lireDevis(hebergementId, { nuits, nb_unites: nbUnites, ...(typeLogement ? { type_logement: typeLogement } : {}) }),
+    queryKey: ["hebergement", hebergementId, "devis", nuits, typeLogement, nbUnites, debut, status],
+    queryFn: () => lireDevis(hebergementId, {
+      nuits, nb_unites: nbUnites, ...(typeLogement ? { type_logement: typeLogement } : {}), ...(debut ? { debut } : {}),
+    }),
     enabled: nuits > 0 && status !== "loading",
     retry: false,
   });

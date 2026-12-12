@@ -30,6 +30,38 @@ Jetons JWT : accès de 15 minutes, renouvellement (`POST /api/v1/auth/refresh/`)
 
 La session longue (ADR-043) est donnée à la connexion par mot de passe, par Google, par le code de vérification et au changement du mot de passe. Un refresh de session longue déjà renouvelé, présenté de nouveau après le délai de grâce (`JWT_REFRESH_GRACE_SECONDS`, 60 s), ferme toutes les sessions du compte (journal : `refresh_reused`). Pendant le délai de grâce, la même paire revient, sans rien fermer.
 
+### Appareils connectés (ADR-054)
+
+Chaque connexion ouvre une ligne `UserSessionModel` (table `users_session`). Son identifiant voyage dans la claim `sid` du refresh, que la rotation conserve, et dans chaque jeton d'accès (`apps/users/infrastructure/user_sessions.py`, `session_tokens.py`).
+
+- **Ce qui est gardé** : client (`web`, `ios`, `android`), navigateur et système lus dans le User-Agent (`http/device.py`), modèle envoyé par l'application (`X-Kwaba-Device-Name`), date de connexion, dernière activité (mise à jour à chaque renouvellement) et fin prévue. L'adresse IP n'est pas gardée. Le serveur Next transmet le User-Agent du navigateur à la connexion.
+- **Session fermée** : son refresh est refusé (`SessionRefreshToken.verify`) et ses jetons d'accès aussi, dès la requête suivante (`AuthentificationJWT`).
+- **Ce qui ferme une session** : la page « Mes appareils », la déconnexion (`POST /api/v1/auth/logout/`) ; `revoquer_jetons` ferme toutes les sessions (changement ou réinitialisation du mot de passe, suppression du compte, réutilisation d'un refresh).
+- **Anciens jetons** : un refresh sans `sid` reçoit une session à son premier renouvellement.
+- **Nettoyage** : les sessions terminées depuis 30 jours sont supprimées quand le compte en ouvre une nouvelle.
+
+| Route | Effet |
+|---|---|
+| `GET /api/v1/users/me/sessions/` | Sessions ouvertes, celle de la requête marquée `current` |
+| `DELETE /api/v1/users/me/sessions/<id>/` | Ferme une session (`404` si elle n'est pas au compte ou déjà fermée) ; journal `session_closed` |
+| `POST /api/v1/users/me/sessions/revoke-others/` | Ferme toutes les autres ; renvoie `{"closed": n}` ; journal `other_sessions_closed` |
+
+Écrans : `/profil/appareils` sur le site (`features/users/devices`), Paramètres › Mes appareils dans l'application.
+
+### Email « nouvelle connexion » (ADR-055)
+
+- **Jeton d'appareil** : créé par le serveur à la première connexion d'un appareil et renvoyé dans `device_token`. Le serveur n'en garde que l'empreinte SHA-256 (`KnownDeviceModel`). L'application le garde dans le trousseau, le site dans le cookie `HttpOnly` `kwaba_device` posé par le serveur Next. Il est présenté dans `X-Kwaba-Device` à chaque connexion (`apps/users/infrastructure/known_devices.py`).
+- **Email** : il part quand l'en-tête est présent, que le jeton est inconnu du compte et que le compte connaît déjà un appareil. Il ne part donc ni à l'inscription, ni à la première connexion d'un compte, ni pour une ancienne application qui n'envoie pas l'en-tête. Connexions concernées : mot de passe, Google, Apple. Le code qui suit l'inscription enregistre l'appareil sans email. Journal : `new_device_sign_in`.
+- **« Ce n'était pas moi »** :
+  - le lien mène à `/securite/ce-n-etait-pas-moi/<jeton>` sur le site ; il est signé, valable 24 h et à usage unique (`AccountAlertModel`) ;
+  - rien ne se passe avant le clic sur le bouton de la page, parce que les messageries ouvrent les liens toutes seules ;
+  - `POST /api/v1/auth/not-me/` appelle `report_compromise` : sessions fermées, mot de passe inutilisable, appareils oubliés, modules inscrits prévenus. Journal : `account_compromise_reported`.
+- **Inscrire un module** : `users.api.register_compromise_handler('<module>', handler)` dans `AppConfig.ready`. `handler(user_id)` est appelé dans la transaction du signalement.
+
+### Code de confirmation (ADR-056)
+
+Une action sensible demande le mot de passe à nouveau (`users.api.confirm_identity`). Un compte Google ou Apple sans mot de passe demande un code à 6 chiffres par `POST /api/v1/users/me/confirmation-code/` (10 minutes, 5 essais, `ConfirmationCodeModel`), distinct des codes de vérification et de réinitialisation. Un compte avec mot de passe reçoit `400 has_password`.
+
 ## Se connecter avec Apple (ADR-045)
 
 `POST /api/v1/auth/apple/`, appelé par l'application après le bouton Apple :
@@ -50,6 +82,8 @@ Réglages :
 | `APPLE_CLIENT_ID` | Identifiants de l'application acceptés (`com.kwaba.app,com.kwaba.app.preprod`) ; vide : connexion Apple indisponible |
 | `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | Clé « Sign in with Apple » du compte Apple Developer (secrète, Vault) : sans elle, rien n'est révocable, obligatoire avant la soumission |
 | `APPLE_TOKEN_ENCRYPTION_KEY` | Chiffrement des jetons Apple ; dérivée de `SECRET_KEY` si absente |
+
+**Site** (mise à jour du 26/11) : bouton « Continuer avec Apple » sur la connexion et l'inscription, caché tant que `APPLE_SERVICES_ID` (`client.env`) est vide. Il envoie en plus `redirect_uri` (page d'accueil du site, déclarée pour l'identifiant de services dans le portail d'Apple), que l'API ne transmet à Apple que si c'est exactement `FRONTEND_URL/`. L'identifiant de services s'ajoute à `APPLE_CLIENT_ID` (`com.kwaba.app,com.kwaba.app.preprod,<services>`).
 
 Apple ne livre les e-mails aux adresses relais (`…@privaterelay.appleid.com`) que si `kwa-ba.com` est déclaré dans son portail.
 

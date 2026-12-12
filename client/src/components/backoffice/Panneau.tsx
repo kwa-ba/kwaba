@@ -83,10 +83,10 @@ export function Zone(props: React.ComponentProps<"textarea">) {
   return <textarea rows={3} {...props} className={cn(champClasse, "resize-y", props.className)} />;
 }
 
-export function Liste({ options, ...props }: React.SelectHTMLAttributes<HTMLSelectElement> & { options: { value: string; label: string }[] }) {
+export function Liste({ options, ...props }: React.SelectHTMLAttributes<HTMLSelectElement> & { options: { value: string; label: string; disabled?: boolean }[] }) {
   return (
     <select {...props} className={cn(champClasse, props.className)}>
-      {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      {options.map((o) => <option key={o.value} value={o.value} disabled={o.disabled}>{o.label}</option>)}
     </select>
   );
 }

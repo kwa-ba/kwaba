@@ -222,6 +222,8 @@ class TypeLogementModel(models.Model):
     photos = models.JSONField(default=list, blank=True, help_text="Photos propres au type ; vides : celles de l'établissement")
     actif = models.BooleanField(default=True)
     ordre = models.PositiveSmallIntegerField(default=0)
+    # Secret of the iCal export address (ADR-051, lot 4); empty: no export
+    ical_jeton = models.CharField(max_length=64, blank=True, default='', db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -255,6 +257,10 @@ class BlocageModel(models.Model):
     # Empty: the whole type (or the whole establishment without a type) is closed
     quantite = models.PositiveSmallIntegerField(null=True, blank=True)
     motif = models.CharField(max_length=120, blank=True)
+    # Night taken on another platform, imported by iCal (ADR-051, lot 4): replaced at each synchronisation
+    source_externe = models.ForeignKey('CalendrierExterneModel', on_delete=models.CASCADE, null=True, blank=True,
+                                       related_name='blocages')
+    uid_externe = models.CharField(max_length=255, blank=True, default='')
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -353,3 +359,57 @@ class AlerteDisponibiliteModel(models.Model):
 
     def __str__(self):
         return f"Alerte {self.email} {self.hebergement_id} {self.date_debut} → {self.date_fin}"
+
+
+class TarifPeriodeModel(models.Model):
+    """Price by period and/or minimum stay of a unit type (ADR-051, lot 2): rules in tarifs_periode.py. `fin` is
+    exclusive, like a booking; `jours` limits the period to some nights of the week (0 = Monday … 6 = Sunday)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    type_logement = models.ForeignKey(TypeLogementModel, on_delete=models.CASCADE, related_name='tarifs')
+    libelle = models.CharField(max_length=60, blank=True, default='')
+    debut = models.DateField()
+    fin = models.DateField()
+    jours = models.JSONField(default=list, blank=True)
+    prix_nuit = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True,
+                                    help_text='Prix par nuit et par unité (FCFA) ; vide : le prix du type')
+    sejour_min = models.PositiveSmallIntegerField(null=True, blank=True, help_text="Nuits au moins, pour une arrivée dans la période")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        app_label = 'hebergements'
+        ordering = ['debut', 'created_at']
+        verbose_name = 'Tarif par période'
+        verbose_name_plural = 'Tarifs par période'
+        constraints = [
+            models.CheckConstraint(condition=models.Q(fin__gt=models.F('debut')), name='tarif_periode_fin_apres_debut'),
+            models.CheckConstraint(condition=models.Q(prix_nuit__isnull=False) | models.Q(sejour_min__isnull=False),
+                                   name='tarif_periode_prix_ou_minimum'),
+        ]
+
+    def __str__(self):
+        return f"{self.type_logement} {self.debut} → {self.fin}"
+
+
+class CalendrierExterneModel(models.Model):
+    """Calendar of the same rooms on another platform (Booking, Airbnb…), read by iCal (ADR-051, lot 4): its events
+    become closures of one unit of the type. Rules in ical.py."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    type_logement = models.ForeignKey(TypeLogementModel, on_delete=models.CASCADE, related_name='calendriers_externes')
+    nom = models.CharField(max_length=60)
+    url = models.URLField(max_length=500)
+    cree_le = models.DateTimeField(auto_now_add=True)
+    derniere_synchro = models.DateTimeField(null=True, blank=True)
+    dernier_statut = models.CharField(max_length=10, blank=True, default='')
+    # Key of the text shown to the host (shared/language), empty when the last reading worked
+    derniere_erreur = models.CharField(max_length=80, blank=True, default='')
+    nb_evenements = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        app_label = 'hebergements'
+        verbose_name = 'Calendrier externe (iCal)'
+        verbose_name_plural = 'Calendriers externes (iCal)'
+
+    def __str__(self):
+        return f"{self.nom} → {self.type_logement}"

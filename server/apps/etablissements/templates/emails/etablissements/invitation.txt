@@ -1,0 +1,10 @@
+{% autoescape off %}Bonjour,
+
+{{ invite_par }} vous invite à rejoindre l'équipe de « {{ etablissement }} » sur Kwa-Ba, avec le rôle {{ role }}.
+
+Pour accepter, ouvrez ce lien et connectez-vous avec cette adresse e-mail (ou créez votre compte avec elle) : {{ url }}
+
+Le lien est valable {{ jours }} jours. Si vous ne connaissez pas cet établissement, ignorez simplement ce message.
+
+L'équipe Kwa-Ba
+{% endautoescape %}

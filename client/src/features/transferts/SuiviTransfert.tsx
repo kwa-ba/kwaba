@@ -164,6 +164,14 @@ function TransfertDetail() {
           </section>
         )}
 
+        {t.code_fin && (
+          <section className="bg-background rounded-3xl border border-primary-100 p-5 sm:p-6 text-center">
+            <p className="text-sm text-gray-600">{tr("codeFin")}</p>
+            <p className="font-heading font-bold text-4xl tracking-[0.3em] text-dark tabular-nums my-2">{t.code_fin}</p>
+            <p className="text-xs text-gray-500">{tr("codeFinAide")}</p>
+          </section>
+        )}
+
         {t.avis_chauffeur && !t.avis_chauffeur.donne && (
           <AvisChauffeur envoyer={(avis) => noterChauffeurTransfert(t.id, avis)}
             onEnvoye={() => queryClient.invalidateQueries({ queryKey: ["transfert", params.id] })} />
@@ -173,13 +181,18 @@ function TransfertDetail() {
           <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
             <div className="flex gap-3"><Plane size={18} className="text-brand shrink-0 mt-0.5" /><div><dt className="text-gray-600">{tr("arrivee")}</dt><dd className="font-semibold text-dark">{dateVol(t.arrivee_locale)}</dd><dd className="text-gray-600">{tr("vol", { numero: t.numero_vol })} · {t.aeroport_detail.nom}</dd></div></div>
             <div className="flex gap-3"><MapPin size={18} className="text-brand shrink-0 mt-0.5" /><div><dt className="text-gray-600">{tr("destination")}</dt><dd className="font-semibold text-dark">{t.destination}</dd></div></div>
-            <div className="flex gap-3"><Car size={18} className="text-brand shrink-0 mt-0.5" /><div><dt className="text-gray-600">{tr("vehicule")}</dt><dd className="font-semibold text-dark">{tT(`vehicules.${t.categorie}.nom`)}</dd></div></div>
+            <div className="flex gap-3"><Car size={18} className="text-brand shrink-0 mt-0.5" /><div><dt className="text-gray-600">{tr("vehicule")}</dt><dd className="font-semibold text-dark">{t.vehicule.nom}</dd></div></div>
             <div className="flex gap-3"><Users size={18} className="text-brand shrink-0 mt-0.5" /><div><dt className="text-gray-600">{tT("passagersBagages")}</dt><dd className="font-semibold text-dark flex items-center gap-2">{t.passagers} <Luggage size={13} className="text-gray-500" /> {t.bagages}</dd></div></div>
           </dl>
           <div className="flex items-center justify-between mt-5 pt-4 border-t border-gray-100">
             <span className="text-gray-600 text-sm">{t.paiement === "reussi" ? tr("paye") : tr("prix")}</span>
             <span className="font-heading font-bold text-xl text-dark">{formatPrice(t.prix)}</span>
           </div>
+          {/* Abroad (F-08): the board and lodging of the driver, shown before the payment */}
+          {!!t.logement_repas && <p className="text-xs text-gray-500 text-right mt-1">{tr("dontLogement", { montant: formatPrice(t.logement_repas) })}</p>}
+          {t.statut === "en_attente_paiement" && t.aeroport_detail.pays !== "TG" && !t.logement_fixe && (
+            <p role="status" className="text-sm text-amber-900 bg-amber-50 rounded-xl px-3 py-2 mt-3">{tr("logementAFixer")}</p>
+          )}
           {t.remboursement && (
             t.remboursement.statut === "attente_numero" ? (
               <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-amber-900 bg-amber-50 rounded-xl px-3 py-2 mt-4">

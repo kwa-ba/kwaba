@@ -7,4 +7,5 @@ export {
 } from "./paiement";
 export { default as RevenusHote, ProfilVersementForm } from "./RevenusHote";
 export { default as StayDepositLines } from "./StayDepositLines";
+export { default as BaremeCaution } from "./BaremeCaution";
 export { formatPourcent, useTaux } from "./taux";

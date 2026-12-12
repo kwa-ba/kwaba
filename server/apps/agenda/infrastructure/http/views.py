@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from apps.agenda.domain import rules as r
 from apps.agenda.domain.entities import CANCELLED, Appointment, AvailabilityException, WeeklySlot
 from apps.agenda.domain.exceptions import AgendaError
 from apps.agenda.domain.settings import PER_DAY_CEILING
@@ -15,6 +16,7 @@ from apps.agenda.infrastructure.container import agenda_service, current_setting
 from shared.export import api as export
 from shared.activity import api as activity
 from shared.securite.permissions import agent_space_access
+from apps.hebergements import api as hebergements
 from apps.users import api as users
 
 MAX_PERIOD_DAYS = 62
@@ -136,6 +138,28 @@ class AvailabilityView(APIView):
         return Response(_agenda_json(agenda))
 
 
+class CitiesView(APIView):
+    """The covered cities alone, saved as soon as the agent adds or removes one."""
+    permission_classes = [IsAgent]
+
+    def put(self, request):
+        cities = request.data.get('cities')
+        if not isinstance(cities, list):
+            return Response({'detail': 'Villes invalides.'}, status=400)
+        agenda = agenda_service().set_cities(request.user.pk, [str(c) for c in cities])
+        return Response(_agenda_json(agenda))
+
+
+class ListingCitiesView(APIView):
+    """Cities typed by hosts on their listings, with those waiting for a visit: the agent covers these exact names."""
+    permission_classes = [IsAgent]
+
+    def get(self, request):
+        rows = [(c['ville'], c['total'], c['en_attente']) for c in hebergements.villes_des_annonces()]
+        return Response({'cities': [{'name': name, 'waiting': waiting}
+                                    for name, waiting in r.merge_city_counts(rows)]})
+
+
 class ExceptionsView(APIView):
     permission_classes = [IsAgent]
 
@@ -164,6 +188,37 @@ class ExceptionView(APIView):
         return Response(_agenda_json(agenda_service().agenda(request.user.pk)))
 
 
+def _dated_week_json(days) -> dict:
+    return {'days': [{'day': d.day.isoformat(), 'custom': d.custom, 'past': d.past,
+                      'slots': [{'start': _hhmm(start), 'end': _hhmm(end)} for start, end in d.slots]}
+                     for d in days]}
+
+
+class DatedWeekView(APIView):
+    """One dated week of the agent (ADR-066): its real slots, and the slots wanted for some of its days."""
+    permission_classes = [IsAgent]
+
+    def get(self, request, monday):
+        try:
+            return Response(_dated_week_json(agenda_service().dated_week(request.user.pk, _date(monday))))
+        except ValueError:
+            return Response({'detail': 'Date invalide.'}, status=400)
+        except AgendaError as exc:
+            return _error(exc)
+
+    def put(self, request, monday):
+        try:
+            days = {_date(day): [(_time(s['start']), _time(s['end'])) for s in slots]
+                    for day, slots in dict(request.data.get('days') or {}).items()}
+            start = _date(monday)
+        except (KeyError, TypeError, ValueError):
+            return Response({'detail': 'Dates ou heures invalides.'}, status=400)
+        try:
+            return Response(_dated_week_json(agenda_service().set_dated_week(request.user.pk, start, days)))
+        except AgendaError as exc:
+            return _error(exc)
+
+
 class DayLimitView(APIView):
     permission_classes = [IsAgent]
 
@@ -180,12 +235,17 @@ class DayLimitView(APIView):
 
 
 class AppointmentsView(APIView):
+    """GET ?start=&end=&agent=: the appointments of the period. `detail=1` (one day only: « Ma journée ») adds the
+    host's name and phone and the position of the listing, to call and to plan the route."""
     permission_classes = [IsAgent]
 
     def get(self, request):
         period = _period(request)
         if period is None:
             return Response({'detail': 'Période invalide.'}, status=400)
+        detail = request.query_params.get('detail') == '1'
+        if detail and period[1] - period[0] > timedelta(days=1):
+            return Response({'detail': 'Le détail se lit pour un seul jour.'}, status=400)
         is_admin = request.user.role == 'admin'
         agent = request.query_params.get('agent', '')
         agent_id = request.user.pk
@@ -198,7 +258,7 @@ class AppointmentsView(APIView):
                 return Response({'detail': 'Agent inconnu.'}, status=400)
         appointments = agenda_service().between(*period, agent_id)
         agents = users.comptes(a.agent_id for a in appointments) if is_admin else None
-        return Response({'results': [_appointment_json(a, agents) for a in appointments]})
+        return Response({'results': [_appointment_json(a, agents, detail=detail) for a in appointments]})
 
 
 class TargetAppointmentView(APIView):

@@ -5,19 +5,21 @@ import { AdresseSociete, CapitalSociete } from "@/components/legal/IdentiteSocie
 import MentionSociete from "@/components/legal/MentionSociete";
 import type { TauxCgv } from "./taux";
 import LegalPage, { AC } from "@/components/legal/LegalPage";
+import { BaremeCaution } from "@/features/paiements";
 
 /** Numbered paragraph of an article ("6.1. …"). */
 function N({ n, children }: { n: string; children: React.ReactNode }) {
   return <p><strong>{n}.</strong> {children}</p>;
 }
 
-/** French version (authoritative). Terms of sale version 2.5 of 19 November 2026 (payout to the host 48 h after the arrival), adapted to the open services. */
+/** French version (authoritative). Terms of sale version 2.6: deposit of the stays (articles 13.5 to 13.7, decisions
+ * D-CGV-1 to 3 of 22 November 2026) and self-drive rental (14.2, 14.3, demande finale of 30 November 2026). */
 /** `taux`: the traveller's fee rates set in the back-office ("6 %", "3 %"). */
 export default function ContenuFr({ taux }: { taux: TauxCgv }) {
   return (
     <LegalPage
       titre="Conditions générales de vente"
-      miseAJour="19 novembre 2026"
+      miseAJour="30 novembre 2026"
       intro={
         <>
           <p>
@@ -162,7 +164,7 @@ export default function ContenuFr({ taux }: { taux: TauxCgv }) {
               <N n="7.2">Selon le service, le prix est soit encaissé par KWA-BA pour le compte du prestataire, en vertu du mandat donné par celui-ci (le paiement fait à KWA-BA vaut alors paiement au prestataire), soit réglé au prestataire par l’intermédiaire de la Plateforme. Le mode applicable est indiqué au moment du paiement.</N>
               <N n="7.3">Le prix est toujours payé en F CFA. Pour une carte émise hors de la zone franc, la conversion est faite par la banque du client, à son taux. Si PayPal est proposé, le montant en euros est affiché avant validation (parité fixe 1 € = 655,957 F CFA). Les frais éventuels de la banque du client restent à sa charge.</N>
               <N n="7.4">Les frais des prestataires de paiement sont pris en charge par KWA-BA, sauf mention contraire affichée avant le paiement.</N>
-              <N n="7.5"><strong>Paiement hors Plateforme interdit.</strong> Aucun paiement ne doit être fait au prestataire, au chauffeur ou à un démarcheur en espèces ou par tout autre moyen pour une prestation réservée par la Plateforme. Seul fait exception le dépôt de garantie d’un logement remis à l’hôte contre reçu (article 13.5). Un paiement direct en dehors de ce cas n’est pas couvert par la Garantie Kwa-Ba.</N>
+              <N n="7.5"><strong>Paiement hors Plateforme interdit.</strong> Aucun paiement ne doit être fait au prestataire, au chauffeur ou à un démarcheur en espèces ou par tout autre moyen pour une prestation réservée par la Plateforme. L’hôte ne peut demander aucun dépôt ni aucune somme à l’arrivée : le dépôt de garantie éventuel est payé par la Plateforme avec la réservation (article 13.5). Un paiement direct n’est pas couvert par la Garantie Kwa-Ba.</N>
               <N n="7.6"><strong>Contestation de paiement :</strong> un client qui conteste auprès de sa banque ou de son opérateur un paiement pour une prestation fournie s’expose à la suspension de son compte et au recouvrement des sommes dues. Il est invité à contacter d’abord KWA-BA (article 21).</N>
               <N n="7.7"><strong>Paiement par un tiers :</strong> le client peut demander à une autre personne disposant d’un compte sur la Plateforme (le payeur) de payer sa réservation en totalité, par un lien personnel valable 24 heures ou depuis un voyage de groupe Kwa-Ba Together. Le client reste seul partie au contrat : il reçoit la confirmation, échange avec le prestataire et peut annuler selon les présentes CGV. Le payeur reçoit son reçu. En cas d’annulation, le remboursement prévu est versé au payeur, sur le moyen de paiement utilisé, et jamais au client. Les dates ne restent bloquées que pendant le délai de paiement habituel : passé ce délai, le paiement n’est accepté que si la prestation est encore disponible. Le payeur ne reçoit ni l’adresse du logement ni les coordonnées du client ou du prestataire.</N>
             </>
@@ -245,8 +247,28 @@ export default function ContenuFr({ taux }: { taux: TauxCgv }) {
               <N n="13.2">Le client présente une pièce d’identité au prestataire si celui-ci la demande pour le registre des voyageurs.</N>
               <N n="13.3">Un départ après l’heure prévue sans accord de l’hôte peut être facturé selon le barème indiqué sur l’annonce, dans la limite d’une nuit.</N>
               <N n="13.4"><strong>Activités illicites</strong> : prostitution, drogue, armes, accueil de mineurs non accompagnés, troubles graves. Elles entraînent la fin immédiate du séjour sans remboursement et peuvent être signalées aux autorités.</N>
-              <N n="13.5"><strong>Dépôt de garantie pour un logement</strong> : l’hôte peut en demander un, à condition qu’il soit indiqué sur l’annonce avant la réservation. Il est limité à une nuit et à 50 000 F CFA au plus. Il est remis à l’arrivée contre un reçu et restitué au départ, ou au plus tard sous 48 heures. Si un dommage est déclaré selon l’article 13.6, l’hôte ne conserve que le montant correspondant, jusqu’à l’avis de KWA-BA. Aucun autre dépôt ne peut être exigé.</N>
-              <N n="13.6"><strong>Dommages causés par le client.</strong> L’hôte déclare les dommages dans les <strong>48 heures</strong> suivant le départ, par la Plateforme, avec photos et devis ou facture. Le client dispose de <strong>72 heures</strong> pour répondre. À défaut d’accord, KWA-BA rend un avis motivé, en tenant compte de l’usure normale. Le montant retenu est d’abord prélevé sur le dépôt de garantie éventuel. Le solde est payé par le client sous 7 jours par la Plateforme ; à défaut, KWA-BA peut suspendre son compte et l’hôte conserve ses recours.</N>
+              <N n="13.5"><strong>Dépôt de garantie pour un logement.</strong> Seul un hôte particulier peut en demander un, lorsque la Plateforme le propose ; un hôtel ou une résidence n’en demande pas par la Plateforme. Il est indiqué sur l’annonce et dans le récapitulatif avant le paiement.</N>
+              <ul>
+                <li>Son montant est un <strong>pourcentage du prix des nuits seul</strong> (hors frais de service et de ménage), choisi par l’hôte <strong>dans la limite de 40 %</strong>, arrondi à 500 F CFA et <strong>plafonné à 150 000 F CFA</strong>. <strong>En dessous de 5 000 F CFA, aucun dépôt n’est demandé.</strong> Le taux recommandé et les modalités de calcul figurent au barème en vigueur publié sur la Plateforme (<a href="#annexe-3">annexe 3</a>), accessible avant le paiement.</li>
+                <li>Le montant applicable à une réservation est <strong>figé au paiement</strong> et n’est pas modifié par un changement ultérieur du barème.</li>
+                <li>Il est <strong>payé par la Plateforme avec la réservation</strong> et conservé par KWA-BA pendant le séjour. Il <strong>reste la propriété du client</strong> : KWA-BA ne le verse jamais à l’hôte, sauf retenue décidée selon l’article 13.6. L’hôte ne peut demander aucun dépôt ni aucune somme à l’arrivée.</li>
+                <li>Il est <strong>restitué en entier 72 heures après le départ</strong> s’il n’y a pas de retenue, sur le moyen de paiement utilisé, avec un reçu de restitution.</li>
+                <li>Il est <strong>toujours restitué en entier si la réservation est annulée</strong>, quelle que soit la partie qui annule.</li>
+              </ul>
+              <N n="13.6"><strong>Dommages causés par le client.</strong> L’hôte déclare les dommages à KWA-BA <strong>dans les 48 heures</strong> suivant le départ, par la Plateforme, avec photos et devis ou facture. KWA-BA en informe le client, qui dispose de <strong>48 heures pour répondre</strong>. KWA-BA rend ensuite un <strong>avis motivé</strong>, en tenant compte de l’usure normale.</N>
+              <ul>
+                <li><strong>La part non contestée du dépôt de garantie est restituée au client 72 heures après le départ.</strong> Seul le montant objet d’un litige peut être retenu au-delà de 72 heures, le temps de la réponse du client et de la décision motivée de KWA-BA.</li>
+                <li>Le montant finalement retenu est prélevé sur le dépôt et <strong>versé à l’hôte</strong>. Le client reçoit le solde du dépôt et un <strong>avis de retenue</strong> qui indique le montant, le motif, les pièces et le fondement de la décision.</li>
+                <li>Le client peut <strong>contester l’avis dans les 7 jours</strong>, par la Plateforme ; KWA-BA réexamine alors le dossier sur pièces (article 12).</li>
+                <li>Si les dommages dépassent le dépôt, ou s’il n’y a pas de dépôt, le solde est payé par le client <strong>sous 7 jours</strong> par la Plateforme. À défaut, KWA-BA peut suspendre son compte, et l’hôte conserve ses recours.</li>
+              </ul>
+              <N n="13.7"><strong>Garantie Kwa-Ba renforcée.</strong> À la place d’un dépôt de garantie, un hôte particulier peut proposer la Garantie Kwa-Ba renforcée, un service de KWA-BA facturé par un <strong>montant fixe</strong>, indiqué sur l’annonce et dans le récapitulatif avant le paiement, et payé par la Plateforme avec la réservation.</N>
+              <ul>
+                <li>Le montant rémunère ce service de KWA-BA ; il <strong>n’est pas remboursable</strong>, sauf si la réservation est annulée par l’hôte ou par KWA-BA.</li>
+                <li>Pour les <strong>dommages mineurs</strong> causés par le client pendant le séjour et déclarés selon l’article 13.6, l’hôte renonce à tout recours contre le client dans la limite d’un plafond égal à <strong>cinq fois ce montant</strong>, et KWA-BA prend ces dommages à sa charge à titre commercial dans cette même limite, sur ses ressources propres (fonds de garantie interne). Le client n’est donc pas sollicité pour ces dommages mineurs.</li>
+                <li>Ce service est un <strong>engagement commercial de KWA-BA</strong>, accessoire à son service d’intermédiation. Il ne constitue pas une opération d’assurance : il n’y a ni mutualisation de primes, ni prise en charge d’un risque pour le compte d’un tiers assuré, et KWA-BA n’agit pas en qualité d’assureur.</li>
+                <li>Au-delà de ce plafond, et pour les dommages causés par une faute intentionnelle ou une activité illicite (article 13.4), l’article 13.6 s’applique au client pour le surplus.</li>
+              </ul>
             </>
           ),
         },
@@ -256,13 +278,13 @@ export default function ContenuFr({ taux }: { taux: TauxCgv }) {
           contenu: (
             <>
               <N n="14.1"><strong>Conducteur (sans chauffeur)</strong> : au moins <strong>23 ans</strong> ; permis de conduire obtenu depuis au moins <strong>2 ans</strong> et valable au Togo ; permis international ou traduction si la réglementation l’exige. Le propriétaire peut fixer des conditions plus strictes sur l’annonce. Seuls les conducteurs déclarés à la réservation peuvent conduire.</N>
-              <N n="14.2"><strong>État des lieux</strong> : au départ et au retour, le client et le propriétaire photographient le véhicule (carrosserie, intérieur, compteur, niveau de carburant). Un défaut non noté au départ est présumé survenu pendant la location, sauf preuve contraire.</N>
+              <N n="14.2"><strong>État des lieux</strong> : au départ et au retour, le véhicule est photographié, photos horodatées : avant, arrière, côté gauche, côté droit et tableau de bord (compteur et niveau de carburant), plus un gros plan de chaque défaut. Le numéro et l’original du permis du conducteur sont vérifiés à la remise des clés. Un défaut non noté au départ est présumé survenu pendant la location, sauf preuve contraire.</N>
               <N n="14.3"><strong>Dépôt de garantie (sans chauffeur uniquement)</strong> :</N>
               <ul>
-                <li>le propriétaire choisit, à la publication, entre aucun dépôt (badge « Sans caution »), une journée de location ou deux journées, dans la limite de 100 000 F CFA ;</li>
+                <li>le propriétaire choisit, à la publication, entre aucun dépôt (badge « Sans caution »), une journée de location ou deux journées, dans la limite de 100 000 F CFA selon le barème en vigueur publié sur la Plateforme ;</li>
                 <li>le dépôt est divisé par deux pour un client qui a fait 3 locations sans incident ;</li>
                 <li>il est <strong>payé en ligne avec la location et conservé par KWA-BA</strong> pendant la location ; le propriétaire n’en demande aucun à la remise des clés ;</li>
-                <li>le propriétaire signale tout dommage, carburant manquant ou retard, photos à l’appui, dans les 24 heures suivant le retour du véhicule ; le dépôt, diminué des retenues, est remboursé au client <strong>dans les 48 heures</strong> suivant le retour ;</li>
+                <li>les retenues (carburant manquant, retard, dommages) sont calculées à partir de l’état des lieux de retour et proposées au client, qui peut les <strong>contester dans les 72 heures</strong> par la Plateforme ; le dépôt, diminué des retenues validées par KWA-BA, est remboursé au client <strong>48 heures</strong> après le retour ;</li>
                 <li>seules peuvent être retenues les sommes prévues au barème affiché (carburant manquant, retard, nettoyage anormal, petits dommages) ou justifiées par l’état des lieux et un devis ;</li>
                 <li>en cas de désaccord, KWA-BA arbitre, et peut retenir le montant contesté jusqu’au règlement du litige.</li>
               </ul>
@@ -415,10 +437,17 @@ export default function ContenuFr({ taux }: { taux: TauxCgv }) {
                 <tr><td>Séjour de courte durée</td><td>Prix des nuits + {taux.voyageur} ({taux.reduits} en Pack Séjour ou en Client fidèle, 4 % pour les entreprises sous contrat cadre)</td></tr>
                 <tr><td>Voiture</td><td>Prix fixé par le propriétaire, sans frais de service</td></tr>
                 <tr><td>Transfert aéroport</td><td>Prix forfaitaire du trajet, chauffeur compris</td></tr>
+                <tr><td>Caution d’un séjour</td><td>Selon l’annonce : aucune, dépôt de garantie restitué (article 13.5) ou forfait de la Garantie Kwa-Ba renforcée (article 13.7), selon le barème en vigueur (annexe 3)</td></tr>
                 <tr><td>Chauffeur</td><td>7 000 F CFA par jour + primes éventuelles (1 500 ou 2 000 F CFA par jour) + heures supplémentaires (1 000 F CFA)</td></tr>
               </tbody>
             </table>
           ),
+        },
+        {
+          id: "annexe-3",
+          numero: "",
+          titre: "Annexe 3 – Barème de la caution des séjours",
+          contenu: <BaremeCaution langue="fr" />,
         },
       ]}
     />

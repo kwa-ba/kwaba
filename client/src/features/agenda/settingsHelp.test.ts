@@ -7,7 +7,7 @@ import type { AgendaSettingsValues } from "./types";
 const DEFAULTS: AgendaSettingsValues = {
   notice_hours: 24, horizon_days: 14, max_per_day: 4, margin_minutes: 30, visit_minutes: 60,
   extra_listing_minutes: 20, max_listings: 5, same_site_distance_m: 200, digest_hour: 18, decision_alert_hours: 2,
-  host_reminder_days: 2, host_alert_days: 3,
+  host_reminder_days: 2, host_alert_days: 3, evasion_offer_minutes: 20,
 };
 
 const help = (key: keyof AgendaSettingsValues, values = DEFAULTS) =>
@@ -31,6 +31,7 @@ describe("settings help", () => {
     expect(help("visit_minutes")).toContain("se termine à " + nb("10 h"));
     expect(help("visit_minutes", { ...DEFAULTS, visit_minutes: 80 })).toContain(nb("10 h 20"));
     expect(help("extra_listing_minutes")).toContain(nb("1 h 40"));
+    expect(help("evasion_offer_minutes")).toContain(nb("1 h 40"));
     expect(help("margin_minutes")).toContain(nb("10 h 30"));
     expect(help("margin_minutes", { ...DEFAULTS, margin_minutes: 0 })).toContain("Aucun écart");
     expect(help("max_listings")).toContain(nb("2 h 20"));

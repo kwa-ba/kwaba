@@ -6,7 +6,7 @@ import { House } from "lucide-react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { apiErrorMessage, estErreurApi } from "@/lib/api";
 import { creerBrouillon } from "../api";
-import { TuileFlottante } from "./Decor";
+import { TuileFlottante } from "@/components/assistant/Decor";
 
 const DEPART = { max_guests: 2, chambres: 1, salles_de_bain: 1, lits_doubles: 1 };
 

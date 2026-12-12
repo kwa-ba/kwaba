@@ -45,6 +45,12 @@ Les annonces existantes au moment de la mise en place ont été marquées `verif
 - Les pièces vérifiées avant ce changement (novembre 2026) n'ont plus de copie (`copie: false` dans l'API) : l'agent demande l'original sur place.
 - Identité vérifiée : les annonces en attente de l'hôte sont aussitôt envoyées aux agents pour une visite (journal : `identite_verifiee` / `identite_refusee`).
 
+## Ce qui bloque la visite (ADR-064)
+
+Une annonce en attente n'entre dans la file de visite que si rien ne bloque son hôte. `verifications/obstacles.py` (`visit_blockers`) donne le premier obstacle, dans l'ordre où l'hôte le lève : `candidature_refusee`, puis `identite_absente`, `identite_en_controle` ou `identite_refusee`, puis `contrat_non_signe` (dès que Kwa-Ba est immatriculée). La même fonction sert à la file (`annonces_a_visiter`), à l'hôte (`GET /api/v1/verifications/visit/blocker/`, message sur la carte de l'annonce en attente, avec le lien du contrat ou de la visite) et au back-office (`visit_blocker` de la liste des annonces, « Bloquée : … »).
+
+Qui peut créer une annonce (`peut_gerer_annonces`, admins compris) peut aussi lire et signer le contrat hôte et réserver la visite.
+
 ## Visite de l'agent
 
 1. Un email « Visite à planifier » part aux agents et aux administrateurs à chaque nouvelle annonce, ou à chaque annonce remise en vérification, **si l'identité de l'hôte est déjà vérifiée** (sinon, au moment où elle l'est).
@@ -64,6 +70,16 @@ Les annonces existantes au moment de la mise en place ont été marquées `verif
 Chaque décision est conservée (`VisiteModel` : agent, contrôles, commentaire, photos, position relevée, précision et écart avec le point de l'hôte) et inscrite au journal d'audit. Un refus garde la mesure sur la visite, sans toucher à l'annonce.
 
 API : `POST /api/v1/verifications/visites/<annonce>/decision/` (multipart) avec `decision`, `controles` (JSON), `commentaire`, `photos`, et facultativement `latitude`, `longitude`, `precision` (mètres).
+
+## Contrôles demandés par les produits (ADR-060)
+
+Un produit se déclare au démarrage dans `verifications/visit_checks.py` (Kwa-Ba Évasion aujourd'hui) ; le module ne le connaît pas.
+
+- **Durée** : les créneaux et la réservation d'une visite ajoutent les minutes que le produit demande (une part par offre Évasion à vérifier sur place).
+- **Grille** : chaque visite de `GET visites/` porte `checks` (`{produit: [éléments]}`), avec les champs à vérifier et les réponses de l'hôte. Les documents privés s'ouvrent par une route réservée aux vérificateurs.
+- **Verdicts** à la décision : `checks` = `{"evasion": {"<collection>": {"compliant": true|false, "note": "…"}}}`. Non conforme demande une note de 10 caractères au moins, montrée à l'hôte. Des verdicts refusés arrêtent toute la décision.
+- **Annonces déjà publiées** : `GET product-checks/?mode=visit|remote` liste celles qui attendent un contrôle (nouvelle offre, revérification sur place ou à distance), avec la grille et le téléphone de l'hôte ; `POST product-checks/<annonce>/` `{checks}` enregistre les verdicts (journal : `controle_produit`). L'agent prend rendez-vous avec l'hôte par téléphone.
+- **Écrans** : la fiche de visite (`FicheLogement`) affiche la grille sous les contrôles sur place, avec les réponses de l'hôte (photos, documents, texte) et un choix Conforme / Non conforme par élément. « Valider et publier » attend un verdict pour chaque élément ; les verdicts partent avec la décision, et seulement si l'annonce est validée. Les annonces déjà publiées se contrôlent sur la page **Contrôles des produits** (`/agent/controles`), filtrée par Tous, Sur place ou À distance : l'agent appelle l'hôte, donne ses verdicts puis enregistre (`GrilleProduits`, `ControlesProduits`).
 
 ## Position d'une annonce déjà vérifiée
 

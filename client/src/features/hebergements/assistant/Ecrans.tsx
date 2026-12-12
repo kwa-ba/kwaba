@@ -2,14 +2,16 @@
 
 import { useCallback, useEffect, type ComponentType } from "react";
 import { useTranslations } from "next-intl";
-import { Camera, Check, Plus, Sun, Trash2, type LucideIcon } from "lucide-react";
+import { Camera, Plus, Sun, Trash2 } from "lucide-react";
+import { CarteChoix, champClass, Compteur, Erreur, libelleClass, Question as QuestionAssistant } from "@/components/assistant/elements";
 import { ICONES_TYPES, TYPES_LOGEMENT } from "@/components/hebergement/TypeLogement";
 import { useConfigPaiement } from "@/features/paiements";
 import { ChoixPosition, type PointCarte } from "@/features/carte";
 import { ChampCorrige } from "@/features/correcteur";
+import { EvasionTeaser } from "@/features/evasion";
 import Stepper from "@/components/ui/Stepper";
 import { useFormat } from "@/lib/format";
-import { quartiersDe, VILLES } from "@/lib/quartiers";
+import { quartiersDe, VILLES, VILLES_PRINCIPALES } from "@/lib/quartiers";
 import { cn } from "@/lib/utils";
 import { useEquipements } from "../AmenityBadge";
 import { estEtablissement, type DonneesAnnonce } from "../brouillons";
@@ -27,58 +29,13 @@ export interface EcranProps {
   conditions?: Conditions;
 }
 
-export const champClass = "w-full px-4 py-3.5 bg-surface border border-gray-200 rounded-2xl text-base text-dark placeholder:text-gray-400 focus:outline-hidden focus:ring-2 focus:ring-primary/20 focus:border-primary";
-export const libelleClass = "block text-sm font-semibold text-dark mb-2";
-
+/** The question of a host screen, from its texts (assistantHote.<cle>.titre / .texte). */
 export function Question({ cle, children }: { cle: string; children?: React.ReactNode }) {
   const t = useTranslations("assistantHote");
-  return (
-    <>
-      <h1 className="font-heading font-bold text-dark text-2xl sm:text-3xl leading-tight sm:leading-9">{t(`${cle}.titre`)}</h1>
-      {t.has(`${cle}.texte`) && <p className="text-gray-600 mt-2 mb-6">{t(`${cle}.texte`)}</p>}
-      <div className={cn(!t.has(`${cle}.texte`) && "mt-6")}>{children}</div>
-    </>
-  );
+  return <QuestionAssistant titre={t(`${cle}.titre`)} texte={t.has(`${cle}.texte`) ? t(`${cle}.texte`) : undefined}>{children}</QuestionAssistant>;
 }
 
-export function Erreur({ messages }: { messages?: string[] }) {
-  return messages?.length ? <p role="alert" className="text-sm text-red-700 mt-2">{messages[0]}</p> : null;
-}
-
-function Compteur({ valeur, max }: { valeur: number; max: number }) {
-  return <p className={cn("text-xs text-right mt-1.5", valeur > max ? "text-red-700 font-semibold" : "text-gray-500")}>{valeur} / {max}</p>;
-}
-
-/** Big choice with its pictogram, one per option: the question is answered with one touch. */
-function CarteChoix({ picto: Picto, titre, texte, note, choisi, onChoisir }: {
-  picto: LucideIcon; titre: string; texte: string; note?: string; choisi: boolean; onChoisir: () => void;
-}) {
-  return (
-    <button
-      type="button" role="radio" aria-checked={choisi} onClick={onChoisir}
-      className={cn(
-        "group relative text-left rounded-3xl border-2 p-2 transition-all duration-200 motion-safe:hover:-translate-y-0.5",
-        "focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40",
-        choisi ? "border-primary bg-primary-50 shadow-md" : "border-gray-100 bg-surface hover:border-primary/40 hover:shadow-md",
-      )}
-    >
-      <span className={cn("flex items-center justify-center h-20 sm:h-24 rounded-2xl transition-colors duration-200",
-        choisi ? "bg-primary text-white" : "bg-light-muted text-brand group-hover:bg-primary-50")}>
-        <Picto size={34} strokeWidth={1.5} aria-hidden className="transition-transform duration-300 motion-safe:group-hover:scale-110" />
-      </span>
-      <span className="block px-2 pt-2.5 pb-2">
-        <span className="block font-heading font-bold text-dark text-sm sm:text-base">{titre}</span>
-        <span className="block text-xs text-gray-500 mt-0.5 leading-snug">{texte}</span>
-        {note && <span className="block text-xs font-semibold text-brand mt-1.5">{note}</span>}
-      </span>
-      {choisi && (
-        <span className="absolute top-3.5 right-3.5 w-7 h-7 rounded-full bg-surface text-brand flex items-center justify-center shadow-sm">
-          <Check size={16} aria-hidden />
-        </span>
-      )}
-    </button>
-  );
-}
+export { champClass, Erreur, libelleClass };
 
 function EcranType({ donnees, modifier }: EcranProps) {
   const { TYPE_LABELS, formatPrice } = useFormat();
@@ -111,9 +68,10 @@ function EcranAdresse({ donnees, modifier, erreurs }: EcranProps) {
         <div>
           <label className={libelleClass} htmlFor="a-ville">{t("ville")}</label>
           <input id="a-ville" className={champClass} value={donnees.city ?? ""} maxLength={100} autoComplete="address-level2"
-            onChange={(e) => modifier({ city: e.target.value })} placeholder="Lomé" />
+            onChange={(e) => modifier({ city: e.target.value })} placeholder="Lomé" list="a-villes" />
+          <datalist id="a-villes">{VILLES.map(({ nom }) => <option key={nom} value={nom} />)}</datalist>
           <div className="flex flex-wrap gap-2 mt-3">
-            {VILLES.map(({ nom: ville }) => (
+            {VILLES_PRINCIPALES.map(({ nom: ville }) => (
               <button key={ville} type="button" aria-pressed={donnees.city === ville} onClick={() => modifier({ city: ville })}
                 className={cn("px-3.5 py-1.5 rounded-full text-sm border transition-colors",
                   donnees.city === ville ? "bg-primary text-white border-primary" : "bg-surface text-dark border-gray-200 hover:border-primary/40")}>
@@ -137,6 +95,7 @@ function EcranAdresse({ donnees, modifier, erreurs }: EcranProps) {
           <p className="text-xs text-gray-500 mt-1.5">{t("pointRepereAide")}</p>
           <Erreur messages={erreurs.point_repere} />
         </div>
+        <EvasionTeaser type={donnees.type ?? ""} city={donnees.city ?? ""} place={donnees.location ?? ""} />
       </div>
     </Question>
   );

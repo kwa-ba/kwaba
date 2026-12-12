@@ -1,10 +1,11 @@
 """Adapters of the second factor: encryption of the secrets (Fernet) and TOTP codes (pyotp, RFC 6238)."""
 import pyotp
-from cryptography.fernet import Fernet
+from cryptography.fernet import Fernet, InvalidToken
 from django.conf import settings
 
 from apps.users.application.ports.TwoFactorPorts import OneTimePasswords, SecretCipher
 from apps.users.domain.two_factor.codes import STEP_SECONDS
+from apps.users.domain.two_factor.exceptions import UnreadableTwoFactorSecret
 
 class FernetSecretCipher(SecretCipher):
     def __init__(self, key: str | None = None):
@@ -14,7 +15,10 @@ class FernetSecretCipher(SecretCipher):
         return self._fernet.encrypt(secret.encode()).decode()
 
     def decrypt(self, token: str) -> str:
-        return self._fernet.decrypt(token.encode()).decode()
+        try:
+            return self._fernet.decrypt(token.encode()).decode()
+        except InvalidToken as exc:
+            raise UnreadableTwoFactorSecret() from exc
 
 
 class PyOtpPasswords(OneTimePasswords):

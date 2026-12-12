@@ -3,8 +3,9 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 import pyotp
 import pytest
-from cryptography.fernet import Fernet, InvalidToken
+from cryptography.fernet import Fernet
 
+from apps.users.domain.two_factor.exceptions import UnreadableTwoFactorSecret
 from apps.users.infrastructure.security.two_factor import FernetSecretCipher, PyOtpPasswords
 
 # 160 bits, like the secrets created by the application (pyotp refuses fewer than 112)
@@ -18,9 +19,9 @@ def test_cipher_round_trip_without_the_secret_in_clear():
     assert cipher.decrypt(token) == SECRET
 
 
-def test_cipher_with_another_key_cannot_read():
+def test_cipher_with_another_key_raises_the_domain_error():
     token = FernetSecretCipher(Fernet.generate_key().decode()).encrypt(SECRET)
-    with pytest.raises(InvalidToken):
+    with pytest.raises(UnreadableTwoFactorSecret):
         FernetSecretCipher(Fernet.generate_key().decode()).decrypt(token)
 
 

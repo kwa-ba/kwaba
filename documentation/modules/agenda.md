@@ -25,6 +25,10 @@ Décision : [ADR-022](../ADR/ADR-022-agenda-des-agents.md). Complète la vérifi
 3. La veille au soir : rappel à l'hôte, récapitulatif unique à l'agent.
 4. Le jour J : « Je suis en route » prévient l'hôte. La décision de visite marque le rendez-vous comme effectué.
 
+**Villes couvertes** : un créneau n'est proposé qu'aux annonces dont la ville porte le même nom (accents et majuscules mis à part), et la ville d'une annonce est un texte libre (« Baguida », pas « Lomé »). Sur « Mes disponibilités », les villes ont leur propre bloc, enregistré dès qu'on en ajoute ou en retire une (`PUT /api/v1/agenda/availability/cities/`). Les boutons proposent d'abord les villes tapées par les hôtes où des annonces attendent leur visite (`GET /api/v1/agenda/cities/`, lu dans `hebergements.api.villes_des_annonces`), puis les villes principales de `client/src/lib/quartiers.ts` ; la saisie cherche aussi les localités (Avépozo, Tsévié…) et la ville d'un quartier connu. Une ville hors de tout ça reste possible, avec un avertissement.
+
+**Semaine par semaine** (ADR-066) : sur « Mes disponibilités », l'agent parcourt les semaines datées (« Semaine du 14 au 20 décembre ») et modifie les plages réelles de chaque jour. `GET/PUT /api/v1/agenda/availability/week/<lundi>/` ; un jour envoyé remplace ses exceptions (aucune s'il revient à la semaine type, sinon une indisponibilité de la journée et un ajout par plage). Le calcul des créneaux ne change pas (`server/apps/agenda/domain/dated_week.py`).
+
 Sans réservation : relance de l'hôte à 2 jours, alerte aux admins à 3 jours. L'agent peut aussi fixer la visite par téléphone depuis la fiche de la mission.
 
 ## Décision avant l'heure et validation sans visite
@@ -61,6 +65,8 @@ Back-office > Réglages agenda (`/backoffice/agenda`), décision : [ADR-023](../
 - Une seule ligne en base (`agenda_settings`). Chaque changement va au journal d'audit (`agenda_settings_changed`, avant et après).
 - Effet limité aux nouvelles réservations : un rendez-vous garde sa fin et son écart.
 - Chaque réglage a un bouton d'info avec un exemple calculé sur sa valeur.
+- « Supplément par offre Évasion » (`evasion_offer_minutes`, 20 min, de 0 à 60) : ajouté à la visite pour chaque offre Kwa-Ba Évasion à vérifier sur place ([ADR-060](../ADR/ADR-060-evasion-visites-de-l-agent.md)). Les produits passent ces minutes à l'agenda (`BookingRequest.extra_minutes`, `free_slots(..., extra_minutes)`) ; l'agenda ne connaît pas Évasion.
+- Déplacer un rendez-vous reprend sa durée réelle (fin moins début), pas celle d'une nouvelle visite (`free_slots_to_move`).
 
 ## Calendriers externes
 

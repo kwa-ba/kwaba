@@ -178,3 +178,13 @@ def make_reservation(make_user):
         )
 
     return _make
+
+
+@pytest.fixture
+def partenaires_publies():
+    """The mobility partners registered before the verification workflow (the vehicles seeded by the migrations) are
+    published: for the tests that are not about the workflow (lot 3 of the mobility harmonisation)."""
+    from apps.mobilite.models import VerificationPartenaireModel
+
+    VerificationPartenaireModel.objects.update(statut='publie')
+

@@ -15,7 +15,8 @@ from apps.users.api import revoquer_jetons
 from apps.users.infrastructure.persistence.models import UserModel
 from shared.activity import api as activity
 
-PASSWORD_VARIABLE = 'REVIEW_ACCOUNT_PASSWORD'
+# Name of the environment variable that may carry the password (not the password itself)
+VARIABLE_ENVIRONNEMENT = 'REVIEW_ACCOUNT_PASSWORD'
 
 
 class Command(BaseCommand):
@@ -55,7 +56,7 @@ def _is_plain_traveller(account: UserModel) -> bool:
 
 
 def _password() -> str:
-    password = os.getenv(PASSWORD_VARIABLE) or _typed_password()
+    password = os.getenv(VARIABLE_ENVIRONNEMENT) or _typed_password()
     try:
         validate_password(password)
     except ValidationError as error:

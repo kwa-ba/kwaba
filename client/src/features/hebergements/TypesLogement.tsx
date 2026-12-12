@@ -3,7 +3,7 @@
 import { creerType, listerTypes, modifierType, supprimerType } from "./api";
 import { clesHebergements, useHebergementHote } from "./hooks";
 import { useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BedDouble, Eye, EyeOff, Pencil, Plus, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
@@ -11,6 +11,8 @@ import { apiErrorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import PhotoUploader, { MAX_PHOTOS_TYPE } from "./PhotoUploader";
 import SubPageHeader from "@/components/layout/SubPageHeader";
+import SynchroIcal from "./SynchroIcal";
+import TarifsPeriode from "./TarifsPeriode";
 import type { TypeLogement } from "@/types/api/models";
 import { useTranslations } from "next-intl";
 import { useFormat } from "@/lib/format";
@@ -28,6 +30,8 @@ export default function TypesLogementPage() {
   const { formatPrice } = useFormat();
   const t = useTranslations("typesHote");
   const { id } = useParams<{ id: string }>();
+  // Opened from the establishment space (ADR-051): back there
+  const retour = useSearchParams().get("depuis") === "pro" ? "/pro/annonces" : "/hote/espace";
   const queryClient = useQueryClient();
   // Type being edited: its id, "nouveau" for a new one, or nothing
   const [edition, setEdition] = useState<string | null>(null);
@@ -68,7 +72,7 @@ export default function TypesLogementPage() {
 
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 md:py-12">
-      <SubPageHeader title={t("titre")} subtitle={hebergement?.name ?? "…"} back="/hote/espace" />
+      <SubPageHeader title={t("titre")} subtitle={hebergement?.name ?? "…"} back={retour} />
       <p className="text-sm text-gray-600 mb-6">{t("aide")}</p>
 
       {isLoading ? <div className="h-40 skeleton rounded-3xl" /> : (
@@ -98,6 +102,8 @@ export default function TypesLogementPage() {
                 </button>
                 <button onClick={() => supprimer(u)} className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-red-50 text-red-700 text-sm font-medium hover:bg-red-100"><Trash2 size={14} /> {t("supprimer")}</button>
               </div>
+              <TarifsPeriode typeId={u.id} />
+              <SynchroIcal typeId={u.id} />
             </article>
           ))}
 

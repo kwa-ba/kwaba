@@ -1,11 +1,12 @@
 import uuid
 from collections.abc import Iterable
-from datetime import date
+from datetime import date, timedelta
 
-from django.db.models import Count, Q
+from django.db.models import Count, Max, Q
 from django.utils import timezone
 
-from . import disponibilites
+from . import collections, disponibilites, suivis
+from .collections import Collection as Collection
 from .deposit import settings as deposit_settings
 from . import occupations
 from .occupations import FournisseurReservations as FournisseurReservations
@@ -100,6 +101,16 @@ def annonces_en_attente(hote_ids: Iterable[uuid.UUID], ville: str = '') -> list[
     return [{**_fiche(h), 'latitude': h.latitude, 'longitude': h.longitude} for h in qs.order_by('created_at')]
 
 
+def villes_des_annonces() -> list[dict]:
+    """Cities as hosts typed them on their listings (free text), with how many wait for their visit: what field agents
+    may cover. Archived listings aside."""
+    groupes = (HebergementModel.objects.values('city')
+               .annotate(total=Count('id'), en_attente=Count('id', filter=Q(statut_verification='en_attente')))
+               .order_by('city'))
+    return [{'ville': g['city'].strip(), 'total': g['total'], 'en_attente': g['en_attente']}
+            for g in groupes if g['city'].strip()]
+
+
 def points_repere(hebergement_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, str]:
     """Landmarks of these listings, for the travellers whose booking is paid."""
     return dict(HebergementModel.tous.filter(pk__in=list(hebergement_ids)).values_list('pk', 'point_repere'))
@@ -131,6 +142,23 @@ def enregistrer_verification(hebergement_id: uuid.UUID, verifiee: bool, motif: s
             statut_verification='refusee', motif_refus=motif, updated_at=maintenant)
 
 
+def enregistrer_suivi(suivi) -> None:
+    """`suivi(listing_id)` is called after each save of a listing, once committed (ADR-060)."""
+    suivis.enregistrer(suivi)
+
+
+def register_collection(name: str, collection: Collection) -> None:
+    """A collection of the listing search (?collection=<name>, ADR-049)."""
+    collections.register(name, collection)
+
+
+def enregistrer_delegation(verificateur) -> None:
+    """The establishment space registers who may act on a host's listings besides the host (ADR-051)."""
+    from . import delegation
+
+    delegation.enregistrer(verificateur)
+
+
 def enregistrer_reservations(fournisseur: FournisseurReservations) -> None:
     occupations.enregistrer(fournisseur)
 
@@ -138,6 +166,53 @@ def enregistrer_reservations(fournisseur: FournisseurReservations) -> None:
 def ids_annonces_de(hote_id) -> set[uuid.UUID]:
     """The host's listings, archived ones included (their bookings stay in the history)."""
     return set(HebergementModel.tous.filter(host_id=hote_id).values_list('pk', flat=True))
+
+
+def annonces_etablissement(hote_id) -> list[dict]:
+    """The host's listings that make an establishment (hotel rooms, residences, hostels), archived ones apart, with
+    their active unit types: the establishment space is built on them (apps.etablissements, ADR-051)."""
+    annonces = list(HebergementModel.tous.filter(host_id=hote_id, archivee_le__isnull=True,
+                                                 type__in=HebergementModel.ETABLISSEMENTS)
+                    .prefetch_related('types').order_by('name'))
+    publiees = set(HebergementModel.objects.publiees().filter(pk__in=[h.pk for h in annonces])
+                   .values_list('pk', flat=True))
+    return [{'id': h.id, 'name': h.name, 'type': h.type, 'city': h.city, 'publiee': h.id in publiees,
+             'types': [_fiche_type(t) for t in h.types.all() if t.actif]} for h in annonces]
+
+
+def unites_libres(hebergement_ids: Iterable[uuid.UUID], nuit: date) -> list[dict]:
+    """For each active unit type of these listings: its quantity and the units still bookable that night (paid or
+    waiting bookings and closures counted)."""
+    from .stock import Occupation
+
+    types = list(TypeLogementModel.objects.filter(hebergement_id__in=list(hebergement_ids), actif=True)
+                 .order_by('hebergement_id', 'ordre', 'prix_nuit'))
+    occupation = Occupation(types, nuit, nuit + timedelta(days=1))
+    return [{**_fiche_type(t), 'libres': occupation.restantes_nuit(t.id, nuit)} for t in types]
+
+
+def occupation_par_nuit(hebergement_ids: Iterable[uuid.UUID], debut: date, fin: date) -> list[dict]:
+    """For each night of [debut, fin): the active units of these listings and how many are still bookable (one read
+    of the stock for the whole period)."""
+    from .stock import Occupation, nuits
+
+    types = list(TypeLogementModel.objects.filter(hebergement_id__in=list(hebergement_ids), actif=True))
+    occupation = Occupation(types, debut, fin)
+    total = sum(t.quantite for t in types)
+    return [{'nuit': nuit, 'unites': total, 'libres': sum(occupation.restantes_nuit(t.id, nuit) for t in types)}
+            for nuit in nuits(debut, fin)]
+
+
+def etat_ical(type_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, dict]:
+    """Calendar synchronisation of these unit types (ADR-051, lot 4): export address made or not, external calendars,
+    those in error, last reading."""
+    lignes = (TypeLogementModel.objects.filter(pk__in=list(type_ids))
+              .annotate(sources=Count('calendriers_externes'),
+                        erreurs=Count('calendriers_externes', filter=Q(calendriers_externes__dernier_statut='erreur')),
+                        derniere=Max('calendriers_externes__derniere_synchro'))
+              .values('pk', 'ical_jeton', 'sources', 'erreurs', 'derniere'))
+    return {ligne['pk']: {'export': bool(ligne['ical_jeton']), 'sources': ligne['sources'], 'erreurs': ligne['erreurs'],
+                          'derniere_synchro': ligne['derniere']} for ligne in lignes}
 
 
 def ids_hotes_avec_annonce() -> set[uuid.UUID]:
@@ -164,6 +239,17 @@ def _fiche_type(t: TypeLogementModel) -> dict:
 def fiche_type(type_logement_id) -> dict | None:
     t = TypeLogementModel.objects.filter(pk=type_logement_id).first()
     return _fiche_type(t) if t else None
+
+
+def prix_sejour(type_logement_id, debut: date, fin: date) -> dict:
+    """Price of one unit of the type over [debut, fin) with its prices by period (ADR-051, lot 2): `prix_moyen` is what
+    the payments module receives as the price per night (it gives the sum of the nights back), `sejour_min` the minimum
+    stay for this arrival day."""
+    from . import tarifs_periode
+
+    prix = tarifs_periode.prix_sejour(TypeLogementModel.objects.get(pk=type_logement_id), debut, fin)
+    return {'prix_moyen': prix.prix_moyen, 'total': prix.total, 'sejour_min': prix.sejour_min,
+            'trop_court': prix.trop_court}
 
 
 def type_par_defaut(hebergement_id) -> dict:
@@ -194,6 +280,13 @@ def signaler_liberation(hebergement_id, debut=None, fin=None) -> None:
     from .alertes import signaler_liberation as signaler
 
     signaler(hebergement_id, debut, fin)
+
+
+def passe_ical() -> dict:
+    """Reads the external calendars (iCal) not read for 30 minutes: their nights become closures (ADR-051, lot 4)."""
+    from .ical import passe
+
+    return passe()
 
 
 def passe_alertes() -> dict:
