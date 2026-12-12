@@ -1,6 +1,9 @@
 import api from "@/lib/api";
 import type { AnnoncePosition, CompteursVerification, MissionResume, TableauAgent } from "./hooks";
 
+import type { CheckMode, ListingToCheck } from "./admin/productChecks";
+import type { VisitBlocker } from "./visitBlockers";
+
 const VERIFICATIONS = "/v1/verifications";
 const MISSIONS = "/v1/agent/missions";
 const EQUIPE = "/v1/agent/equipe";
@@ -73,6 +76,26 @@ export async function deciderPiece(hoteId: string, decision: { decision: string;
 /** Read with the agent's token: never a public address. */
 export async function lireFichierPiece(hoteId: string) {
   return (await api.get<Blob>(`${VERIFICATIONS}/identite/${hoteId}/fichier/`, { responseType: "blob" })).data;
+}
+
+/** Published listings whose products wait for a check (ADR-060), on site or remotely. */
+export async function readProductChecks(mode: CheckMode | "") {
+  return (await api.get<{ results: ListingToCheck[] }>(`${VERIFICATIONS}/product-checks/`, { params: mode ? { mode } : {} })).data.results;
+}
+
+/** The agent's verdicts on a published listing: {product: {item: {compliant, note}}}. */
+export async function recordProductCheck(listingId: string, checks: Record<string, Record<string, { compliant: boolean; note?: string }>>) {
+  await api.post(`${VERIFICATIONS}/product-checks/${listingId}/`, { checks });
+}
+
+/** A document of a product's grid, read with the agent's token: `path` is the address the API gave (/api/v1/…). */
+export async function readCheckFile(path: string) {
+  return (await api.get<Blob>(path.replace(/^\/api/, ""), { responseType: "blob" })).data;
+}
+
+/** What keeps the signed-in host's pending listings out of the visit queue; null when nothing (ADR-064). */
+export async function readVisitBlocker(): Promise<VisitBlocker | null> {
+  return (await api.get<{ blocker: VisitBlocker | null }>(`${VERIFICATIONS}/visit/blocker/`)).data.blocker;
 }
 
 export async function lireMaPiece<T>() {

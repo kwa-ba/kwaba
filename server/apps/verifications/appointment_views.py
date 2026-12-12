@@ -11,15 +11,16 @@ from apps.agenda import api as agenda
 from shared.activity import api as activity
 from apps.users import api as users
 
-from . import appointments
+from . import appointments, obstacles
 from .views import EstVerificateur
 
 
 class IsHost(IsAuthenticated):
+    """Whoever may create a listing may book its visit (ADR-064): hosts, candidates and admins."""
     message = "Réservé aux hôtes."
 
     def has_permission(self, request, view):
-        return super().has_permission(request, view) and users.hote_ou_candidat(request.user)
+        return super().has_permission(request, view) and users.peut_gerer_annonces(request.user)
 
 
 class IsAdmin(EstVerificateur):
@@ -57,6 +58,14 @@ def _rules() -> dict:
     return {'visit_duration_min': config.visit_minutes, 'extra_listing_min': config.extra_listing_minutes,
             'max_listings': config.max_listings, 'notice_h': config.notice_hours,
             'horizon_days': config.horizon_days, 'same_site_distance_m': config.same_site_distance_m}
+
+
+class VisitBlockerView(APIView):
+    """GET: what keeps the signed-in host's pending listings out of the visit queue (ADR-064), null when nothing."""
+    permission_classes = [IsHost]
+
+    def get(self, request):
+        return Response({'blocker': obstacles.visit_blockers([request.user.pk])[request.user.pk]})
 
 
 class MyVisitView(APIView):

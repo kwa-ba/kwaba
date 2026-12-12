@@ -4,7 +4,16 @@ import re
 import uuid
 
 from apps.evasion.domain.fields import (
-    CHOICE, DOCUMENT, FILE_TYPES, NUMBER, PHONE, PHOTO, TEXT, YES_NO, FieldDefinition, FormVersion,
+    CHOICE,
+    DOCUMENT,
+    FILE_TYPES,
+    NUMBER,
+    PHONE,
+    PHOTO,
+    TEXT,
+    YES_NO,
+    FieldDefinition,
+    FormVersion,
 )
 
 DEFAULT_MAX_TEXT = 500

@@ -1,8 +1,6 @@
 import api from "@/lib/api";
 import { urlProxy } from "@/lib/api-url";
-import type {
-  AgendaSettings, AgendaSettingsValues, AgentRef, Planning, TargetAppointment, Appointment, AppointmentDetail, Availability, Coverage, HostAppointment, MyVisit, WeeklySlot,
-} from "./types";
+import type { AgendaSettings, AgendaSettingsValues, AgentRef, Appointment, AppointmentDetail, Availability, Coverage, DatedDay, HostAppointment, ListingCity, MyVisit, Planning, TargetAppointment, TimeSlot, WeeklySlot } from "./types";
 
 const AGENDA = "/v1/agenda";
 const VERIFICATIONS = "/v1/verifications";
@@ -15,12 +13,32 @@ export async function saveWeek(body: { cities: string[]; weekly_slots: WeeklySlo
   return (await api.put<Availability>(`${AGENDA}/availability/`, body)).data;
 }
 
+/** Only the covered cities: saved as soon as the agent adds or removes one. */
+export async function saveCities(cities: string[]) {
+  return (await api.put<Availability>(`${AGENDA}/availability/cities/`, { cities })).data;
+}
+
+/** Cities as hosts typed them on their listings, with how many wait for a visit. */
+export async function readListingCities() {
+  return (await api.get<{ cities: ListingCity[] }>(`${AGENDA}/cities/`)).data.cities;
+}
+
 export async function addException(body: { day: string; kind: "block" | "extra"; start?: string; end?: string }) {
   return (await api.post<Availability>(`${AGENDA}/availability/exceptions/`, body)).data;
 }
 
 export async function deleteException(id: number) {
   return (await api.delete<Availability>(`${AGENDA}/availability/exceptions/${id}/`)).data;
+}
+
+/** The seven days of the week starting on `monday` (YYYY-MM-DD), with their real slots. */
+export async function readDatedWeek(monday: string) {
+  return (await api.get<{ days: DatedDay[] }>(`${AGENDA}/availability/week/${monday}/`)).data.days;
+}
+
+/** Each day sent offers exactly these slots; the others do not change. */
+export async function saveDatedWeek(monday: string, days: Record<string, TimeSlot[]>) {
+  return (await api.put<{ days: DatedDay[] }>(`${AGENDA}/availability/week/${monday}/`, { days })).data.days;
 }
 
 export async function setDayLimit(day: string, maxVisits: number | null) {

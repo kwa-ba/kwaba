@@ -2,6 +2,7 @@
 
 import { modifierAnnonceAdmin, restaurerAnnonce, supprimerAnnonceAdmin } from "@/features/hebergements/api";
 import { useDroitsAdmin } from "@/features/users";
+import { VISIT_BLOCKER_LABELS } from "@/features/verifications";
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -82,6 +83,8 @@ function Annonces() {
         h.archivee_le ? <Pill ton="rouge">Supprimée le {formatDate(h.archivee_le)}</Pill> : <div className="flex flex-col items-start gap-1">
           <Pill ton={h.is_available ? "vert" : "gris"}>{h.is_available ? "Visible" : "Masquée"}</Pill>
           {!h.est_verifie && <Pill ton={h.statut_verification === "refusee" ? "rouge" : "orange"}>{h.statut_verification === "refusee" ? "Refusée" : "À vérifier"}</Pill>}
+          {/* Not in the agents' visit queue, and why (ADR-064) */}
+          {h.visit_blocker && <Pill ton="gris">Bloquée : {VISIT_BLOCKER_LABELS[h.visit_blocker]}</Pill>}
           {h.est_verifie && h.validated_without_visit_at && (
             <span title={`Le ${formatDate(h.validated_without_visit_at)} : ${h.validated_without_visit_reason}`}><Pill ton="orange">Sans visite</Pill></span>
           )}

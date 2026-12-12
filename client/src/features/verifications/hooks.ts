@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { lireMaPiece, lireTableauAgent, listerMissions, listerPositions } from "./api";
+import { lireMaPiece, lireTableauAgent, listerMissions, listerPositions, readProductChecks, readVisitBlocker } from "./api";
+import type { CheckMode } from "./admin/productChecks";
 import type { CompteursVerification } from "./compteurs";
 
 export type { CompteursVerification };
@@ -72,6 +73,11 @@ export function useTableauAgent(actif = true) {
 export const CLE_MA_PIECE = ["verification", "identite"];
 
 /** The host's own identity document. */
+/** Read again on each visit of the host space: signing the agreement or sending a document changes it. */
+export function useVisitBlocker() {
+  return useQuery({ queryKey: ["verifications", "visit-blocker"], queryFn: readVisitBlocker });
+}
+
 export function useMaPiece<T>() {
   return useQuery({ queryKey: CLE_MA_PIECE, queryFn: () => lireMaPiece<T>() });
 }
@@ -103,4 +109,11 @@ export const CLE_POSITIONS = ["agent", "positions"];
 
 export function usePositions(q: string, toutes: boolean) {
   return useQuery({ queryKey: [...CLE_POSITIONS, q, toutes], queryFn: () => listerPositions({ q, toutes }) });
+}
+
+export const PRODUCT_CHECKS_KEY = ["agent", "product-checks"];
+
+/** Published listings whose products (an Évasion offer…) wait for an agent's verdict. */
+export function useProductChecks(mode: CheckMode | "") {
+  return useQuery({ queryKey: [...PRODUCT_CHECKS_KEY, mode], queryFn: () => readProductChecks(mode) });
 }

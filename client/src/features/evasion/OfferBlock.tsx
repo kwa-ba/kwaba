@@ -18,7 +18,7 @@ export default function OfferBlock({ offer, collection }: { offer: TravellerOffe
     <section aria-labelledby={titleId} className="bg-background rounded-2xl shadow-card p-5 sm:p-6 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 id={titleId} className="font-heading font-bold text-dark text-xl">
+          <h2 id={titleId} className="font-heading font-bold text-dark text-xl scroll-mt-28">
             {t("offer.title", { collection: collection?.name ?? offer.collection })}
           </h2>
           {collection?.tagline && <p className="text-sm text-gray-600">{collection.tagline}</p>}

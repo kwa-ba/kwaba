@@ -39,7 +39,8 @@ docs/
 # =========================
 # client
 # =========================
-node_modules/
+# Without a trailing slash: also a symbolic link named node_modules
+node_modules
 .next/
 out/
 npm-debug.log*
@@ -48,7 +49,7 @@ yarn-error.log*
 .pnpm-debug.log*
 /client/.next/
 /client/out/
-/client/node_modules/
+/client/node_modules
 /client/.env
 *.tsbuildinfo
 AUDIT-SECURITE.md

@@ -17,13 +17,12 @@ from django.utils import timezone
 
 from apps.agenda import api as agenda
 from apps.contrats import api as contrats
-from apps.documents import api as documents
 from apps.hebergements import api as hebergements
 from shared.notifications.api import send_mail
 from shared.activity import api as activity
 from apps.users import api as users
 
-from . import positions
+from . import obstacles, positions
 from .fichiers import image_normalisee
 from .models import PhotoVisiteModel, PieceIdentiteModel, VisitInvitationModel, VisiteModel
 from shared.language.api import in_language, t
@@ -90,7 +89,7 @@ def _verificateurs() -> list[str]:
 
 def contrats_disponibles() -> bool:
     """The host agreement becomes required as soon as Kwa-Ba is registered (RCCM and NIF filled in)."""
-    return documents.societe_immatriculee()
+    return obstacles.agreement_required()
 
 
 def contrat_manquant(hote) -> bool:
@@ -106,9 +105,7 @@ def annonces_a_visiter(ville: str = '') -> list[dict]:
     """Listings an agent can visit now, oldest first: waiting, host identity verified, and host agreement signed once
     it is required. Same list in the agent space and in the counters."""
     hotes = set(PieceIdentiteModel.objects.filter(statut='verifiee').values_list('hote_id', flat=True))
-    if contrats_disponibles():
-        hotes = contrats.hotes_ayant_signe(hotes)
-    return hebergements.annonces_en_attente(hotes - users.candidatures_refusees(hotes), ville)
+    return hebergements.annonces_en_attente(obstacles.hosts_ready_for_visit(hotes), ville)
 
 
 def statut_piece(hote) -> str:

@@ -5,7 +5,14 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 
 from apps.evasion.application.catalog_service import CatalogService
-from apps.evasion.application.ports import Clock, DraftRepository, FileStore, FormRepository, ListingLookup, OfferRepository
+from apps.evasion.application.ports import (
+    Clock,
+    DraftRepository,
+    FileStore,
+    FormRepository,
+    ListingLookup,
+    OfferRepository,
+)
 from apps.evasion.domain import answers as answer_rules
 from apps.evasion.domain import rules
 from apps.evasion.domain.catalog import Collection

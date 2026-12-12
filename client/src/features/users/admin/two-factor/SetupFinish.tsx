@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import CodeInput from "./CodeInput";
 import { SignOutButton } from "./TwoFactorFrame";
+import { sendsByItself } from "./rules";
 import { useVerifyCode } from "./useVerifyCode";
 
 /** End of the setup: once the backup codes are noted, a new code of the app opens the back-office. The first code
@@ -12,9 +13,19 @@ export default function SetupFinish({ ready }: { ready: boolean }) {
   const [code, setCode] = useState("");
   const { verifier, envoi, erreur } = useVerifyCode();
 
-  const acceder = async (e: React.FormEvent) => {
+  const envoyer = async (saisi: string) => {
+    if (!(await verifier(saisi))) setCode("");
+  };
+
+  const acceder = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!(await verifier(code))) setCode("");
+    void envoyer(code);
+  };
+
+  // The 6th digit sends the code: the button stays for keyboards and to try again
+  const saisir = (saisi: string) => {
+    setCode(saisi);
+    if (sendsByItself(code, saisi, false, envoi)) void envoyer(saisi);
   };
 
   return (
@@ -27,7 +38,7 @@ export default function SetupFinish({ ready }: { ready: boolean }) {
           </label>
           <div className="flex flex-col sm:flex-row gap-2">
             <div className="sm:w-56">
-              <CodeInput id="nouveau-code" value={code} onChange={setCode} invalid={!!erreur} disabled={envoi} autoFocus />
+              <CodeInput id="nouveau-code" value={code} onChange={saisir} invalid={!!erreur} disabled={envoi} autoFocus />
             </div>
             <button type="submit" disabled={envoi || code.length !== 6}
               className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-primary text-white text-sm font-bold hover:bg-primary-600 disabled:opacity-50">

@@ -1,14 +1,18 @@
 from django.urls import path
 
 from .views import (
-    AgentsView, AppointmentIcsView, AppointmentsView, AppointmentView, AvailabilityView, CoverageView, DayLimitView,
+    AgentsView, AppointmentIcsView, CitiesView, ListingCitiesView, AppointmentsView, AppointmentView, AvailabilityView, CoverageView, DatedWeekView,
+    DayLimitView,
     ExceptionsView, ExceptionView, FeedView, OnTheWayView, PublicFeedView, TargetAppointmentView,
 )
 
 urlpatterns = [
     path('availability/', AvailabilityView.as_view(), name='agenda-availability'),
+    path('availability/cities/', CitiesView.as_view(), name='agenda-cities'),
+    path('cities/', ListingCitiesView.as_view(), name='agenda-listing-cities'),
     path('availability/exceptions/', ExceptionsView.as_view(), name='agenda-exceptions'),
     path('availability/exceptions/<int:pk>/', ExceptionView.as_view(), name='agenda-exception'),
+    path('availability/week/<str:monday>/', DatedWeekView.as_view(), name='agenda-dated-week'),
     path('availability/day-limits/<str:day>/', DayLimitView.as_view(), name='agenda-day-limit'),
     path('appointments/', AppointmentsView.as_view(), name='agenda-appointments'),
     path('appointments/<uuid:pk>/', AppointmentView.as_view(), name='agenda-appointment'),
