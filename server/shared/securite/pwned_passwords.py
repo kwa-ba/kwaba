@@ -22,7 +22,8 @@ def appears_in_breach(password: str) -> bool:
     """True if the service lists this password. False when it does not, or when it cannot be asked."""
     if not settings.PWNED_PASSWORDS_URL:
         return False
-    sha1 = hashlib.sha1(password.encode('utf-8'), usedforsecurity=False).hexdigest().upper()
+    # SHA-1 is imposed by the range API: it is a lookup key, not a protection of the password
+    sha1 = hashlib.sha1(password.encode('utf-8'), usedforsecurity=False).hexdigest().upper()  # nosemgrep
     prefix, suffix = sha1[:PREFIX_LENGTH], sha1[PREFIX_LENGTH:]
     try:
         response = requests.get(f'{settings.PWNED_PASSWORDS_URL}{prefix}', timeout=TIMEOUT_SECONDS,
