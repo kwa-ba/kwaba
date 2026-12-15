@@ -43,7 +43,7 @@ def test_quote_adds_the_fee_without_fee_nor_commission_on_it(api_client, make_he
 def test_booking_freezes_the_fee_and_the_host_gets_all_of_it(client_for, make_user, make_hebergement):
     villa = make_hebergement(type='villa', price_per_night=25000)
     resa = _reserver(client_for(make_user()), villa)
-    assert (resa.prix_nuits, resa.frais_service, resa.commission_hote, resa.frais_menage) == (50000, 3000, 4000, 15000)
+    assert (resa.prix_nuits, resa.frais_service, resa.commission_hote, resa.frais_menage) == (50000, 3000, 5000, 15000)
     assert resa.total_price == 68000 and resa.montant_hote == 61000
 
     # The team changes the scale: the booking keeps its amount

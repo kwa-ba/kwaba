@@ -118,10 +118,7 @@ class HebergementSerializer(serializers.ModelSerializer):
 
     def get_hote_fondateur(self, obj):
         # "Founder host" badge: one of the first 50 individual hosts (Founders Programme)
-        def charger(ids):
-            fondateurs = paiements.hotes_fondateurs(ids)
-            return {i: i in fondateurs for i in ids}
-        return self._par_hote('_hotes_fondateurs', obj, charger)
+        return self._par_hote('_profils_hotes', obj, paiements.profils_hotes)['fondateur']
 
     def get_position(self, obj):
         return positions.approchee(obj)
@@ -147,10 +144,7 @@ class HebergementSerializer(serializers.ModelSerializer):
 
     def get_frais_inclus(self, obj):
         """Price "all included" (hotel or residence): the service fees are in the price shown, with no line of their own."""
-        def charger(ids):
-            hotels = paiements.hotes_prix_tout_compris(ids)
-            return {i: i in hotels for i in ids}
-        return self._par_hote('_hotes_tout_compris', obj, charger)
+        return self._par_hote('_profils_hotes', obj, paiements.profils_hotes)['tout_compris']
 
     def get_types(self, obj):
         """Unit types to choose from (listing page only: one query, never per row of a list)."""

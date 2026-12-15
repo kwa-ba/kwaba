@@ -35,7 +35,7 @@ __all__ = [
     'documents_joints', 'emails_admins', 'envoyer_email', 'envoyer_payout', 'fcfa', 'fedapay_actif', 'frais_voyageur',
     'indiquer_numero_remboursement', 'moyens_actifs', 'paiement_actif', 'paiement_reussi', 'recu_pdf', 'rembourser',
     'reservation_possible', 'synchroniser_paiement', 'synchroniser_payout', 'texte_politique', 'total_sejour',
-    'devis_sejour', 'frais_reduits', 'frais_reduits_sejour', 'hotes_prix_tout_compris', 'montants_de', 'hotes_deja_visites', 'rembourser_en_partie',
+    'devis_sejour', 'frais_reduits', 'frais_reduits_sejour', 'hotes_prix_tout_compris', 'profils_hotes', 'montants_de', 'hotes_deja_visites', 'rembourser_en_partie',
     'paye_par_un_tiers', 'statut_paiement_de', 'settle_stay_deposit', 'give_back_stay_deposit_part',
     # Payouts page (GL-11): a failed payout row of a product planned again
     'VersementErreur', 'remettre_en_route', 'ligne_a_verser',
@@ -145,6 +145,15 @@ def hotes_prix_tout_compris(hote_ids) -> set:
     do not change: the fees are still computed and kept apart (invoice, accounts)."""
     return set(ConditionsHoteModel.objects.filter(hote_id__in=list(hote_ids), categorie='hotel')
                .values_list('hote_id', flat=True))
+
+
+def profils_hotes(hote_ids) -> dict:
+    """Founder badge and price "all included" of each host, in a single query (a page of listings)."""
+    lignes = ConditionsHoteModel.objects.filter(hote_id__in=list(hote_ids)).values_list('hote_id', 'categorie', 'fondateur_debut')
+    profils = {i: {'fondateur': False, 'tout_compris': False} for i in hote_ids}
+    for hote_id, categorie, debut in lignes:
+        profils[hote_id] = {'fondateur': categorie == 'particulier' and debut is not None, 'tout_compris': categorie == 'hotel'}
+    return profils
 
 
 def frais_reduits_sejour(prix_nuits: int) -> int:

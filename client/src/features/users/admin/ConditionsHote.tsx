@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { isoDate } from "@/lib/utils";
-import { useTaux } from "@/features/paiements/taux";
+import { useTaux } from "@/features/paiements";
 import Panneau, { Champ, Liste, Saisie, erreursApi } from "@/components/backoffice/Panneau";
 import type { AdminUser, ConditionsHote as Conditions } from "@/types/api/admin";
 
