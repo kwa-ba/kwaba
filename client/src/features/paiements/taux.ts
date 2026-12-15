@@ -1,8 +1,8 @@
 import { useLocale } from "next-intl";
 import { useConfigPaiement } from "./paiement";
 
-/** Grid of 18 October 2026: shown while the settings load. */
-const PAR_DEFAUT = { voyageur: 0.06, reduits: 0.03, particulier: 0.08, hotel: 0.12, fondateur: 0.05 };
+/** Grid of 15 December 2026: shown while the settings load. */
+const PAR_DEFAUT = { voyageur: 0.06, reduits: 0.03, particulier: 0.10, hotel: 0.12, fondateur: 0.08 };
 export type CleTaux = keyof typeof PAR_DEFAUT;
 
 /** "6 %" in French, "6%" in English, with decimals when the team set some ("6,5 %"). */

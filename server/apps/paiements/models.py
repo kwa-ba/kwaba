@@ -27,14 +27,14 @@ class ProfilVersementModel(models.Model):
 
 
 class ConditionsHoteModel(models.Model):
-    """Host's commission, set by the team: individual host (8 %), hotel or serviced residence (12 %), and
-    Founders Programme (5 % between two dates, first 50 individual hosts). Without a row: individual host."""
+    """Host's commission, set by the team: individual host (10 %), hotel or serviced residence (12 %), and
+    Founders Programme (8 % between two dates, first 50 individual hosts). Without a row: individual host."""
     CATEGORIES = [('particulier', 'Hôte particulier'), ('hotel', 'Hôtel ou résidence hôtelière')]
 
     hote_id = models.UUIDField(unique=True)
     categorie = models.CharField(max_length=20, choices=CATEGORIES, default='particulier')
-    fondateur_debut = models.DateField(null=True, blank=True, help_text='Programme Fondateurs : premier jour à 5 %')
-    fondateur_fin = models.DateField(null=True, blank=True, help_text='Programme Fondateurs : dernier jour à 5 % (6 mois)')
+    fondateur_debut = models.DateField(null=True, blank=True, help_text='Programme Fondateurs : premier jour à 8 %')
+    fondateur_fin = models.DateField(null=True, blank=True, help_text='Programme Fondateurs : dernier jour à 8 % (3 mois)')
     mis_a_jour_le = models.DateTimeField(auto_now=True)
     mis_a_jour_par_id = models.UUIDField(null=True, blank=True, db_index=True)
 
@@ -57,11 +57,11 @@ class ReglagesTarifsModel(models.Model):
     frais_voyageur = models.DecimalField(max_digits=5, decimal_places=4, default=Decimal('0.06'))
     # Loyal customer and Stay Pack + Driver
     frais_reduits = models.DecimalField(max_digits=5, decimal_places=4, default=Decimal('0.03'))
-    commission_particulier = models.DecimalField(max_digits=5, decimal_places=4, default=Decimal('0.08'))
+    commission_particulier = models.DecimalField(max_digits=5, decimal_places=4, default=Decimal('0.10'))
     # Hotel or aparthotel (ConditionsHoteModel.categorie)
     commission_hotel = models.DecimalField(max_digits=5, decimal_places=4, default=Decimal('0.12'))
     # Founders Programme (ConditionsHoteModel dates)
-    commission_fondateur = models.DecimalField(max_digits=5, decimal_places=4, default=Decimal('0.05'))
+    commission_fondateur = models.DecimalField(max_digits=5, decimal_places=4, default=Decimal('0.08'))
     # Airport transfers: share of the price kept by Kwa-Ba, the rest goes to the driver
     commission_transfert = models.DecimalField(max_digits=5, decimal_places=4, default=Decimal('0.15'))
     mis_a_jour_le = models.DateTimeField(auto_now=True)

@@ -30,7 +30,7 @@ export default function RevenusHote() {
   const t = useTranslations("revenus");
   const { data: config } = useConfigPaiement();
   const { data: revenus, isLoading } = useRevenus();
-  // This host's rate (8 %, 12 % for a hotel, 5 % during the Founders Programme)
+  // This host's rate (10 %, 12 % for a hotel, 8 % during the Founders Programme)
   const commission = revenus?.commission_pourcent ?? (config ? Math.round(config.commission_hote * 100) : 8);
 
   return (

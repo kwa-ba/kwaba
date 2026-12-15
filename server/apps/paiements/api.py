@@ -35,7 +35,7 @@ __all__ = [
     'documents_joints', 'emails_admins', 'envoyer_email', 'envoyer_payout', 'fcfa', 'fedapay_actif', 'frais_voyageur',
     'indiquer_numero_remboursement', 'moyens_actifs', 'paiement_actif', 'paiement_reussi', 'recu_pdf', 'rembourser',
     'reservation_possible', 'synchroniser_paiement', 'synchroniser_payout', 'texte_politique', 'total_sejour',
-    'devis_sejour', 'frais_reduits', 'frais_reduits_sejour', 'montants_de', 'hotes_deja_visites', 'rembourser_en_partie',
+    'devis_sejour', 'frais_reduits', 'frais_reduits_sejour', 'hotes_prix_tout_compris', 'montants_de', 'hotes_deja_visites', 'rembourser_en_partie',
     'paye_par_un_tiers', 'statut_paiement_de', 'settle_stay_deposit', 'give_back_stay_deposit_part',
     # Payouts page (GL-11): a failed payout row of a product planned again
     'VersementErreur', 'remettre_en_route', 'ligne_a_verser',
@@ -133,10 +133,18 @@ def conditions_hote(hote_id) -> dict | None:
 
 
 def hotes_fondateurs(hote_ids) -> set:
-    """Hosts of the Founders Programme (first 50 individual hosts): the title stays after their 6 months at 5 %."""
+    """Hosts of the Founders Programme (first 50 individual hosts): the title stays after their 3 months at 8 %."""
     return set(ConditionsHoteModel.objects.filter(
         hote_id__in=list(hote_ids), categorie='particulier', fondateur_debut__isnull=False,
     ).values_list('hote_id', flat=True))
+
+
+def hotes_prix_tout_compris(hote_ids) -> set:
+    """Hotels and serviced residences (Évasion establishments included): their prices are shown "all included", the
+    traveller's service fees melted into the price with no line of their own (grid of 15 December 2026). The amounts
+    do not change: the fees are still computed and kept apart (invoice, accounts)."""
+    return set(ConditionsHoteModel.objects.filter(hote_id__in=list(hote_ids), categorie='hotel')
+               .values_list('hote_id', flat=True))
 
 
 def frais_reduits_sejour(prix_nuits: int) -> int:
@@ -393,7 +401,10 @@ def modifier_conditions_hote(hote, valeurs, par) -> str | None:
         places, duree = _fondateurs_limites()
         # N months from the 1st of November: up to the 30th of April included
         dernier_jour = _plus_mois(debut, duree) - timedelta(days=1)
-        if fin > dernier_jour:
+        # Dates already saved stay valid when the duration is shortened (6 months, then 3 since the grid of 15
+        # December 2026): the founders already in the programme keep theirs
+        deja = ConditionsHoteModel.objects.filter(hote_id=hote.pk, fondateur_debut=debut, fondateur_fin=fin).exists()
+        if fin > dernier_jour and not deja:
             return f"Le Programme Fondateurs dure {duree} mois au plus : fin le {dernier_jour:%d/%m/%Y} au plus tard."
         if not ConditionsHoteModel.objects.filter(hote_id=hote.pk, fondateur_debut__isnull=False).exists() \
                 and ConditionsHoteModel.objects.filter(fondateur_debut__isnull=False).count() >= places:

@@ -486,7 +486,8 @@ class DevisView(APIView):
         return Response({'prix_nuits': montants.prix_nuits, 'frais_service': montants.frais_service,
                          'frais_menage': montants.frais_menage, 'deposit': montants.deposit,
                          'guarantee_fee': montants.guarantee_fee, 'guarantee_cover': couverture,
-                         'total': montants.total, 'sejour_min': sejour_min, 'sejour_trop_court': trop_court})
+                         'total': montants.total, 'sejour_min': sejour_min, 'sejour_trop_court': trop_court,
+                         'frais_inclus': hebergement.host_id in paiements.hotes_prix_tout_compris([hebergement.host_id])})
 
 
 class DisponibiliteView(APIView):

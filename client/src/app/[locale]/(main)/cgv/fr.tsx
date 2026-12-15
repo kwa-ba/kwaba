@@ -13,7 +13,8 @@ function N({ n, children }: { n: string; children: React.ReactNode }) {
 }
 
 /** French version (authoritative). Terms of sale version 2.6: deposit of the stays (articles 13.5 to 13.7, decisions
- * D-CGV-1 to 3 of 22 November 2026) and self-drive rental (14.2, 14.3, demande finale of 30 November 2026). */
+ * D-CGV-1 to 3 of 22 November 2026) and self-drive rental (14.2, 14.3, demande finale of 30 November 2026).
+ * Price grid of 15 December 2026: hotels and residences shown "all included" (6.4). */
 /** `taux`: the traveller's fee rates set in the back-office ("6 %", "3 %"). */
 export default function ContenuFr({ taux }: { taux: TauxCgv }) {
   return (
@@ -130,6 +131,7 @@ export default function ContenuFr({ taux }: { taux: TauxCgv }) {
                   <tr><td>Prix des nuits</td><td>Fixé par l’hôte ou l’hôtel, affiché avant la réservation</td></tr>
                   <tr><td>Frais de ménage</td><td>Une fois par séjour, selon le type de logement (barème KWA-BA, de 3 000 à 15 000 F CFA), reversés en totalité à l’hôte, affichés avant la réservation</td></tr>
                   <tr><td>Frais de service du client</td><td><strong>{taux.voyageur}</strong> du prix des nuits</td></tr>
+                  <tr><td>Hôtel, résidence hôtelière ou établissement Kwa-Ba Évasion</td><td>Prix tout compris : les frais de service sont inclus dans le prix affiché, sans ligne séparée</td></tr>
                   <tr><td>Pack Séjour + Chauffeur (logement réservé avec une voiture avec chauffeur)</td><td>{taux.reduits} sur le logement</td></tr>
                   <tr><td>Client sous contrat cadre entreprise</td><td>4 %</td></tr>
                   <tr><td>Client fidèle (nouveau séjour chez le même hôte par la Plateforme)</td><td>{taux.reduits}</td></tr>

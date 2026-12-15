@@ -159,6 +159,8 @@ function HebergementContent() {
   // Displayed headline price: the night with service fees included, details just below
   // Price of one unit of the chosen type (the establishment's "from" price otherwise)
   const nuitTtc = prixNuitFraisInclus(prixUnite, tauxFrais);
+  // Hotel or residence: price "all included", the fees melted into the price of the nights (grid of 15 December 2026)
+  const toutCompris = Boolean(devis?.frais_inclus ?? hebergement.frais_inclus);
   const gallery = [hebergement.image_url, ...hebergement.images.filter((i) => i !== hebergement.image_url)].filter(Boolean);
   const photos = gallery.length ? gallery : [FALLBACK_IMAGE];
   // The placeholder image of a listing without photos does not open the viewer
@@ -370,13 +372,15 @@ function HebergementContent() {
               <div className="mb-5">
                 <div className="flex flex-wrap items-baseline gap-x-2">
                   <span className="text-dark font-heading font-bold text-3xl">{formatPrice(nuitTtc.total)}</span>
-                  <span className="text-muted text-sm font-medium whitespace-nowrap">{t("parNuitFraisInclus")}</span>
+                  <span className="text-muted text-sm font-medium whitespace-nowrap">{t(toutCompris ? "parNuitToutCompris" : "parNuitFraisInclus")}</span>
                 </div>
-                <PackagePrice listingId={hebergement.id}>
-                  <p className="text-xs text-gray-500 mt-1">
-                    {t("detailNuit", { prix: formatPrice(prixUnite), frais: formatPrice(nuitTtc.frais), taux: Math.round(tauxFrais * 100) })}
-                  </p>
-                </PackagePrice>
+                {!toutCompris && (
+                  <PackagePrice listingId={hebergement.id}>
+                    <p className="text-xs text-gray-500 mt-1">
+                      {t("detailNuit", { prix: formatPrice(prixUnite), frais: formatPrice(nuitTtc.frais), taux: Math.round(tauxFrais * 100) })}
+                    </p>
+                  </PackagePrice>
+                )}
               </div>
 
               {types.length > 1 && (
@@ -450,19 +454,21 @@ function HebergementContent() {
                 <div className="space-y-3 py-4 border-t border-gray-100 text-sm">
                   <div className="flex justify-between gap-2">
                     <span className="text-gray-600">
-                      {prixVariable(devis?.prix_nuits, prixUnite, nbUnites, nights)
+                      {toutCompris
+                        ? <>{nbUnites > 1 && <>{t("unitesNombre", { nombre: nbUnites })} × </>}{t("nuitsToutCompris", { nombre: nights })}</>
+                        : prixVariable(devis?.prix_nuits, prixUnite, nbUnites, nights)
                         ? <>{nbUnites > 1 && <>{t("unitesNombre", { nombre: nbUnites })} × </>}{t("nuitsPrixVariable", { nombre: nights })}</>
                         : <>{formatPrice(prixUnite)} × {nbUnites > 1 && <>{t("unitesNombre", { nombre: nbUnites })} × </>}{t("nuits", { nombre: nights })}</>}
                     </span>
-                    <span className="text-dark">{devis ? formatPrice(devis.prix_nuits) : <Chargement />}</span>
+                    <span className="text-dark">{devis ? formatPrice(devis.prix_nuits + (toutCompris ? devis.frais_service : 0)) : <Chargement />}</span>
                   </div>
-                  <div className="flex justify-between gap-2">
+                  {!toutCompris && <div className="flex justify-between gap-2">
                     <span className="text-gray-600">
                       {t("fraisService", { taux: Number((tauxFrais * 100).toFixed(2)) })}
                       {tauxFrais < tauxNormal && <span className="block text-xs text-secondary font-semibold">{t("clientFidele")}</span>}
                     </span>
                     <span className="text-dark">{devis ? formatPrice(devis.frais_service) : <Chargement />}</span>
-                  </div>
+                  </div>}
                   {devis && devis.frais_menage > 0 && (
                     <div className="flex justify-between gap-2">
                       <span className="text-gray-600">{t("fraisMenage")}</span>
@@ -495,7 +501,7 @@ function HebergementContent() {
       <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-surface border-t border-gray-100 px-4 py-3 flex items-center justify-between gap-3 shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
         <div className="min-w-0">
           <p className="font-heading font-bold text-dark truncate">{formatPrice(devis && nights > 0 ? devis.total : nuitTtc.total)}</p>
-          <p className="text-xs text-muted">{nights > 0 ? t("nuitsFraisInclus", { nombre: nights }) : t("parNuitFraisInclus")}</p>
+          <p className="text-xs text-muted">{nights > 0 ? t(toutCompris ? "nuitsToutCompris" : "nuitsFraisInclus", { nombre: nights }) : t(toutCompris ? "parNuitToutCompris" : "parNuitFraisInclus")}</p>
         </div>
         <button
           onClick={() => (canBook ? goBook() : document.getElementById("reserver")?.scrollIntoView({ behavior: "smooth" }))}

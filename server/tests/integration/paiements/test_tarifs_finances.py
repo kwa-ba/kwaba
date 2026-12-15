@@ -37,8 +37,8 @@ def _reserver(client, hebergement, dans=20, nuits=2):
 class TestTarifs:
     def test_grid_in_force(self, admin):
         d = admin.get(TARIFS).data
-        assert d['taux'] == {'frais_voyageur': 6.0, 'frais_reduits': 3.0, 'commission_particulier': 8.0,
-                             'commission_hotel': 12.0, 'commission_fondateur': 5.0, 'commission_transfert': 15.0}
+        assert d['taux'] == {'frais_voyageur': 6.0, 'frais_reduits': 3.0, 'commission_particulier': 10.0,
+                             'commission_hotel': 12.0, 'commission_fondateur': 8.0, 'commission_transfert': 15.0}
         assert d['frais_menage']['villa'] == 15000
 
     def test_b9_traveller_fee_from_6_to_7_percent(self, admin, client_for, make_user, make_hebergement, api_client):

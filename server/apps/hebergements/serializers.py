@@ -64,6 +64,7 @@ class HebergementSerializer(serializers.ModelSerializer):
     en_ligne = serializers.SerializerMethodField()
     statut_annonce = serializers.SerializerMethodField()
     frais_voyageur = serializers.SerializerMethodField()
+    frais_inclus = serializers.SerializerMethodField()
     types = serializers.SerializerMethodField()
     position = serializers.SerializerMethodField()
 
@@ -76,7 +77,7 @@ class HebergementSerializer(serializers.ModelSerializer):
             'is_favorite', 'created_at', 'statut_verification', 'verifiee_le', 'motif_refus', 'en_ligne', 'statut_annonce',
             'chambres', 'salles_de_bain', 'lits_doubles', 'lits_simples', 'canapes_lits', 'point_repere',
             'petit_dejeuner', 'petit_dejeuner_prix', 'arrivee_a_partir', 'depart_avant',
-            'politique_annulation', 'deposit_option', 'deposit_rate', 'guarantee_fee', 'frais_voyageur', 'types',
+            'politique_annulation', 'deposit_option', 'deposit_rate', 'guarantee_fee', 'frais_voyageur', 'frais_inclus', 'types',
         ]
         read_only_fields = ['id', 'rating', 'review_count', 'host_id', 'created_at', 'statut_verification', 'verifiee_le']
 
@@ -143,6 +144,13 @@ class HebergementSerializer(serializers.ModelSerializer):
             self.context['_hotes_visites'] = paiements.hotes_deja_visites(request.user if request else None)
         reduit = obj.host_id in self.context['_hotes_visites']
         return float(paiements.frais_reduits() if reduit else paiements.frais_voyageur())
+
+    def get_frais_inclus(self, obj):
+        """Price "all included" (hotel or residence): the service fees are in the price shown, with no line of their own."""
+        def charger(ids):
+            hotels = paiements.hotes_prix_tout_compris(ids)
+            return {i: i in hotels for i in ids}
+        return self._par_hote('_hotes_tout_compris', obj, charger)
 
     def get_types(self, obj):
         """Unit types to choose from (listing page only: one query, never per row of a list)."""

@@ -1,4 +1,4 @@
-"""Reference cases of the price grid (traveller fees 6 % or 3 %, host commission 8, 5 or 12 %)."""
+"""Reference cases of the price grid (traveller fees 6 % or 3 %, host commission 10, 8 or 12 %; grid of 15 December 2026)."""
 from datetime import date
 
 import pytest
@@ -11,11 +11,11 @@ NORMAL, FIDELE = tarifs.FRAIS_VOYAGEUR, tarifs.FRAIS_REDUITS
 
 
 @pytest.mark.parametrize('nuits, frais, commission, total, commission_hote, revenu_hote, revenu_kwaba', [
-    (1, NORMAL, PARTICULIER, 106000, 8000, 92000, 14000),   # Particulier, 1 nuit
-    (1, NORMAL, FONDATEUR, 106000, 5000, 95000, 11000),     # Fondateur, 1 nuit
+    (1, NORMAL, PARTICULIER, 106000, 10000, 90000, 16000),   # Particulier, 1 nuit
+    (1, NORMAL, FONDATEUR, 106000, 8000, 92000, 14000),     # Fondateur, 1 nuit
     (1, NORMAL, HOTEL, 106000, 12000, 88000, 18000),        # Hotel, 1 night
-    (2, NORMAL, PARTICULIER, 212000, 16000, 184000, 28000),  # Particulier, 2 nuits
-    (1, FIDELE, PARTICULIER, 103000, 8000, 92000, 11000),   # Individual, loyal customer, 1 night
+    (2, NORMAL, PARTICULIER, 212000, 20000, 180000, 32000),  # Particulier, 2 nuits
+    (1, FIDELE, PARTICULIER, 103000, 10000, 90000, 13000),   # Individual, loyal customer, 1 night
 ])
 def test_tableau_de_reference(nuits, frais, commission, total, commission_hote, revenu_hote, revenu_kwaba):
     m = tarifs.calculer(100000, nuits, frais=frais, commission=commission)
@@ -25,10 +25,10 @@ def test_tableau_de_reference(nuits, frais, commission, total, commission_hote, 
 
 
 @pytest.mark.parametrize('nuits, sous_total, frais, total, commission, revenu', [
-    (1, 100000, 6000, 106000, 8000, 92000),
-    (2, 200000, 12000, 212000, 16000, 184000),
-    (3, 300000, 18000, 318000, 24000, 276000),
-    (5, 500000, 30000, 530000, 40000, 460000),
+    (1, 100000, 6000, 106000, 10000, 90000),
+    (2, 200000, 12000, 212000, 20000, 180000),
+    (3, 300000, 18000, 318000, 30000, 270000),
+    (5, 500000, 30000, 530000, 50000, 450000),
 ])
 def test_sejours_de_plusieurs_nuits(nuits, sous_total, frais, total, commission, revenu):
     m = tarifs.calculer(100000, nuits)
@@ -41,12 +41,12 @@ def test_entrees_invalides_refusees(prix, nuits):
         tarifs.calculer(prix, nuits)
 
 
-def test_fondateur_a_5_pour_cent_pendant_6_mois_puis_8(monkeypatch):
+def test_fondateur_au_taux_fondateur_pendant_ses_dates_puis_particulier(monkeypatch):
     conditions = ConditionsHoteModel(categorie='particulier', fondateur_debut=date(2026, 11, 1), fondateur_fin=date(2027, 4, 30))
     monkeypatch.setattr(tarifs, 'conditions', lambda hote: conditions)
     assert tarifs.taux_commission(None, date(2026, 11, 1)) == FONDATEUR
     assert tarifs.taux_commission(None, date(2027, 4, 30)) == FONDATEUR
-    assert tarifs.taux_commission(None, date(2027, 5, 1)) == PARTICULIER  # after the six months
+    assert tarifs.taux_commission(None, date(2027, 5, 1)) == PARTICULIER  # after the programme
     assert tarifs.taux_commission(None, date(2026, 10, 31)) == PARTICULIER  # before the programme
 
 

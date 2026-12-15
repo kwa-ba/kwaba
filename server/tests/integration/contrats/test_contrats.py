@@ -78,7 +78,7 @@ def test_hote_signe_son_contrat_depuis_son_espace(client_for, make_user, societe
     assert apercu['statut'] == 'a_signer' and apercu['reference'] is None
     assert 'Ama Mensah' in texte and 'Kwa-Ba SARL' in texte and 'Mendé Fadel, Gérant' in texte
     assert f"joignable au {hote.phone} et à l'adresse {hote.email}, ci-après « l'Hôte »" in texte
-    assert '5 %' in texte and '8 %' in texte and '{{' not in texte and '[à compléter]' not in texte
+    assert '10 %' in texte and '8 %' in texte and 'pendant 3 mois' in texte and '{{' not in texte and '[à compléter]' not in texte
     assert not ContratModel.objects.exists()  # nothing is issued before the signature
 
     corps = {'nom': 'Ama Mensah', 'signature': _signature(), 'accepte': True, 'version': apercu['version']}

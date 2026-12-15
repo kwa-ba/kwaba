@@ -212,7 +212,7 @@ class RevenusView(APIView):
                 'commission': versements.aggregate(s=Sum('commission'))['s'] or 0,
             },
             'profil_complet': ProfilVersementModel.objects.filter(hote_id=request.user.pk).exists(),
-            # This host's commission rate today (8 %, 12 % for a hotel, 5 % during the Founders Programme)
+            # This host's commission rate today (10 %, 12 % for a hotel, 8 % during the Founders Programme)
             'commission_pourcent': float(tarifs.taux_commission(request.user) * 100),
             # Partner type saved by the team (never editable by the host) and traveller's fee rate
             'partenaire': _type_partenaire(request.user),

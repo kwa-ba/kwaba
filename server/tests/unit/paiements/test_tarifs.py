@@ -11,22 +11,22 @@ from apps.paiements import paypal, tarifs
 def test_montants_grille_particulier():
     # Example of the grid: 2.5 nights at 25,000 FCFA, i.e. 62,500 FCFA (here 1 night at 62,500)
     m = tarifs.calculer(62500, 1)
-    assert (m.prix_nuits, m.frais_service, m.commission_hote) == (62500, 3750, 5000)
-    assert (m.total, m.montant_hote, m.taux_frais) == (66250, 57500, 6)
+    assert (m.prix_nuits, m.frais_service, m.commission_hote) == (62500, 3750, 6250)
+    assert (m.total, m.montant_hote, m.taux_frais) == (66250, 56250, 6)
 
 
 def test_montants_hotel_fondateur_et_client_fidele():
     hotel = tarifs.calculer(62500, 1, commission=tarifs.COMMISSION_HOTEL)
     assert (hotel.commission_hote, hotel.montant_hote) == (7500, 55000)
     fondateur = tarifs.calculer(62500, 1, commission=tarifs.COMMISSION_FONDATEUR)
-    assert fondateur.montant_hote == 59375
+    assert fondateur.montant_hote == 57500
     fidele = tarifs.calculer(62500, 1, frais=tarifs.FRAIS_REDUITS)
     assert (fidele.frais_service, fidele.taux_frais) == (1875, 3)
 
 
 def test_arrondi_au_franc():
     m = tarifs.calculer('12345.00', 1)
-    assert (m.frais_service, m.commission_hote) == (741, 988)
+    assert (m.frais_service, m.commission_hote) == (741, 1235)
 
 
 def _resa(dans_jours, nuits=3, politique='moderee', reservee_il_y_a=timedelta(days=10)):
@@ -82,12 +82,12 @@ def test_taux_commission_selon_les_conditions(monkeypatch):
                                  fondateur_fin=jour + timedelta(days=1))
     conditions.fondateur_le = lambda j: conditions.fondateur_debut <= j <= conditions.fondateur_fin
     monkeypatch.setattr(tarifs, 'conditions', lambda hote: conditions)
-    assert tarifs.taux_commission(object()) == Decimal('0.05')
-    assert tarifs.taux_commission(object(), jour + timedelta(days=2)) == Decimal('0.08')
+    assert tarifs.taux_commission(object()) == Decimal('0.08')
+    assert tarifs.taux_commission(object(), jour + timedelta(days=2)) == Decimal('0.10')
     conditions.categorie = 'hotel'
     assert tarifs.taux_commission(object()) == Decimal('0.12')
     monkeypatch.setattr(tarifs, 'conditions', lambda hote: None)
-    assert tarifs.taux_commission(object()) == Decimal('0.08')
+    assert tarifs.taux_commission(object()) == Decimal('0.10')
 
 
 def test_conversion_euros_parite_fixe():
