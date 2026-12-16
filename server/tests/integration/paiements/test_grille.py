@@ -30,7 +30,7 @@ def test_particulier_hotel_et_fondateur(client_for, make_user, make_hebergement)
     voyageur = client_for(make_user())
     particulier = make_hebergement(price_per_night=25000)
     resa = _reserver(voyageur, particulier)
-    assert (resa.prix_nuits, resa.frais_service, resa.commission_hote) == (50000, 3000, 4000)
+    assert (resa.prix_nuits, resa.frais_service, resa.commission_hote) == (50000, 3000, 5000)
 
     hotel = make_hebergement(price_per_night=25000)
     ConditionsHoteModel.objects.create(hote_id=hotel.host.pk, categorie='hotel')
@@ -39,7 +39,7 @@ def test_particulier_hotel_et_fondateur(client_for, make_user, make_hebergement)
     fondateur = make_hebergement(price_per_night=25000)
     jour = timezone.localdate()
     ConditionsHoteModel.objects.create(hote_id=fondateur.host.pk, fondateur_debut=jour, fondateur_fin=jour + timedelta(days=180))
-    assert _reserver(voyageur, fondateur).commission_hote == 2500
+    assert _reserver(voyageur, fondateur).commission_hote == 4000
 
 
 def test_client_fidele_paie_3_pour_cent(client_for, make_user, make_hebergement, make_reservation):
@@ -73,13 +73,13 @@ def test_back_office_regle_les_conditions_de_l_hote(client_for, make_user):
     admin = client_for(make_user(role='admin'))
     hote = make_user(role='hote')
     ligne = admin.get(ADMIN_USERS, {'q': hote.email}).data['results'][0]
-    assert ligne['conditions'] == {'categorie': 'particulier', 'fondateur_debut': None, 'fondateur_fin': None, 'commission_pourcent': 8.0}
+    assert ligne['conditions'] == {'categorie': 'particulier', 'fondateur_debut': None, 'fondateur_fin': None, 'commission_pourcent': 10.0}
 
     jour = timezone.localdate()
     r = admin.patch(f'{ADMIN_USERS}{hote.id}/', {'conditions': {'categorie': 'particulier', 'fondateur_debut': jour.isoformat(),
-                                                                'fondateur_fin': (jour + timedelta(days=180)).isoformat()}}, format='json')
+                                                                'fondateur_fin': (jour + timedelta(days=60)).isoformat()}}, format='json')
     assert r.status_code == 200, r.data
-    assert r.data['conditions']['commission_pourcent'] == 5.0
+    assert r.data['conditions']['commission_pourcent'] == 8.0
 
     r = admin.patch(f'{ADMIN_USERS}{hote.id}/', {'conditions': {'categorie': 'hotel', 'fondateur_debut': jour.isoformat(),
                                                                 'fondateur_fin': (jour + timedelta(days=1)).isoformat()}}, format='json')
@@ -107,19 +107,19 @@ def test_prix_modifie_entre_le_recapitulatif_et_la_reservation(client_for, make_
     r = voyageur.post('/api/v1/reservations/', {**demande, 'total_attendu': 127200}, format='json')
     assert r.status_code == 201, r.data
     resa = ReservationModel.objects.get(pk=r.data['id'])
-    assert (resa.prix_nuits, resa.frais_service, resa.commission_hote, resa.total_price) == (120000, 7200, 9600, 127200)
+    assert (resa.prix_nuits, resa.frais_service, resa.commission_hote, resa.total_price) == (120000, 7200, 12000, 127200)
     assert r.data['montants'] == {'prix_nuits': 120000, 'frais_service': 7200, 'taux_frais': 6, 'total': 127200,
-                                  'commission_hote': 9600, 'montant_hote': 110400, 'frais_menage': 0,
+                                  'commission_hote': 12000, 'montant_hote': 108000, 'frais_menage': 0,
                                   'deposit': 0, 'guarantee_fee': 0, 'guarantee_cover': 0}
 
 
 def test_type_de_partenaire_et_taux_affiches_a_l_hote(client_for, make_user, api_client):
     config = api_client.get('/api/v1/paiements/config/').data
-    assert config['frais_voyageur'] == 0.06 and config['commissions'] == {'particulier': 0.08, 'hotel': 0.12, 'fondateur': 0.05}
+    assert config['frais_voyageur'] == 0.06 and config['commissions'] == {'particulier': 0.1, 'hotel': 0.12, 'fondateur': 0.08}
 
     hote = make_user(role='hote')
     revenus = client_for(hote).get('/api/v1/paiements/revenus/').data
-    assert (revenus['partenaire'], revenus['commission_pourcent'], revenus['frais_voyageur_pourcent']) == ('particulier', 8.0, 6.0)
+    assert (revenus['partenaire'], revenus['commission_pourcent'], revenus['frais_voyageur_pourcent']) == ('particulier', 10.0, 6.0)
 
     jour = timezone.localdate()
     conditions = ConditionsHoteModel.objects.create(hote_id=hote.pk, fondateur_debut=jour, fondateur_fin=jour + timedelta(days=180))

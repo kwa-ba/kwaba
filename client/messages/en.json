@@ -453,6 +453,7 @@
     "hoteFondateur": "Founder host",
     "hoteFondateurAide": "One of the first 50 hosts to join Kwa-Ba.",
     "parNuitFraisInclus": "/ night, service fee included",
+    "parNuitToutCompris": "/ night, all-inclusive price",
     "detailPrix": "Accommodation {prix} + service fee {frais}",
     "completDates": "Full on these dates",
     "plusQue": "{nombre, plural, one {Only # left} other {Only # left}}",
@@ -640,6 +641,7 @@
     "selectionnezDates": "Select dates",
     "debiteEnsuite": "You won't be charged until the next step.",
     "nuitsFraisInclus": "{nombre, plural, one {# night} other {# nights}}, fees included",
+    "nuitsToutCompris": "{nombre, plural, one {# night} other {# nights}}, all-inclusive price",
     "parNuit": "per night",
     "votreAnnonce": "Your listing",
     "choisirDates": "Choose dates",
@@ -652,6 +654,7 @@
     "clientFidele": "Loyal customer rate: you have already stayed with this host",
     "prixIndisponible": "We could not calculate the price. Please try again in a moment.",
     "parNuitFraisInclus": "/ night, service fee included",
+    "parNuitToutCompris": "/ night, all-inclusive price",
     "detailNuit": "Accommodation {prix} + Kwa-Ba service fee {frais} ({taux}%)",
     "typeLogement": "Room type",
     "capaciteUnite": "{nombre, plural, one {# guest} other {up to # guests}}",
@@ -1577,7 +1580,7 @@
         },
         "fondateur": {
           "titre": "Founding host",
-          "texte": "for 6 months for the first 50 hosts"
+          "texte": "for 3 months for the first 50 hosts"
         },
         "voyageur": {
           "titre": "Traveller fee",
@@ -2208,7 +2211,7 @@
       },
       "fondateur": {
         "titre": "Founding host",
-        "texte": "{taux} for 6 months (first 50 hosts), then {apres}"
+        "texte": "{taux} for 3 months (first 50 hosts), then {apres}"
       },
       "hotel": {
         "titre": "Hotel or residence",

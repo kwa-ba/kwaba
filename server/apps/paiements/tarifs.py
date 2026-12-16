@@ -3,7 +3,7 @@
 All amounts are integers in FCFA (the CFA franc has no subunit).
 Example for 2.5 nights at 25,000 FCFA (62,500 FCFA) with an individual host:
     traveller's service fees 6 % = 3,750 → the traveller pays 66,250;
-    host commission 8 % = 5,000 → the host receives 57,500; Kwa-Ba keeps 8,750 (before FedaPay fees).
+    host commission 10 % = 6,250 → the host receives 56,250; Kwa-Ba keeps 10,000 (before FedaPay fees).
 The cleaning fee of the listing type (a studio: 5,000) is added to what the traveller pays and to what the host
 receives, with no fee nor commission on it.
 The deposit chosen by the host (ADR-036, deposit.py) is paid with the stay too: the escrowed deposit stays the
@@ -22,13 +22,13 @@ from django.utils import timezone
 from . import deposit
 from shared.language.api import t, t_lazy
 
-# Rates of the price grid of 18 October 2026: the defaults. The rates in force are set by the team in the back-office
+# Rates of the price grid of 15 December 2026: the defaults. The rates in force are set by the team in the back-office
 # (ReglagesTarifsModel, reglages() below).
 FRAIS_VOYAGEUR = Decimal('0.06')
 FRAIS_REDUITS = Decimal('0.03')  # Loyal customer and Stay Pack + Driver
-COMMISSION_PARTICULIER = Decimal('0.08')
+COMMISSION_PARTICULIER = Decimal('0.10')
 COMMISSION_HOTEL = Decimal('0.12')
-COMMISSION_FONDATEUR = Decimal('0.05')
+COMMISSION_FONDATEUR = Decimal('0.08')
 
 
 # Rates read once per request (a list of 20 listings shows 20 fee rates), and at most every 30 seconds outside a
@@ -158,7 +158,7 @@ def conditions(hote):
 
 
 def taux_commission(hote, jour=None) -> Decimal:
-    """8 % (individual), 12 % (hotel), 5 % during the Founders Programme."""
+    """10 % (individual), 12 % (hotel), 8 % during the Founders Programme."""
     c, taux = conditions(hote), reglages()
     if not c:
         return taux.commission_particulier

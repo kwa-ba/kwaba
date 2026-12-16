@@ -87,6 +87,8 @@ function ReservationContent() {
   // The rate in force: a lower one is the loyal customer's
   const tauxNormal = taux.voyageur;
   const total = devis?.total ?? 0;
+  // Hotel or residence: price "all included", the fees melted into the price of the nights (grid of 15 December 2026)
+  const toutCompris = Boolean(devis?.frais_inclus ?? hebergement.frais_inclus);
   const backToListing = `/hebergements/${hebergement.id}?check_in=${checkIn}&check_out=${checkOut}&guests=${guestsCount}`
     + (typeLogement ? `&type=${typeLogement.id}&unites=${nbUnites}` : "");
 
@@ -253,19 +255,21 @@ function ReservationContent() {
                     )}
                     <div className="flex justify-between gap-2">
                       <span className="text-gray-600">
-                        {prixVariable(devis?.prix_nuits, prixUnite, nbUnites, nights)
+                        {toutCompris
+                          ? <>{nbUnites > 1 && <>{tFiche("unitesNombre", { nombre: nbUnites })} × </>}{tFiche("nuitsToutCompris", { nombre: nights })}</>
+                          : prixVariable(devis?.prix_nuits, prixUnite, nbUnites, nights)
                           ? <>{nbUnites > 1 && <>{tFiche("unitesNombre", { nombre: nbUnites })} × </>}{tFiche("nuitsPrixVariable", { nombre: nights })}</>
                           : <>{formatPrice(prixUnite)} × {nbUnites > 1 && <>{tFiche("unitesNombre", { nombre: nbUnites })} × </>}{tFiche("nuits", { nombre: nights })}</>}
                       </span>
-                      <span className="font-medium text-dark">{devis ? formatPrice(devis.prix_nuits) : <Chargement />}</span>
+                      <span className="font-medium text-dark">{devis ? formatPrice(devis.prix_nuits + (toutCompris ? devis.frais_service : 0)) : <Chargement />}</span>
                     </div>
-                    <div className="flex justify-between gap-2">
+                    {!toutCompris && <div className="flex justify-between gap-2">
                       <span className="text-gray-600">
                         {tFiche("fraisService", { taux: Number((tauxFrais * 100).toFixed(2)) })}
                         {tauxFrais < tauxNormal && <span className="block text-xs text-secondary font-semibold">{tFiche("clientFidele")}</span>}
                       </span>
                       <span className="font-medium text-dark">{devis ? formatPrice(devis.frais_service) : <Chargement />}</span>
-                    </div>
+                    </div>}
                     {devis && devis.frais_menage > 0 && (
                       <div className="flex justify-between gap-2">
                         <span className="text-gray-600">{tFiche("fraisMenage")}</span>

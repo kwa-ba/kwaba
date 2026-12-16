@@ -11,7 +11,7 @@ export type Partenaire = "particulier" | "fondateur" | "hotel";
 
 const PARTENAIRES: Partenaire[] = ["particulier", "fondateur", "hotel"];
 // Price grid, used while the API configuration has not been read (the server is authoritative)
-const TAUX_PAR_DEFAUT = { particulier: 0.08, hotel: 0.12, fondateur: 0.05, voyageur: 0.06 };
+const TAUX_PAR_DEFAUT = { particulier: 0.10, hotel: 0.12, fondateur: 0.08, voyageur: 0.06 };
 
 /**
  * Estimate of a host's income: price per night they set, number of nights and partner type. The Kwa-Ba

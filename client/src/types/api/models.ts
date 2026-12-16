@@ -78,6 +78,8 @@ export interface Hebergement {
   guarantee_fee?: number | null;
   /** Service fee rate for this visitor: 0.06, or 0.03 if they come back to this host (loyal customer). */
   frais_voyageur: number;
+  /** Hotel or residence: price "all included", the service fees in the price shown with no line of their own. */
+  frais_inclus?: boolean;
   /** Verification by a field agent: only "verifiee" listings are public */
   statut_verification: "en_attente" | "verifiee" | "refusee";
   verifiee_le: string | null;

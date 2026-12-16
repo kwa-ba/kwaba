@@ -109,14 +109,14 @@ class CycleTests(TestCase):
     def test_reservation_en_attente_puis_confirmee(self):
         resa = self.reserver()
         self.assertEqual(resa.status, 'pending')
-        self.assertEqual((resa.total_price, resa.prix_nuits, resa.commission_hote), (63600, 60000, 4800))
+        self.assertEqual((resa.total_price, resa.prix_nuits, resa.commission_hote), (63600, 60000, 6000))
         self.assertIsNotNone(resa.expire_le)
 
         r = self.payer(resa)
         self.assertEqual(r.data['reservation'], 'confirmed')
         self.assertEqual(r.data['paiement'], 'reussi')
         versement = VersementModel.objects.get(reservation_id=resa.id)
-        self.assertEqual((versement.montant, versement.commission, versement.statut), (55200, 4800, 'planifie'))
+        self.assertEqual((versement.montant, versement.commission, versement.statut), (54000, 6000, 'planifie'))
         self.assertEqual(versement.date_prevue, tarifs.date_versement(resa))
         self.assertEqual(PaiementModel.objects.get(reservation_id=resa.id).telephone, '90000001')
 
@@ -163,7 +163,7 @@ class CycleTests(TestCase):
         self.assertEqual(r.status_code, 200, r.content)
         self.assertEqual(r.data['rembourse'], 30000)
         versement = VersementModel.objects.get(reservation_id=resa.id)
-        self.assertEqual((versement.montant, versement.statut), (27600, 'planifie'))
+        self.assertEqual((versement.montant, versement.statut), (27000, 'planifie'))
 
     def test_annulation_plus_7_jours_tout_rembourse(self):
         resa = self.reserver(dans_jours=10)
@@ -190,7 +190,7 @@ class CycleTests(TestCase):
         self.assertEqual(r.data['numero'], '90000002')
 
         self.assertEqual(services.envoyer_versements_dus(), 1)
-        self.assertEqual(self.faux.payouts[0]['montant'], 55200)
+        self.assertEqual(self.faux.payouts[0]['montant'], 54000)
         self.assertEqual(self.faux.payouts[0]['mode'], 'moov_tg')
         self.faux.statut_payout = 'sent'
         services.passe()
@@ -198,8 +198,8 @@ class CycleTests(TestCase):
         self.assertEqual(v.statut, 'envoye')
 
         revenus = hote.get('/api/v1/paiements/revenus/').data
-        self.assertEqual(revenus['totaux']['verse'], 55200)
-        self.assertEqual(revenus['totaux']['commission'], 4800)
+        self.assertEqual(revenus['totaux']['verse'], 54000)
+        self.assertEqual(revenus['totaux']['commission'], 6000)
 
     def test_profil_versement_valide_operateur_et_numero(self):
         hote = APIClient()
@@ -248,7 +248,7 @@ class CycleTests(TestCase):
         self.assertEqual((paiement.prestataire, paiement.capture_id), ('paypal', 'CAP1'))
         resa.refresh_from_db()
         self.assertEqual(resa.payment_method, 'paypal')
-        self.assertEqual(VersementModel.objects.get(reservation_id=resa.id).montant, 55200)  # the host is paid in FCFA like the others
+        self.assertEqual(VersementModel.objects.get(reservation_id=resa.id).montant, 54000)  # the host is paid in FCFA like the others
 
         self.api.delete(f'/api/v1/reservations/{resa.id}/')
         services.envoyer_remboursements()

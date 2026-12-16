@@ -27,6 +27,8 @@ export interface DevisSejour {
   /** Minimum stay for this arrival day, and whether the stay is shorter (prices by period, ADR-051) */
   sejour_min?: number;
   sejour_trop_court?: boolean;
+  /** Hotel or residence: price "all included", the service fees shown within the price of the nights. */
+  frais_inclus?: boolean;
 }
 
 export interface ConfigPaiement {
@@ -130,7 +132,7 @@ export interface Revenus {
   profil_complet: boolean;
   /** This host's commission today, in % (8, 12 for a hotel, 5 during the Founders Programme). */
   commission_pourcent: number;
-  /** Partner type set by the team: individual (8 %), hotel (12 %), founder (5 % for 6 months). */
+  /** Partner type set by the team: individual (10 %), hotel (12 %), founder (8 % for 3 months). */
   partenaire: "particulier" | "hotel" | "fondateur";
   frais_voyageur_pourcent: number;
   versements: Versement[];

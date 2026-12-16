@@ -453,6 +453,7 @@
     "hoteFondateur": "Hôte fondateur",
     "hoteFondateurAide": "Parmi les 50 premiers hôtes à avoir rejoint Kwa-Ba.",
     "parNuitFraisInclus": "/ nuit, frais de service inclus",
+    "parNuitToutCompris": "/ nuit, prix tout compris",
     "detailPrix": "Hébergement {prix} + frais de service {frais}",
     "completDates": "Complet à ces dates",
     "plusQue": "{nombre, plural, one {Plus qu’# disponible} other {Plus que # disponibles}}",
@@ -640,6 +641,7 @@
     "selectionnezDates": "Sélectionnez des dates",
     "debiteEnsuite": "Vous ne serez débité qu'à l'étape suivante.",
     "nuitsFraisInclus": "{nombre, plural, one {# nuit} other {# nuits}}, frais inclus",
+    "nuitsToutCompris": "{nombre, plural, one {# nuit} other {# nuits}}, prix tout compris",
     "parNuit": "par nuit",
     "votreAnnonce": "Votre annonce",
     "choisirDates": "Choisir les dates",
@@ -652,6 +654,7 @@
     "clientFidele": "Tarif Client fidèle : vous avez déjà séjourné chez cet hôte",
     "prixIndisponible": "Le prix n'a pas pu être calculé. Réessayez dans un instant.",
     "parNuitFraisInclus": "/ nuit, frais de service inclus",
+    "parNuitToutCompris": "/ nuit, prix tout compris",
     "detailNuit": "Hébergement {prix} + frais de service Kwa-Ba {frais} ({taux} %)",
     "typeLogement": "Type de logement",
     "capaciteUnite": "{nombre, plural, one {# voyageur} other {jusqu’à # voyageurs}}",
@@ -1577,7 +1580,7 @@
         },
         "fondateur": {
           "titre": "Hôte fondateur",
-          "texte": "pendant 6 mois pour les 50 premiers hôtes"
+          "texte": "pendant 3 mois pour les 50 premiers hôtes"
         },
         "voyageur": {
           "titre": "Frais du voyageur",
@@ -2208,7 +2211,7 @@
       },
       "fondateur": {
         "titre": "Hôte fondateur",
-        "texte": "{taux} pendant 6 mois (50 premiers hôtes), puis {apres}"
+        "texte": "{taux} pendant 3 mois (50 premiers hôtes), puis {apres}"
       },
       "hotel": {
         "titre": "Hôtel ou résidence",

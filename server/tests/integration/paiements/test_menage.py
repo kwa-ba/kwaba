@@ -43,17 +43,17 @@ def test_quote_adds_the_fee_without_fee_nor_commission_on_it(api_client, make_he
 def test_booking_freezes_the_fee_and_the_host_gets_all_of_it(client_for, make_user, make_hebergement):
     villa = make_hebergement(type='villa', price_per_night=25000)
     resa = _reserver(client_for(make_user()), villa)
-    assert (resa.prix_nuits, resa.frais_service, resa.commission_hote, resa.frais_menage) == (50000, 3000, 4000, 15000)
-    assert resa.total_price == 68000 and resa.montant_hote == 61000
+    assert (resa.prix_nuits, resa.frais_service, resa.commission_hote, resa.frais_menage) == (50000, 3000, 5000, 15000)
+    assert resa.total_price == 68000 and resa.montant_hote == 60000
 
     # The team changes the scale: the booking keeps its amount
     FraisMenageModel.objects.filter(type_logement='villa').update(montant=20000)
     montants = client_for(resa.guest).get(f'/api/v1/reservations/{resa.id}/').data['montants']
-    assert (montants['frais_menage'], montants['total'], montants['montant_hote']) == (15000, 68000, 61000)
+    assert (montants['frais_menage'], montants['total'], montants['montant_hote']) == (15000, 68000, 60000)
 
     services.planifier_versement_hote(resa)
     versement = VersementModel.objects.get(reservation_id=resa.id)
-    assert (versement.montant_brut, versement.commission, versement.montant) == (65000, 4000, 61000)
+    assert (versement.montant_brut, versement.commission, versement.montant) == (65000, 5000, 60000)
 
 
 def test_scale_set_by_the_team(client_for, make_user, make_hebergement):

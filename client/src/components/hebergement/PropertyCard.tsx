@@ -86,9 +86,9 @@ export default function PropertyCard({ property, query = "", onFavoriteChange }:
               : t("aucuneDateProche")}
           </p>
         )}
-        <p className="mt-auto pt-3 text-sm" title={t("detailPrix", { prix: formatPrice(prix), frais: formatPrice(frais) })}>
+        <p className="mt-auto pt-3 text-sm" title={property.frais_inclus ? undefined : t("detailPrix", { prix: formatPrice(prix), frais: formatPrice(frais) })}>
           <span className="font-heading font-bold text-brand">{formatPrice(total)}</span>
-          <span className="text-gray-500 text-xs"> {t("parNuitFraisInclus")}</span>
+          <span className="text-gray-500 text-xs"> {t(property.frais_inclus ? "parNuitToutCompris" : "parNuitFraisInclus")}</span>
         </p>
       </div>
     </Link>

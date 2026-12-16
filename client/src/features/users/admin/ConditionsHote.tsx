@@ -5,17 +5,21 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { isoDate } from "@/lib/utils";
+import { useTaux } from "@/features/paiements";
 import Panneau, { Champ, Liste, Saisie, erreursApi } from "@/components/backoffice/Panneau";
 import type { AdminUser, ConditionsHote as Conditions } from "@/types/api/admin";
 
-const CATEGORIES = [
-  { value: "particulier", label: "Hôte particulier (8 %)" },
-  { value: "hotel", label: "Hôtel ou résidence hôtelière (12 %)" },
-];
+/** Months of the Founders Programme (grid of 15 December 2026; parameter fondateurs_duree_mois on the server). */
+const DUREE_FONDATEURS_MOIS = 3;
 
-/** A host's commission (grid of 18 October 2026): category and Founders Programme (5 % for 6 months, 50 hosts). */
+/** A host's commission (grid of 15 December 2026): category and Founders Programme (8 % for 3 months, 50 hosts). */
 export default function ConditionsHote({ hote, onFermer }: { hote: AdminUser | null; onFermer: () => void }) {
   const queryClient = useQueryClient();
+  const { texte: taux } = useTaux();
+  const CATEGORIES = [
+    { value: "particulier", label: `Hôte particulier (${taux.particulier})` },
+    { value: "hotel", label: `Hôtel ou résidence hôtelière (${taux.hotel}, prix tout compris)` },
+  ];
   const actuelles = hote?.conditions;
   const [form, setForm] = useState({
     categorie: actuelles?.categorie ?? "particulier",
@@ -25,10 +29,12 @@ export default function ConditionsHote({ hote, onFermer }: { hote: AdminUser | n
   const [erreurs, setErreurs] = useState<Record<string, string>>({});
   const [envoi, setEnvoi] = useState(false);
 
-  const sixMois = () => {
+  const dureeProgramme = () => {
     const debut = new Date();
+    // Last day included: the day before the same date N months later, as the server checks it
     const fin = new Date(debut);
-    fin.setMonth(fin.getMonth() + 6);
+    fin.setMonth(fin.getMonth() + DUREE_FONDATEURS_MOIS);
+    fin.setDate(fin.getDate() - 1);
     setForm({ ...form, categorie: "particulier", fondateur_debut: isoDate(debut), fondateur_fin: isoDate(fin) });
   };
 
@@ -67,8 +73,8 @@ export default function ConditionsHote({ hote, onFermer }: { hote: AdminUser | n
       {form.categorie === "particulier" && (
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-3">
-            <p className="text-xs font-bold text-dark uppercase tracking-wide">Programme Fondateurs (5 %)</p>
-            <button type="button" onClick={sixMois} className="text-xs font-semibold text-brand hover:underline">6 mois à partir d&apos;aujourd&apos;hui</button>
+            <p className="text-xs font-bold text-dark uppercase tracking-wide">Programme Fondateurs ({taux.fondateur})</p>
+            <button type="button" onClick={dureeProgramme} className="text-xs font-semibold text-brand hover:underline">{DUREE_FONDATEURS_MOIS} mois à partir d&apos;aujourd&apos;hui</button>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <Champ label="Début"><Saisie type="date" value={form.fondateur_debut} onChange={(e) => setForm({ ...form, fondateur_debut: e.target.value })} /></Champ>

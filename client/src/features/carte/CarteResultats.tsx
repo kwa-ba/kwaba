@@ -165,7 +165,7 @@ export default function CarteResultats({ logements, query, ville, survol }: {
               <RatingBadge rating={apercu.rating} count={apercu.review_count} className="mt-1" />
               <p className="mt-1 text-sm">
                 <span className="font-heading font-bold text-brand">{formatPrice(prixNuit(apercu))}</span>
-                <span className="text-xs text-gray-500"> {tl("parNuitFraisInclus")}</span>
+                <span className="text-xs text-gray-500"> {tl(apercu.frais_inclus ? "parNuitToutCompris" : "parNuitFraisInclus")}</span>
               </p>
             </div>
           </Link>
