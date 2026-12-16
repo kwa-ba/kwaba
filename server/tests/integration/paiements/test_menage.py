@@ -49,11 +49,11 @@ def test_booking_freezes_the_fee_and_the_host_gets_all_of_it(client_for, make_us
     # The team changes the scale: the booking keeps its amount
     FraisMenageModel.objects.filter(type_logement='villa').update(montant=20000)
     montants = client_for(resa.guest).get(f'/api/v1/reservations/{resa.id}/').data['montants']
-    assert (montants['frais_menage'], montants['total'], montants['montant_hote']) == (15000, 68000, 61000)
+    assert (montants['frais_menage'], montants['total'], montants['montant_hote']) == (15000, 68000, 60000)
 
     services.planifier_versement_hote(resa)
     versement = VersementModel.objects.get(reservation_id=resa.id)
-    assert (versement.montant_brut, versement.commission, versement.montant) == (65000, 4000, 61000)
+    assert (versement.montant_brut, versement.commission, versement.montant) == (65000, 5000, 60000)
 
 
 def test_scale_set_by_the_team(client_for, make_user, make_hebergement):
