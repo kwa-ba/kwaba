@@ -20,6 +20,7 @@ def test_the_section_reads_without_editing(client_for, make_user, publish_versio
     assert (response.data['can_edit'], response.data['in_force']['number'], response.data['notice_days']) == (
         False, 1, 30)
     assert response.data['cited_articles']['14.3']
+    assert response.data['notice_recipients'] == 0
     assert reader.post(f'{SCREEN}draft/').status_code == 403
     assert reader.post(f'{SCREEN}preview/', {'text': 'ok'}, format='json').status_code == 200
 
