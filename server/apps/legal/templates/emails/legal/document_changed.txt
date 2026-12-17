@@ -1,0 +1,17 @@
+{% autoescape off %}Bonjour {{ first_name }},
+
+Nos {{ document }} changent. La nouvelle version s'appliquera à partir du {{ effective_on }}.
+
+Ce qui change :
+{{ summary }}
+
+Lisez la nouvelle version :
+{{ link }}
+
+Vos réservations déjà faites restent régies par la version que vous avez acceptée en réservant. La nouvelle version
+s'appliquera aux réservations faites à partir du {{ effective_on }}.
+
+Une question ? Répondez simplement à cet email.
+
+L'équipe Kwa-Ba
+{% endautoescape %}

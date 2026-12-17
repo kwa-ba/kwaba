@@ -1,0 +1,72 @@
+# Module documents légaux (`legal`)
+
+Les CGV se modifient depuis le back-office, par versions figées, sans développeur ni déploiement (ADR-067).
+Code : `server/apps/legal/`. Les CGU et la politique de confidentialité suivront (lot 2) ; les mentions légales
+restent dans le code.
+
+## Cycle d'une version
+
+| Étape | Qui | Effet |
+|---|---|---|
+| Commencer un brouillon | permission `legal_documents` | copie du dernier texte publié ; un seul brouillon par document, invisible sur le site |
+| Modifier, prévisualiser | permission `legal_documents` (aperçu : toute la section Documents) | enregistré même avec des erreurs ; l'écran les liste, ligne par ligne |
+| Publier une **modification importante** | permission `legal_documents` | numéro suivant ; date d'effet au moins **30 jours** plus tard (CGV art. 23.1) ; un email par compte |
+| Publier une **correction mineure** | permission `legal_documents` | en vigueur aujourd'hui, sans email ; marquée « mineure » dans l'historique |
+
+- **Version en vigueur** : la dernière publiée dont la date d'effet est passée. Une version publiée mais pas encore en
+  vigueur est « annoncée » : le site l'affiche au-dessus du texte, avec sa date et le résumé des changements.
+- **Jamais avant une version annoncée** : une nouvelle version, même mineure, ne prend pas effet avant la version déjà
+  annoncée. Sinon elle l'appliquerait plus tôt, sans préavis.
+- **Figée** : une version publiée ne change plus et ne se supprime pas. Le trigger
+  `trg_legal_published_version_is_frozen` (migration 0002) le refuse en base, même en psql.
+- **Publier demande** : les deux langues sans erreur, les articles cités par le code présents, et pour une
+  modification importante le résumé des changements en français et en anglais (repris dans l'email).
+
+## Format du texte
+
+Une ligne = une instruction. Pas de HTML : le site affiche le texte en éléments React, sans `innerHTML`.
+
+```
+## 1. Objet {#objet}        titre d'article, avec une ancre facultative pour les liens
+### Un sous-titre
+- un élément de liste
+| case | case |              ligne de tableau ; une ligne |---|---| sous la première en fait l'en-tête
+{{ deposit_scale }}         variable bloc, seule sur sa ligne
+autre ligne                 paragraphe ; les lignes qui se suivent sont réunies, une ligne vide le termine
+```
+
+Dans une ligne : `**gras**`, `[texte](/cgu)` ou `[texte](#annexe-1)` (pages du site et ancres seulement), et les
+variables `{{ fees.traveller }}`, `{{ fees.reduced }}`, `{{ company.legal_form }}`, `{{ company.capital }}`,
+`{{ company.address }}`, `{{ company.rccm }}`, `{{ company.nif }}`, `{{ company.ipdcp }}`,
+`{{ company.e_commerce_number }}`, `{{ contact }}` (liste dans `markup.py`). Le site les remplace par les valeurs du
+moment : taux de Tarifs, identité de la société.
+
+## Articles cités par le code
+
+Un module qui cite un article le déclare dans son `AppConfig.ready` :
+`legal.api.declare_cited_article(TERMS_OF_SALE, '14.3', 'retenue sur la caution d'une location')` (`locations`).
+Une version qui ne contient plus ce numéro est refusée.
+
+## Emails de changement
+
+À la publication d'une modification importante, `notices.queue` crée une ligne `legal_notice` par compte actif
+voyageur ou hôte (les comptes de l'équipe n'en reçoivent pas). L'agenda worker en envoie 200 par passe
+(`notices.send_batch`, déclarée par `agenda.api.register_task`), dans la langue du compte (ADR-046). Un compte fermé
+entre-temps est compté « non envoyé ». L'écran montre l'avancement : envoyés, non envoyés, total.
+
+À la suppression d'un compte, ses lignes `legal_notice` sont effacées (ADR-039).
+
+## API
+
+| Route | Accès | Rôle |
+|---|---|---|
+| `GET /api/v1/legal/<document>/?language=fr` | public | version en vigueur (blocs, titres) et version annoncée |
+| `GET /api/v1/legal/<document>/versions/<n>/` | public | une version publiée, pour relire celle qu'on a acceptée |
+| `GET /api/v1/admin/legal/` et `<document>/` | section Documents | versions, brouillon, historique, variables, articles cités |
+| `POST`, `PUT`, `DELETE <document>/draft/` | `legal_documents` | commencer, enregistrer, abandonner le brouillon |
+| `POST <document>/preview/` `{text}` | section Documents | blocs et erreurs, sans rien enregistrer |
+| `POST <document>/publish/` `{minor, effective_on}` | `legal_documents` | publie (`legal_document_published` au journal) |
+| `GET <document>/versions/<n>/` | section Documents | textes d'une version publiée |
+
+Pour les autres modules, `legal.api.version_in_force_id(TERMS_OF_SALE)` donne la version que le client accepte
+maintenant, à garder sur la réservation.
