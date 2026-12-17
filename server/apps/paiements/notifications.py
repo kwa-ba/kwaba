@@ -126,6 +126,8 @@ def reservation_payee_hote(paiement: PaiementModel):
         _envoyer('reservation_payee_hote', t('paiements.email_new_booking_paid', name=annonce['name']), [hote.email], {
             **_sejour(r), 'prenom': hote.first_name, 'voyageur': f"{voyageur.first_name} {voyageur.last_name}".strip(),
             'message': r.message, 'montant_hote': _fcfa(montants.montant_hote),
+            # What the host receives, with no fee of the traveller nor commission of Kwa-Ba
+            'frais_menage': _fcfa(montants.frais_menage) if montants.frais_menage else '',
             'date_versement': _date(tarifs.date_versement(r)),
             'profil_complet': ProfilVersementModel.objects.filter(hote_id=hote.pk).exists(),
             'url_revenus': f"{settings.FRONTEND_URL}/hote/espace?onglet=revenus",
