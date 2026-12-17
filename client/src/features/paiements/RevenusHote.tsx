@@ -144,7 +144,7 @@ export function ProfilVersementForm({ manquant }: { manquant: boolean }) {
 
   const enregistrer = async (e: React.FormEvent) => {
     e.preventDefault();
-    const invalide = erreurTelephone(telephone, paysTel);
+    const invalide = erreurTelephone(telephone, paysTel, { mobile: true });
     if (invalide) {
       setErreurs({ numero: invalide });
       return;
@@ -209,7 +209,7 @@ export function ProfilVersementForm({ manquant }: { manquant: boolean }) {
       </p>
       <form method="post" onSubmit={enregistrer} className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5" noValidate>
         <PhoneInput
-          label={tD("numeroMobileMoney")} id="v-numero" required
+          label={tD("numeroMobileMoney")} id="v-numero" required mobile
           value={telephone} onChange={(v) => { setTelephone(v); setErreurs((avant) => ({ ...avant, numero: "", pays: "" })); }}
           paysParDefaut={paysTel} paysAutorises={config.pays.map((p) => p.code).filter(estCodePays)}
           onPaysChange={(iso) => setForm((avant) => ({ ...avant, pays: iso as ProfilVersement["pays"], operateur: "" }))}

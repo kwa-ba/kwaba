@@ -56,7 +56,7 @@ export default function CompteRemboursementDialog({ endpoint, montant, onClose, 
 
   const envoyer = async (e: React.FormEvent) => {
     e.preventDefault();
-    const invalide = erreurTelephone(numero, paysTel);
+    const invalide = erreurTelephone(numero, paysTel, { mobile: true });
     if (invalide || !numero) {
       setErreurs({ numero: invalide ?? t("numeroRequis") });
       return;
@@ -99,7 +99,7 @@ export default function CompteRemboursementDialog({ endpoint, montant, onClose, 
         ) : (
           <form method="post" onSubmit={envoyer} className="space-y-4 mt-5" noValidate>
             <PhoneInput
-              label={t("numeroMobileMoney")} id="remb-numero" required
+              label={t("numeroMobileMoney")} id="remb-numero" required mobile
               value={numero} onChange={(v) => { setNumero(v); setErreurs((avant) => ({ ...avant, numero: "", pays: "" })); }}
               paysParDefaut={paysTel} paysAutorises={config.pays.map((p) => p.code).filter(estCodePays)}
               onPaysChange={(iso) => setPays(iso as PaysPaiement["code"])}

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { PAYS_TELEPHONE } from "./countries";
 import { DRAPEAUX } from "./drapeaux";
 import {
-  composerTelephone, decomposerTelephone, estCodePays, filtrerPays, formaterTelephone, lireTelephone, nettoyerSaisie,
+  composerTelephone, debutsAttendus, decomposerTelephone, estCodePays, filtrerPays, formaterTelephone, lireTelephone, nettoyerSaisie,
   normaliserTelephone, verifierTelephone, versE164,
 } from "./telephone";
 
@@ -64,6 +64,17 @@ describe("phone field", () => {
     expect(verifierTelephone("+231770123456")).toBeNull();
     expect(verifierTelephone("+2317701234")).toBeNull();
     expect(verifierTelephone("")).toBeNull();
+  });
+
+  it("Togo: first digit 2, 7 or 9; a mobile starts with 7 or 9", () => {
+    expect(verifierTelephone("+22873187171")).toBeNull();
+    expect(verifierTelephone("+22822210000")).toBeNull();
+    expect(verifierTelephone("+22850123456")).toMatchObject({ code: "debut", debuts: "279" });
+    expect(verifierTelephone("+22822210000", "TG", { mobile: true })).toMatchObject({ code: "debut", debuts: "79" });
+    expect(verifierTelephone("+22899123456", "TG", { mobile: true })).toBeNull();
+    expect(verifierTelephone("+2285012345")).toMatchObject({ code: "longueur" });
+    expect(debutsAttendus("279", "ou")).toBe("2, 7 ou 9");
+    expect(debutsAttendus("79", "or")).toBe("7 or 9");
   });
 
   it("Mobile Money: country and number without the code, both ways", () => {
