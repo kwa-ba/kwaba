@@ -8,7 +8,7 @@ Available variables: see services.VARIABLES.
 
 PREAMBULE = """Entre les soussignés :
 
-{{ societe.raison_sociale }}, {{ societe.forme_juridique }}, dont le siège est situé {{ societe.adresse }}, {{ societe.pays }}, immatriculée au RCCM sous le numéro {{ societe.rccm }}, NIF {{ societe.nif }}, exploitant la plateforme Kwa-Ba ({{ societe.site }}), représentée par {{ societe.representant }}, ci-après « KWA-BA »,
+{{ societe.raison_sociale }}, {{ societe.forme_juridique }}, dont le siège est situé {{ societe.adresse }}, {{ societe.pays }}, immatriculée au RCCM sous le numéro {{ societe.rccm }}, NIF {{ societe.nif }}, exploitant la plateforme Kwa-Ba ({{ societe.site }}), {{ societe.coordonnees }}, représentée par {{ societe.representant }}, ci-après « KWA-BA »,
 
 et
 

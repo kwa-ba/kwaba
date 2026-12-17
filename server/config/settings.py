@@ -354,6 +354,9 @@ CORRECTEUR = {
 
 # Support contact given to travellers (airport transfers…)
 ASSISTANCE_CONTACT = os.getenv('ASSISTANCE_CONTACT', 'info@kwa-ba.com')
+# Kwa-Ba phone numbers (E.164, comma-separated), shown with the number of the company sheet of the back-office on the
+# site, in the emails and in the contracts (config/site.py, telephones_contact); the first one is also the WhatsApp
+ASSISTANCE_TELEPHONES = [n.strip() for n in os.getenv('ASSISTANCE_TELEPHONES', '+22873187171').split(',') if n.strip()]
 
 # Module switches (config/site.py): hidden at launch. To switch one back on, set its MODULE_… variable
 # to True in the API environment and restart the API: no code deployment is needed.

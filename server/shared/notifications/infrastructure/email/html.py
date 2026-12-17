@@ -101,11 +101,31 @@ def corps_html(texte: str) -> str:
     return '\n'.join(sortie)
 
 
+def _pied_telephones() -> str:
+    """« Téléphone : +228 … · WhatsApp : +228 … », from the numbers of config/site.py; empty when there is none or
+    when they cannot be read (the email leaves all the same)."""
+    from config.site import formater_telephone, telephones_contact, whatsapp_contact
+
+    try:
+        numeros, whatsapp = telephones_contact(), whatsapp_contact()
+    except Exception:  # noqa: BLE001 — no database (tests without db, command run elsewhere)
+        numeros, whatsapp = [], ''
+    morceaux = []
+    if numeros:
+        liens = ' / '.join(f'<a href="tel:{n}" style="color:{VERT}">{html.escape(formater_telephone(n))}</a>' for n in numeros)
+        morceaux.append(f'Téléphone : {liens}')
+    if whatsapp:
+        morceaux.append(f'WhatsApp : <a href="https://wa.me/{whatsapp[1:]}" style="color:{VERT}">'
+                        f'{html.escape(formater_telephone(whatsapp))}</a>')
+    return (' · '.join(morceaux) + '<br>') if morceaux else ''
+
+
 def page_html(texte: str, sujet: str) -> str:
     """Full email: header with the logo, content, footer."""
     contact = getattr(settings, 'EMAIL_REPLY_TO', '') or getattr(settings, 'ASSISTANCE_CONTACT', '')
     pied_contact = (f'Une question ? Répondez à cet email ou écrivez à '
                     f'<a href="mailto:{html.escape(contact)}" style="color:{VERT}">{html.escape(contact)}</a>.<br>') if contact else ''
+    pied_contact += _pied_telephones()
     apercu = html.escape(re.sub(r'\s+', ' ', texte.strip())[:110])
     return f'''<!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

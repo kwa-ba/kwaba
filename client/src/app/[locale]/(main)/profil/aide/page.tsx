@@ -6,6 +6,7 @@ import { Search, ChevronDown, Mail, MessageCircle } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import SubPageHeader from "@/components/layout/SubPageHeader";
 import FormulaireReclamation from "@/components/aide/FormulaireReclamation";
+import TelephonesKwaba from "@/components/legal/TelephonesKwaba";
 import { useTaux } from "@/features/paiements";
 import { useConfigPublique } from "@/providers/PublicConfigProvider";
 import { SECTIONS_EN } from "./faq-en";
@@ -160,6 +161,8 @@ export default function HelpPage() {
             <Mail size={18} className="text-brand shrink-0" />
             <a href={`mailto:${CONTACT_EMAIL}`} className="font-semibold text-dark hover:text-brand">{CONTACT_EMAIL}</a>
           </li>
+          <TelephonesKwaba taille={18} classeLi="flex items-center gap-3 rounded-xl bg-gray-50 px-4 py-3"
+            classeLien="font-semibold text-dark hover:text-brand" />
         </ul>
         <h3 className="font-heading font-bold text-dark mt-8 mb-1">{t("reclamationTitre")}</h3>
         <p className="text-sm text-muted mb-4">{t("reclamationTexte")}</p>

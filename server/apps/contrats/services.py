@@ -51,6 +51,7 @@ VARIABLES = {
     'societe.raison_sociale': 'Raison sociale de Kwa-Ba', 'societe.forme_juridique': 'Forme juridique',
     'societe.adresse': 'Adresse du siège', 'societe.pays': 'Pays', 'societe.rccm': 'RCCM', 'societe.nif': 'NIF',
     'societe.site': 'Site web', 'societe.representant': 'Représentant légal et sa qualité',
+    'societe.coordonnees': "« joignable au … et à l'adresse … » (numéros et email de Kwa-Ba)",
     'partie.nom': 'Nom de la partie', 'partie.email': 'Email', 'partie.telephone': 'Téléphone',
     'partie.coordonnees': "« joignable au … et à l'adresse … »", 'partie.details': 'Précisions (véhicule, enregistrement…)', 'partie.designation': "« l'Hôte », « le Propriétaire »…",
     'partie.fondateur': "Programme Fondateurs : « applicable du … au … » ou « non applicable »",
@@ -64,7 +65,7 @@ VARIABLES = {
     'give.jour_reversement': 'Jour du reversement mensuel aux ONG',
 }
 _VARIABLE = re.compile(r'\{\{\s*([\w.]+)\s*\}\}')
-FACULTATIVES = {'partie.details', 'partie.coordonnees'}
+FACULTATIVES = {'partie.details', 'partie.coordonnees', 'societe.coordonnees'}
 
 
 CHAMPS_PARTIE = {'hote': 'hote_id', 'hotel': 'hote_id', 'chauffeur': 'chauffeur_id', 'loueur': 'loueur_id',
@@ -142,13 +143,22 @@ def _coordonnees(telephone: str, email: str) -> str:
     return f"joignable {' et '.join(m for m in morceaux if m)}" if any(morceaux) else ''
 
 
+def _coordonnees_kwaba(s) -> str:
+    """« joignable au +228 … / +228 … et à l'adresse info@kwa-ba.com »: the numbers of config/site.py and the email of
+    the company sheet (else the support address)."""
+    from config.site import formater_telephone, telephones_contact
+
+    telephones = ' / '.join(formater_telephone(n) for n in telephones_contact())
+    return _coordonnees(telephones, s.email or settings.ASSISTANCE_CONTACT)
+
+
 def contexte(type_contrat: str, infos: dict) -> dict:
     s = _societe()
     representant = ', '.join(x for x in (s.representant_nom, s.representant_qualite) if x) or 'son représentant légal'
     return {
         'societe.raison_sociale': s.raison_sociale or s.nom_commercial, 'societe.forme_juridique': s.forme_juridique,
         'societe.adresse': s.adresse, 'societe.pays': s.pays, 'societe.rccm': s.rccm, 'societe.nif': s.nif,
-        'societe.site': s.site, 'societe.representant': representant,
+        'societe.site': s.site, 'societe.representant': representant, 'societe.coordonnees': _coordonnees_kwaba(s),
         'partie.nom': infos['nom'], 'partie.email': infos['email'], 'partie.telephone': infos['telephone'],
         'partie.coordonnees': _coordonnees(infos['telephone'], infos['email']),
         'partie.details': infos['details'], 'partie.designation': DESIGNATIONS[type_contrat],
