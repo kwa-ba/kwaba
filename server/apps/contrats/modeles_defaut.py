@@ -80,7 +80,7 @@ Le partenaire s'engage à :
 8. utiliser le nom, le logo et la carte Kwa-Ba seulement dans le cadre de ses missions.
 
 ## Charte, article 9 – Non-contournement et non-sollicitation
-Est un client Kwa-Ba toute personne présentée par la Plateforme, ou qui a réservé, visité ou loué par elle ; les messages et les réservations en font la preuve. Pendant 12 mois après le dernier contact par Kwa-Ba, le partenaire s'interdit de proposer à un client Kwa-Ba de réserver, louer ou payer en dehors de la Plateforme, et d'accepter une telle proposition venant du client. Le partenaire qui souhaite servir ses propres clients par la Plateforme peut utiliser le Lien Kwa-Ba Direct, à tarif réduit, dès son ouverture : 5 % pour un hôte, 6 % pour un hôtel, 8 % pour un propriétaire de véhicule, 500 F CFA par jour pour un chauffeur.
+Est un client Kwa-Ba toute personne présentée par la Plateforme, ou qui a réservé, visité ou loué par elle ; les messages et les réservations en font la preuve. Pendant 12 mois après le dernier contact par Kwa-Ba, le partenaire s'interdit de proposer à un client Kwa-Ba de réserver, louer ou payer en dehors de la Plateforme, et d'accepter une telle proposition venant du client.
 
 ## Charte, article 10 – Contrôles et signalements
 KWA-BA peut faire des contrôles : appels aux clients après une prestation, vérification des annonces retirées, visites mystères. Tout signalement vérifié d'un contournement est récompensé par 5 000 F CFA. L'identité de l'auteur du signalement reste confidentielle.
