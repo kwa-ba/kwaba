@@ -1,5 +1,6 @@
-"""ADR-064: what keeps a pending listing out of the visit queue, told to the host and to the team, and an admin who
-creates a listing can sign the agreement and book the visit."""
+"""ADR-064: what keeps a pending listing out of the visit queue (refused application, identity; no longer the agreement
+since 18 December 2026), told to the host and to the team, and an admin who creates a listing can sign the agreement
+and book the visit."""
 import uuid
 from datetime import timedelta
 
@@ -18,7 +19,7 @@ ADMIN_LISTINGS = '/api/v1/admin/hebergements/'
 
 @pytest.fixture
 def registered_company():
-    """RCCM and NIF filled in: the host agreement is required before the visit."""
+    """RCCM and NIF filled in: the host agreement is required before the listing goes online."""
     return ParametresSocieteModel.objects.update_or_create(pk=1, defaults={
         'raison_sociale': 'Kwaba SAS', 'forme_juridique': 'SAS', 'adresse': 'Lomé',
         'rccm': 'TG-LOM-2026-B-1', 'nif': '1000123456'})[0]
@@ -57,10 +58,13 @@ def test_the_host_is_told_what_their_identity_document_still_needs(client_for, p
     assert _blocker(client_for, pending) == blocker
 
 
-def test_a_verified_host_must_still_sign_the_agreement_once_required(client_for, pending, registered_company):
+def test_a_verified_host_is_visited_before_signing_the_agreement(client_for, make_user, pending, registered_company):
+    """18 December 2026: the agreement keeps a validated listing offline, it no longer holds back its visit."""
     _identity(pending.host, 'verifiee')
 
-    assert _blocker(client_for, pending) == 'contrat_non_signe'
+    assert _blocker(client_for, pending) is None
+    agent = client_for(make_user(role='agent'))
+    assert [v['id'] for v in agent.get(VISITS).data['results']] == [str(pending.id)]
 
 
 def test_nothing_blocks_a_host_ready_for_the_visit_and_the_agents_see_the_listing(client_for, make_user, pending,
@@ -81,12 +85,12 @@ def test_a_refused_application_comes_first(client_for, pending):
 
 def test_the_back_office_shows_why_a_pending_listing_is_not_visited(client_for, make_user, make_hebergement, pending,
                                                                    registered_company):
-    _identity(pending.host, 'verifiee')
+    _identity(pending.host, 'soumise')
     verified = make_hebergement(name='Déjà vérifiée')
 
     results = {h['id']: h for h in client_for(make_user(role='admin')).get(ADMIN_LISTINGS).data['results']}
 
-    assert results[str(pending.id)]['visit_blocker'] == 'contrat_non_signe'
+    assert results[str(pending.id)]['visit_blocker'] == 'identite_en_controle'
     assert results[str(verified.id)]['visit_blocker'] is None
 
 

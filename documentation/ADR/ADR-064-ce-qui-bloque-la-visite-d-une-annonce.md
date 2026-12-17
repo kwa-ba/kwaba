@@ -27,7 +27,7 @@ Nous retenons l'option 2.
 - **Ce qui bloque la visite** : `verifications.obstacles.visit_blockers(host_ids)` donne, par hôte, le premier obstacle dans l'ordre où l'hôte doit le lever :
   1. `candidature_refusee` ;
   2. `identite_absente`, `identite_en_controle` ou `identite_refusee` ;
-  3. `contrat_non_signe`.
+  3. `contrat_non_signe` (retiré le 18 décembre 2026 : le contrat ne bloque plus la visite, seulement la mise en ligne de l'annonce validée).
 
   Pas d'obstacle : l'annonce est dans la file. `annonces_a_visiter` utilise cette fonction, pour que la file, l'hôte et le back-office ne se contredisent jamais.
 - **Hôte** : `GET /api/v1/verifications/visit/blocker/` renvoie l'obstacle du compte connecté. La carte d'une annonce en attente affiche le message de cette étape, avec un lien quand il y a quelque chose à faire (contrat à signer, pièce à envoyer).
