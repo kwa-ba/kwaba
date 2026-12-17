@@ -76,6 +76,8 @@ export interface Hebergement {
   deposit_option?: DepositOption;
   deposit_rate?: string | null;
   guarantee_fee?: number | null;
+  /** Cleaning fee set by the host (FCFA, per stay and per unit), within the range of the type; 0: none. */
+  frais_menage?: number;
   /** Service fee rate for this visitor: 0.06, or 0.03 if they come back to this host (loyal customer). */
   frais_voyageur: number;
   /** Hotel or residence: price "all included", the service fees in the price shown with no line of their own. */

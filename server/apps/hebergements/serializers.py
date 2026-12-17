@@ -78,6 +78,7 @@ class HebergementSerializer(serializers.ModelSerializer):
             'chambres', 'salles_de_bain', 'lits_doubles', 'lits_simples', 'canapes_lits', 'point_repere',
             'petit_dejeuner', 'petit_dejeuner_prix', 'arrivee_a_partir', 'depart_avant',
             'politique_annulation', 'deposit_option', 'deposit_rate', 'guarantee_fee', 'frais_voyageur', 'frais_inclus', 'types',
+            'frais_menage',
         ]
         read_only_fields = ['id', 'rating', 'review_count', 'host_id', 'created_at', 'statut_verification', 'verifiee_le']
 
@@ -176,9 +177,10 @@ class HebergementCreateSerializer(serializers.ModelSerializer):
             'amenities', 'is_available',
             'chambres', 'salles_de_bain', 'lits_doubles', 'lits_simples', 'canapes_lits',
             'petit_dejeuner', 'petit_dejeuner_prix', 'arrivee_a_partir', 'depart_avant', 'politique_annulation',
-            'deposit_option', 'deposit_rate', 'guarantee_fee', 'declarations',
+            'deposit_option', 'deposit_rate', 'guarantee_fee', 'declarations', 'frais_menage',
         ]
         extra_kwargs = {
+            'frais_menage': {'min_value': 0, 'max_value': 1000000},
             'latitude': {'min_value': -85, 'max_value': 85},
             'longitude': {'min_value': -180, 'max_value': 180},
             'max_guests': {'max_value': 20},
@@ -233,6 +235,7 @@ class HebergementCreateSerializer(serializers.ModelSerializer):
         if formule != 'option' and 'petit_dejeuner' in data:
             data['petit_dejeuner_prix'] = None
         self._legendes(data)
+        self._frais_menage(data)
         # Deposit chosen by the host (ADR-036): checked against the referential, other options' fields emptied
         if {'deposit_option', 'deposit_rate', 'guarantee_fee'} & data.keys():
             # A new listing has no host yet: every caller passes the request, read strictly so that
@@ -240,6 +243,22 @@ class HebergementCreateSerializer(serializers.ModelSerializer):
             hote = getattr(self.instance, 'host_id', None) or self.context['request'].user.pk
             data.update(valider_caution(data, self.instance, hote))
         return data
+
+    def _frais_menage(self, data):
+        """Cleaning fee set by the host: 0 (none, their choice) or within the range of the listing's type; always 0 for
+        a hotel, a serviced residence or a hostel. Checked again when the type changes."""
+        if not ({'frais_menage', 'type'} & data.keys()):
+            return
+        type_ = data.get('type', getattr(self.instance, 'type', None))
+        fourchette = paiements.fourchette_menage(type_)
+        if fourchette is None:
+            data['frais_menage'] = 0
+            return
+        montant = data.get('frais_menage', getattr(self.instance, 'frais_menage', 0)) or 0
+        if montant and not fourchette[0] <= montant <= fourchette[1]:
+            raise serializers.ValidationError({'frais_menage': [t(
+                'hebergements.cleaning_fee_range', min=f"{fourchette[0]:,}".replace(',', ' '),
+                max=f"{fourchette[1]:,}".replace(',', ' '))]})
 
     def _legendes(self, data):
         """Keeps the room of the listing's photos only, and of all of them for a new listing."""

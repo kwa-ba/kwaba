@@ -39,8 +39,8 @@ class ReglagesTarifsAdmin(admin.ModelAdmin):
 
 @admin.register(FraisMenageModel)
 class FraisMenageAdmin(admin.ModelAdmin):
-    list_display = ['type_logement', 'montant', 'mis_a_jour_le']
-    list_editable = ['montant']
+    list_display = ['type_logement', 'montant', 'minimum', 'maximum', 'mis_a_jour_le']
+    list_editable = ['montant', 'minimum', 'maximum']
 
 
 @admin.register(ConditionsHoteModel)

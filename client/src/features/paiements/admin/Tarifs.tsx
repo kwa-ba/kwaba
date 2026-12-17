@@ -28,21 +28,30 @@ export default function Tarifs() {
   const queryClient = useQueryClient();
   const { data, isLoading } = useQuery({ queryKey: ["admin", "tarifs"], queryFn: lireTarifsAdmin });
   const [taux, setTaux] = useState<Record<string, string>>({});
-  const [menage, setMenage] = useState<Record<string, string>>({});
+  // Cleaning fee of each type the host may charge: suggested amount and range (min, max), as typed
+  const [menage, setMenage] = useState<Record<string, { conseille: string; min: string; max: string }>>({});
   const [envoi, setEnvoi] = useState(false);
 
   useEffect(() => {
     if (!data) return;
     setTaux(Object.fromEntries(Object.entries(data.taux).map(([k, v]) => [k, String(v)])));
-    setMenage(Object.fromEntries(Object.entries(data.frais_menage).map(([k, v]) => [k, String(v)])));
+    const sans = new Set(data.sans_menage ?? []);
+    setMenage(Object.fromEntries(Object.entries(data.frais_menage).filter(([k]) => !sans.has(k)).map(([k, v]) => [k, {
+      conseille: String(v), min: String(data.fourchettes_menage?.[k]?.min ?? ""), max: String(data.fourchettes_menage?.[k]?.max ?? ""),
+    }])));
   }, [data]);
+
+  const changerMenage = (code: string, cle: "conseille" | "min" | "max", valeur: string) =>
+    setMenage((m) => ({ ...m, [code]: { ...m[code], [cle]: valeur } }));
 
   const enregistrer = async () => {
     setEnvoi(true);
     try {
+      const lignes = Object.entries(menage);
       await modifierTarifsAdmin({
         taux: Object.fromEntries(Object.entries(taux).map(([k, v]) => [k, Number(v.replace(",", "."))])) as TarifsAdmin["taux"],
-        frais_menage: Object.fromEntries(Object.entries(menage).map(([k, v]) => [k, Math.round(Number(v))])),
+        frais_menage: Object.fromEntries(lignes.map(([k, v]) => [k, Math.round(Number(v.conseille))])),
+        fourchettes_menage: Object.fromEntries(lignes.map(([k, v]) => [k, { min: Math.round(Number(v.min)), max: Math.round(Number(v.max)) }])),
       });
       toast.success("Tarifs enregistrés : ils s'appliquent aux prochaines réservations.");
       queryClient.invalidateQueries({ queryKey: ["admin", "tarifs"] });
@@ -85,17 +94,35 @@ export default function Tarifs() {
       </section>
       <section className="bg-background rounded-2xl border border-gray-100 p-5">
         <h2 className="font-heading font-bold text-dark mb-1">Frais de ménage</h2>
-        <p className="text-xs text-muted mb-3">Par séjour et par logement, reversés en totalité à l&apos;hôte.</p>
-        <div className="divide-y divide-gray-100">
-          {Object.keys(menage).map((code) => (
-            <label key={code} className="flex items-center justify-between gap-4 py-2.5">
-              <span className="text-sm font-medium text-dark">{TYPE_LABELS[code]}</span>
-              <span className="flex items-center gap-2">
-                <input inputMode="numeric" className={champ} value={menage[code]} onChange={(e) => setMenage((m) => ({ ...m, [code]: e.target.value }))} />
-                <span className="text-sm text-muted">F CFA</span>
-              </span>
-            </label>
-          ))}
+        <p className="text-xs text-muted mb-3">
+          Par séjour et par logement, reversés en totalité à l&apos;hôte. L&apos;hôte fixe les siens entre le minimum et le maximum
+          de son type, ou n&apos;en demande pas ; le montant conseillé lui est proposé. Hôtels, résidences et auberges : jamais de frais de ménage.
+        </p>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-xs text-muted text-left">
+                <th scope="col" className="py-2 font-medium">Type (F CFA)</th>
+                <th scope="col" className="py-2 font-medium text-right">Minimum</th>
+                <th scope="col" className="py-2 font-medium text-right">Conseillé</th>
+                <th scope="col" className="py-2 font-medium text-right">Maximum</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {Object.keys(menage).map((code) => (
+                <tr key={code}>
+                  <th scope="row" className="py-2.5 pr-3 text-left font-medium text-dark">{TYPE_LABELS[code]}</th>
+                  {(["min", "conseille", "max"] as const).map((cle) => (
+                    <td key={cle} className="py-2.5 pl-2 text-right">
+                      <input inputMode="numeric" className={champ} value={menage[code][cle]}
+                        aria-label={`${TYPE_LABELS[code]} : ${cle === "min" ? "minimum" : cle === "max" ? "maximum" : "montant conseillé"}`}
+                        onChange={(e) => changerMenage(code, cle, e.target.value)} />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </section>
       {!!data.historique?.length && (

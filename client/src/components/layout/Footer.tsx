@@ -8,6 +8,7 @@ import SelecteurLangue from "@/components/layout/SelecteurLangue";
 import ThemeSelector from "@/components/layout/ThemeSelector";
 import { MentionDevise, SelecteurDevise } from "@/components/layout/Devise";
 import GererCookiesBouton from "@/components/legal/GererCookiesBouton";
+import TelephonesKwaba from "@/components/legal/TelephonesKwaba";
 import { useConfigPublique } from "@/providers/PublicConfigProvider";
 import { filtrerLiens, useReglagesSite } from "@/lib/site";
 import { cheminPays, cheminVille, villesDuPays } from "@/lib/destinations";
@@ -83,6 +84,7 @@ export default function Footer() {
                 <Mail size={15} className="text-brand shrink-0" />
                 <a href={`mailto:${CONTACT_EMAIL}`} className="hover:text-brand">{CONTACT_EMAIL}</a>
               </li>
+              <TelephonesKwaba classeLi="flex items-center gap-2" classeLien="hover:text-brand" />
             </ul>
           </div>
           {COLUMNS.map((col) => (

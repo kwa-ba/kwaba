@@ -61,6 +61,7 @@ def rechercher(ville: str, voyageurs: int | None = None, prix_max_nuit: int | No
         'id': h.id, 'name': h.name, 'type': h.type, 'city': h.city, 'location': h.location,
         'description': h.description, 'image_url': h.image_url, 'price_per_night': h.price_per_night,
         'rating': h.rating, 'review_count': h.review_count, 'max_guests': h.max_guests, 'amenities': h.amenities,
+        'frais_menage': h.frais_menage,
     } for h in qs.order_by('-rating', 'price_per_night')[:limite]]
 
 
@@ -82,7 +83,7 @@ def _fiche(h: HebergementModel) -> dict:
         'politique_annulation': h.politique_annulation, 'arrivee_a_partir': h.arrivee_a_partir,
         'depart_avant': h.depart_avant, 'point_repere': h.point_repere,
         'petit_dejeuner': h.petit_dejeuner, 'petit_dejeuner_prix': h.petit_dejeuner_prix,
-        'deposit': deposit_settings(h),
+        'deposit': deposit_settings(h), 'frais_menage': h.frais_menage,
     }
 
 

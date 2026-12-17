@@ -10,6 +10,10 @@ export interface ReglagesSite {
   /** Company not registered yet (SOCIETE_EN_FORMATION): "SAS en formation" on the site. */
   en_formation: boolean;
   contact_email: string;
+  /** Kwa-Ba numbers in E.164: the company sheet's, then ASSISTANCE_TELEPHONES of the API. */
+  contact_telephones?: string[];
+  /** WhatsApp number of Kwa-Ba in E.164 (empty: no WhatsApp link). */
+  contact_whatsapp?: string;
   /** Google Analytics measurement ID. Empty: no measurement, so no cookie banner. */
   mesure_audience: string;
 }

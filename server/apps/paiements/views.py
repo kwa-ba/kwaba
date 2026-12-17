@@ -45,8 +45,10 @@ class ConfigView(APIView):
             'commission_transfert': float(taux.commission_transfert),
             # Deposit of the short stays chosen by the host (ADR-036)
             'deposit': deposit.rules_json(),
-            # Cleaning fee by listing type, paid back to the host in full
+            # Cleaning fee by listing type, paid back to the host in full: the suggested amount, and the range within
+            # which the host sets the fee of their listing ({0, 0}: a hotel, never any)
             'frais_menage': tarifs.grille_menage(),
+            'fourchettes_menage': tarifs.fourchettes_menage(),
             'delai_paiement_minutes': settings.FEDAPAY['EXPIRATION_MINUTES'],
             'pays': [
                 {'code': code, 'nom': p['nom'], 'indicatif': p['indicatif'], 'chiffres': p['chiffres'],

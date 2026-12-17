@@ -8,7 +8,7 @@ Available variables: see services.VARIABLES.
 
 PREAMBULE = """Entre les soussignés :
 
-{{ societe.raison_sociale }}, {{ societe.forme_juridique }}, dont le siège est situé {{ societe.adresse }}, {{ societe.pays }}, immatriculée au RCCM sous le numéro {{ societe.rccm }}, NIF {{ societe.nif }}, exploitant la plateforme Kwa-Ba ({{ societe.site }}), représentée par {{ societe.representant }}, ci-après « KWA-BA »,
+{{ societe.raison_sociale }}, {{ societe.forme_juridique }}, dont le siège est situé {{ societe.adresse }}, {{ societe.pays }}, immatriculée au RCCM sous le numéro {{ societe.rccm }}, NIF {{ societe.nif }}, exploitant la plateforme Kwa-Ba ({{ societe.site }}), {{ societe.coordonnees }}, représentée par {{ societe.representant }}, ci-après « KWA-BA »,
 
 et
 
@@ -106,7 +106,6 @@ L'Hôte confie à KWA-BA la publication et la commercialisation de son logement 
 ## Article 2 – Commission et versements
 – Commission de KWA-BA : {{ tarifs.commission_hote }} du prix des nuits (hors frais de service et frais de ménage payés par le client).
 – Programme Fondateurs (50 premiers hôtes) : {{ tarifs.commission_fondateur }} pendant 3 mois ; {{ partie.fondateur }}.
-– Lien Kwa-Ba Direct (propres clients de l'Hôte, dès son ouverture) : 5 %, sans frais de service pour le client.
 – Frais de service du client ({{ tarifs.frais_voyageur }}, {{ tarifs.frais_reduits }} en Pack Séjour ou en Client fidèle, 4 % entreprises) : payés par le client, ils ne réduisent pas le revenu de l'Hôte.
 – Versement : 48 heures après l'arrivée du client, par Mobile Money, commission déduite, sur le compte au nom de l'Hôte indiqué dans son espace hôte. Le délai applicable est celui en vigueur à la date de la réservation.
 – Séjour annulé après le versement : si un séjour déjà versé est annulé et remboursé au client, la part que l'Hôte a reçue au-delà de ce que la politique d'annulation lui laisse est compensée sur ses versements suivants ; à défaut de versement à venir, l'Hôte la rembourse à KWA-BA dans les 30 jours de la demande.
@@ -114,7 +113,7 @@ L'Hôte confie à KWA-BA la publication et la commercialisation de son logement 
 La part reversée au démarcheur qui a apporté l'Hôte (20 % du revenu de KWA-BA pendant 12 mois) est payée par KWA-BA et ne coûte rien à l'Hôte.
 
 ## Article 3 – Annonce
-3.1. L'Hôte fixe librement son prix par nuit. Les frais de ménage suivent le barème de KWA-BA selon le type de logement ({{ tarifs.frais_menage }}) : payés par le client, ils sont reversés en totalité à l'Hôte, sans commission.
+3.1. L'Hôte fixe librement son prix par nuit. Il fixe aussi ses frais de ménage, dans la fourchette de KWA-BA selon le type de logement ({{ tarifs.frais_menage }}), ou n'en demande pas : payés par le client, ils sont reversés en totalité à l'Hôte, sans commission.
 3.2. Il choisit, pour chaque annonce, sa politique d'annulation : Souple, Modérée ou Ferme (définies dans les CGV).
 3.3. Il indique ses règles : heures d'arrivée et de départ, nombre maximal de personnes, animaux, tabac, fêtes (interdites sauf autorisation), visiteurs, barème du départ tardif (dans la limite d'une nuit).
 3.4. Dépôt de garantie (facultatif) : dans la limite d'une nuit et de 50 000 F CFA. Il est indiqué sur l'annonce, remis à l'arrivée contre un reçu et restitué au départ, ou au plus tard sous 48 heures. Seul le montant d'un dommage déclaré selon l'article 5 peut être conservé, jusqu'à l'avis de KWA-BA.

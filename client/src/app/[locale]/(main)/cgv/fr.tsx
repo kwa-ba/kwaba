@@ -129,7 +129,7 @@ export default function ContenuFr({ taux }: { taux: TauxCgv }) {
                 <thead><tr><th>Élément</th><th>Montant</th></tr></thead>
                 <tbody>
                   <tr><td>Prix des nuits</td><td>Fixé par l’hôte ou l’hôtel, affiché avant la réservation</td></tr>
-                  <tr><td>Frais de ménage</td><td>Une fois par séjour, selon le type de logement (barème KWA-BA, de 3 000 à 15 000 F CFA), reversés en totalité à l’hôte, affichés avant la réservation</td></tr>
+                  <tr><td>Frais de ménage</td><td>Une fois par séjour, fixés par l’hôte dans la fourchette de KWA-BA pour son type de logement (aucuns pour une chambre d’hôtel, une résidence ou une auberge), reversés en totalité à l’hôte, affichés avant la réservation</td></tr>
                   <tr><td>Frais de service du client</td><td><strong>{taux.voyageur}</strong> du prix des nuits</td></tr>
                   <tr><td>Hôtel, résidence hôtelière ou établissement Kwa-Ba Évasion</td><td>Prix tout compris : les frais de service sont inclus dans le prix affiché, sans ligne séparée</td></tr>
                   <tr><td>Pack Séjour + Chauffeur (logement réservé avec une voiture avec chauffeur)</td><td>{taux.reduits} sur le logement</td></tr>

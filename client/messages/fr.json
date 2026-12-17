@@ -84,7 +84,10 @@
     "exempleLibre": "+1 555 123 4567",
     "erreurLongueur": "Numéro invalide ({pays}) : {attendu} chiffres attendus après +{indicatif}, par ex. {exemple}.",
     "erreurInternational": "Numéro invalide : saisissez l'indicatif puis le numéro (8 à 15 chiffres en tout).",
-    "a": "à"
+    "a": "à",
+    "erreurDebut": "Numéro invalide ({pays}) : il commence par {debuts}, par ex. {exemple}.",
+    "erreurDebutMobile": "Numéro mobile invalide ({pays}) : il commence par {debuts}, par ex. {exemple}.",
+    "ou": "ou"
   },
   "langue": {
     "choisir": "Choisir la langue",
@@ -1807,9 +1810,12 @@
     "chambresAide": "0 pour un studio.",
     "litsRequis": "Ajoutez au moins un lit pour continuer.",
     "fraisMenage": "Frais de ménage : {montant}.",
+    "fraisMenageChamp": "Frais de ménage (FCFA, facultatif)",
+    "fraisMenageFourchette": "Entre {min} et {max} pour ce type de logement ; laissez vide pour ne pas en demander.",
     "fraisMenageAide": "Ils s'ajoutent au prix du séjour, une fois, et vous sont reversés en entier.",
     "fraisMenageZero": "Pas de frais de ménage pour ce type : l'établissement s'en occupe.",
     "menageCarte": "Ménage : {montant}",
+    "menageCarteFourchette": "Ménage : {min} – {max}",
     "menageCarteZero": "Sans frais de ménage"
   },
   "revenus": {

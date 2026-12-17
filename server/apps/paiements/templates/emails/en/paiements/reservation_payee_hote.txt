@@ -7,7 +7,7 @@
 {% if message %}
 Their message: “{{ message }}”
 {% endif %}
-You will receive {{ montant_hote }} (price of the nights minus the Kwa-Ba commission) on your Mobile Money on {{ date_versement }}.
+You will receive {{ montant_hote }}{% if frais_menage %}, including {{ frais_menage }} of cleaning fee,{% endif %} on your Mobile Money on {{ date_versement }}.
 {% if not profil_complet %}
 Important: you have not yet said where to receive your money. Do it here:
 {{ url_revenus }}

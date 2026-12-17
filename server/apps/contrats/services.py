@@ -51,6 +51,7 @@ VARIABLES = {
     'societe.raison_sociale': 'Raison sociale de Kwa-Ba', 'societe.forme_juridique': 'Forme juridique',
     'societe.adresse': 'Adresse du siège', 'societe.pays': 'Pays', 'societe.rccm': 'RCCM', 'societe.nif': 'NIF',
     'societe.site': 'Site web', 'societe.representant': 'Représentant légal et sa qualité',
+    'societe.coordonnees': "« joignable au … et à l'adresse … » (numéros et email de Kwa-Ba)",
     'partie.nom': 'Nom de la partie', 'partie.email': 'Email', 'partie.telephone': 'Téléphone',
     'partie.coordonnees': "« joignable au … et à l'adresse … »", 'partie.details': 'Précisions (véhicule, enregistrement…)', 'partie.designation': "« l'Hôte », « le Propriétaire »…",
     'partie.fondateur': "Programme Fondateurs : « applicable du … au … » ou « non applicable »",
@@ -58,13 +59,13 @@ VARIABLES = {
     'tarifs.frais_reduits': 'Frais de service réduits : client fidèle, Pack Séjour (%)',
     'tarifs.commission_hote': 'Commission hôte (%)', 'tarifs.commission_hotel': 'Commission hôtel ou résidence (%)',
     'tarifs.commission_fondateur': 'Commission Programme Fondateurs (%)',
-    'tarifs.frais_menage': 'Barème des frais de ménage par type de logement', 'tarifs.commission_chauffeur': 'Commission chauffeur (%)',
+    'tarifs.frais_menage': 'Fourchette des frais de ménage par type de logement', 'tarifs.commission_chauffeur': 'Commission chauffeur (%)',
     'tarifs.commission_loueur': 'Commission loueur (%)', 'tarifs.delai_location': 'Délai minimal de réservation (jours)',
     'tarifs.restitution_caution': 'Délai de signalement des dommages après la location (heures)',
     'give.jour_reversement': 'Jour du reversement mensuel aux ONG',
 }
 _VARIABLE = re.compile(r'\{\{\s*([\w.]+)\s*\}\}')
-FACULTATIVES = {'partie.details', 'partie.coordonnees'}
+FACULTATIVES = {'partie.details', 'partie.coordonnees', 'societe.coordonnees'}
 
 
 CHAMPS_PARTIE = {'hote': 'hote_id', 'hotel': 'hote_id', 'chauffeur': 'chauffeur_id', 'loueur': 'loueur_id',
@@ -89,10 +90,13 @@ _TYPES_MENAGE = [('chambre_privee', 'chambre privée'), ('studio', 'studio'), ('
 
 
 def _bareme_menage() -> str:
-    """« chambre privée 3 000 F CFA, studio 5 000 F CFA… ; aucuns frais pour chambre d'hôtel… »"""
-    grille = paiements.grille_menage()
-    payants = [f"{nom} {grille[code]:,} F CFA".replace(',', '\u202f') for code, nom in _TYPES_MENAGE if grille.get(code)]
-    gratuits = [nom for code, nom in _TYPES_MENAGE if not grille.get(code)]
+    """« chambre privée de 1 500 à 6 000 F CFA, studio de 2 500 à 10 000 F CFA… ; aucuns frais pour chambre d'hôtel… »"""
+    # The range within which the host sets the cleaning fee of their listing: « studio de 2 500 à 10 000 F CFA »
+    fourchettes = paiements.fourchettes_menage()
+    montant = lambda n: f"{n:,}".replace(',', '\u202f')  # noqa: E731
+    payants = [f"{nom} de {montant(fourchettes[code]['min'])} à {montant(fourchettes[code]['max'])} F CFA"
+               for code, nom in _TYPES_MENAGE if fourchettes.get(code, {}).get('max')]
+    gratuits = [nom for code, nom in _TYPES_MENAGE if not fourchettes.get(code, {}).get('max')]
     return ', '.join(payants) + (f" ; aucuns frais pour {', '.join(gratuits)}" if gratuits else '')
 
 
@@ -142,13 +146,22 @@ def _coordonnees(telephone: str, email: str) -> str:
     return f"joignable {' et '.join(m for m in morceaux if m)}" if any(morceaux) else ''
 
 
+def _coordonnees_kwaba(s) -> str:
+    """« joignable au +228 … / +228 … et à l'adresse info@kwa-ba.com »: the numbers of config/site.py and the email of
+    the company sheet (else the support address)."""
+    from config.site import formater_telephone, telephones_contact
+
+    telephones = ' / '.join(formater_telephone(n) for n in telephones_contact())
+    return _coordonnees(telephones, s.email or settings.ASSISTANCE_CONTACT)
+
+
 def contexte(type_contrat: str, infos: dict) -> dict:
     s = _societe()
     representant = ', '.join(x for x in (s.representant_nom, s.representant_qualite) if x) or 'son représentant légal'
     return {
         'societe.raison_sociale': s.raison_sociale or s.nom_commercial, 'societe.forme_juridique': s.forme_juridique,
         'societe.adresse': s.adresse, 'societe.pays': s.pays, 'societe.rccm': s.rccm, 'societe.nif': s.nif,
-        'societe.site': s.site, 'societe.representant': representant,
+        'societe.site': s.site, 'societe.representant': representant, 'societe.coordonnees': _coordonnees_kwaba(s),
         'partie.nom': infos['nom'], 'partie.email': infos['email'], 'partie.telephone': infos['telephone'],
         'partie.coordonnees': _coordonnees(infos['telephone'], infos['email']),
         'partie.details': infos['details'], 'partie.designation': DESIGNATIONS[type_contrat],

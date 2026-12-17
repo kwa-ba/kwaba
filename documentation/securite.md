@@ -16,7 +16,7 @@ Ce que fait le code, et ce qu'il reste à régler au déploiement. Fait suite à
 | `TWO_FACTOR_ENCRYPTION_KEY` | clé Fernet propre à la production, gardée à part | chiffre les secrets de la double authentification (ADR-028). À défaut, dérivée de `DJANGO_SECRET_KEY` : changer celle-ci rendrait tous les secrets illisibles |
 | `DJANGO_NUM_PROXIES` | `1`, fixé dans `deploy/vps/compose.yml` (nginx du VPS ajoute l'adresse réelle dans `X-Forwarded-For`) | adresse IP réelle du client pour les limites de débit et le journal d'audit |
 | `FORWARDED_ALLOW_IPS` | `*` sur le VPS (l'API n'est joignable que par le réseau interne Docker) | en-têtes `X-Forwarded-*` acceptés par Gunicorn |
-| `DJANGO_ADMIN_URL` | `admin/` sur le VPS : nginx ne route que `/admin/` vers Django, changer les deux ensemble | les connexions à l'administration sont de toute façon limitées et journalisées |
+| `DJANGO_ADMIN_URL` | Production : un chemin peu évident, réglé par `kwaba_admin_path` dans l'inventaire (kwa-ba-infra) qui écrit aussi `KWABA_ADMIN_PATH` (env/deploy.conf) ; nginx ne route que ce chemin vers Django. `admin/` par défaut (préprod) | les connexions à l'administration sont de toute façon limitées et journalisées |
 | `ADMINS` | `tech@kwa-ba.com` | reçoit les erreurs 500 par email |
 | `FEDAPAY_WEBHOOK_SECRET` | clé du tableau de bord FedaPay | obligatoire : sans elle, les webhooks sont refusés |
 | `GOOGLE_CLIENT_ID` | identifiant OAuth web de Kwa-Ba | sans lui, la connexion Google est désactivée |

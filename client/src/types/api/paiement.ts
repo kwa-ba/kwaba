@@ -43,8 +43,10 @@ export interface ConfigPaiement {
   commission_hote: number;
   /** Commission by partner type (price grid). */
   commissions: { particulier: number; hotel: number; fondateur: number };
-  /** Cleaning fee by listing type (FCFA), paid back to the host in full */
+  /** Suggested cleaning fee by listing type (FCFA), paid back to the host in full */
   frais_menage: Record<string, number>;
+  /** Range within which the host sets the cleaning fee of their listing, by type ({0, 0}: never any, a hotel) */
+  fourchettes_menage?: Record<string, { min: number; max: number }>;
   delai_paiement_minutes: number;
   pays: PaysPaiement[];
   /** Deposit of the short stays chosen by the host (ADR-036), read in the finance referential. */

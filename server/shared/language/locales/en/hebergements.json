@@ -20,6 +20,7 @@
   "deposit_guarantee_not_open": "The enhanced guarantee is not offered for now: choose another option.",
   "deposit_rate_range": "Choose a deposit rate between 1 and {max}% of the price of the nights.",
   "breakfast_price_required": "Enter the price of breakfast per person.",
+  "cleaning_fee_range": "For this type of place, the cleaning fee goes from {min} to {max} CFA francs. Leave 0 to charge none.",
   "price_positive": "The price must be greater than 0.",
   "at_least_one_guest": "The accommodation must host at least 1 guest.",
   "amenities_unknown": "Unknown amenities: {amenities}",

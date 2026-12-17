@@ -36,6 +36,12 @@ export interface PaysTelephone {
    * their move to 10 digits.
    */
   zeroSignificatif?: boolean;
+  /**
+   * First digits a national number may start with, when the numbering plan is known: Togo (ARCEP, 8 digits), 2 for
+   * a landline, 7 or 9 for a mobile. `debutsMobile`: those of a mobile number (Mobile Money).
+   */
+  debuts?: string;
+  debutsMobile?: string;
   /** National number shown as placeholder. */
   exemple: string;
 }
@@ -58,7 +64,7 @@ export const PAYS_TELEPHONE: readonly PaysTelephone[] = [
   { iso: "NG", nom: "Nigeria", nomEn: "Nigeria", indicatif: "234", longueurs: [8, 9, 10], exemple: "802 123 4567" },
   { iso: "SN", nom: "Sénégal", nomEn: "Senegal", indicatif: "221", longueurs: [9], exemple: "77 123 45 67" },
   { iso: "SL", nom: "Sierra Leone", nomEn: "Sierra Leone", indicatif: "232", longueurs: [8], exemple: "76 123 456" },
-  { iso: "TG", nom: "Togo", nomEn: "Togo", indicatif: "228", longueurs: [8], exemple: "90 12 34 56" },
+  { iso: "TG", nom: "Togo", nomEn: "Togo", indicatif: "228", longueurs: [8], debuts: "279", debutsMobile: "79", exemple: "90 12 34 56" },
 ];
 
 /** Country selected when the field starts empty, unless the screen passes another one. */

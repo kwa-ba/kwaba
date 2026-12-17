@@ -33,6 +33,18 @@ def test_reglages_du_lancement(lancement):
     assert reglages['mesure_audience'] == ''
 
 
+def test_numeros_kwaba_avec_celui_de_la_fiche_societe(settings):
+    settings.ASSISTANCE_TELEPHONES = ['+22873187171']
+    assert APIClient().get(SITE).json()['contact_telephones'] == ['+22873187171']
+    # The number already on the company sheet comes first, the new one is added to it, each once
+    ParametresSocieteModel.objects.update_or_create(pk=1, defaults={'telephone': '+228 22 21 00 00'})
+    reglages = APIClient().get(SITE).json()
+    assert reglages['contact_telephones'] == ['+22822210000', '+22873187171']
+    assert reglages['contact_whatsapp'] == '+22873187171'
+    ParametresSocieteModel.objects.filter(pk=1).update(telephone='73 18 71 71')
+    assert APIClient().get(SITE).json()['contact_telephones'] == ['+22873187171']
+
+
 @pytest.mark.parametrize(('valeur', 'attendu'), [
     ('G-ABC123XYZ9', 'G-ABC123XYZ9'),
     ('', ''),

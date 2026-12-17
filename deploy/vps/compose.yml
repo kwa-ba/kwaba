@@ -46,6 +46,8 @@ services:
       KWABA_DOMAIN: ${KWABA_DOMAIN:-kwa-ba.com}
       # nginx: HTTPS handled here (production); proxy: plain HTTP behind a shared Caddy (preprod, compose.preprod.yml)
       KWABA_TLS_MODE: ${KWABA_TLS_MODE:-nginx}
+      # Path of the Django admin, same value as DJANGO_ADMIN_URL of env/server.env (env/deploy.conf, role kwaba)
+      KWABA_ADMIN_PATH: ${KWABA_ADMIN_PATH:-admin}
     volumes:
       - ./nginx/templates:/etc/nginx/templates:ro
       - ./nginx/snippets:/etc/nginx/snippets:ro

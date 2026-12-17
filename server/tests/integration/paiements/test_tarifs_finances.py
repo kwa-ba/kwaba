@@ -58,13 +58,33 @@ class TestTarifs:
 
     def test_commissions_and_cleaning_fee(self, admin, client_for, make_user, make_hebergement):
         admin.put(TARIFS, {'taux': {'commission_particulier': 9}, 'frais_menage': {'villa': 20000}}, format='json')
-        resa = _reserver(client_for(make_user()), make_hebergement(type='villa', price_per_night=25000))
+        resa = _reserver(client_for(make_user()), make_hebergement(type='villa', price_per_night=25000, frais_menage=20000))
         assert (resa.commission_hote, resa.frais_menage) == (4500, 20000)
         assert FraisMenageModel.objects.get(type_logement='villa').montant == 20000
+
+    def test_range_of_the_cleaning_fee(self, admin, client_for, make_user, make_hebergement):
+        r = admin.put(TARIFS, {'fourchettes_menage': {'studio': {'min': 3000, 'max': 6000}}}, format='json')
+        assert r.status_code == 200, r.data
+        assert r.data['fourchettes_menage']['studio'] == {'min': 3000, 'max': 6000}
+        assert r.data['sans_menage'] == ['auberge', 'chambre_hotel', 'residence']
+        # A host's fee above the new maximum is brought back to it
+        resa = _reserver(client_for(make_user()), make_hebergement(type='studio', frais_menage=9000))
+        assert resa.frais_menage == 6000
+        journal = ActivityEntryModel.objects.get(action='tarifs_modifies')
+        assert (journal.details['avant']['menage_studio_max'], journal.details['apres']['menage_studio_max']) == (10000, 6000)
+
+    def test_a_hotel_type_keeps_no_cleaning_fee(self, admin):
+        r = admin.put(TARIFS, {'frais_menage': {'chambre_hotel': 5000},
+                               'fourchettes_menage': {'residence': {'min': 0, 'max': 5000}}}, format='json')
+        assert r.status_code == 200
+        assert r.data['frais_menage']['chambre_hotel'] == 0 and r.data['fourchettes_menage']['residence']['max'] == 0
 
     @pytest.mark.parametrize('corps', [
         {'taux': {'frais_voyageur': 31}}, {'taux': {'frais_voyageur': -1}}, {'taux': {'commission_hotel': 'douze'}},
         {'taux': {'frais_reduits': 7}}, {'frais_menage': {'studio': -5}}, {'frais_menage': {'studio': '5000'}},
+        # The suggested amount stays within the range
+        {'fourchettes_menage': {'studio': {'min': 6000, 'max': 9000}}},
+        {'fourchettes_menage': {'studio': {'min': 4000, 'max': 3000}}}, {'fourchettes_menage': {'studio': 'large'}},
     ])
     def test_wrong_values_refused(self, admin, corps):
         assert admin.put(TARIFS, corps, format='json').status_code == 400
@@ -93,7 +113,12 @@ class TestContrats:
         texte = contrats.rendre(corps, valeurs)
         assert 'Commission de KWA-BA : 9 % du prix des nuits' in texte
         assert 'Frais de service du client (6,5 %, 3 % en Pack Séjour' in texte
-        assert 'villa 15 000 F CFA' in texte and "aucuns frais pour chambre d'hôtel" in texte
+        # The host sets their cleaning fee within the range of the type
+        assert 'villa de 7 500 à 30 000 F CFA' in texte and 'Il fixe aussi ses frais de ménage' in texte
+        # Article 2 without the Kwa-Ba Direct link; Kwa-Ba's numbers and email in the preamble
+        assert 'Lien Kwa-Ba Direct (propres clients' not in texte
+        assert "joignable au +228 73 18 71 71 et à l'adresse info@kwa-ba.com" in texte
+        assert "aucuns frais pour chambre d'hôtel" in texte
 
 
 class TestFinances:

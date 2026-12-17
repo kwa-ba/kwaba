@@ -117,6 +117,10 @@ class HebergementModel(models.Model):
                                        help_text="Caution séquestrée : % du prix des nuitées")
     guarantee_fee = models.PositiveIntegerField(null=True, blank=True,
                                                 help_text='Garantie renforcée : forfait non remboursable (FCFA)')
+    # Cleaning fee set by the host, per stay and per unit, within the range of the type set by the team
+    # (apps/paiements/tarifs.py, fourchette_menage); 0: the host charges none. Always 0 for a hotel, a serviced
+    # residence or a hostel. A booking keeps its own amount
+    frais_menage = models.PositiveIntegerField(default=0, db_default=0, help_text='Frais de ménage (FCFA), choisis par l’hôte')
     amenities = models.JSONField(default=list)
     is_available = models.BooleanField(default=True)
     # Published only after the visit of a field agent (apps.verifications)

@@ -14,6 +14,8 @@ export interface SaisieTelephone {
 export type ErreurTelephone =
   /** National number of the wrong length for its country. */
   | { code: "longueur"; pays: PaysTelephone }
+  /** National number that cannot start with this digit in its country (`debuts`: the allowed first digits). */
+  | { code: "debut"; pays: PaysTelephone; debuts: string }
   /** Number with another dialling code: 8 to 15 digits in all, as the API checks. */
   | { code: "international" };
 
@@ -122,17 +124,28 @@ export function formaterTelephone(valeur: string, pays: CodePays = PAYS_PAR_DEFA
   return `+${infos.indicatif} ${morceaux.join(" ")}`;
 }
 
-/** Checks a value (E.164 or older format); null when it is empty or valid. */
-export function verifierTelephone(valeur: string, pays: CodePays = PAYS_PAR_DEFAUT): ErreurTelephone | null {
+/**
+ * Checks a value (E.164 or older format); null when it is empty or valid. `mobile`: a mobile number is expected
+ * (Mobile Money), with the first digits of a mobile when the country's plan is known.
+ */
+export function verifierTelephone(valeur: string, pays: CodePays = PAYS_PAR_DEFAUT, { mobile = false } = {}): ErreurTelephone | null {
   const e164 = normaliserTelephone(valeur, pays);
   if (!e164) return null;
   const infos = paysDeLIndicatif(e164);
   if (infos) {
-    const longueur = e164.length - 1 - infos.indicatif.length;
-    return infos.longueurs.includes(longueur) ? null : { code: "longueur", pays: infos };
+    const national = e164.slice(1 + infos.indicatif.length);
+    if (!infos.longueurs.includes(national.length)) return { code: "longueur", pays: infos };
+    const debuts = (mobile && infos.debutsMobile) || infos.debuts;
+    return !debuts || debuts.includes(national[0]!) ? null : { code: "debut", pays: infos, debuts };
   }
   const longueur = e164.length - 1;
   return longueur >= 8 && longueur <= 15 ? null : { code: "international" };
+}
+
+/** Allowed first digits for a message: « 7 ou 9 », « 2, 7 ou 9 » (« 2, 7 or 9 » with `ou` = "or"). */
+export function debutsAttendus(debuts: string, ou: string): string {
+  const liste = [...debuts];
+  return liste.length < 2 ? debuts : `${liste.slice(0, -1).join(", ")} ${ou} ${liste[liste.length - 1]}`;
 }
 
 /** Lengths of a country for a message: « 8 », « 7 à 9 » (« 7 to 9 » with `a` = "to"). */

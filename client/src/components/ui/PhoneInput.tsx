@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { type CodePays, PAYS_PAR_DEFAUT, type PaysTelephone } from "@/lib/telephone/countries";
 import { DRAPEAUX } from "@/lib/telephone/drapeaux";
 import {
-  filtrerPays, lireTelephone, longueursAttendues, paysTelephone, type SaisieTelephone, verifierTelephone, versE164,
+  debutsAttendus, filtrerPays, lireTelephone, longueursAttendues, paysTelephone, type SaisieTelephone, verifierTelephone, versE164,
 } from "@/lib/telephone/telephone";
 
 type Langue = "fr" | "en";
@@ -27,11 +27,15 @@ const TAILLES = {
 export function useErreurTelephone() {
   const t = useTranslations("champTelephone");
   const langue: Langue = useLocale() === "en" ? "en" : "fr";
-  return useCallback((valeur: string, pays: CodePays = PAYS_PAR_DEFAUT): string | null => {
-    const erreur = verifierTelephone(valeur, pays);
+  // `mobile`: a mobile number is expected (Mobile Money), with the first digits of a mobile (Togo: 7 or 9)
+  return useCallback((valeur: string, pays: CodePays = PAYS_PAR_DEFAUT, { mobile = false } = {}): string | null => {
+    const erreur = verifierTelephone(valeur, pays, { mobile });
     if (!erreur) return null;
     if (erreur.code === "international") return t("erreurInternational");
     const p = erreur.pays;
+    if (erreur.code === "debut") {
+      return t(mobile ? "erreurDebutMobile" : "erreurDebut", { pays: nomPays(p, langue), debuts: debutsAttendus(erreur.debuts, t("ou")), exemple: p.exemple });
+    }
     return t("erreurLongueur", { pays: nomPays(p, langue), attendu: longueursAttendues(p, t("a")), indicatif: p.indicatif, exemple: p.exemple });
   }, [t, langue]);
 }
@@ -73,6 +77,8 @@ interface PhoneInputProps {
   paysAutorises?: readonly CodePays[];
   /** Country chosen or found in a pasted number (Mobile Money: the operators depend on it). */
   onPaysChange?: (iso: CodePays) => void;
+  /** A mobile number is expected (Mobile Money): checked with the first digits of a mobile. */
+  mobile?: boolean;
   className?: string;
 }
 
@@ -82,7 +88,7 @@ interface PhoneInputProps {
  */
 export default function PhoneInput({
   value, onChange, label, labelClassName, hint, error, id, name, required, disabled = false,
-  paysParDefaut = PAYS_PAR_DEFAUT, taille = "normal", autoComplete = "tel", paysAutorises, onPaysChange, className,
+  paysParDefaut = PAYS_PAR_DEFAUT, taille = "normal", autoComplete = "tel", paysAutorises, onPaysChange, mobile = false, className,
 }: PhoneInputProps) {
   const autorise = (iso: CodePays | null) => !paysAutorises || (iso !== null && paysAutorises.includes(iso));
   const t = useTranslations("champTelephone");
@@ -117,7 +123,7 @@ export default function PhoneInput({
   const pays = paysTelephone(saisie.pays);
   const e164 = versE164(saisie);
   // Own check once the field is left, so the message does not show while the number is being typed
-  const message = error || (touche ? erreurTelephone(e164) : null) || undefined;
+  const message = error || (touche ? erreurTelephone(e164, PAYS_PAR_DEFAUT, { mobile }) : null) || undefined;
   // null: « Other dialling code », offered when nothing is searched
   const listePays = (q: string) => filtrerPays(q, langue).filter((p) => autorise(p.iso));
   const options: (PaysTelephone | null)[] = [...listePays(recherche), ...(recherche || paysAutorises ? [] : [null])];

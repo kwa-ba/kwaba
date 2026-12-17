@@ -200,7 +200,8 @@ class ReservationCreateSerializer(serializers.ModelSerializer):
             voyageur = request.user if request else None
             total = paiements.devis_sejour(prix['prix_moyen'], hebergement['host_id'], (check_out - check_in).days,
                                            voyageur=voyageur, nb_unites=nb_unites, type_annonce=hebergement['type'],
-                                           deposit_settings=hebergement['deposit']).total
+                                           deposit_settings=hebergement['deposit'],
+                                           frais_menage_hote=hebergement['frais_menage']).total
             if total != total_attendu:
                 raise serializers.ValidationError({'total_attendu': [
                     t('reservations.price_changed', total=number(total))]})
@@ -213,7 +214,8 @@ class ReservationCreateSerializer(serializers.ModelSerializer):
         prix = hebergements.prix_sejour(type_logement['id'], validated_data['check_in'], validated_data['check_out'])
         montants = paiements.devis_sejour(prix['prix_moyen'], hebergement['host_id'], nights, voyageur=users.compte(validated_data.get('guest_id')),
                                           nb_unites=validated_data['nb_unites'], type_annonce=hebergement['type'],
-                                          deposit_settings=hebergement['deposit'])
+                                          deposit_settings=hebergement['deposit'],
+                                          frais_menage_hote=hebergement['frais_menage'])
         caution = paiements.stay_deposit(hebergement['deposit'], montants.prix_nuits, hebergement['host_id'])
         if paiements.paiement_actif():
             # Dates held while paying; confirmed by the FedaPay webhook

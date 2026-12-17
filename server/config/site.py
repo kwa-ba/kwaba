@@ -53,6 +53,40 @@ def identite_societe() -> dict:
     return {'adresse': adresse, 'capital': capital}
 
 
+def _chiffres(numero: str) -> str:
+    return re.sub(r'\D', '', numero)
+
+
+def formater_telephone(numero: str) -> str:
+    """« +22873187171 » → « +228 73 18 71 71 » (Togo, 8 digits); any other number as it is written."""
+    d = _chiffres(numero)
+    if d.startswith('228') and len(d) == 11:
+        return '+228 ' + ' '.join(d[i:i + 2] for i in range(3, 11, 2))
+    return numero.strip()
+
+
+def telephones_contact() -> list[str]:
+    """Kwa-Ba numbers in E.164: the one of the company sheet of the back-office (printed on the documents), then the
+    ones of ASSISTANCE_TELEPHONES, each once."""
+    from apps.documents.models import ParametresSocieteModel
+
+    societe = ParametresSocieteModel.objects.filter(pk=1).values_list('telephone', flat=True).first() or ''
+    vus, numeros = set(), []
+    for numero in [societe, *settings.ASSISTANCE_TELEPHONES]:
+        d = _chiffres(numero)
+        if len(d) == 8:  # Togolese number written without its code
+            d = '228' + d
+        if d and d not in vus:
+            vus.add(d)
+            numeros.append('+' + d)
+    return numeros
+
+
+def whatsapp_contact() -> str:
+    """WhatsApp number of Kwa-Ba (E.164): the first one of ASSISTANCE_TELEPHONES."""
+    return '+' + _chiffres(settings.ASSISTANCE_TELEPHONES[0]) if settings.ASSISTANCE_TELEPHONES else ''
+
+
 def mesure_audience() -> str:
     """The website puts this value in the address of a script: anything else than a measurement ID counts as empty."""
     identifiant = settings.GOOGLE_ANALYTICS_ID
@@ -66,5 +100,7 @@ def site(request):
         'societe': identite_societe(),
         'en_formation': settings.SOCIETE_EN_FORMATION,
         'contact_email': settings.ASSISTANCE_CONTACT,
+        'contact_telephones': telephones_contact(),
+        'contact_whatsapp': whatsapp_contact(),
         'mesure_audience': mesure_audience(),
     })
