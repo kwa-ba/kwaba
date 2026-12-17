@@ -16,7 +16,7 @@ export default function VersionStatus({ screen }: { screen: LegalDocumentScreen 
             <p className="text-xs text-gray-500">Publiée par {inForce.published_by || "-"} le {moment(inForce.published_at)}</p>
           </>
         ) : (
-          <p>Aucune version publiée : le site affiche encore le texte écrit dans le code.</p>
+          <p>Aucune version publiée : la page du site indique que le document est momentanément indisponible.</p>
         )}
       </Card>
 
