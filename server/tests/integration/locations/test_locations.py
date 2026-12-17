@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from apps.documents.models import DocumentCautionModel, JustificatifCautionModel
 from apps.finance import api as finance
+from apps.legal import api as legal
 from apps.locations import services
 from apps.locations.models import (
     CategorieVehiculeModel, LieuRemiseModel, LocationModel, ParametresLocationModel, PartenaireLocationModel,
@@ -180,6 +181,12 @@ class TestCatalogue:
 
 
 class TestReservation:
+    def test_the_terms_of_sale_accepted_are_kept_with_the_rental(self, client_for, make_user, faux, catalogue):
+        location = _reserver_et_payer(client_for(make_user()), faux, catalogue)
+
+        assert location.terms_of_sale_version_id is not None
+        assert location.terms_of_sale_version_id == legal.version_in_force_id(legal.TERMS_OF_SALE)
+
     def test_at_least_two_days_before_pickup(self, client_for, make_user, faux, catalogue):
         r = client_for(make_user()).post(LOCATIONS, _demande(catalogue, debut=_date(1), fin=_date(3)), format='json')
         assert r.status_code == 400 and '2 jours' in r.data['detail']
