@@ -106,7 +106,6 @@ L'Hôte confie à KWA-BA la publication et la commercialisation de son logement 
 ## Article 2 – Commission et versements
 – Commission de KWA-BA : {{ tarifs.commission_hote }} du prix des nuits (hors frais de service et frais de ménage payés par le client).
 – Programme Fondateurs (50 premiers hôtes) : {{ tarifs.commission_fondateur }} pendant 3 mois ; {{ partie.fondateur }}.
-– Lien Kwa-Ba Direct (propres clients de l'Hôte, dès son ouverture) : 5 %, sans frais de service pour le client.
 – Frais de service du client ({{ tarifs.frais_voyageur }}, {{ tarifs.frais_reduits }} en Pack Séjour ou en Client fidèle, 4 % entreprises) : payés par le client, ils ne réduisent pas le revenu de l'Hôte.
 – Versement : 48 heures après l'arrivée du client, par Mobile Money, commission déduite, sur le compte au nom de l'Hôte indiqué dans son espace hôte. Le délai applicable est celui en vigueur à la date de la réservation.
 – Séjour annulé après le versement : si un séjour déjà versé est annulé et remboursé au client, la part que l'Hôte a reçue au-delà de ce que la politique d'annulation lui laisse est compensée sur ses versements suivants ; à défaut de versement à venir, l'Hôte la rembourse à KWA-BA dans les 30 jours de la demande.
