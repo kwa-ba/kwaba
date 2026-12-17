@@ -1,6 +1,5 @@
 """Contracts: prefilled issuing, electronic signature (personal link or host space), proofs and PDF."""
 import base64
-import json
 import re
 from datetime import timedelta
 from io import BytesIO
@@ -21,7 +20,6 @@ from apps.transferts.models import ChauffeurModel
 from apps.verifications.models import PieceIdentiteModel
 
 C, A = '/api/v1/contrats/', '/api/v1/admin/contrats/'
-TOUT_CONFORME = {'identite': True, 'adresse': True, 'photos': True, 'equipements': True}
 
 
 @pytest.fixture(autouse=True)
@@ -192,16 +190,22 @@ def test_contrat_hotel_emis_pour_un_compte_hote(admin, make_user, societe, djang
     assert "ci-après « l'Établissement »" in contrat.corps and '12 % du prix' in contrat.corps
     assert 'Charte du Réseau Kwa-Ba Partenaires' in contrat.corps and '{{' not in contrat.corps
 
-def test_la_visite_attend_la_signature_du_contrat(client_for, make_user, make_hebergement, societe, django_capture_on_commit_callbacks):
+def test_la_visite_n_attend_pas_la_signature_du_contrat(client_for, make_user, make_hebergement, societe,
+                                                        django_capture_on_commit_callbacks):
+    """18 December 2026: the agents visit as soon as the identity is verified; the agreement only keeps the validated
+    listing offline. Signing still invites the host to book the visit of a listing not offered yet."""
     hote = make_user(role='hote')
     PieceIdentiteModel.objects.create(hote_id=hote.pk, type_piece='cni', statut='verifiee')
     annonce = make_hebergement(host=hote, statut_verification='en_attente')
     make_user(role='agent', email='agent@kwa-ba.com')
     agent = client_for(make_user(role='agent'))
-    assert agent.get('/api/v1/verifications/visites/').data['count'] == 0
-    decision = agent.post(f'/api/v1/verifications/visites/{annonce.id}/decision/',
-                          {'decision': 'validee', 'controles': json.dumps(TOUT_CONFORME)}, format='multipart')
-    assert decision.status_code == 400 and 'contrat' in decision.data['detail']
+    assert agent.get('/api/v1/verifications/visites/').data['count'] == 1
+    annonce.statut_verification = 'verifiee'
+    annonce.save(update_fields=['statut_verification'])
+    annonce.refresh_from_db()
+    assert annonce.est_publiee is False  # validated, offline until the agreement is signed
+    annonce.statut_verification = 'en_attente'
+    annonce.save(update_fields=['statut_verification'])
 
     client = client_for(hote)
     version = client.get(f'{C}hote/').data['version']
