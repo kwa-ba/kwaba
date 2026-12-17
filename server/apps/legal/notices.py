@@ -29,6 +29,11 @@ def queue(version: LegalDocumentVersionModel) -> int:
     return len(rows)
 
 
+def recipient_count() -> int:
+    """For the back-office, before publishing: how many accounts an important change would reach."""
+    return len(users.ids_actifs(RECIPIENT_ROLES))
+
+
 def progress(version: LegalDocumentVersionModel) -> dict[str, int]:
     """For the back-office: how many emails are queued, sent and failed."""
     notices = LegalNoticeModel.objects.filter(version=version)

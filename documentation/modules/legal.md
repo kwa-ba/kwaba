@@ -4,6 +4,16 @@ Les CGV se modifient depuis le back-office, par versions figées, sans développ
 Code : `server/apps/legal/`. Les CGU et la politique de confidentialité suivront (lot 2) ; les mentions légales
 restent dans le code.
 
+## Écrans
+
+- **Back-office** : Documents → onglet « CGV » (`client/src/features/legal/admin/`). Il explique chaque étape : état des
+  versions (en vigueur, annoncée, brouillon), éditeur français / anglais avec aperçu en direct et erreurs ligne par
+  ligne, variables à insérer, articles à garder, publication (type de changement, date, nombre de comptes prévenus),
+  historique avec l'avancement des emails.
+- **Site** : `/cgv` affiche la version en vigueur (`features/legal/LegalDocumentPage.tsx`), avec l'annonce de la
+  version suivante. Tant qu'aucune version n'est publiée, la page garde le texte écrit dans le code. Les valeurs des
+  variables sont données par la page (`app/[locale]/(main)/cgv/variables.tsx`).
+
 ## Cycle d'une version
 
 | Étape | Qui | Effet |
