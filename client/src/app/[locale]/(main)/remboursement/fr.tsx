@@ -1,7 +1,7 @@
 import { Link } from "@/i18n/navigation";
 import LienContact from "@/components/legal/LienContact";
 import LegalPage from "@/components/legal/LegalPage";
-import { TableauHebergement, TableauMobilite } from "../cgv/fr";
+import { TableauHebergement, TableauMobilite } from "./tableaux-fr";
 
 /** French version. Takes appendix 1 and articles 10 to 12 of the terms of sale. */
 export default function ContenuFr() {
