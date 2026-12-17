@@ -79,7 +79,8 @@ location ^~ /api/v1/admin/ {
     proxy_hide_header Strict-Transport-Security;
     proxy_pass http://kwaba_api;
 }
-location ^~ /admin/ {
+# Django admin at /${KWABA_ADMIN_PATH}/ (admin by default): a less obvious path keeps the robots away
+location ^~ /${KWABA_ADMIN_PATH}/ {
     limit_req zone=admin burst=20 nodelay;
     include /etc/nginx/snippets/proxy.conf;
     proxy_hide_header Strict-Transport-Security;

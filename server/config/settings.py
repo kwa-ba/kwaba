@@ -551,6 +551,10 @@ LOGGING = {
         'apps': {'handlers': ['console'], 'level': 'INFO'},
         'django.request': {'handlers': ['console', 'mail_admins'], 'level': 'ERROR', 'propagate': False},
         'django.security': {'handlers': ['console', 'mail_admins'], 'level': 'WARNING', 'propagate': False},
+        # Refused form without CSRF token, unknown Host: robots trying known flaws at random, already blocked.
+        # Kept in the logs only, so the alert emails are left for real errors
+        'django.security.csrf': {'handlers': ['console'], 'level': 'WARNING', 'propagate': False},
+        'django.security.DisallowedHost': {'handlers': ['console'], 'level': 'WARNING', 'propagate': False},
     },
 }
 
