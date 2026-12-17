@@ -1,14 +1,26 @@
-"""ADR-067: versions of the terms of sale, frozen once published, announced 30 days ahead (CGV art. 23.1)."""
-from datetime import timedelta
+"""ADR-067: versions of the terms of sale, frozen once published, announced 30 days ahead (CGV art. 23.1).
+
+Version 1 is the terms of sale written in the code until December 2026 (migration 0003): every test starts with it.
+"""
+from datetime import date, timedelta
 
 import pytest
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from apps.legal import api, versions
+from apps.legal import api, markup, versions
 from apps.legal.models import LegalDocumentVersionModel, LegalNoticeModel
 
 from .conftest import SUMMARY, TEXT_EN, TEXT_FR
+
+
+def test_the_terms_written_in_the_code_are_version_1():
+    version = versions.in_force('terms_of_sale')
+
+    assert (version.number, version.effective_on, version.minor) == (1, date(2026, 11, 30), True)
+    assert markup.parse(version.body_fr).errors == markup.parse(version.body_en).errors == []
+    assert len(markup.headings(markup.parse(version.body_fr).blocks)) == 27
+    assert '**14.3.**' in version.body_fr and '**14.3.**' in version.body_en
 
 
 def test_a_minor_correction_is_in_force_today_without_email(publish_version, make_user):
@@ -16,7 +28,7 @@ def test_a_minor_correction_is_in_force_today_without_email(publish_version, mak
 
     version = publish_version(minor=True)
 
-    assert (version.number, version.effective_on) == (1, timezone.localdate())
+    assert (version.number, version.effective_on) == (2, timezone.localdate())
     assert versions.in_force('terms_of_sale') == version
     assert api.version_in_force_id('terms_of_sale') == version.id
     assert LegalNoticeModel.objects.count() == 0
@@ -30,7 +42,7 @@ def test_an_important_change_waits_its_notice_and_queues_one_email_per_customer(
 
     second = publish_version(fr=TEXT_FR + '\n\nAjout.', minor=False, days=30)
 
-    assert second.number == 2
+    assert second.number == 3
     assert versions.in_force('terms_of_sale') == first
     assert versions.upcoming('terms_of_sale') == second
     assert set(LegalNoticeModel.objects.values_list('user_id', flat=True)) == {traveller.pk, host.pk}

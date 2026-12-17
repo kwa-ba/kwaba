@@ -18,7 +18,7 @@ def test_the_section_reads_without_editing(client_for, make_user, publish_versio
 
     assert response.status_code == 200
     assert (response.data['can_edit'], response.data['in_force']['number'], response.data['notice_days']) == (
-        False, 1, 30)
+        False, 2, 30)
     assert response.data['cited_articles']['14.3']
     assert response.data['notice_recipients'] == 0
     assert reader.post(f'{SCREEN}draft/').status_code == 403
@@ -49,10 +49,10 @@ def test_draft_preview_and_publication(legal_admin):
 
     assert response.status_code == 201
     assert response.data['draft'] is None
-    assert (response.data['upcoming']['number'], response.data['upcoming']['effective_on']) == (1, effective_on)
+    assert (response.data['upcoming']['number'], response.data['upcoming']['effective_on']) == (2, effective_on)
     assert response.data['history'][0]['notices'] == {'total': 0, 'sent': 0, 'failed': 0}
     entry = ActivityEntryModel.objects.get(action='legal_document_published')
-    assert entry.details['version'] == 1
+    assert entry.details['version'] == 2
 
 
 def test_a_refused_publication_explains_each_field(legal_admin):
@@ -81,7 +81,7 @@ def test_a_draft_can_be_discarded(legal_admin):
 def test_a_past_version_is_read_with_its_texts(legal_admin, publish_version):
     publish_version(minor=True)
 
-    response = legal_admin.get(f'{SCREEN}versions/1/')
+    response = legal_admin.get(f'{SCREEN}versions/2/')
 
     assert (response.data['body_fr'], response.data['body_en']) == (TEXT_FR, TEXT_EN)
     assert legal_admin.get(f'{SCREEN}versions/9/').status_code == 404
