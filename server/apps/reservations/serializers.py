@@ -3,6 +3,7 @@ from rest_framework import serializers
 from .models import ReservationModel
 from apps.avis import api as avis
 from apps.hebergements import api as hebergements
+from apps.legal import api as legal
 from apps.paiements import api as paiements
 from shared.securite import coordonnees, fraude
 from apps.users import api as users
@@ -239,6 +240,8 @@ class ReservationCreateSerializer(serializers.ModelSerializer):
             depart_avant=hebergement['depart_avant'],
             petit_dejeuner=hebergement['petit_dejeuner'] or '',
             petit_dejeuner_prix=hebergement['petit_dejeuner_prix'],
+            # Terms of sale the traveller accepts now (CGV art. 23.1)
+            terms_of_sale_version_id=legal.version_in_force_id(legal.TERMS_OF_SALE),
             **etat,
             **validated_data,
         )

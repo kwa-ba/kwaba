@@ -7,6 +7,7 @@ from django.utils import timezone
 
 from apps.hebergements.models import HebergementModel
 from apps.hebergements.serializers import RechercheSerializer
+from apps.legal import api as legal
 from apps.paiements import tarifs
 from apps.reservations import documents
 from apps.reservations.models import ReservationModel
@@ -44,6 +45,15 @@ def test_politique_d_annulation_figee_a_la_reservation(client_for, make_user, ma
     resa = ReservationModel.objects.get(pk=r.data['id'])
     assert tarifs.politique(resa) == 'souple'
     assert tarifs.texte_politique(resa).startswith('Politique Souple')
+
+
+def test_the_terms_of_sale_accepted_are_kept_with_the_booking(client_for, make_user, make_hebergement):
+    r = _reserver(client_for(make_user()), make_hebergement())
+    assert r.status_code == 201, r.data
+
+    resa = ReservationModel.objects.get(pk=r.data['id'])
+    assert resa.terms_of_sale_version_id is not None
+    assert resa.terms_of_sale_version_id == legal.version_in_force_id(legal.TERMS_OF_SALE)
 
 
 class FauxDocument:

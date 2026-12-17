@@ -88,6 +88,8 @@ class ReservationModel(models.Model):
 
     # Booking waiting for payment: the dates are held until this deadline
     expire_le = models.DateTimeField(null=True, blank=True)
+    # Version of the terms of sale accepted at booking (CGV art. 23.1, ADR-067); empty for the bookings made before
+    terms_of_sale_version_id = models.UUIDField(null=True, blank=True)
     annule_par = models.CharField(max_length=20, blank=True, choices=ANNULE_PAR_CHOICES)
     annule_le = models.DateTimeField(null=True, blank=True)
     # Pending payment emails: 0 none, 1 "to pay before", 2 reminder sent, 3 cancellation notified
