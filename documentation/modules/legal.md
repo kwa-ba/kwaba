@@ -11,8 +11,17 @@ restent dans le code.
   ligne, variables à insérer, articles à garder, publication (type de changement, date, nombre de comptes prévenus),
   historique avec l'avancement des emails.
 - **Site** : `/cgv` affiche la version en vigueur (`features/legal/LegalDocumentPage.tsx`), avec l'annonce de la
-  version suivante. Tant qu'aucune version n'est publiée, la page garde le texte écrit dans le code. Les valeurs des
+  version suivante. Si l'API ne répond pas, la page le dit et donne le contact, jamais un texte périmé. Les valeurs des
   variables sont données par la page (`app/[locale]/(main)/cgv/variables.tsx`).
+
+## Version 1 : la reprise des CGV écrites dans le code
+
+La migration `0003_terms_of_sale_2_6` publie la version 2.6 des CGV (mise à jour du 30 novembre 2026), écrite jusque-là
+en React, comme version 1 : en vigueur depuis le 30 novembre 2026, sans email. Ses textes sont dans
+`apps/legal/initial/` et ne se modifient jamais : un changement est une nouvelle version, publiée au back-office.
+Les mentions « à compléter » de l'ancien texte (régime de TVA…) y sont écrites en clair, à remplacer dans une
+prochaine version. Les barèmes d'annulation de l'annexe 1 restent aussi affichés par la page « Annulation et
+remboursement » (`remboursement/tableaux-fr.tsx`) : un changement se publie aux deux endroits.
 
 ## Cycle d'une version
 
