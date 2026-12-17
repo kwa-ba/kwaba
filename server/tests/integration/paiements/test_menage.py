@@ -70,7 +70,9 @@ def test_booking_freezes_the_fee_and_the_host_gets_all_of_it(client_for, make_us
 
 
 def test_a_range_narrowed_by_the_team_brings_the_fee_back_into_it(client_for, make_user, make_hebergement):
-    FraisMenageModel.objects.create(type_logement='appartement', montant=6000, minimum=4000, maximum=8000)
+    # The row of the scale already exists (paiements migrations): the team narrows it
+    FraisMenageModel.objects.update_or_create(type_logement='appartement',
+                                              defaults={'montant': 6000, 'minimum': 4000, 'maximum': 8000})
     voyageur = client_for(make_user())
     assert _reserver(voyageur, make_hebergement(type='appartement', frais_menage=15000)).frais_menage == 8000
     assert _reserver(voyageur, make_hebergement(type='appartement', frais_menage=1000)).frais_menage == 4000
