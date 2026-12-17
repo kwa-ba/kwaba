@@ -19,6 +19,7 @@ import type { PolitiqueAnnulation } from "@/types/api/models";
 import { useEquipements } from "../AmenityBadge";
 import type { DonneesAnnonce } from "../brouillons";
 import EstimateurRevenus from "../EstimateurRevenus";
+import FraisMenageType from "../FraisMenageType";
 import type { EcranProps } from "./Ecrans";
 import { champClass, Erreur, libelleClass, Question } from "./Ecrans";
 
@@ -41,6 +42,9 @@ export function EcranPrix({ donnees, modifier, erreurs }: EcranProps) {
       <p className="text-sm text-gray-500 mt-2">{t("prix.parNuit")}</p>
       <Erreur messages={erreurs.price_per_night} />
       {prix > 0 && <EstimateurRevenus className="mt-5 bg-gray-50" partenaire={revenus?.partenaire ?? "particulier"} prix={prix} />}
+      <FraisMenageType id="a-menage" className="mt-6" type={donnees.type} valeur={donnees.frais_menage}
+        onChange={(montant) => modifier({ frais_menage: montant ?? 0 })} champClass={champClass} libelleClass={libelleClass}
+        erreur={<Erreur messages={erreurs.frais_menage} />} />
     </Question>
   );
 }

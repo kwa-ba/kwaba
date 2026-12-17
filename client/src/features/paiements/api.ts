@@ -60,8 +60,12 @@ export interface TarifsAdmin {
   /** In %: 6 means 6 % */
   taux: Record<"frais_voyageur" | "frais_reduits" | "commission_particulier" | "commission_hotel" | "commission_fondateur"
     | "commission_transfert", number>;
-  /** FCFA per stay, by listing type */
+  /** Suggested cleaning fee, FCFA per stay, by listing type */
   frais_menage: Record<string, number>;
+  /** Range within which the host sets the cleaning fee of their listing, by listing type */
+  fourchettes_menage?: Record<string, { min: number; max: number }>;
+  /** Types that never charge a cleaning fee (hotels, serviced residences, hostels): not editable */
+  sans_menage?: string[];
   mis_a_jour_le: string | null;
   /** Other rates and delays of the referential (finance module), read only here (GL-20) */
   autres_taux?: { cle: string; libelle: string; valeur: string | number; unite: string; offre: string | null }[];
@@ -73,7 +77,7 @@ export async function lireTarifsAdmin() {
   return (await api.get<TarifsAdmin>("/v1/admin/paiements/tarifs/")).data;
 }
 
-export async function modifierTarifsAdmin(tarifs: Pick<TarifsAdmin, "taux" | "frais_menage">) {
+export async function modifierTarifsAdmin(tarifs: Pick<TarifsAdmin, "taux" | "frais_menage" | "fourchettes_menage">) {
   return (await api.put<TarifsAdmin>("/v1/admin/paiements/tarifs/", tarifs)).data;
 }
 

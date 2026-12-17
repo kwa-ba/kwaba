@@ -16,7 +16,6 @@ import { cn } from "@/lib/utils";
 import { useEquipements } from "../AmenityBadge";
 import { estEtablissement, type DonneesAnnonce } from "../brouillons";
 import PhotoUploader from "../PhotoUploader";
-import FraisMenageType from "../FraisMenageType";
 import { EcranAccueil, EcranContrat, EcranIdentite, EcranPrix, EcranRecapitulatif, EcranRegles, EcranSecurite, EcranTelephone, EcranVersement } from "./EcransFin";
 import { MAX_DESCRIPTION, MAX_TITRE, MIN_DESCRIPTION, MIN_PHOTOS, typeComplet, type CleEtape, type Conditions } from "./etapes";
 
@@ -39,8 +38,8 @@ export { champClass, Erreur, libelleClass };
 
 function EcranType({ donnees, modifier }: EcranProps) {
   const { TYPE_LABELS, formatPrice } = useFormat();
-  // Cleaning fee of each type (Kwa-Ba scale), seen before choosing
-  const menage = useConfigPaiement().data?.frais_menage;
+  // Range of the cleaning fee of each type (set by the host in it, later), seen before choosing
+  const menage = useConfigPaiement().data?.fourchettes_menage;
   const t = useTranslations("assistantHote");
   const tAnnonce = useTranslations("annonce");
   return (
@@ -49,13 +48,14 @@ function EcranType({ donnees, modifier }: EcranProps) {
         {TYPES_LOGEMENT.map((type) => (
           <CarteChoix key={type} picto={ICONES_TYPES[type]} titre={TYPE_LABELS[type]} texte={tAnnonce(`types.${type}`)}
             note={menage?.[type] == null ? undefined
-              : menage[type] > 0 ? tAnnonce("menageCarte", { montant: formatPrice(menage[type]) }) : tAnnonce("menageCarteZero")}
+              : menage[type].max > 0
+                ? tAnnonce("menageCarteFourchette", { min: formatPrice(menage[type].min), max: formatPrice(menage[type].max) })
+                : tAnnonce("menageCarteZero")}
             choisi={donnees.type === type}
             // A studio has no separate bedroom
             onChoisir={() => modifier(type === "studio" && donnees.chambres == null ? { type, chambres: 0 } : { type })} />
         ))}
       </div>
-      <FraisMenageType type={donnees.type} className="mt-4" />
     </Question>
   );
 }

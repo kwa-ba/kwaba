@@ -84,7 +84,10 @@
     "exempleLibre": "+1 555 123 4567",
     "erreurLongueur": "Invalid number ({pays}): {attendu} digits expected after +{indicatif}, e.g. {exemple}.",
     "erreurInternational": "Invalid number: type the country code, then the number (8 to 15 digits in all).",
-    "a": "to"
+    "a": "to",
+    "erreurDebut": "Invalid number ({pays}): it starts with {debuts}, e.g. {exemple}.",
+    "erreurDebutMobile": "Invalid mobile number ({pays}): it starts with {debuts}, e.g. {exemple}.",
+    "ou": "or"
   },
   "langue": {
     "choisir": "Choose language",
@@ -1807,9 +1810,12 @@
     "chambresAide": "0 for a studio.",
     "litsRequis": "Add at least one bed to continue.",
     "fraisMenage": "Cleaning fee: {montant}.",
+    "fraisMenageChamp": "Cleaning fee (FCFA, optional)",
+    "fraisMenageFourchette": "Between {min} and {max} for this type of place; leave empty to charge none.",
     "fraisMenageAide": "It is added once to the price of the stay and paid back to you in full.",
     "fraisMenageZero": "No cleaning fee for this type: the property takes care of it.",
     "menageCarte": "Cleaning: {montant}",
+    "menageCarteFourchette": "Cleaning: {min} – {max}",
     "menageCarteZero": "No cleaning fee"
   },
   "revenus": {

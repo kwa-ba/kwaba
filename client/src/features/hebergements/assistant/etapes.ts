@@ -67,7 +67,7 @@ export const ETAPES: Etape[] = [
     pret: (d) => (d.description?.trim().length ?? 0) >= MIN_DESCRIPTION && (d.description?.length ?? 0) <= MAX_DESCRIPTION },
   { cle: "phase-3", phase: 3, picto: PICTOS_PHASES[3], intro: true },
   // A hotel gives its prices with its room types
-  { cle: "prix", phase: 3, picto: Banknote, pour: maison, champs: ["price_per_night"], pret: (d) => (d.price_per_night ?? 0) > 0 },
+  { cle: "prix", phase: 3, picto: Banknote, pour: maison, champs: ["price_per_night", "frais_menage"], pret: (d) => (d.price_per_night ?? 0) > 0 },
   { cle: "regles", phase: 3, picto: ScrollText },
   { cle: "accueil", phase: 3, picto: Coffee,
     pret: (d) => !!d.petit_dejeuner && (d.petit_dejeuner !== "option" || (d.petit_dejeuner_prix ?? 0) > 0) },

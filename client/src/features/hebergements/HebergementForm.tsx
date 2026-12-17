@@ -71,6 +71,8 @@ export default function HebergementForm({ initial, brouillon, onSaved, onCancel 
     arrivee_a_partir: source?.arrivee_a_partir?.slice(0, 5) ?? "14:00",
     depart_avant: source?.depart_avant?.slice(0, 5) ?? "11:00",
     politique_annulation: source?.politique_annulation ?? "moderee",
+    // Cleaning fee set by the host; null: none
+    frais_menage: source?.frais_menage || null as number | null,
   });
   // Deposit chosen by the host (ADR-036)
   const [deposit, setDeposit] = useState<DepositValue>(() => ({
@@ -138,6 +140,7 @@ export default function HebergementForm({ initial, brouillon, onSaved, onCancel 
     arrivee_a_partir: form.arrivee_a_partir || null,
     depart_avant: form.depart_avant || null,
     politique_annulation: form.politique_annulation,
+    frais_menage: estEtablissement(form.type) ? 0 : form.frais_menage ?? 0,
     deposit_option: deposit.option,
     deposit_rate: deposit.option === "escrow" && deposit.rate ? deposit.rate : null,
     guarantee_fee: deposit.option === "enhanced_guarantee" && deposit.fee ? Number(deposit.fee) : null,
@@ -227,7 +230,6 @@ export default function HebergementForm({ initial, brouillon, onSaved, onCancel 
             onChange={(v) => setForm((prev) => ({ ...prev, type: v }))}
             options={(Object.keys(TYPE_LABELS) as HebergementType[]).map((id) => ({ value: id, label: TYPE_LABELS[id], hint: t(`types.${id}`) }))}
           />
-          <FraisMenageType type={form.type} className="mt-2" />
         </div>
         <div>
           <p className={labelClass}>{t("capacite")}</p>
@@ -264,6 +266,9 @@ export default function HebergementForm({ initial, brouillon, onSaved, onCancel 
             <EstimateurRevenus className="mt-3 bg-gray-50" partenaire={revenus?.partenaire ?? "particulier"} prix={Number(form.price_per_night)} />
           )}
         </div>
+        <FraisMenageType id="h-menage" className="sm:col-span-2" type={form.type} valeur={form.frais_menage}
+          onChange={(montant) => setForm((prev) => ({ ...prev, frais_menage: montant }))}
+          champClass={inputClass} libelleClass={labelClass} erreur={err("frais_menage")} />
       </div>
 
       <div>

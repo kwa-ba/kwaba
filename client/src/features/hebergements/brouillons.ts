@@ -6,7 +6,7 @@ export type DonneesAnnonce = Partial<Pick<Hebergement,
   | "amenities"
   | "chambres" | "salles_de_bain" | "lits_doubles" | "lits_simples" | "canapes_lits"
   | "petit_dejeuner" | "petit_dejeuner_prix" | "arrivee_a_partir" | "depart_avant" | "politique_annulation"
-  | "deposit_option" | "deposit_rate" | "guarantee_fee">> & {
+  | "deposit_option" | "deposit_rate" | "guarantee_fee" | "frais_menage">> & {
   latitude?: number | string | null;
   longitude?: number | string | null;
   price_per_night?: number | null;
