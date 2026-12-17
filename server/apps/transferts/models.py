@@ -182,6 +182,8 @@ class TransfertModel(models.Model):
 
     statut = models.CharField(max_length=20, choices=STATUTS, default='en_attente_paiement')
     expire_le = models.DateTimeField(null=True, blank=True)
+    # Version of the terms of sale accepted at booking (CGV art. 23.1, ADR-067); empty for the bookings made before
+    terms_of_sale_version_id = models.UUIDField(null=True, blank=True)
     # Pending payment emails: 0 none, 1 "to pay before", 2 reminder sent, 3 cancellation notified
     relance_paiement = models.PositiveSmallIntegerField(default=0, editable=False)
     annule_par = models.CharField(max_length=20, choices=ANNULE_PAR, blank=True)

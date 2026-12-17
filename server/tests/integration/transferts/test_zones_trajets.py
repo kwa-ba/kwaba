@@ -7,6 +7,7 @@ import pytest
 from django.utils import timezone
 
 from apps.finance.models import ParametreModel
+from apps.legal import api as legal
 from apps.locations.models import CategorieVehiculeModel, PartenaireLocationModel
 from apps.transferts import services, tarifs
 from apps.transferts.models import AeroportModel, ChauffeurModel, TarifTransfertModel, TransfertModel, ZoneTransfertModel
@@ -85,6 +86,15 @@ def test_the_price_paid_is_frozen_at_the_booking(lome):
 
     t.refresh_from_db()
     assert (t.prix, t.zone, t.tarifs_snapshot['prix_reference']) == (10000, 'grand_lome', 10000)
+
+
+def test_the_terms_of_sale_accepted_are_kept_with_the_transfer(lome):
+    t = services.creer(voyageur=_voyageur(), aeroport=lome, arrivee=timezone.now() + timedelta(days=3),
+                       categorie='berline', passagers=1, bagages=0, destination='Tokoin', numero_vol='AF1',
+                       telephone='+22890000000')
+
+    assert t.terms_of_sale_version_id is not None
+    assert t.terms_of_sale_version_id == legal.version_in_force_id(legal.TERMS_OF_SALE)
 
 
 def test_from_cotonou_only_togolese_destinations(admin, api_client, cotonou):
