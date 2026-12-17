@@ -86,6 +86,7 @@ INSTALLED_APPS = [
     'apps.finance.apps.FinanceConfig',
     'apps.evasion.apps.EvasionConfig',
     'apps.etablissements.apps.EtablissementsConfig',
+    'apps.legal.apps.LegalConfig',
 ]
 
 MIDDLEWARE = [
