@@ -66,6 +66,13 @@ Un module qui cite un article le déclare dans son `AppConfig.ready` :
 `legal.api.declare_cited_article(TERMS_OF_SALE, '14.3', 'retenue sur la caution d'une location')` (`locations`).
 Une version qui ne contient plus ce numéro est refusée.
 
+## Preuve de la version acceptée
+
+Réservations, transferts et locations gardent `terms_of_sale_version_id` : la version en vigueur au moment où le
+client coche les CGV, lue par `legal.api.version_in_force_id(TERMS_OF_SALE)` à la création (CGV art. 23.1). Les
+réservations faites avant ADR-067 ont ce champ vide. Le client relit cette version sur
+`GET /api/v1/legal/terms_of_sale/versions/<n>/`.
+
 ## Emails de changement
 
 À la publication d'une modification importante, `notices.queue` crée une ligne `legal_notice` par compte actif
