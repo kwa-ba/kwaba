@@ -4,8 +4,8 @@ All amounts are integers in FCFA (the CFA franc has no subunit).
 Example for 2.5 nights at 25,000 FCFA (62,500 FCFA) with an individual host:
     traveller's service fees 6 % = 3,750 → the traveller pays 66,250;
     host commission 10 % = 6,250 → the host receives 56,250; Kwa-Ba keeps 10,000 (before FedaPay fees).
-The cleaning fee of the listing type (a studio: 5,000) is added to what the traveller pays and to what the host
-receives, with no fee nor commission on it.
+The cleaning fee the host set on the listing, within the range of its type (a studio: 2,500 to 10,000), is added to
+what the traveller pays and to what the host receives, with no fee nor commission on it.
 The deposit chosen by the host (ADR-036, deposit.py) is paid with the stay too: the escrowed deposit stays the
 traveller's money and is always given back; the guarantee fee is Kwa-Ba's revenue, given back only when the host
 cancels.
@@ -55,11 +55,19 @@ def oublier(**kwargs) -> None:
 request_started.connect(oublier, dispatch_uid='paiements.tarifs.debut_requete')
 request_finished.connect(oublier, dispatch_uid='paiements.tarifs.fin_requete')
 
-# Cleaning fee by listing type (brief AN-TAX), when the team has not set it (FraisMenageModel)
+# Suggested cleaning fee by listing type (brief AN-TAX), when the team has not set it (FraisMenageModel). The host sets
+# the fee of their listing (HebergementModel.frais_menage) within the range of its type, below
 GRILLE_MENAGE = {
     'chambre_privee': 3000, 'studio': 5000, 'appartement': 7500, 'maison_entiere': 10000, 'villa': 15000,
     'chambre_hotel': 0, 'residence': 0, 'auberge': 0,
 }
+# Hotels, serviced residences and hostels never charge a cleaning fee (decision of 17 December 2026)
+SANS_MENAGE = frozenset({'chambre_hotel', 'residence', 'auberge'})
+
+
+def fourchette_par_defaut(conseille: int) -> tuple[int, int]:
+    """Range of a type when the team has not set it: from half to twice the suggested amount."""
+    return conseille // 2, conseille * 2
 
 # Reference arrival time for the deadlines (cancellation scale, payout to the host)
 HEURE_ARRIVEE = time(14, 0)
@@ -133,20 +141,51 @@ def calculer(prix_par_nuit, nuits: int, frais=None, commission=None, menage: int
     )
 
 
+def _reglages_menage() -> dict[str, dict]:
+    """{type: {conseille, min, max}} of every listing type: the team's values (FraisMenageModel) over the defaults;
+    0 for the types that never charge it."""
+    from .models import FraisMenageModel
+
+    equipe = {f.type_logement: f for f in FraisMenageModel.objects.all()}
+    reglages = {}
+    for code, defaut in GRILLE_MENAGE.items():
+        if code in SANS_MENAGE:
+            reglages[code] = {'conseille': 0, 'min': 0, 'max': 0}
+            continue
+        f = equipe.get(code)
+        conseille = f.montant if f else defaut
+        bas, haut = fourchette_par_defaut(conseille)
+        reglages[code] = {'conseille': conseille,
+                          'min': f.minimum if f and f.minimum is not None else bas,
+                          'max': f.maximum if f and f.maximum is not None else haut}
+    return reglages
+
+
 def grille_menage() -> dict[str, int]:
-    """Cleaning fee of every listing type: the team's values (FraisMenageModel) over the default scale."""
-    from .models import FraisMenageModel
-
-    return {**GRILLE_MENAGE, **dict(FraisMenageModel.objects.values_list('type_logement', 'montant'))}
+    """Suggested cleaning fee of every listing type (FCFA)."""
+    return {code: r['conseille'] for code, r in _reglages_menage().items()}
 
 
-def frais_menage(type_annonce: str | None) -> int:
-    from .models import FraisMenageModel
+def fourchettes_menage() -> dict[str, dict]:
+    """{type: {min, max}}: what the host of a listing of this type may charge (FCFA); {0, 0} for a hotel."""
+    return {code: {'min': r['min'], 'max': r['max']} for code, r in _reglages_menage().items()}
 
-    if not type_annonce:
+
+def fourchette_menage(type_annonce: str | None) -> tuple[int, int] | None:
+    """(min, max) of the type; None when the type never charges a cleaning fee (or is unknown)."""
+    if not type_annonce or type_annonce in SANS_MENAGE or type_annonce not in GRILLE_MENAGE:
+        return None
+    r = fourchettes_menage()[type_annonce]
+    return r['min'], r['max']
+
+
+def frais_menage(type_annonce: str | None, montant_hote: int | None) -> int:
+    """Cleaning fee of a stay (one unit): the amount the host set on the listing, brought back into the range of its
+    type when the team narrowed it since; 0 when the host set none (their choice) and for a hotel."""
+    fourchette = fourchette_menage(type_annonce)
+    if fourchette is None or not montant_hote:
         return 0
-    trouve = FraisMenageModel.objects.filter(type_logement=type_annonce).values_list('montant', flat=True).first()
-    return trouve if trouve is not None else GRILLE_MENAGE.get(type_annonce, 0)
+    return max(fourchette[0], min(int(montant_hote), fourchette[1]))
 
 
 # --- Rates by host and traveller -------------------------------------------------------------
@@ -181,11 +220,14 @@ def taux_frais(voyageur, hote_id) -> Decimal:
 
 
 def devis(prix_par_nuit, hote_id, nuits: int, voyageur=None, jour=None, nb_unites: int = 1,
-          type_annonce: str | None = None, deposit_settings: dict | None = None) -> Montants:
+          type_annonce: str | None = None, deposit_settings: dict | None = None,
+          frais_menage_hote: int | None = None) -> Montants:
     """Amounts of a stay with the rates of this host and this traveller: `nb_unites` units at `prix_par_nuit`, each
-    with the cleaning fee of the listing's type, and the deposit of the listing's `deposit_settings`."""
+    with the cleaning fee the host set on the listing (`frais_menage_hote`), and the deposit of the listing's
+    `deposit_settings`."""
     montants = calculer(prix_par_nuit * nb_unites, nuits, frais=taux_frais(voyageur, hote_id),
-                        commission=taux_commission(hote_id, jour), menage=frais_menage(type_annonce) * nb_unites)
+                        commission=taux_commission(hote_id, jour),
+                        menage=frais_menage(type_annonce, frais_menage_hote) * nb_unites)
     frozen = stay_deposit(deposit_settings, montants.prix_nuits, hote_id)
     return replace(montants, deposit=frozen.deposit, guarantee_fee=frozen.guarantee_fee)
 

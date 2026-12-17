@@ -20,6 +20,7 @@
   "deposit_guarantee_not_open": "La garantie renforcée n'est pas proposée pour le moment : choisissez une autre option.",
   "deposit_rate_range": "Choisissez un taux de caution entre 1 et {max} % du prix des nuitées.",
   "breakfast_price_required": "Indiquez le prix du petit-déjeuner par personne.",
+  "cleaning_fee_range": "Pour ce type de logement, les frais de ménage vont de {min} à {max} F CFA. Laissez 0 pour ne pas en demander.",
   "price_positive": "Le prix doit être supérieur à 0.",
   "at_least_one_guest": "Le logement doit accueillir au moins 1 voyageur.",
   "amenities_unknown": "Équipements inconnus : {amenities}",

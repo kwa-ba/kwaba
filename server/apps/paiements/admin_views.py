@@ -36,7 +36,11 @@ def _tarifs_json() -> dict:
     return {
         # In %: 6 means 6 %
         'taux': {champ: _pourcent(getattr(taux, champ)) for champ in ReglagesTarifsModel.TAUX},
+        # Suggested amount and range of the cleaning fee the host sets, by listing type
         'frais_menage': tarifs.grille_menage(),
+        'fourchettes_menage': tarifs.fourchettes_menage(),
+        # Types that never charge it (hotels, serviced residences, hostels): not editable
+        'sans_menage': sorted(tarifs.SANS_MENAGE),
         'mis_a_jour_le': taux.mis_a_jour_le,
     }
 
@@ -65,9 +69,50 @@ def _synchroniser_referentiel(avant: dict, apres: dict, par_id) -> None:
         finance.enregistrer_taux_de_la_page_tarifs(cle, valeur, par_id=par_id)
 
 
+def _montant(valeur) -> int | None:
+    """An integer amount in FCFA within the bounds of the page, else None."""
+    if not isinstance(valeur, int) or isinstance(valeur, bool) or not 0 <= valeur <= MENAGE_MAX:
+        return None
+    return valeur
+
+
+def _menage_demande(donnees: dict, erreurs: dict) -> dict[str, dict]:
+    """{type: {montant, minimum, maximum}} of the types changed by the request (suggested amount in frais_menage,
+    range in fourchettes_menage {type: {min, max}}), checked together: min ≤ suggested ≤ max. The types that never
+    charge a cleaning fee are left out."""
+    message = f"Montant entier entre 0 et {MENAGE_MAX:,} F CFA.".replace(',', ' ')
+    types = set(tarifs.GRILLE_MENAGE) - tarifs.SANS_MENAGE
+    conseilles = {c: v for c, v in (donnees.get('frais_menage') or {}).items() if c in types}
+    fourchettes = {c: v for c, v in (donnees.get('fourchettes_menage') or {}).items() if c in types}
+    actuels, actuelles = tarifs.grille_menage(), tarifs.fourchettes_menage()
+    menage = {}
+    for code in conseilles.keys() | fourchettes.keys():
+        conseille = _montant(conseilles[code]) if code in conseilles else actuels[code]
+        fourchette = fourchettes.get(code) or {}
+        if not isinstance(fourchette, dict):
+            fourchette = {'min': None}
+        bas = _montant(fourchette['min']) if 'min' in fourchette else actuelles[code]['min']
+        haut = _montant(fourchette['max']) if 'max' in fourchette else actuelles[code]['max']
+        if None in (conseille, bas, haut):
+            erreurs[f'frais_menage.{code}'] = [message]
+        elif not bas <= conseille <= haut:
+            erreurs[f'frais_menage.{code}'] = ["Le montant conseillé doit être entre le minimum et le maximum."]
+        else:
+            menage[code] = {'montant': conseille, 'minimum': bas, 'maximum': haut}
+    return menage
+
+
+def _journal(etat: dict) -> dict:
+    """Rates and cleaning fees of the page, flat, for the audit log."""
+    menage = {f'menage_{k}': v for k, v in etat['frais_menage'].items()}
+    fourchettes = {f'menage_{k}_{borne}': f[borne] for k, f in etat['fourchettes_menage'].items() for borne in ('min', 'max')}
+    return {**etat['taux'], **menage, **fourchettes}
+
+
 class TarifsView(VueAdmin):
-    """GET: the rates in force. PUT {taux: {frais_voyageur: 6, …}, frais_menage: {studio: 5000, …}}: changes them,
-    for the bookings made afterwards (the amounts of a booking are frozen). Every change goes to the audit log."""
+    """GET: the rates in force. PUT {taux: {frais_voyageur: 6, …}, frais_menage: {studio: 5000, …},
+    fourchettes_menage: {studio: {min: 2500, max: 10000}, …}}: changes them, for the bookings made afterwards (the
+    amounts of a booking are frozen). Every change goes to the audit log."""
 
     def get(self, request):
         return Response({**_tarifs_json(), **_referentiel()})
@@ -87,15 +132,7 @@ class TarifsView(VueAdmin):
                 erreurs[champ] = [f"Entre 0 et {TAUX_MAX} %."]
                 continue
             nouveaux_taux[champ] = pourcent / 100
-        menage = {}
-        types = set(tarifs.GRILLE_MENAGE)
-        for code, montant in (request.data.get('frais_menage') or {}).items():
-            if code not in types:
-                continue
-            if not isinstance(montant, int) or isinstance(montant, bool) or not 0 <= montant <= MENAGE_MAX:
-                erreurs[f'frais_menage.{code}'] = [f"Montant entier entre 0 et {MENAGE_MAX:,} F CFA.".replace(',', ' ')]
-                continue
-            menage[code] = montant
+        menage = _menage_demande(request.data, erreurs)
         if erreurs:
             return Response(erreurs, status=status.HTTP_400_BAD_REQUEST)
 
@@ -108,13 +145,11 @@ class TarifsView(VueAdmin):
                                 status=status.HTTP_400_BAD_REQUEST)
             taux.mis_a_jour_par_id = request.user.pk
             taux.save()
-            for code, montant in menage.items():
-                FraisMenageModel.objects.update_or_create(type_logement=code, defaults={'montant': montant})
+            for code, valeurs in menage.items():
+                FraisMenageModel.objects.update_or_create(type_logement=code, defaults=valeurs)
             apres = _tarifs_json()
             _synchroniser_referentiel(avant, apres, request.user.pk)
-        activity.record('tarifs_modifies', request, actor=request.user,
-                        avant={**avant['taux'], **{f'menage_{k}': v for k, v in avant['frais_menage'].items()}},
-                        apres={**apres['taux'], **{f'menage_{k}': v for k, v in apres['frais_menage'].items()}})
+        activity.record('tarifs_modifies', request, actor=request.user, avant=_journal(avant), apres=_journal(apres))
         return Response({**apres, **_referentiel()})
 
 

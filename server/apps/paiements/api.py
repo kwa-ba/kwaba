@@ -80,9 +80,10 @@ documents_joints = notifications._documents
 alerte_admin = notifications.alerte_admin
 
 
-def total_sejour(prix_par_nuit: Decimal, nuits: int, type_annonce: str | None = None) -> int:
-    """Standard total of a stay (6 % fees), with the cleaning fee of the listing's type."""
-    return tarifs.calculer(prix_par_nuit, nuits, menage=tarifs.frais_menage(type_annonce)).total
+def total_sejour(prix_par_nuit: Decimal, nuits: int, type_annonce: str | None = None,
+                 frais_menage_hote: int | None = None) -> int:
+    """Standard total of a stay (6 % fees), with the cleaning fee the host set on the listing."""
+    return tarifs.calculer(prix_par_nuit, nuits, menage=tarifs.frais_menage(type_annonce, frais_menage_hote)).total
 
 
 def _paiement_reussi(type_objet: str, objet_id) -> PaiementModel | None:
@@ -229,11 +230,13 @@ def hotes_deja_visites(voyageur) -> set:
 
 
 def devis_sejour(prix_par_nuit, hote_id, nuits: int, voyageur=None, nb_unites: int = 1,
-                 type_annonce: str | None = None, deposit_settings: dict | None = None) -> tarifs.Montants:
-    """Amounts of a stay with the rates of this host and this traveller, the cleaning fee of the listing's type and
-    the deposit of the listing's `deposit_settings` {deposit_option, deposit_rate, guarantee_fee}."""
+                 type_annonce: str | None = None, deposit_settings: dict | None = None,
+                 frais_menage_hote: int | None = None) -> tarifs.Montants:
+    """Amounts of a stay with the rates of this host and this traveller, the cleaning fee the host set on the listing
+    (`frais_menage_hote`, kept within the range of its type) and the deposit of the listing's `deposit_settings`
+    {deposit_option, deposit_rate, guarantee_fee}."""
     return tarifs.devis(prix_par_nuit, hote_id, nuits, voyageur=voyageur, nb_unites=nb_unites, type_annonce=type_annonce,
-                        deposit_settings=deposit_settings)
+                        deposit_settings=deposit_settings, frais_menage_hote=frais_menage_hote)
 
 
 def stay_deposit(deposit_settings: dict | None, nights_price: int, host_id) -> deposit.StayDeposit:
@@ -241,8 +244,18 @@ def stay_deposit(deposit_settings: dict | None, nights_price: int, host_id) -> d
     return tarifs.stay_deposit(deposit_settings, nights_price, host_id)
 
 
-def frais_menage(type_annonce: str | None) -> int:
-    return tarifs.frais_menage(type_annonce)
+def frais_menage(type_annonce: str | None, montant_hote: int | None) -> int:
+    return tarifs.frais_menage(type_annonce, montant_hote)
+
+
+def fourchette_menage(type_annonce: str | None) -> tuple[int, int] | None:
+    """(min, max) of the cleaning fee a host may set for this type; None for a type that never charges it."""
+    return tarifs.fourchette_menage(type_annonce)
+
+
+def frais_menage_conseille(type_annonce: str | None) -> int:
+    """Suggested cleaning fee of the type, 0 for one that never charges it."""
+    return tarifs.grille_menage().get(type_annonce or '', 0)
 
 
 def montants_de(reservation, prix_par_nuit=None) -> tarifs.Montants:
@@ -263,8 +276,13 @@ def commission_fondateur() -> Decimal:
 
 
 def grille_menage() -> dict[str, int]:
-    """Cleaning fee of every listing type (FCFA)."""
+    """Suggested cleaning fee of every listing type (FCFA)."""
     return tarifs.grille_menage()
+
+
+def fourchettes_menage() -> dict[str, dict]:
+    """{type: {min, max}}: range of the cleaning fee a host may set, by listing type (FCFA)."""
+    return tarifs.fourchettes_menage()
 
 
 def commission_transfert() -> Decimal:

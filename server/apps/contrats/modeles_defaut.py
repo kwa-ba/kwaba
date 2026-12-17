@@ -113,7 +113,7 @@ L'Hôte confie à KWA-BA la publication et la commercialisation de son logement 
 La part reversée au démarcheur qui a apporté l'Hôte (20 % du revenu de KWA-BA pendant 12 mois) est payée par KWA-BA et ne coûte rien à l'Hôte.
 
 ## Article 3 – Annonce
-3.1. L'Hôte fixe librement son prix par nuit. Les frais de ménage suivent le barème de KWA-BA selon le type de logement ({{ tarifs.frais_menage }}) : payés par le client, ils sont reversés en totalité à l'Hôte, sans commission.
+3.1. L'Hôte fixe librement son prix par nuit. Il fixe aussi ses frais de ménage, dans la fourchette de KWA-BA selon le type de logement ({{ tarifs.frais_menage }}), ou n'en demande pas : payés par le client, ils sont reversés en totalité à l'Hôte, sans commission.
 3.2. Il choisit, pour chaque annonce, sa politique d'annulation : Souple, Modérée ou Ferme (définies dans les CGV).
 3.3. Il indique ses règles : heures d'arrivée et de départ, nombre maximal de personnes, animaux, tabac, fêtes (interdites sauf autorisation), visiteurs, barème du départ tardif (dans la limite d'une nuit).
 3.4. Dépôt de garantie (facultatif) : dans la limite d'une nuit et de 50 000 F CFA. Il est indiqué sur l'annonce, remis à l'arrivée contre un reçu et restitué au départ, ou au plus tard sous 48 heures. Seul le montant d'un dommage déclaré selon l'article 5 peut être conservé, jusqu'à l'avis de KWA-BA.

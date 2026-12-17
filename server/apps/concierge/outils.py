@@ -149,8 +149,8 @@ def rechercher_logements(entree: dict):
     for h in hebergements.rechercher(ville, voyageurs, budget, type_):
         if nuits and not hebergements.est_disponible(h['id'], arrivee, depart):
             continue
-        # Standard 6 % fees and the cleaning fee of the type
-        total = paiements.total_sejour(h['price_per_night'], nuits, h['type']) if nuits else None
+        # Standard 6 % fees and the cleaning fee set by the host
+        total = paiements.total_sejour(h['price_per_night'], nuits, h['type'], h['frais_menage']) if nuits else None
         resultats.append({
             'id': str(h['id']), 'nom': h['name'], 'type': h['type'], 'ville': h['city'], 'quartier': h['location'],
             'prix_nuit_fcfa': int(h['price_per_night']), 'note': round(h['rating'], 1), 'nb_avis': h['review_count'],
@@ -174,7 +174,7 @@ def rechercher_logements(entree: dict):
     pourcent = lambda taux: f"{taux * 100:.2f}".rstrip('0').rstrip('.').replace('.', ',')  # noqa: E731 - "6", "3,5"
     return {'resultats': resultats, 'frais_service': f"{pourcent(paiements.frais_voyageur())} % inclus dans cout_total_sejour_fcfa "
                                                      f"({pourcent(paiements.frais_reduits())} % pour un voyageur qui revient chez le même hôte), "
-                                                     'ainsi que les frais de ménage du type de logement'}, cartes
+                                                     "ainsi que les frais de ménage fixés par l'hôte"}, cartes
 
 
 def devis_transfert(entree: dict):

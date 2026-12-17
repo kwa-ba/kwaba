@@ -59,7 +59,7 @@ VARIABLES = {
     'tarifs.frais_reduits': 'Frais de service réduits : client fidèle, Pack Séjour (%)',
     'tarifs.commission_hote': 'Commission hôte (%)', 'tarifs.commission_hotel': 'Commission hôtel ou résidence (%)',
     'tarifs.commission_fondateur': 'Commission Programme Fondateurs (%)',
-    'tarifs.frais_menage': 'Barème des frais de ménage par type de logement', 'tarifs.commission_chauffeur': 'Commission chauffeur (%)',
+    'tarifs.frais_menage': 'Fourchette des frais de ménage par type de logement', 'tarifs.commission_chauffeur': 'Commission chauffeur (%)',
     'tarifs.commission_loueur': 'Commission loueur (%)', 'tarifs.delai_location': 'Délai minimal de réservation (jours)',
     'tarifs.restitution_caution': 'Délai de signalement des dommages après la location (heures)',
     'give.jour_reversement': 'Jour du reversement mensuel aux ONG',
@@ -90,10 +90,13 @@ _TYPES_MENAGE = [('chambre_privee', 'chambre privée'), ('studio', 'studio'), ('
 
 
 def _bareme_menage() -> str:
-    """« chambre privée 3 000 F CFA, studio 5 000 F CFA… ; aucuns frais pour chambre d'hôtel… »"""
-    grille = paiements.grille_menage()
-    payants = [f"{nom} {grille[code]:,} F CFA".replace(',', '\u202f') for code, nom in _TYPES_MENAGE if grille.get(code)]
-    gratuits = [nom for code, nom in _TYPES_MENAGE if not grille.get(code)]
+    """« chambre privée de 1 500 à 6 000 F CFA, studio de 2 500 à 10 000 F CFA… ; aucuns frais pour chambre d'hôtel… »"""
+    # The range within which the host sets the cleaning fee of their listing: « studio de 2 500 à 10 000 F CFA »
+    fourchettes = paiements.fourchettes_menage()
+    montant = lambda n: f"{n:,}".replace(',', '\u202f')  # noqa: E731
+    payants = [f"{nom} de {montant(fourchettes[code]['min'])} à {montant(fourchettes[code]['max'])} F CFA"
+               for code, nom in _TYPES_MENAGE if fourchettes.get(code, {}).get('max')]
+    gratuits = [nom for code, nom in _TYPES_MENAGE if not fourchettes.get(code, {}).get('max')]
     return ', '.join(payants) + (f" ; aucuns frais pour {', '.join(gratuits)}" if gratuits else '')
 
 

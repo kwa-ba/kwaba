@@ -91,10 +91,14 @@ class ReglagesTarifsModel(models.Model):
 
 
 class FraisMenageModel(models.Model):
-    """Cleaning fee of a listing type (Kwa-Ba scale, brief AN-TAX), set by the team. Added once per stay and per unit,
-    paid back in full to the host (no service fee nor commission on it), refunded if the traveller does not come."""
+    """Cleaning fee of a listing type (brief AN-TAX), set by the team: the suggested amount and the range within which
+    the host sets the fee of their listing (HebergementModel.frais_menage). Added once per stay and per unit, paid back
+    in full to the host (no service fee nor commission on it), refunded if the traveller does not come. Empty bounds:
+    half and twice the suggested amount (tarifs.fourchette_par_defaut)."""
     type_logement = models.CharField(max_length=50, unique=True, help_text="Code du type d'annonce (chambre_privee, studio…)")
-    montant = models.PositiveIntegerField(help_text='FCFA, par séjour et par logement')
+    montant = models.PositiveIntegerField(help_text='Montant conseillé, FCFA par séjour et par logement')
+    minimum = models.PositiveIntegerField(null=True, blank=True, help_text="Minimum que l'hôte peut demander (FCFA)")
+    maximum = models.PositiveIntegerField(null=True, blank=True, help_text="Maximum que l'hôte peut demander (FCFA)")
     mis_a_jour_le = models.DateTimeField(auto_now=True)
 
     class Meta:
