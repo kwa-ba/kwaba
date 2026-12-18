@@ -1032,7 +1032,12 @@
     "sommaire": "Contents",
     "aCompleter": "To be completed",
     "adresseSiege": "registered office address",
-    "capitalSocial": "share capital"
+    "capitalSocial": "share capital",
+    "versionEnVigueur": "Version {number}, in force since {date}.",
+    "nouvelleVersion": "A new version applies from {date}.",
+    "ceQuiChange": "What changes:",
+    "versionAcceptee": "The bookings you have already made remain governed by the version you accepted when booking.",
+    "indisponible": "This document cannot be shown right now. Please try again in a few minutes or write to us:"
   },
   "aide": {
     "titre": "Help centre",

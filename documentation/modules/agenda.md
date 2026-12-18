@@ -54,7 +54,7 @@ Back-office > Planning des agents (`/backoffice/planning`), ouvert aux admins qu
 - récapitulatifs de la veille et rappels aux hôtes, à partir de l'heure réglée (18 h par défaut) ;
 - relance des agents sans disponibilité sur 14 jours, une fois par semaine au plus ;
 - alerte aux admins pour les visites passées sans décision ;
-- tâches déclarées par les autres modules (`agenda.api.register_task`), dont la relance des hôtes de `verifications`.
+- tâches déclarées par les autres modules (`agenda.api.register_task`), dont la relance des hôtes de `verifications` et les emails de changement des CGV de `legal` (ADR-067).
 
 ## Réglages
 
