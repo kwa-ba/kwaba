@@ -115,8 +115,8 @@ class TestContrats:
         assert 'Frais de service du client (6,5 %, 3 % en Pack Séjour' in texte
         # The host sets their cleaning fee within the range of the type
         assert 'villa de 7 500 à 30 000 F CFA' in texte and 'Il fixe aussi ses frais de ménage' in texte
-        # Article 2 without the Kwa-Ba Direct link; Kwa-Ba's numbers and email in the preamble
-        assert 'Lien Kwa-Ba Direct (propres clients' not in texte
+        # No Kwa-Ba Direct link, neither in article 2 nor in the charter; Kwa-Ba's numbers and email in the preamble
+        assert 'Lien Kwa-Ba Direct' not in texte
         assert "joignable au +228 73 18 71 71 et à l'adresse info@kwa-ba.com" in texte
         assert "aucuns frais pour chambre d'hôtel" in texte
 
