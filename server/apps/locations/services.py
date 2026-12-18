@@ -34,6 +34,7 @@ from django.db import transaction
 from django.db.models import F, Q
 from django.utils import timezone
 
+from apps.legal import api as legal
 from apps.paiements import api as paiements
 from apps.reservations import api as reservations
 from apps.transferts import api as transferts
@@ -350,6 +351,8 @@ def creer(*, voyageur, categorie: CategorieVehiculeModel | None, formule: str, l
             jours_hors_pays=jours_hors_pays if devis.prix_chauffeur else 0, chauffeur_demande_id=chauffeur_demande_id,
             statut='en_attente_paiement' if en_ligne else 'confirmee', code_fin=_mobilite().code_fin(),
             expire_le=timezone.now() + paiements.delai_paiement() if en_ligne else None,
+            # Terms of sale the traveller accepts now (CGV art. 23.1)
+            terms_of_sale_version_id=legal.version_in_force_id(legal.TERMS_OF_SALE),
             **champs,
         )
 
