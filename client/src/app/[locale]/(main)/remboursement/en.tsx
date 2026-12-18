@@ -1,7 +1,7 @@
 import { Link } from "@/i18n/navigation";
 import LienContact from "@/components/legal/LienContact";
 import LegalPage, { VersionFrancaiseFaitFoi } from "@/components/legal/LegalPage";
-import { AccommodationTable, MobilityTable } from "../cgv/en";
+import { AccommodationTable, MobilityTable } from "./tableaux-en";
 
 /** English version (the French version prevails). Mirrors annex 1 and articles 10 to 12 of the terms of sale. */
 export default function ContenuEn() {

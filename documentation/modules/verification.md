@@ -47,7 +47,7 @@ Les annonces existantes au moment de la mise en place ont été marquées `verif
 
 ## Ce qui bloque la visite (ADR-064)
 
-Une annonce en attente n'entre dans la file de visite que si rien ne bloque son hôte. `verifications/obstacles.py` (`visit_blockers`) donne le premier obstacle, dans l'ordre où l'hôte le lève : `candidature_refusee`, puis `identite_absente`, `identite_en_controle` ou `identite_refusee`, puis `contrat_non_signe` (dès que Kwa-Ba est immatriculée). La même fonction sert à la file (`annonces_a_visiter`), à l'hôte (`GET /api/v1/verifications/visit/blocker/`, message sur la carte de l'annonce en attente, avec le lien du contrat ou de la visite) et au back-office (`visit_blocker` de la liste des annonces, « Bloquée : … »).
+Une annonce en attente n'entre dans la file de visite que si rien ne bloque son hôte. `verifications/obstacles.py` (`visit_blockers`) donne le premier obstacle, dans l'ordre où l'hôte le lève : `candidature_refusee`, puis `identite_absente`, `identite_en_controle` ou `identite_refusee`, Le contrat hôte ne bloque plus la visite depuis le 18 décembre 2026 : l'agent visite dès que l'identité est vérifiée, et l'annonce validée reste hors ligne (« validée ») tant que le contrat n'est pas signé, une fois Kwa-Ba immatriculée. La même fonction sert à la file (`annonces_a_visiter`), à l'hôte (`GET /api/v1/verifications/visit/blocker/`, message sur la carte de l'annonce en attente, avec le lien du contrat ou de la visite) et au back-office (`visit_blocker` de la liste des annonces, « Bloquée : … »).
 
 Qui peut créer une annonce (`peut_gerer_annonces`, admins compris) peut aussi lire et signer le contrat hôte et réserver la visite.
 

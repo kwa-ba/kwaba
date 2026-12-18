@@ -20,6 +20,7 @@ modules =
     apps.finance
     apps.give
     apps.hebergements
+    apps.legal
     apps.locations
     apps.messaging
     apps.mobilite
@@ -52,6 +53,7 @@ forbidden_modules =
     apps.finance
     apps.give
     apps.hebergements
+    apps.legal
     apps.locations
     apps.messaging
     apps.mobilite
@@ -80,6 +82,7 @@ source_modules =
     apps.finance
     apps.give
     apps.hebergements
+    apps.legal
     apps.locations
     apps.messaging
     apps.mobilite

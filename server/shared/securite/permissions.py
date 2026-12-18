@@ -33,6 +33,8 @@ SPECIAL_PERMISSIONS = {
     'finance_operations': 'Opérations financières (remboursements, validations)',
     # Field definitions of the Evasion collections (ADR-059)
     'evasion_fields': 'Champs des collections Évasion',
+    # Write and publish the terms of sale (ADR-067): the documents section only reads them
+    'legal_documents': 'Documents légaux (CGV) : modifier et publier',
 }
 
 # Start of the path after /api/v1/admin/ → section. A route listed nowhere is refused to a limited admin
@@ -61,6 +63,7 @@ _ROUTES_SECTIONS = {
     'documents/justificatifs/': 'finances',
     'documents/': 'documents',
     'contrats/': 'documents',
+    'legal/': 'documents',
     'paiements/finances/': 'finances',
     'paiements/rapprochement/': 'finances',
     'finance/': 'finances',
