@@ -102,8 +102,8 @@ def pieces_a_controler():
 
 
 def annonces_a_visiter(ville: str = '') -> list[dict]:
-    """Listings an agent can visit now, oldest first: waiting, host identity verified, and host agreement signed once
-    it is required. Same list in the agent space and in the counters."""
+    """Listings an agent can visit now, oldest first: waiting and host identity verified (the agreement only keeps a
+    validated listing offline). Same list in the agent space and in the counters."""
     hotes = set(PieceIdentiteModel.objects.filter(statut='verifiee').values_list('hote_id', flat=True))
     return hebergements.annonces_en_attente(obstacles.hosts_ready_for_visit(hotes), ville)
 
@@ -140,15 +140,15 @@ def verifier_limite_annonces(hote) -> None:
 def visite_a_planifier(hebergement_id, modification: bool = False) -> None:
     """Tells the agents that a listing waits for a visit (new, or changed after verification).
 
-    Only if the host's identity is verified and their agreement signed: otherwise, their listings will be sent to
-    them at that moment (decider_piece, contrat_hote_signe)."""
+    Only if the host's identity is verified: otherwise, their listings will be sent to them at that moment
+    (decider_piece). The agreement is not needed for the visit, only for the listing to go online."""
     annonce = hebergements.fiche(hebergement_id)
     if annonce:
         _visite_a_planifier(annonce, users.compte(annonce['host_id']), modification)
 
 
 def _visite_a_planifier(annonce: dict, hote, modification: bool = False) -> None:
-    if not identite_verifiee(hote) or contrat_manquant(hote):
+    if not identite_verifiee(hote):
         return
     VisitInvitationModel.objects.update_or_create(
         listing_id=annonce['id'],
@@ -203,9 +203,12 @@ def decider_photos(hebergement_id, agent, *, retirer: list[str], motif: str = ''
 
 
 def contrat_hote_signe(hote) -> None:
-    """The host has just signed their agreement: their pending listings are offered to the agents."""
+    """The host has just signed their agreement: their pending listings not offered yet are offered to the agents (the
+    visit no longer waits for the agreement: most were offered when the identity was verified)."""
+    invitees = set(VisitInvitationModel.objects.filter(host_id=hote.pk).values_list('listing_id', flat=True))
     for annonce in hebergements.annonces_en_attente([hote.pk]):
-        _visite_a_planifier(annonce, hote)
+        if annonce['id'] not in invitees:
+            _visite_a_planifier(annonce, hote)
 
 
 def piece_a_controler(piece) -> None:
@@ -328,8 +331,6 @@ def decider(hebergement_id, agent, *, decision: str, controles: dict, commentair
             raise VerificationErreur("Pour valider, tous les points de contrôle doivent être vérifiés.")
         if not piece or piece.statut != 'verifiee':
             raise VerificationErreur("L'identité de l'hôte doit être vérifiée avant de valider son logement.")
-        if contrat_manquant(hote):
-            raise VerificationErreur("L'hôte doit d'abord signer son contrat (depuis son espace hôte).")
         if hote.candidature_hote == 'refusee':
             raise VerificationErreur("La candidature de cet hôte a été refusée par l'équipe.")
     elif decision == 'refusee':
