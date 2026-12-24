@@ -247,42 +247,19 @@
     "mieuxNotes": "Les mieux notés",
     "voirMieuxNotes": "Voir tous les logements les mieux notés",
     "aucunHebergement": "Aucun hébergement publié pour le moment.",
-    "pourquoi": "Pourquoi choisir Kwa-Ba ?",
-    "pourquoiTexte": "Nous rendons votre séjour à Lomé aussi simple et serein que possible.",
-    "atouts": {
-      "paiement": {
-        "titre": "Paiement flexible",
-        "texte": "Mobile Money : Moov Money (Flooz), Mixx by Yas (T-Money). Carte Visa ou Mastercard."
-      },
-      "instantanee": {
-        "titre": "Confirmation immédiate",
-        "texte": "Votre séjour est confirmé dès le paiement, sans attendre la réponse de l'hôte."
-      },
-      "contact": {
-        "titre": "Contact direct avec l'hôte",
-        "texte": "Posez vos questions avant et pendant votre séjour."
-      },
-      "annulation": {
-        "titre": "Annulation simple",
-        "texte": "Annulez en un clic depuis votre espace réservations."
-      }
-    },
-    "garanties": {
-      "verifies": {
-        "titre": "Logements vérifiés par un agent Kwa-Ba",
+    "protections": {
+      "titre": "Ce qui vous protège",
+      "visite": {
+        "titre": "Un agent a visité le logement",
         "texte": "Chaque logement est visité par un agent Kwa-Ba avant d'être publié."
       },
       "garantie": {
-        "titre": "Garantie Kwa-Ba sur chaque séjour",
-        "texte": "Logement très différent de l'annonce ou annulé par l'hôte : relogement équivalent ou remboursement."
-      },
-      "equipe": {
-        "titre": "Équipe locale à Lomé",
-        "texte": "Une équipe sur place, qui vous répond par email."
+        "titre": "Relogé ou remboursé",
+        "texte": "Si le logement est très différent de l'annonce, ou si l'hôte annule, nous vous relogeons dans un logement équivalent ou nous vous remboursons."
       },
       "versement": {
-        "titre": "Votre hôte payé 48 h après votre arrivée",
-        "texte": "Vous avez le temps de signaler un problème avant que l'hôte ne soit payé."
+        "titre": "L'hôte est payé 48 h après votre arrivée",
+        "texte": "Vous avez le temps de nous signaler un problème avant qu'il ne reçoive l'argent."
       }
     },
     "confiance": {

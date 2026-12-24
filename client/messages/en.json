@@ -247,42 +247,19 @@
     "mieuxNotes": "Top rated",
     "voirMieuxNotes": "See all top-rated stays",
     "aucunHebergement": "No stays published yet.",
-    "pourquoi": "Why choose Kwa-Ba?",
-    "pourquoiTexte": "We make your stay in Lomé as simple and stress-free as possible.",
-    "atouts": {
-      "paiement": {
-        "titre": "Flexible payment",
-        "texte": "Mobile Money: Moov Money (Flooz), Mixx by Yas (T-Money). Visa or Mastercard card."
-      },
-      "instantanee": {
-        "titre": "Instant confirmation",
-        "texte": "Your stay is confirmed as soon as you pay, no need to wait for the host."
-      },
-      "contact": {
-        "titre": "Talk directly to your host",
-        "texte": "Ask your questions before and during your stay."
-      },
-      "annulation": {
-        "titre": "Easy cancellation",
-        "texte": "Cancel in one click from your bookings."
-      }
-    },
-    "garanties": {
-      "verifies": {
-        "titre": "Places verified by a Kwa-Ba agent",
+    "protections": {
+      "titre": "How you are protected",
+      "visite": {
+        "titre": "An agent has visited the place",
         "texte": "Every place is visited by a Kwa-Ba agent before it is published."
       },
       "garantie": {
-        "titre": "Kwa-Ba Guarantee on every stay",
-        "texte": "Place very different from the listing or cancelled by the host: equivalent rehousing or a refund."
-      },
-      "equipe": {
-        "titre": "Local team in Lomé",
-        "texte": "A team on the ground that answers you by email."
+        "titre": "Rehoused or refunded",
+        "texte": "If the place is very different from the listing, or if the host cancels, we find you an equivalent place or refund you."
       },
       "versement": {
-        "titre": "Your host is paid 48 h after you arrive",
-        "texte": "You have time to report a problem before the host is paid."
+        "titre": "The host is paid 48 h after you arrive",
+        "texte": "You have time to report a problem to us before they receive the money."
       }
     },
     "confiance": {

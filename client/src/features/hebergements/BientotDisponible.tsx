@@ -17,7 +17,7 @@ import { useLocationOuverte } from "@/features/locations";
 
 // Old key that kept the window from coming back: cleared from the browsers that still have it
 const ANCIENNE_CLE = "kwaba_bientot_ferme";
-// Lets the animated splash screen (2 s) go by before opening the window
+// Lets the visitor see the page before opening the window
 const DELAI_MS = 2400;
 // Pages where the window would get in the way: becoming a host, signing a contract
 const PAGES_EXCLUES = /^\/(en\/)?(hote|contrat)(\/|$)/;
@@ -116,7 +116,7 @@ export default function BientotDisponible() {
     } catch { /* stockage indisponible */ }
   }, []);
 
-  // After the cookie choice (the consent banner comes first) and the splash screen
+  // After the cookie choice: the consent banner comes first
   useEffect(() => {
     if (!reglagesLus || !aucunLogement || exclue || montree.current || !doitAfficher()) return;
     let minuteur: ReturnType<typeof setTimeout> | undefined;

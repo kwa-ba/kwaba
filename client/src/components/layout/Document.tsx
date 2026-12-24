@@ -7,7 +7,6 @@ import AuthProvider from "@/providers/AuthProvider";
 import PublicConfigProvider from "@/providers/PublicConfigProvider";
 import { lireConfigPublique } from "@/lib/public-config";
 import ThemeProvider from "@/providers/ThemeProvider";
-import SplashScreen from "@/components/layout/SplashScreen";
 import SynchroLangue from "@/components/layout/SynchroLangue";
 import { DeviseProvider } from "@/components/layout/Devise";
 import ThemedToaster from "@/components/layout/ThemedToaster";
@@ -83,7 +82,6 @@ export default async function Document({ locale, children }: { locale: Langue; c
               <a href="#contenu" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-200 focus:px-4 focus:py-3 focus:rounded-xl focus:bg-dark focus:text-inverse focus:font-bold">
                 {t("allerAuContenu")}
               </a>
-              <SplashScreen />
               <DeviseProvider>{children}</DeviseProvider>
               <ThemedToaster />
               </ConsentProvider>
