@@ -9,7 +9,6 @@ import { useSession } from "next-auth/react";
 import { useQuery } from "@tanstack/react-query";
 import { motion, type Variants } from "framer-motion";
 import { Search, MapPin, ChevronRight, Check, ArrowRight, Car, Handshake, Home, UserRound } from "lucide-react";
-import { ArrowCounterClockwiseIcon, ChatsCircleIcon, ClockCountdownIcon, LightningIcon, SealCheckIcon, ShieldCheckIcon, UsersThreeIcon, WalletIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import DateRangeField from "@/components/ui/DateRangeField";
@@ -47,20 +46,8 @@ const PARTENAIRES = [
 // The six official types of the Kwa-Ba taxonomy (the search also offers aparthotels and guesthouses)
 const CATEGORIES = TYPES_LOGEMENT.slice(0, 6);
 
-const FEATURES = [
-  // Kwa-Ba brand colours: green, amber, orange, slate
-  { title: "paiement", icon: WalletIcon, color: "text-brand ring-primary/20" },
-  { title: "instantanee", icon: LightningIcon, color: "text-secondary ring-secondary/20" },
-  { title: "contact", icon: ChatsCircleIcon, color: "text-accent ring-accent/30" },
-  { title: "annulation", icon: ArrowCounterClockwiseIcon, color: "text-dark ring-dark/15" },
-];
-
-const GARANTIES = [
-  { title: "verifies", icon: SealCheckIcon, color: "text-brand ring-primary/20" },
-  { title: "garantie", icon: ShieldCheckIcon, color: "text-secondary ring-secondary/20" },
-  { title: "equipe", icon: UsersThreeIcon, color: "text-accent ring-accent/30" },
-  { title: "versement", icon: ClockCountdownIcon, color: "text-dark ring-dark/15" },
-];
+// What protects the traveller: three facts, in the order of the stay
+const PROTECTIONS = ["visite", "garantie", "versement"] as const;
 
 const cardVariants: Variants = {
   hidden: { opacity: 0, y: 24 },
@@ -290,33 +277,16 @@ export default function HomePage() {
 
         <AvisVoyageurs hebergements={recommended} />
 
-        <section className="py-12 bg-background rounded-[2rem] md:rounded-[3rem] px-6 md:px-8 text-center">
-          <h2 className="font-heading font-bold text-dark text-2xl md:text-3xl mb-3">{t("pourquoi")}</h2>
-          <p className="text-gray-500 max-w-2xl mx-auto text-sm mb-10 md:mb-16">
-            {t("pourquoiTexte")}
-          </p>
-          <motion.div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8" variants={containerVariants} initial="hidden" whileInView="show" viewport={{ once: true, margin: "-40px" }}>
-            {FEATURES.map((feat) => (
-              <motion.div key={feat.title} variants={cardVariants} className="flex flex-col items-center text-center">
-                <div className={`w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-surface ring-1 shadow-xs flex items-center justify-center mb-4 md:mb-6 ${feat.color}`}>
-                  <feat.icon className="w-9 h-9 md:w-11 md:h-11" weight="duotone" aria-hidden />
-                </div>
-                <h3 className="font-bold text-dark text-lg mb-2">{t(`atouts.${feat.title}.titre`)}</h3>
-                <p className="text-gray-500 text-sm leading-relaxed max-w-[240px]">{t(`atouts.${feat.title}.texte`)}</p>
-              </motion.div>
+        <section aria-labelledby="titre-protections">
+          <h2 id="titre-protections" className="font-heading font-bold text-dark text-2xl md:text-3xl mb-6 md:mb-8">{t("protections.titre")}</h2>
+          <ul className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-10">
+            {PROTECTIONS.map((cle) => (
+              <li key={cle} className="border-t-2 border-primary pt-4">
+                <h3 className="font-bold text-dark text-lg mb-1">{t(`protections.${cle}.titre`)}</h3>
+                <p className="text-gray-600 text-sm md:text-base leading-relaxed">{t(`protections.${cle}.texte`)}</p>
+              </li>
             ))}
-          </motion.div>
-          <motion.div className="mt-12 md:mt-16 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8" variants={containerVariants} initial="hidden" whileInView="show" viewport={{ once: true, margin: "-40px" }}>
-            {GARANTIES.map((garantie) => (
-              <motion.div key={garantie.title} variants={cardVariants} className="flex flex-col items-center text-center">
-                <div className={`w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-surface ring-1 shadow-xs flex items-center justify-center mb-4 md:mb-6 ${garantie.color}`}>
-                  <garantie.icon className="w-9 h-9 md:w-11 md:h-11" weight="duotone" aria-hidden />
-                </div>
-                <h3 className="font-bold text-dark text-lg mb-2">{t(`garanties.${garantie.title}.titre`)}</h3>
-                <p className="text-gray-500 text-sm leading-relaxed max-w-[240px]">{t(`garanties.${garantie.title}.texte`)}</p>
-              </motion.div>
-            ))}
-          </motion.div>
+          </ul>
         </section>
       </div>
 
