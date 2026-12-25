@@ -64,4 +64,5 @@ jobs:
           python-version: '3.12'
       - run: pip install "pip-audit>=2.10,<3"
       - name: pip-audit
-        run: pip-audit --requirement server/requirements.txt --progress-spinner off
+        # Fails on any advisory, except those accepted with a date in pip-audit-ignore.json.
+        run: node .github/scripts/pip-audit.mjs .github/security/pip-audit-ignore.json server/requirements.txt
