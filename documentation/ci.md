@@ -20,6 +20,8 @@ Chaque push sur une branche de travail lance un contrôle rapide (`push_branch.y
 
 Trivy échoue sur toute vulnérabilité HIGH ou CRITICAL **qui a un correctif disponible**, et sur tout secret HIGH ou CRITICAL embarqué dans l'image ; le rapport complet est dans le résumé du job.
 
+Une faille sans correctif et sans effet chez nous s'accepte jusqu'à une date, avec sa raison, dans `.github/security/npm-audit-ignore.json` ou `pip-audit-ignore.json`. Passé cette date, le job échoue de nouveau.
+
 gitleaks masque les valeurs dans les logs. Un faux positif vérifié s'ajoute à `.gitleaksignore` par son empreinte ; un vrai secret se révoque, puis se retire de l'historique.
 
 ## Après la fusion et la nuit

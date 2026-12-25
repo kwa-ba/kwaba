@@ -1,0 +1,8 @@
+[
+  {
+    "id": "GHSA-rr9w-vmjp-9cg9",
+    "package": "pillow",
+    "until": "2027-01-25",
+    "reason": "No patched Pillow yet (<= 13.0.0, the latest). Only ImageMath divisions and modulos crash, and neither our code nor our dependencies use ImageMath. Remove once Pillow publishes a fix."
+  }
+]
