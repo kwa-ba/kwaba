@@ -58,6 +58,8 @@ class Event:
     poster_url: str = ''
     # Colours, QR code and clothes (domain/style.py), empty until chosen
     style: dict = field(default_factory=dict)
+    # Private events: last day to answer, None for the usual one (domain/guests.py)
+    answers_until: datetime | None = None
     created_by_id: uuid.UUID | None = None
     id: uuid.UUID | None = None
     created_at: datetime | None = None

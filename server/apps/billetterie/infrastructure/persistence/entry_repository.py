@@ -12,7 +12,8 @@ from .entry_models import EntryDeviceModel, EntryModel, PassModel
 from .models import EventModel
 from .repositories import to_event
 
-PASS_FIELDS = ('event_id', 'moment_id', 'order_id', 'code', 'token', 'number', 'label', 'holder', 'places', 'cancelled')
+PASS_FIELDS = ('event_id', 'moment_id', 'order_id', 'household_id', 'code', 'token', 'number', 'label', 'holder', 'places',
+               'cancelled')
 DEVICE_FIELDS = ('event_id', 'token', 'number', 'person', 'label', 'status')
 ENTRY_FIELDS = ('event_id', 'moment_id', 'device_id', 'attempt', 'count', 'how', 'name', 'reason', 'at', 'undone_at')
 SEARCH_MAX = 20
@@ -22,7 +23,7 @@ def _people(entries) -> int:
     return entries.filter(undone_at=None).aggregate(n=Sum('count'))['n'] or 0
 
 
-def _to_pass(model: PassModel) -> Pass:
+def to_pass(model: PassModel) -> Pass:
     return Pass(id=model.pk, entered=_people(model.entries), **{name: getattr(model, name) for name in PASS_FIELDS})
 
 
@@ -50,22 +51,22 @@ class DjangoEntryRepository(EntryRepository):
         PassModel.objects.bulk_create(PassModel(**{name: getattr(p, name) for name in PASS_FIELDS}) for p in passes)
 
     def passes_of_order(self, order_id: uuid.UUID) -> list[Pass]:
-        return [_to_pass(m) for m in PassModel.objects.filter(order_id=order_id)]
+        return [to_pass(m) for m in PassModel.objects.filter(order_id=order_id)]
 
     def pass_of_link(self, token: str) -> Pass | None:
         model = PassModel.objects.filter(token=token).first()
-        return _to_pass(model) if model else None
+        return to_pass(model) if model else None
 
     def pass_to_enter(self, *, code: str | None = None, pass_id: uuid.UUID | None = None) -> Pass | None:
         # Two phones reading the same code wait for each other here
         found = PassModel.objects.select_for_update().filter(**({'code': code} if code else {'pk': pass_id})).first()
-        return _to_pass(found) if found else None
+        return to_pass(found) if found else None
 
     def search(self, moment_id: uuid.UUID, text: str) -> list[Pass]:
         found = PassModel.objects.filter(moment_id=moment_id, cancelled=False)
         for word in text.split():
             found = found.filter(Q(holder__icontains=word) | Q(number__icontains=word))
-        return [_to_pass(m) for m in found.order_by('holder', 'number')[:SEARCH_MAX]]
+        return [to_pass(m) for m in found.order_by('holder', 'number')[:SEARCH_MAX]]
 
     def cancel_passes(self, event_id: uuid.UUID) -> None:
         PassModel.objects.filter(event_id=event_id).update(cancelled=True)

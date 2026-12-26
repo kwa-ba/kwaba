@@ -42,6 +42,8 @@ class Pass:
     holder: str
     places: int
     order_id: uuid.UUID | None = None
+    # Invitation of a private event
+    household_id: uuid.UUID | None = None
     # In the QR code; `token` is in the link of the ticket: reading one never gives the other
     code: str = field(default_factory=lambda: secrets.token_urlsafe(24))
     token: str = field(default_factory=lambda: secrets.token_urlsafe(32))

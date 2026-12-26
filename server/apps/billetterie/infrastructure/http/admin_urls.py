@@ -2,6 +2,7 @@ from django.urls import path
 
 from .admin_views import EventAdminView, EventCancellationView, EventPosterView, EventPublicationView, EventsAdminView, EventStyleView
 from .entrance_admin import EntranceDeviceView, EntranceView
+from .guest_views import AnswerView, GuestFileView, GuestsView, HouseholdView, SentView
 from .ride_views import EventRidesView, RideReportView
 
 urlpatterns = [
@@ -16,6 +17,13 @@ urlpatterns = [
     path('events/<uuid:event_id>/entrance/', EntranceView.as_view(), name='admin-billetterie-entrance'),
     path('events/<uuid:event_id>/entrance/<uuid:device_id>/', EntranceDeviceView.as_view(),
          name='admin-billetterie-entrance-device'),
+    path('events/<uuid:event_id>/guests/', GuestsView.as_view(), name='admin-billetterie-guests'),
+    path('events/<uuid:event_id>/guests/file/', GuestFileView.as_view(), name='admin-billetterie-guest-file'),
+    path('events/<uuid:event_id>/guests/<uuid:household_id>/', HouseholdView.as_view(), name='admin-billetterie-household'),
+    path('events/<uuid:event_id>/guests/<uuid:household_id>/answer/', AnswerView.as_view(),
+         name='admin-billetterie-household-answer'),
+    path('events/<uuid:event_id>/guests/<uuid:household_id>/sent/', SentView.as_view(),
+         name='admin-billetterie-household-sent'),
     path('events/<uuid:event_id>/rides/', EventRidesView.as_view(), name='admin-billetterie-event-rides'),
     path('rides/<uuid:ride_id>/report/', RideReportView.as_view(), name='admin-billetterie-ride-report'),
 ]

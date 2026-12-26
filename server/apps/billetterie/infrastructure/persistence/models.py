@@ -20,6 +20,7 @@ class EventModel(models.Model):
     poster = models.ImageField(upload_to='billetterie/', blank=True)
     # Checked by domain/style.py
     style = models.JSONField(default=dict, blank=True)
+    answers_until = models.DateTimeField(null=True, blank=True)
     status = models.CharField(max_length=10, default=DRAFT, db_index=True,
                               choices=[(DRAFT, 'Brouillon'), (PUBLISHED, 'Publié'), (CANCELLED, 'Annulé')])
     cancelled_at = models.DateTimeField(null=True, blank=True)
