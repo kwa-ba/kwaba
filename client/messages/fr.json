@@ -3797,6 +3797,43 @@
     "ajouter": "Ajouter un billet {categorie}",
     "total": "{nombre, plural, one {# billet} other {# billets}} : {montant}",
     "venteBientot": "La vente ouvre bientôt.",
-    "termine": "Cet événement est terminé."
+    "termine": "Cet événement est terminé.",
+    "acheter": "Acheter, {montant}",
+    "garde": "Vos places seront gardées 15 minutes.",
+    "complet": "Complet",
+    "venteFermee": "La vente est fermée pour ce billet.",
+    "restant": "{nombre, plural, =0 {Il ne reste plus de billet dans cette catégorie.} one {Il ne reste qu’un billet disponible.} other {Il ne reste que # billets disponibles.}}",
+    "commande": {
+      "titre": "Votre commande",
+      "chargement": "Chargement de votre commande…",
+      "erreur": "Un problème est survenu. Vérifiez votre connexion, puis réessayez.",
+      "reessayer": "Réessayer",
+      "introuvable": "Cette commande n'existe plus.",
+      "autres": "Voir les événements",
+      "choisirAutre": "Choisir mes billets",
+      "gardees": "Places gardées encore",
+      "expiree": "Les 15 minutes sont passées : vos places ont été remises en vente.",
+      "liberee": "Vos places ont été rendues. Rien ne vous a été débité.",
+      "payee": "Votre commande est payée.",
+      "aRembourser": "Votre paiement n'a pas pu être accepté : il doit vous être remboursé.",
+      "champs": {
+        "name": "Votre nom",
+        "phone": "Votre téléphone",
+        "email": "Votre e-mail"
+      },
+      "faux": {
+        "name": "Indiquez votre nom.",
+        "phone": "Indiquez un numéro de téléphone valable.",
+        "email": "Indiquez une adresse e-mail valable."
+      },
+      "usage": "Ces informations servent à vous envoyer vos billets et à vous prévenir en cas de changement.",
+      "continuer": "Continuer",
+      "envoi": "Enregistrement…",
+      "enregistre": "Vos coordonnées sont enregistrées.",
+      "paiementBientot": "Le paiement n'est pas encore ouvert. Rien ne vous est débité.",
+      "ligne": "{nombre, plural, one {# billet} other {# billets}} à {prix}",
+      "total": "Total",
+      "abandonner": "Rendre mes places"
+    }
   }
 }

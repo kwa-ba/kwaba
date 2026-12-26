@@ -1,0 +1,120 @@
+"""An order: tickets of one category, their places held while the buyer pays (R2 to R4 of the specification)."""
+import re
+import secrets
+import uuid
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+
+from .entities import PUBLIC, PUBLISHED, Category, Event, Moment
+from .exceptions import OrderRefused
+
+HOLD = timedelta(minutes=15)
+# An unpaid order is kept long enough to recognise a late payment (R3)
+KEPT = timedelta(days=2)
+PENDING, PAID, RELEASED, REFUND_DUE = 'pending', 'paid', 'released', 'refund_due'
+STATUSES = (PENDING, PAID, RELEASED, REFUND_DUE)
+NAME_MAX, EMAIL_MAX = 80, 254
+
+# Reasons of a refusal, translated by the site
+CLOSED, SOLD_OUT, TOO_MANY, EXPIRED, ALREADY_PAID, WRONG_DETAILS = (
+    'closed', 'sold_out', 'too_many', 'expired', 'already_paid', 'wrong_details')
+
+
+@dataclass
+class Order:
+    event_id: uuid.UUID
+    category_id: uuid.UUID
+    quantity: int
+    # Price of one ticket when ordered: a later change never applies to it (R10)
+    unit_price: int
+    expires_at: datetime
+    # Secret of the link of the buyer, who has no account
+    token: str = field(default_factory=lambda: secrets.token_urlsafe(32))
+    status: str = PENDING
+    name: str = ''
+    phone: str = ''
+    email: str = ''
+    payment_reference: str = ''
+    paid_at: datetime | None = None
+    id: uuid.UUID | None = None
+
+    @property
+    def total(self) -> int:
+        return self.unit_price * self.quantity
+
+    def holds(self, now: datetime) -> bool:
+        """Its places are not for sale: paid, or still being paid."""
+        return self.status == PAID or self.status == PENDING and now < self.expires_at
+
+    @property
+    def has_details(self) -> bool:
+        return bool(self.name and self.phone and self.email)
+
+
+def find_category(event: Event, category_id: uuid.UUID) -> tuple[Moment, Category] | None:
+    return next(((m, c) for m in event.moments for c in m.categories if c.id == category_id), None)
+
+
+def remaining(category: Category, taken: int) -> int:
+    return max(0, category.quantity - taken)
+
+
+def _on_sale(event: Event, moment: Moment, now: datetime) -> bool:
+    return event.kind == PUBLIC and event.status == PUBLISHED and now < moment.ends_at
+
+
+def open_order(event: Event, category_id: uuid.UUID, quantity: int, taken: int, now: datetime) -> Order:
+    """`taken`: tickets of this category already sold or held, read under the lock of the event."""
+    found = find_category(event, category_id)
+    if found is None or not _on_sale(event, found[0], now):
+        raise OrderRefused(CLOSED)
+    category = found[1]
+    if not 1 <= quantity <= category.max_per_order:
+        raise OrderRefused(TOO_MANY, available=category.max_per_order)
+    left = remaining(category, taken)
+    if quantity > left:
+        raise OrderRefused(SOLD_OUT, available=left)
+    return Order(event_id=event.id, category_id=category.id, quantity=quantity, unit_price=category.price,
+                 expires_at=now + HOLD)
+
+
+def _phone(value: str) -> str:
+    digits = re.sub(r'[\s.\-()]', '', value)
+    return digits if re.fullmatch(r'\+[1-9]\d{7,14}', digits) else ''
+
+
+def set_details(order: Order, name: str, phone: str, email: str, now: datetime) -> None:
+    """Who buys: never extends the hold."""
+    if order.status == PAID:
+        raise OrderRefused(ALREADY_PAID)
+    if not order.holds(now):
+        raise OrderRefused(EXPIRED)
+    name, phone, email = ' '.join(name.split()), _phone(phone), email.strip().lower()
+    wrong = [field for field, ok in (
+        ('name', 2 <= len(name) <= NAME_MAX), ('phone', bool(phone)),
+        ('email', len(email) <= EMAIL_MAX and re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', email))) if not ok]
+    if wrong:
+        raise OrderRefused(WRONG_DETAILS, fields=wrong)
+    order.name, order.phone, order.email = name, phone, email
+
+
+def release(order: Order) -> None:
+    """The buyer gives the places back."""
+    if order.status == PENDING:
+        order.status = RELEASED
+
+
+def confirm(order: Order, event: Event, taken: int, reference: str, now: datetime) -> None:
+    """The payment provider confirms the payment; `taken` leaves this order out. Repeated: nothing changes (R4).
+    Paid too late: accepted if the places are still there, refunded otherwise (R3)."""
+    if order.status in (PAID, REFUND_DUE):
+        return
+    found = find_category(event, order.category_id)
+    accepted = found and _on_sale(event, found[0], now) and (
+        order.holds(now) or order.quantity <= remaining(found[1], taken))
+    order.status = PAID if accepted else REFUND_DUE
+    order.paid_at, order.payment_reference = now, reference
+
+
+def cancel_with_event(order: Order) -> None:
+    order.status = {PAID: REFUND_DUE, PENDING: RELEASED}.get(order.status, order.status)

@@ -4,6 +4,7 @@ from collections.abc import Callable
 from datetime import datetime
 
 from apps.billetterie.domain.entities import Event
+from apps.billetterie.domain.orders import Order
 from apps.billetterie.domain.rides import Ride
 
 
@@ -37,6 +38,30 @@ class RideRepository(ABC):
     @abstractmethod
     def change(self, ride_id: uuid.UUID, action: Callable[[Event, Ride, list[Ride]], None]) -> Ride | None:
         """Applies `action` to the ride and to its journey, with the event locked; None if it does not exist."""
+
+
+class OrderRepository(ABC):
+    """`taken` counts the tickets sold or held at `now`. The event is locked: two orders never count together."""
+
+    @abstractmethod
+    def open(self, category_id: uuid.UUID, now: datetime, create: Callable[[Event, int], Order]) -> Order | None:
+        """None if the category does not exist."""
+
+    @abstractmethod
+    def get(self, token: str) -> Order | None: ...
+
+    @abstractmethod
+    def change(self, token: str, now: datetime, action: Callable[[Order, Event, int], None]) -> Order | None:
+        """`action` gets what the other orders take."""
+
+    @abstractmethod
+    def taken(self, category_ids: list[uuid.UUID], now: datetime) -> dict[uuid.UUID, int]: ...
+
+    @abstractmethod
+    def cancel_of_event(self, event_id: uuid.UUID, action: Callable[[Order], None]) -> None: ...
+
+    @abstractmethod
+    def purge(self, before: datetime) -> int: ...
 
 
 class Clock(ABC):

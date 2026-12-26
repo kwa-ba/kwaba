@@ -3,10 +3,10 @@ import uuid
 from datetime import datetime
 
 from apps.billetterie.domain.rides import Ride
-from apps.billetterie.infrastructure.container import ride_service
+from apps.billetterie.infrastructure.container import order_service, ride_service
 from config.site import module_actif
 
-__all__ = ['add_ride', 'is_active']
+__all__ = ['add_ride', 'is_active', 'passe']
 
 
 def is_active() -> bool:
@@ -20,3 +20,8 @@ def add_ride(*, event_id: uuid.UUID, journey_id: uuid.UUID, direction: str, prov
                                    booking_id=booking_id, starts_at=starts_at, price=price,
                                    driver_share=driver_share))
     return ride.id if ride else None
+
+
+def passe() -> dict:
+    """Regular pass of the worker: erases the old unpaid orders."""
+    return {'commandes_billetterie_effacees': order_service().purge()}

@@ -365,6 +365,8 @@ ASSISTANCE_TELEPHONES = [n.strip() for n in os.getenv('ASSISTANCE_TELEPHONES', '
 MODULES = {nom: _env_bool(f'MODULE_{nom.upper()}', 'False') for nom in (
     'experiences', 'together', 'give', 'concierge', 'location_sans_chauffeur', 'paiements_non_ouverts', 'assistant_hote',
     'evasion', 'etablissements', 'billetterie',
+    # Orders of the ticketing: opened only once the payment works, the pages can be shown before
+    'billetterie_vente',
 )}
 
 # Legal notices expected after registration (empty: "to be completed" on the site). The RCCM and NIF

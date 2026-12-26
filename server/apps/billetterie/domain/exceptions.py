@@ -8,3 +8,12 @@ class EventRefused(Exception):
 
 class TransitionRefused(Exception):
     """The event cannot go to this status from its current one."""
+
+
+class OrderRefused(Exception):
+    """An order cannot go on; `code` is translated by the site, `details` go with it."""
+
+    def __init__(self, code: str, **details):
+        super().__init__(code)
+        self.code = code
+        self.details = details

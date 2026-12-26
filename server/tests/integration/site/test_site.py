@@ -24,6 +24,7 @@ def test_reglages_du_lancement(lancement):
         'experiences': False, 'together': False, 'give': False, 'concierge': False,
         'location_sans_chauffeur': False, 'paiements_non_ouverts': False, 'assistant_hote': False,
         'evasion': False, 'etablissements': False, 'billetterie': False,
+        'billetterie_vente': False,
     }
     assert 'evasion_zones' not in reglages
     # Numbers not assigned yet: empty, the site shows "to be completed"

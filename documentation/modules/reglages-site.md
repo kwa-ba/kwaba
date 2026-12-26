@@ -18,6 +18,7 @@ Aucun déploiement de code n'est nécessaire. Le site lit ces réglages sur `GET
 | `MODULE_EVASION` | [Collection « Bord de mer »](evasion.md) ; ses zones s'ouvrent dans le back-office (ADR-050) | masquée |
 | `MODULE_ETABLISSEMENTS` | [Espace établissement](etablissements.md) (`/pro`) : équipe, tableau de bord et réception des hôtels | masqué |
 | `MODULE_BILLETTERIE` | [Billetterie](billetterie.md) : événements publics (`/evenements`) et back-office | masqué |
+| `MODULE_BILLETTERIE_VENTE` | Commandes de billets ; à ouvrir seulement quand le paiement fonctionne | fermé |
 
 `True` affiche le module, toute autre valeur (ou l'absence de la variable) le masque.
 
