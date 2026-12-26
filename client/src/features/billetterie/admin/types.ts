@@ -26,3 +26,19 @@ export interface AdminEvent {
   cancellation_reason: string;
   moments: AdminMoment[];
 }
+
+export interface EntranceDevice {
+  id: string;
+  label: string;
+  person: string;
+  /** Shown on the phone: compared before accepting it. */
+  number: string;
+  status: "waiting" | "authorized" | "revoked";
+}
+
+export interface Entrance {
+  link: string;
+  manager_code: string;
+  moments: { id: string; name: string; entered: number; expected: number }[];
+  devices: EntranceDevice[];
+}

@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from .entities import PUBLIC, PUBLISHED, Category, Event, Moment
+from .entry import Pass
 from .exceptions import OrderRefused
 
 HOLD = timedelta(minutes=15)
@@ -14,6 +15,8 @@ KEPT = timedelta(days=2)
 PENDING, PAID, RELEASED, REFUND_DUE = 'pending', 'paid', 'released', 'refund_due'
 STATUSES = (PENDING, PAID, RELEASED, REFUND_DUE)
 NAME_MAX, EMAIL_MAX = 80, 254
+# Reference of an order with nothing to pay
+FREE = 'free'
 
 # Reasons of a refusal, translated by the site
 CLOSED, SOLD_OUT, TOO_MANY, EXPIRED, ALREADY_PAID, WRONG_DETAILS = (
@@ -114,6 +117,13 @@ def confirm(order: Order, event: Event, taken: int, reference: str, now: datetim
         order.holds(now) or order.quantity <= remaining(found[1], taken))
     order.status = PAID if accepted else REFUND_DUE
     order.paid_at, order.payment_reference = now, reference
+
+
+def passes(order: Order, event: Event) -> list[Pass]:
+    """One pass by ticket. The buyer names the holder; the link of a ticket can be given to someone else."""
+    moment, category = find_category(event, order.category_id)
+    return [Pass(event_id=event.id, moment_id=moment.id, order_id=order.id, label=category.name, holder=order.name,
+                 places=category.places) for _ in range(order.quantity)]
 
 
 def cancel_with_event(order: Order) -> None:

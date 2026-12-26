@@ -1,0 +1,107 @@
+import uuid
+from collections.abc import Iterable
+
+from django.db import transaction
+from django.db.models import Q, Sum
+
+from apps.billetterie.application.ports import EntryRepository
+from apps.billetterie.domain.entities import Event
+from apps.billetterie.domain.entry import EXCEPTION, Device, Entry, Pass
+
+from .entry_models import EntryDeviceModel, EntryModel, PassModel
+from .models import EventModel
+from .repositories import to_event
+
+PASS_FIELDS = ('event_id', 'moment_id', 'order_id', 'code', 'token', 'number', 'label', 'holder', 'places', 'cancelled')
+DEVICE_FIELDS = ('event_id', 'token', 'number', 'person', 'label', 'status')
+ENTRY_FIELDS = ('event_id', 'moment_id', 'device_id', 'attempt', 'count', 'how', 'name', 'reason', 'at', 'undone_at')
+SEARCH_MAX = 20
+
+
+def _people(entries) -> int:
+    return entries.filter(undone_at=None).aggregate(n=Sum('count'))['n'] or 0
+
+
+def _to_pass(model: PassModel) -> Pass:
+    return Pass(id=model.pk, entered=_people(model.entries), **{name: getattr(model, name) for name in PASS_FIELDS})
+
+
+def _to_device(model: EntryDeviceModel) -> Device:
+    return Device(id=model.pk, **{name: getattr(model, name) for name in DEVICE_FIELDS})
+
+
+def _to_entry(model: EntryModel) -> Entry:
+    return Entry(id=model.pk, pass_id=model.ticket_id, **{name: getattr(model, name) for name in ENTRY_FIELDS})
+
+
+class DjangoEntryRepository(EntryRepository):
+    def atomic(self):
+        return transaction.atomic()
+
+    def event_of_link(self, link: str) -> Event | None:
+        model = EventModel.objects.filter(entry_link=link).first()
+        return to_event(model) if model else None
+
+    def event(self, event_id: uuid.UUID, *, lock: bool = False) -> Event:
+        events = EventModel.objects.select_for_update() if lock else EventModel.objects
+        return to_event(events.get(pk=event_id))
+
+    def add_passes(self, passes: Iterable[Pass]) -> None:
+        PassModel.objects.bulk_create(PassModel(**{name: getattr(p, name) for name in PASS_FIELDS}) for p in passes)
+
+    def passes_of_order(self, order_id: uuid.UUID) -> list[Pass]:
+        return [_to_pass(m) for m in PassModel.objects.filter(order_id=order_id)]
+
+    def pass_of_link(self, token: str) -> Pass | None:
+        model = PassModel.objects.filter(token=token).first()
+        return _to_pass(model) if model else None
+
+    def pass_to_enter(self, *, code: str | None = None, pass_id: uuid.UUID | None = None) -> Pass | None:
+        # Two phones reading the same code wait for each other here
+        found = PassModel.objects.select_for_update().filter(**({'code': code} if code else {'pk': pass_id})).first()
+        return _to_pass(found) if found else None
+
+    def search(self, moment_id: uuid.UUID, text: str) -> list[Pass]:
+        found = PassModel.objects.filter(moment_id=moment_id, cancelled=False)
+        for word in text.split():
+            found = found.filter(Q(holder__icontains=word) | Q(number__icontains=word))
+        return [_to_pass(m) for m in found.order_by('holder', 'number')[:SEARCH_MAX]]
+
+    def cancel_passes(self, event_id: uuid.UUID) -> None:
+        PassModel.objects.filter(event_id=event_id).update(cancelled=True)
+
+    def device(self, token: str) -> Device | None:
+        model = EntryDeviceModel.objects.filter(token=token).first()
+        return _to_device(model) if model else None
+
+    def devices(self, event_id: uuid.UUID) -> list[Device]:
+        return [_to_device(m) for m in EntryDeviceModel.objects.filter(event_id=event_id)]
+
+    def add_device(self, device: Device) -> Device:
+        return _to_device(EntryDeviceModel.objects.create(**{name: getattr(device, name) for name in DEVICE_FIELDS}))
+
+    def set_device_status(self, event_id: uuid.UUID, device_id: uuid.UUID, status: str) -> bool:
+        return bool(EntryDeviceModel.objects.filter(event_id=event_id, pk=device_id).update(status=status))
+
+    def entry_of_attempt(self, attempt: uuid.UUID) -> Entry | None:
+        model = EntryModel.objects.filter(attempt=attempt).first()
+        return _to_entry(model) if model else None
+
+    def add_entry(self, entry: Entry) -> Entry:
+        return _to_entry(EntryModel.objects.create(ticket_id=entry.pass_id,
+                                                   **{name: getattr(entry, name) for name in ENTRY_FIELDS}))
+
+    def undo(self, event_id: uuid.UUID, entry_id: uuid.UUID, at) -> bool:
+        return bool(EntryModel.objects.filter(event_id=event_id, pk=entry_id, undone_at=None).update(undone_at=at))
+
+    def last_entries(self, pass_id: uuid.UUID) -> list[tuple[Entry, str]]:
+        found = EntryModel.objects.filter(ticket_id=pass_id, undone_at=None).select_related('device')
+        return [(_to_entry(m), m.device.label) for m in found]
+
+    def exceptions(self, moment_id: uuid.UUID) -> int:
+        return _people(EntryModel.objects.filter(moment_id=moment_id, how=EXCEPTION))
+
+    def counts(self, moment_id: uuid.UUID) -> tuple[int, int]:
+        entered = _people(EntryModel.objects.filter(moment_id=moment_id))
+        places = PassModel.objects.filter(moment_id=moment_id, cancelled=False).aggregate(n=Sum('places'))['n'] or 0
+        return entered, max(0, places - (entered - self.exceptions(moment_id)))

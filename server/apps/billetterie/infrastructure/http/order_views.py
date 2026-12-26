@@ -6,7 +6,7 @@ from rest_framework.response import Response
 from apps.billetterie.domain import orders
 from apps.billetterie.domain.exceptions import OrderRefused
 from apps.billetterie.domain.orders import Order
-from apps.billetterie.infrastructure.container import event_service, order_service
+from apps.billetterie.infrastructure.container import entry_service, event_service, order_service
 from config.site import exiger_module
 from shared.backoffice_kit.views import introuvable
 from shared.securite.limites import limite_ip
@@ -36,6 +36,8 @@ def order_json(order: Order) -> dict:
         # The clock of the phone may be wrong: the countdown starts from here
         'seconds_left': max(0, int((order.expires_at - now).total_seconds())) if state == orders.PENDING else 0,
         'quantity': order.quantity, 'unit_price': order.unit_price, 'total': order.total,
+        'tickets': [{'token': p.token, 'number': p.number} for p in entry_service().tickets_of(order.id)]
+        if order.status == orders.PAID else [],
         'has_details': order.has_details, 'category': {'name': category.name, 'places': category.places},
         'event': {'id': event.id, 'title': event.title, 'starts_at': moment.starts_at, 'place': moment.place},
     }

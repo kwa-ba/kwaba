@@ -1,0 +1,38 @@
+"use client";
+
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useDebounced } from "@/lib/useAdminList";
+import { searchPasses } from "./api";
+import type { PassView } from "./types";
+import { field, Problem, problemText } from "./ui";
+
+export default function NameSearch({ token, momentId, onChoose }: { token: string; momentId: string; onChoose: (found: PassView) => void }) {
+  const [text, setText] = useState("");
+  const query = useDebounced(text.trim());
+  const { data, isFetching, error } = useQuery({
+    queryKey: ["entree", token, "recherche", momentId, query], queryFn: () => searchPasses(token, momentId, query), enabled: query.length >= 2, gcTime: 0,
+  });
+  return (
+    <div className="space-y-3">
+      <label className="block space-y-1.5">
+        <span className="font-semibold text-dark">Nom ou numéro du billet</span>
+        <input type="search" autoFocus autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} className={field} />
+      </label>
+      <p className="text-sm text-muted">Avant de faire entrer : demandez la fin du numéro du billet, ou qui l&apos;a acheté.</p>
+      {error && <Problem>{problemText(error)}</Problem>}
+      {data && !isFetching && data.length === 0 && <p role="status" className="rounded-2xl bg-surface border border-gray-200 p-4">Aucun billet à ce nom.</p>}
+      <ul className="space-y-2">
+        {data?.map((found) => (
+          <li key={found.id}>
+            <button type="button" onClick={() => onChoose(found)} className="w-full text-left rounded-2xl bg-surface border border-gray-200 p-4 hover:border-primary">
+              <span className="block font-bold text-lg text-dark">{found.holder}</span>
+              <span className="block text-muted">{found.label} · {found.number}</span>
+              <span className={found.left ? "font-semibold text-green-700" : "font-semibold text-red-700"}>{found.left ? `${found.left} sur ${found.places} à entrer` : "Déjà entré"}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

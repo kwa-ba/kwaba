@@ -1,9 +1,11 @@
 import uuid
 from abc import ABC, abstractmethod
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
+from contextlib import AbstractContextManager
 from datetime import datetime
 
 from apps.billetterie.domain.entities import Event
+from apps.billetterie.domain.entry import Device, Entry, Pass
 from apps.billetterie.domain.orders import Order
 from apps.billetterie.domain.rides import Ride
 
@@ -66,6 +68,70 @@ class OrderRepository(ABC):
 
     @abstractmethod
     def purge(self, before: datetime) -> int: ...
+
+
+class EntryRepository(ABC):
+    """Tickets, phones of the reception and entries."""
+
+    @abstractmethod
+    def atomic(self) -> AbstractContextManager: ...
+
+    @abstractmethod
+    def event_of_link(self, link: str) -> Event | None: ...
+
+    @abstractmethod
+    def event(self, event_id: uuid.UUID, *, lock: bool = False) -> Event: ...
+
+    @abstractmethod
+    def add_passes(self, passes: Iterable[Pass]) -> None: ...
+
+    @abstractmethod
+    def passes_of_order(self, order_id: uuid.UUID) -> list[Pass]: ...
+
+    @abstractmethod
+    def pass_of_link(self, token: str) -> Pass | None: ...
+
+    @abstractmethod
+    def pass_to_enter(self, *, code: str | None = None, pass_id: uuid.UUID | None = None) -> Pass | None:
+        """Locked until the end of the transaction."""
+
+    @abstractmethod
+    def search(self, moment_id: uuid.UUID, text: str) -> list[Pass]: ...
+
+    @abstractmethod
+    def cancel_passes(self, event_id: uuid.UUID) -> None: ...
+
+    @abstractmethod
+    def device(self, token: str) -> Device | None: ...
+
+    @abstractmethod
+    def devices(self, event_id: uuid.UUID) -> list[Device]: ...
+
+    @abstractmethod
+    def add_device(self, device: Device) -> Device: ...
+
+    @abstractmethod
+    def set_device_status(self, event_id: uuid.UUID, device_id: uuid.UUID, status: str) -> bool: ...
+
+    @abstractmethod
+    def entry_of_attempt(self, attempt: uuid.UUID) -> Entry | None: ...
+
+    @abstractmethod
+    def add_entry(self, entry: Entry) -> Entry: ...
+
+    @abstractmethod
+    def undo(self, event_id: uuid.UUID, entry_id: uuid.UUID, at: datetime) -> bool: ...
+
+    @abstractmethod
+    def last_entries(self, pass_id: uuid.UUID) -> list[tuple[Entry, str]]:
+        """With the name of the phone."""
+
+    @abstractmethod
+    def exceptions(self, moment_id: uuid.UUID) -> int: ...
+
+    @abstractmethod
+    def counts(self, moment_id: uuid.UUID) -> tuple[int, int]:
+        """People in, people expected."""
 
 
 class Clock(ABC):

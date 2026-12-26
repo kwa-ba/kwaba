@@ -14,7 +14,7 @@ const PROTECTED_SUBPATHS = ["/transfert", "/together", "/location"];
 const GUEST_ONLY = ["/login", "/register"];
 // Internal spaces served outside the language routes (app/backoffice, app/agent), and the return of a payment to the
 // mobile app (app/retour-app, ADR-041)
-const SANS_LANGUE = ["/backoffice", "/agent", "/retour-app"];
+const SANS_LANGUE = ["/backoffice", "/agent", "/retour-app", "/entree"];
 
 // Language: /en prefix, otherwise NEXT_LOCALE cookie, otherwise browser language (first visit)
 const intl = createIntlMiddleware(routing);
@@ -116,8 +116,9 @@ export default async function middleware(req: NextRequest) {
     return avecCsp(NextResponse.next({ request: { headers } }), csp);
   }
 
-  // Return of a payment to the mobile app: no session in the app's browser, no language
-  if (chemin.startsWith("/retour-app/")) {
+  // Return of a payment to the mobile app: no session in the app's browser, no language. Reception of an event: opened
+  // by a secret link, without an account
+  if (chemin.startsWith("/retour-app/") || chemin.startsWith("/entree/")) {
     return avecCsp(NextResponse.next({ request: { headers } }), csp);
   }
 

@@ -1,14 +1,17 @@
 """Orders of the buyers: places held, details, release, payment confirmed."""
 import uuid
+from datetime import datetime
 
-from apps.billetterie.application.ports import Clock, OrderRepository
+from apps.billetterie.application.ports import Clock, EntryRepository, OrderRepository
 from apps.billetterie.domain import orders
+from apps.billetterie.domain.entities import Event
 from apps.billetterie.domain.orders import Order
 
 
 class OrderService:
-    def __init__(self, orders: OrderRepository, clock: Clock):
+    def __init__(self, orders: OrderRepository, entries: EntryRepository, clock: Clock):
         self.orders = orders
+        self.entries = entries
         self.clock = clock
 
     def open(self, category_id: uuid.UUID, quantity: int) -> Order | None:
@@ -21,8 +24,13 @@ class OrderService:
 
     def set_details(self, token: str, name: str, phone: str, email: str) -> Order | None:
         now = self.clock.now()
-        return self.orders.change(token, now,
-                                  lambda order, event, taken: orders.set_details(order, name, phone, email, now))
+
+        def change(order: Order, event: Event, taken: int) -> None:
+            orders.set_details(order, name, phone, email, now)
+            if order.total == 0:
+                self._confirm(order, event, taken, orders.FREE, now)
+
+        return self.orders.change(token, now, change)
 
     def release(self, token: str) -> Order | None:
         return self.orders.change(token, self.clock.now(), lambda order, event, taken: orders.release(order))
@@ -30,7 +38,14 @@ class OrderService:
     def confirm(self, token: str, reference: str) -> Order | None:
         now = self.clock.now()
         return self.orders.change(token, now,
-                                  lambda order, event, taken: orders.confirm(order, event, taken, reference, now))
+                                  lambda order, event, taken: self._confirm(order, event, taken, reference, now))
+
+    def _confirm(self, order: Order, event: Event, taken: int, reference: str, now: datetime) -> None:
+        """The tickets are created once, in the transaction that marks the order as paid."""
+        before = order.status
+        orders.confirm(order, event, taken, reference, now)
+        if order.status == orders.PAID and before != orders.PAID:
+            self.entries.add_passes(orders.passes(order, event))
 
     def taken(self, category_ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
         """Tickets sold or held now, by category."""
