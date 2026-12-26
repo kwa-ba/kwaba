@@ -1,0 +1,40 @@
+import uuid
+from abc import ABC, abstractmethod
+from collections.abc import Callable
+from datetime import datetime
+
+from apps.billetterie.domain.entities import Event
+from apps.billetterie.domain.rides import Ride
+
+
+class EventRepository(ABC):
+    @abstractmethod
+    def get(self, event_id: uuid.UUID) -> Event | None: ...
+
+    @abstractmethod
+    def add(self, event: Event) -> Event: ...
+
+    @abstractmethod
+    def change(self, event_id: uuid.UUID, action: Callable[[Event], None]) -> Event | None:
+        """Applies `action` to the event under a lock, then saves it; None if it does not exist."""
+
+
+class RideRepository(ABC):
+    @abstractmethod
+    def of_event(self, event_id: uuid.UUID) -> list[Ride]: ...
+
+    @abstractmethod
+    def save_all(self, rides: list[Ride]) -> None: ...
+
+    @abstractmethod
+    def add(self, ride: Ride, check: Callable[[Event], None]) -> Ride | None:
+        """Adds the ride if `check` accepts its event, read under a lock; None if the event does not exist."""
+
+    @abstractmethod
+    def change(self, ride_id: uuid.UUID, action: Callable[[Event, Ride, list[Ride]], None]) -> Ride | None:
+        """Applies `action` to the ride and to its journey, with the event locked; None if it does not exist."""
+
+
+class Clock(ABC):
+    @abstractmethod
+    def now(self) -> datetime: ...

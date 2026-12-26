@@ -50,6 +50,7 @@ urlpatterns = [
     path('api/v1/admin/legal/', include('apps.legal.admin_urls')),
     path('api/v1/admin/experiences/', include('apps.experiences.admin_urls')),
     path('api/v1/admin/evasion/', include('apps.evasion.infrastructure.http.admin_urls')),
+    path('api/v1/admin/billetterie/', include('apps.billetterie.infrastructure.http.admin_urls')),
     path('api/v1/admin/', include('apps.hebergements.admin_urls')),
     path('api/v1/admin/', include('apps.reservations.admin_urls')),
     path('api/v1/admin/', include('apps.avis.admin_urls')),

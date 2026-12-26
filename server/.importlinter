@@ -10,6 +10,7 @@ modules =
     apps.agenda
     apps.avis
     apps.backoffice
+    apps.billetterie
     apps.concierge
     apps.contrats
     apps.documents
@@ -43,6 +44,7 @@ forbidden_modules =
     apps.agenda
     apps.avis
     apps.backoffice
+    apps.billetterie
     apps.concierge
     apps.contrats
     apps.documents
@@ -72,6 +74,7 @@ source_modules =
     apps.agenda
     apps.avis
     apps.backoffice
+    apps.billetterie
     apps.concierge
     apps.contrats
     apps.documents
@@ -114,6 +117,16 @@ name = Module evasion : le domaine et l'application ne dépendent pas de l'infra
 type = layers
 containers =
     apps.evasion
+layers =
+    infrastructure
+    application
+    domain
+
+[importlinter:contract:billetterie-couches]
+name = Module billetterie : le domaine et l'application ne dépendent pas de l'infrastructure (ADR-068)
+type = layers
+containers =
+    apps.billetterie
 layers =
     infrastructure
     application

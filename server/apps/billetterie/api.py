@@ -1,0 +1,22 @@
+"""Interface of the ticketing module (ADR-068): public and private events, hidden while MODULE_BILLETTERIE is off."""
+import uuid
+from datetime import datetime
+
+from apps.billetterie.domain.rides import Ride
+from apps.billetterie.infrastructure.container import ride_service
+from config.site import module_actif
+
+__all__ = ['add_ride', 'is_active']
+
+
+def is_active() -> bool:
+    return module_actif('billetterie')
+
+
+def add_ride(*, event_id: uuid.UUID, journey_id: uuid.UUID, direction: str, provider: str, booking_id: uuid.UUID,
+             starts_at: datetime, price: int, driver_share: int) -> uuid.UUID | None:
+    """Links a paid booking of the transfers or rentals module to an event; None if the event does not exist."""
+    ride = ride_service().add(Ride(event_id=event_id, journey_id=journey_id, direction=direction, provider=provider,
+                                   booking_id=booking_id, starts_at=starts_at, price=price,
+                                   driver_share=driver_share))
+    return ride.id if ride else None

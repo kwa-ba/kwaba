@@ -27,6 +27,8 @@ DECISIONS = {
     'avis.AvisModel.auteur_id': 'kept: the review stays, shown under "Compte supprimé"',
     'avis.ReviewReportModel.dismissed_by_id': STAFF,
     'avis.ReviewReportModel.reporter_id': 'kept: moderation record',
+    'billetterie.EventModel.created_by_id': STAFF,
+    'billetterie.RideModel.settled_by_id': STAFF,
     'concierge.ConversationModel.utilisateur_id': ERASED,
     'contrats.ContratModel.cree_par_id': STAFF,
     'contrats.ContratModel.hote_id': 'kept: signed contract, kept as proof',

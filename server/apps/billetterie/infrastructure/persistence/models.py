@@ -1,0 +1,54 @@
+"""Events and moments (ADR-068)."""
+import uuid
+
+from django.db import models
+
+from apps.billetterie.domain.entities import CANCELLED, DRAFT, PRIVATE, PUBLIC, PUBLISHED
+
+
+class EventModel(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    kind = models.CharField(max_length=10, choices=[(PUBLIC, 'Public'), (PRIVATE, 'Privé')])
+    title = models.CharField(max_length=120)
+    description = models.TextField(blank=True, default='')
+    status = models.CharField(max_length=10, default=DRAFT, db_index=True,
+                              choices=[(DRAFT, 'Brouillon'), (PUBLISHED, 'Publié'), (CANCELLED, 'Annulé')])
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+    cancellation_reason = models.TextField(blank=True, default='')
+    force_majeure = models.BooleanField(default=False)
+    # Account of the users module
+    created_by_id = models.UUIDField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        app_label = 'billetterie'
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return self.title
+
+
+class EventMomentModel(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    event = models.ForeignKey(EventModel, on_delete=models.CASCADE, related_name='moments')
+    name = models.CharField(max_length=60)
+    starts_at = models.DateTimeField()
+    ends_at = models.DateTimeField()
+    place = models.CharField(max_length=200)
+    capacity = models.PositiveIntegerField()
+    reserve = models.PositiveIntegerField(default=0)
+    entry_control = models.BooleanField(default=True)
+
+    class Meta:
+        app_label = 'billetterie'
+        ordering = ['starts_at', 'name']
+        constraints = [
+            models.CheckConstraint(condition=models.Q(ends_at__gt=models.F('starts_at')),
+                                   name='billetterie_moment_ends_after_start'),
+            models.CheckConstraint(condition=models.Q(reserve__lt=models.F('capacity')),
+                                   name='billetterie_moment_reserve_below_capacity'),
+        ]
+
+    def __str__(self):
+        return self.name
