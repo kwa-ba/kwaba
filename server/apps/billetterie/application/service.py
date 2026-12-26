@@ -21,7 +21,7 @@ class EventService:
     def get_public(self, event_id: uuid.UUID) -> Event | None:
         return self.events.get_public(event_id)
 
-    def create(self, data: dict, author_id: uuid.UUID) -> Event:
+    def create(self, data: dict, author_id: uuid.UUID | None) -> Event:
         event = Event(created_by_id=author_id, **{k: v for k, v in data.items() if k in EDITABLE})
         rules.check(event)
         return self.events.add(event)

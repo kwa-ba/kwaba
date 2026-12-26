@@ -19,6 +19,7 @@ const COLUMNS: { title: string; links: { href: string; label?: string; nom?: str
     title: "decouvrir",
     links: [
       { href: "/recherche", label: "hebergements" },
+      { href: "/evenements", label: "evenements" },
       { href: "/decouvrir", label: "experiences" },
       { href: "/recherche?sort=note", label: "mieuxNotes" },
       { href: "/transfert", label: "transfert" },

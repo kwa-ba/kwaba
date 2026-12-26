@@ -1,7 +1,7 @@
 "use client";
 
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
-import { Search, Menu, ArrowRight, LogIn, UserPlus, MessageCircle, Heart, CalendarCheck, User, LogOut, Home, ShieldCheck, Plane, Car, Users, Sparkles, HandHeart, ClipboardCheck, ChevronDown, UserRound, Handshake } from "lucide-react";
+import { Search, Menu, ArrowRight, LogIn, UserPlus, MessageCircle, Heart, CalendarCheck, User, LogOut, Home, ShieldCheck, Plane, Car, Users, Sparkles, HandHeart, ClipboardCheck, ChevronDown, UserRound, Handshake, Ticket } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSession, signOut } from "next-auth/react";
 import { compterNonLus } from "@/features/messaging";
@@ -23,6 +23,7 @@ const UNREAD_POLL_INTERVAL_MS = 10_000;
 // Links of the full bar (from 1280 px); every page is also in the menu (below 1280 px) and in the footer
 const NAV_LINKS = [
   { href: "/recherche", label: "hebergements" },
+  { href: "/evenements", label: "evenements" },
   { href: "/decouvrir", label: "experiences" },
   { href: "/transfert", label: "transferts" },
   { href: "/together", label: "together" },
@@ -356,6 +357,7 @@ export default function Navbar() {
           {liensMobile([
             { href: "/", label: t("accueil"), icon: Home },
             { href: "/recherche", label: t("hebergements"), icon: Search },
+            { href: "/evenements", label: t("evenements"), icon: Ticket },
             { href: "/decouvrir", label: t("experiences"), icon: ArrowRight },
             { href: "/transfert", label: t("transfertAeroport"), icon: Plane },
             { href: "/location", label: t("location"), icon: Car },

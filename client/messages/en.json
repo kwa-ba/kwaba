@@ -56,6 +56,10 @@
       "devenirPartenaire": {
         "titre": "Become a partner: car or driver",
         "description": "List your car for rentals or airport transfers, or become a Kwa-Ba partner driver in Togo. Sign up online, checked by the team."
+      },
+      "evenements": {
+        "titre": "Events in Togo: concerts, parties and festivals",
+        "description": "The next concerts, parties, festivals and conferences in Togo, with their tickets, on Kwa-Ba."
       }
     },
     "titreAccueil": "Kwa-Ba · Verified places to stay in Lomé and across Togo"
@@ -167,7 +171,8 @@
     "espaceProprietaire": "My car owner space",
     "espaceProprietaireTexte": "My vehicles, rentals and earnings",
     "espaceChauffeur": "My driver space",
-    "espaceChauffeurTexte": "My missions, record and earnings"
+    "espaceChauffeurTexte": "My missions, record and earnings",
+    "evenements": "Events"
   },
   "logo": {
     "accueil": "Kwa-Ba, home"
@@ -197,7 +202,8 @@
       "location": "Car hire",
       "preparerTogo": "Prepare your trip to Togo",
       "logementsTogo": "Places to stay in Togo",
-      "devenirPartenaire": "Become a partner"
+      "devenirPartenaire": "Become a partner",
+      "evenements": "Events"
     },
     "legal": {
       "mentions": "Legal notice",
@@ -3774,5 +3780,23 @@
       "text": "Your listing waits for a Kwa-Ba agent's visit: book or check its time. It will be visible to travellers after this visit.",
       "action": "See the visit"
     }
+  },
+  "evenements": {
+    "titre": "Events",
+    "intro": "Concerts, parties and festivals near you.",
+    "aucun": "No event announced yet.",
+    "tous": "All events",
+    "quand": "{date}, {heure}",
+    "des": "From {prix}",
+    "gratuit": "Free",
+    "choisir": "Choose your tickets",
+    "moment": "Moment",
+    "categorie": "Category",
+    "personnes": "For {nombre} people",
+    "retirer": "Remove a {categorie} ticket",
+    "ajouter": "Add a {categorie} ticket",
+    "total": "{nombre, plural, one {# ticket} other {# tickets}}: {montant}",
+    "venteBientot": "Sales open soon.",
+    "termine": "This event is over."
   }
 }

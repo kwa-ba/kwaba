@@ -2,7 +2,7 @@
 Kwa-Ba Billetterie : un module `billetterie` masquable, commun aux événements publics et privés
 
 # Status:
-Proposé (26 décembre 2026). Socle seulement : ni vente, ni invitation, ni écran.
+Proposé (26 décembre 2026). Ni vente, ni invitation : les associés doivent encore choisir le périmètre et le calendrier.
 
 # Contexte :
 Le cahier des charges de la billetterie (projet de version 2) prévoit des événements publics, avec des billets, et des événements privés, avec des invitations. Les associés doivent encore choisir le périmètre et le calendrier. Les deux types partagent l'événement, ses moments, sa capacité, puis le contrôle à l'entrée.
@@ -21,7 +21,7 @@ Nous proposons l'option 2.
 - **Moment** : nom, dates, lieu, capacité, réserve, contrôle à l'entrée ou non. Places disponibles = capacité − réserve (R1).
 - **Catégorie de billets** : rattachée à un moment d'un événement public ; elle fait partie de l'événement et s'enregistre avec lui.
 - **Back-office** : section `billetterie`, actions inscrites au journal d'activité.
-- **Trajets** : fournis par `transferts` ou `locations`, jamais par l'organisateur, qui n'en paie rien. `RideModel` garde la réservation liée et son règlement ; `domain/rides.py` calcule les montants selon le cas (décision du 26 décembre 2026). Rien n'est encore remboursé ni versé.
+- **Trajets** : voir ADR-069. **Pages publiques** : voir ADR-070.
 
 # Conséquences :
 positives (bénéfices)

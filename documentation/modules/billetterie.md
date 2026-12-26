@@ -1,6 +1,6 @@
 # Module billetterie
 
-Événements publics et privés (ADR-068). État : événements, catégories de billets et trajets ; ni vente, ni écran.
+Événements publics et privés (ADR-068, trajets : ADR-069, pages publiques : ADR-070). État : événements, catégories, trajets et pages publiques ; pas encore de vente.
 Masqué par `MODULE_BILLETTERIE` (voir [réglages du site](reglages-site.md)).
 
 ## API back-office (section `billetterie`)
@@ -32,6 +32,10 @@ au moins une catégorie.
 
 Un brouillon, un événement annulé ou privé répond 404. La capacité, la réserve et le nombre de billets ne sont pas montrés.
 
+## Pages du site
+
+`client/src/features/billetterie/` : `/evenements` (liste) et `/evenements/<id>` (page et choix des billets). Le bouton de vente n'existe pas encore : le total s'affiche, avec « La vente ouvre bientôt ».
+
 ## Trajets
 
 Un trajet vient de `transferts` ou de `locations`. Il appartient à Kwa-Ba : **l'organisateur ne paie et ne reçoit rien**.
@@ -51,6 +55,10 @@ Ces modules l'ajouteront par `billetterie.api.add_ride` (pas encore branché). C
 (`declined`), il est remboursé. Si l'aller n'a finalement pas eu lieu avant le début de l'événement, le retour est remboursé.
 
 Annuler l'événement règle ses trajets dans la même transaction. **Les montants sont enregistrés, pas envoyés** : ni remboursement, ni versement.
+
+## Données d'exemple
+
+`manage.py seed_billetterie_demo` (dans `maintenance.sh seed-demo`) : trois événements publics, refusés en production.
 
 ## Tests
 

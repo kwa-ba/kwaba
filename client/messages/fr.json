@@ -56,6 +56,10 @@
       "devenirPartenaire": {
         "titre": "Devenir partenaire : voiture ou chauffeur",
         "description": "Proposez votre voiture à la location ou aux transferts aéroport, ou devenez chauffeur partenaire Kwa-Ba au Togo. Inscription en ligne, vérification par l'équipe."
+      },
+      "evenements": {
+        "titre": "Événements au Togo : concerts, soirées et festivals",
+        "description": "Les prochains concerts, soirées, festivals et conférences au Togo, avec leurs billets, sur Kwa-Ba."
       }
     },
     "titreAccueil": "Kwa-Ba · Logements vérifiés à Lomé et partout au Togo"
@@ -167,7 +171,8 @@
     "espaceProprietaire": "Mon espace propriétaire",
     "espaceProprietaireTexte": "Mes véhicules, mes locations, mes revenus",
     "espaceChauffeur": "Mon espace chauffeur",
-    "espaceChauffeurTexte": "Mes missions, mon dossier, mes revenus"
+    "espaceChauffeurTexte": "Mes missions, mon dossier, mes revenus",
+    "evenements": "Événements"
   },
   "logo": {
     "accueil": "Kwa-Ba, accueil"
@@ -197,7 +202,8 @@
       "location": "Location de voiture",
       "preparerTogo": "Préparer votre voyage au Togo",
       "logementsTogo": "Logements au Togo",
-      "devenirPartenaire": "Devenir partenaire"
+      "devenirPartenaire": "Devenir partenaire",
+      "evenements": "Événements"
     },
     "legal": {
       "mentions": "Mentions légales",
@@ -3774,5 +3780,23 @@
       "text": "Votre annonce attend la visite d'un agent Kwa-Ba : réservez ou consultez son créneau. Elle sera visible des voyageurs après cette visite.",
       "action": "Voir la visite"
     }
+  },
+  "evenements": {
+    "titre": "Événements",
+    "intro": "Concerts, soirées et festivals près de chez vous.",
+    "aucun": "Aucun événement annoncé pour l'instant.",
+    "tous": "Tous les événements",
+    "quand": "{date}, {heure}",
+    "des": "Dès {prix}",
+    "gratuit": "Gratuit",
+    "choisir": "Choisir vos billets",
+    "moment": "Moment",
+    "categorie": "Catégorie",
+    "personnes": "Pour {nombre} personnes",
+    "retirer": "Retirer un billet {categorie}",
+    "ajouter": "Ajouter un billet {categorie}",
+    "total": "{nombre, plural, one {# billet} other {# billets}} : {montant}",
+    "venteBientot": "La vente ouvre bientôt.",
+    "termine": "Cet événement est terminé."
   }
 }
