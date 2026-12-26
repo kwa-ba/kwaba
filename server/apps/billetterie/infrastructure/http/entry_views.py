@@ -196,7 +196,7 @@ class TicketView(EntryView):
             'number': ticket.number, 'holder': ticket.holder, 'label': ticket.label, 'places': ticket.places,
             'entered': ticket.entered, 'cancelled': ticket.cancelled, 'code': None if ticket.cancelled else ticket.code,
             # Rank of the category, which gives its colour
-            'rank': category,
+            'rank': category, 'style': event.style or None,
             'event': {'id': event.id, 'title': event.title, 'poster': poster_address(request, event),
                       'moment': moment.name, 'starts_at': moment.starts_at, 'place': moment.place},
         })

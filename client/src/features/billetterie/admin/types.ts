@@ -1,3 +1,4 @@
+import type { EventStyle } from "../style/types";
 import type { EventMoment, TicketCategory } from "../types";
 
 export type EventKind = "public" | "private";
@@ -22,6 +23,8 @@ export interface AdminEvent {
   title: string;
   description: string;
   poster: string | null;
+  /** null until chosen. */
+  style: EventStyle | null;
   status: EventStatus;
   cancellation_reason: string;
   moments: AdminMoment[];

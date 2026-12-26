@@ -56,6 +56,8 @@ class Event:
     force_majeure: bool = False
     # Address of the poster, empty without one
     poster_url: str = ''
+    # Colours, QR code and clothes (domain/style.py), empty until chosen
+    style: dict = field(default_factory=dict)
     created_by_id: uuid.UUID | None = None
     id: uuid.UUID | None = None
     created_at: datetime | None = None

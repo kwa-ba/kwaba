@@ -1,3 +1,5 @@
+import type { EventStyle } from "../style/types";
+
 export type ReadingResult = "entered" | "choose" | "used" | "cancelled" | "unknown" | "other_moment";
 
 export interface PassView { id: string; number: string; holder: string; label: string; places: number; entered: number; left: number }
@@ -31,5 +33,7 @@ export interface Ticket {
   /** Content of the QR code, null once cancelled. */
   code: string | null;
   rank: number;
+  /** Colours chosen by the organizer, null without any. */
+  style: EventStyle | null;
   event: { id: string; title: string; poster: string | null; moment: string; starts_at: string; place: string };
 }

@@ -1,6 +1,6 @@
 # Module billetterie
 
-Événements publics et privés (ADR-068, trajets : ADR-069, pages publiques : ADR-070, commandes : ADR-071, back-office : ADR-072, billets et entrée : ADR-073). État : événements, catégories, trajets, pages publiques et commandes ; pas encore de paiement.
+Événements publics et privés (ADR-068, trajets : ADR-069, pages publiques : ADR-070, commandes : ADR-071, back-office : ADR-072, billets et entrée : ADR-073, couleurs et QR code : ADR-074). État : événements, catégories, trajets, pages publiques et commandes ; pas encore de paiement.
 Masqué par `MODULE_BILLETTERIE` (voir [réglages du site](reglages-site.md)).
 
 ## API back-office (section `billetterie`)
@@ -12,6 +12,7 @@ Masqué par `MODULE_BILLETTERIE` (voir [réglages du site](reglages-site.md)).
 | POST | `events/<id>/publication/` | Publie : au moins un moment, tous à venir |
 | POST | `events/<id>/cancellation/` | Annule, avec un `motif` et `force_majeure` (oui ou non) ; règle les trajets |
 | PUT, DELETE | `events/<id>/poster/` | Affiche (`image`, multipart), même une fois publié |
+| PUT | `events/<id>/style/` | Couleurs, salle, QR code et tenue ; `{}` les retire |
 | GET | `events/<id>/entrance/` | Lien de l'accueil, code du responsable, téléphones, entrées |
 | PATCH | `events/<id>/entrance/<téléphone>/` | `authorized` ou `revoked` |
 | GET | `events/<id>/rides/` | Trajets de l'événement et leur règlement |
@@ -62,6 +63,12 @@ Résultats d'une lecture : `entered`, `choose`, `used`, `cancelled`, `unknown`, 
 la renvoyer après une coupure ne compte pas deux entrées. L'entrée ouvre 24 h avant le premier moment et ferme 12 h après le dernier.
 
 **Pas encore fait** : scan sans réseau, écran pour annuler une entrée (l'API existe).
+
+## Couleurs et QR code
+
+Page « Carte et couleurs » (`/backoffice/billetterie/<id>/couleurs`, `features/billetterie/style/` et `admin/style/`).
+Quatre couleurs au maximum, plus le blanc ; chaque partie de la salle et du QR code garde le rang de sa couleur et une nuance (-80 à 80).
+Le QR code est refusé sous 4,5 de contraste, ou s'il est clair sur foncé. Le billet prend le style de l'événement.
 
 ## Trajets
 
