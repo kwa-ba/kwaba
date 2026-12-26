@@ -8,13 +8,13 @@ import { ArrowLeft, ExternalLink, Plus } from "lucide-react";
 import { toast } from "sonner";
 import ConfirmDialog, { type Confirmation } from "@/components/backoffice/ConfirmDialog";
 import { Champ, Liste, Saisie, Zone } from "@/components/backoffice/Panneau";
-import { cancelEvent, createEvent, publishEvent, readEvent, updateEvent } from "./api";
+import { cancelEvent, createEvent, publishEvent, readEvent, sendPoster, updateEvent } from "./api";
 import EntrancePanel from "./EntrancePanel";
 import EventSummary from "./EventSummary";
 import { emptyEvent, emptyMoment, errorLines, type EventForm, fromEvent, toPayload } from "./form";
 import { StatusPill } from "./labels";
 import MomentFields, { addButton } from "./MomentFields";
-import PosterField from "./PosterField";
+import PosterField, { NewPosterField } from "./PosterField";
 import type { AdminEvent, EventKind } from "./types";
 
 const LIST = "/backoffice/billetterie";
@@ -41,13 +41,15 @@ export default function EventAdmin({ id }: { id: string | null }) {
     <div className="space-y-5">
       <BackLink />
       <EventHeader event={event} onChange={changed} />
-      <div className="grid xl:grid-cols-[1fr_340px] gap-5 items-start">
-        {event.status === "draft" ? <EventEditor key={event.id} event={event} onChange={changed} /> : <EventSummary event={event} />}
-        <div className="space-y-5">
-          {event.status === "published" && <EntrancePanel eventId={event.id} />}
-          <PosterField event={event} onChange={changed} />
+      {event.status === "draft" ? <EventEditor key={event.id} event={event} onChange={changed} /> : (
+        <div className="grid xl:grid-cols-[1fr_340px] gap-5 items-start">
+          <EventSummary event={event} />
+          <div className="space-y-5">
+            {event.status === "published" && <EntrancePanel eventId={event.id} />}
+            <PosterField event={event} onChange={changed} />
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
@@ -93,9 +95,21 @@ function EventHeader({ event, onChange }: { event: AdminEvent; onChange: (event:
 function EventEditor({ event, onChange }: { event?: AdminEvent; onChange: (event: AdminEvent) => void }) {
   const router = useRouter();
   const [form, setForm] = useState<EventForm>(() => (event ? fromEvent(event) : emptyEvent()));
+  const [poster, setPoster] = useState<File | null>(null);
   const set = (values: Partial<EventForm>) => setForm((before) => ({ ...before, ...values }));
   const save = useMutation({
-    mutationFn: () => (event ? updateEvent(event.id, toPayload(form)) : createEvent(toPayload(form))),
+    mutationFn: async () => {
+      if (event) return updateEvent(event.id, toPayload(form));
+      const created = await createEvent(toPayload(form));
+      if (!poster) return created;
+      try {
+        return await sendPoster(created.id, poster);
+      } catch (error) {
+        // The event exists: only its poster has to be chosen again, on its page
+        toast.error(`Événement créé, mais sans l'affiche. ${errorLines(error)[0]}`);
+        return created;
+      }
+    },
     onSuccess: (saved) => {
       onChange(saved);
       // With the ids given by the server: saving again changes the same moments
@@ -113,8 +127,8 @@ function EventEditor({ event, onChange }: { event?: AdminEvent; onChange: (event
           <Champ label="Type"><Liste value={form.kind} onChange={(e) => set({ kind: e.target.value as EventKind })} options={KINDS} /></Champ>
         </div>
         <Champ label="Description"><Zone rows={4} maxLength={5000} value={form.description} onChange={(e) => set({ description: e.target.value })} /></Champ>
-        {!event && <p className="text-xs text-muted">Vous pourrez ajouter l&apos;affiche après le premier enregistrement.</p>}
       </section>
+      {event ? <PosterField event={event} onChange={onChange} /> : <NewPosterField image={poster} onChange={setPoster} />}
       {form.moments.map((moment, index) => (
         <MomentFields key={moment.key} moment={moment} number={index + 1} sells={form.kind === "public"}
           onChange={(next) => set({ moments: form.moments.map((m) => (m.key === moment.key ? next : m)) })}

@@ -85,7 +85,7 @@ Annuler l'événement règle ses trajets dans la même transaction. **Les montan
 
 ## Données d'exemple
 
-`manage.py seed_billetterie_demo` (dans `maintenance.sh seed-demo`) : trois événements publics, refusés en production.
+`scripts/maintenance.sh seed-billetterie` (aussi dans `seed-demo`) : dix événements publics fictifs avec une affiche dessinée par le code, refusés en production. « Portes ouvertes » commence six heures après, avec des billets gratuits, pour essayer le scan.
 
 ## Tests
 

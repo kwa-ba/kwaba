@@ -30,6 +30,12 @@ case "${1:-}" in
     kwaba_compose run --rm --no-deps api python manage.py seed_billetterie_demo
     log "Données de démonstration prêtes"
     ;;
+  seed-billetterie)
+    # Ten fictional public events, to try the ticketing alone. Refuses the production domain (server/config/demo.py)
+    [ -f .deploy.env ] || { log "Pas encore déployé"; exit 1; }
+    kwaba_compose run --rm --no-deps api python manage.py seed_billetterie_demo
+    log "Événements fictifs prêts"
+    ;;
   seed-finance)
     # Months of paid, cancelled, paid-out and refunded stays through the real flows (FedaPay simulated), for the
     # Finance heading. Append only ledger: these lines stay. Refuses the production domain (server/config/demo.py)
@@ -38,7 +44,7 @@ case "${1:-}" in
     log "Données financières de test prêtes"
     ;;
   *)
-    echo "usage: maintenance.sh flush-tokens | renew-certs | seed-demo | seed-finance [--mois N] [--par-jour N] [--depenses-seulement]" >&2
+    echo "usage: maintenance.sh flush-tokens | renew-certs | seed-demo | seed-billetterie | seed-finance [--mois N] [--par-jour N] [--depenses-seulement]" >&2
     exit 2
     ;;
 esac
