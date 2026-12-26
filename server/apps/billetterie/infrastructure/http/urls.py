@@ -1,5 +1,16 @@
 from django.urls import path
 
+from .entry_views import (
+    AuthorizationView,
+    EntriesView,
+    ExceptionsView,
+    JoinView,
+    ReadingsView,
+    SearchView,
+    SessionView,
+    TicketView,
+    UndoView,
+)
 from .order_views import OrdersView, OrderView
 from .public_views import PublicEventsView, PublicEventView
 
@@ -8,4 +19,13 @@ urlpatterns = [
     path('events/<uuid:event_id>/', PublicEventView.as_view(), name='billetterie-event'),
     path('orders/', OrdersView.as_view(), name='billetterie-orders'),
     path('orders/<str:token>/', OrderView.as_view(), name='billetterie-order'),
+    path('tickets/<str:token>/', TicketView.as_view(), name='billetterie-ticket'),
+    path('entry/links/<str:link>/', JoinView.as_view(), name='billetterie-entry-join'),
+    path('entry/<str:token>/', SessionView.as_view(), name='billetterie-entry'),
+    path('entry/<str:token>/authorization/', AuthorizationView.as_view(), name='billetterie-entry-authorization'),
+    path('entry/<str:token>/readings/', ReadingsView.as_view(), name='billetterie-entry-readings'),
+    path('entry/<str:token>/entries/', EntriesView.as_view(), name='billetterie-entry-entries'),
+    path('entry/<str:token>/search/', SearchView.as_view(), name='billetterie-entry-search'),
+    path('entry/<str:token>/exceptions/', ExceptionsView.as_view(), name='billetterie-entry-exceptions'),
+    path('entry/<str:token>/undo/', UndoView.as_view(), name='billetterie-entry-undo'),
 ]

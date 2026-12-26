@@ -1,9 +1,15 @@
 """Events, moments and ticket categories (ADR-068)."""
+import secrets
 import uuid
 
 from django.db import models
 
+from apps.billetterie.domain.entry import new_manager_code
 from apps.billetterie.domain.entities import CANCELLED, DRAFT, PRIVATE, PUBLIC, PUBLISHED
+
+
+def new_entry_link() -> str:
+    return secrets.token_urlsafe(24)
 
 
 class EventModel(models.Model):
@@ -17,6 +23,9 @@ class EventModel(models.Model):
     cancelled_at = models.DateTimeField(null=True, blank=True)
     cancellation_reason = models.TextField(blank=True, default='')
     force_majeure = models.BooleanField(default=False)
+    # Entrance: link opened by the phones of the reception, code of the manager on site. Shown to the team only.
+    entry_link = models.CharField(max_length=48, unique=True, default=new_entry_link, editable=False)
+    manager_code = models.CharField(max_length=6, default=new_manager_code, editable=False)
     # Account of the users module
     created_by_id = models.UUIDField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)

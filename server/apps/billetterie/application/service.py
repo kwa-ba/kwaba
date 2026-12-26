@@ -1,7 +1,7 @@
 """Use cases of the team: creates, corrects, publishes and cancels an event."""
 import uuid
 
-from apps.billetterie.application.ports import Clock, EventRepository, OrderRepository, RideRepository
+from apps.billetterie.application.ports import Clock, EntryRepository, EventRepository, OrderRepository, RideRepository
 from apps.billetterie.domain import orders, rides, rules
 from apps.billetterie.domain.entities import DRAFT, Event
 from apps.billetterie.domain.exceptions import TransitionRefused
@@ -10,9 +10,11 @@ EDITABLE = ('kind', 'title', 'description', 'moments')
 
 
 class EventService:
-    def __init__(self, events: EventRepository, rides: RideRepository, orders: OrderRepository, clock: Clock):
+    def __init__(self, events: EventRepository, rides: RideRepository, orders: OrderRepository, entries: EntryRepository,
+                 clock: Clock):
         self.events = events
         self.orders = orders
+        self.entries = entries
         self.rides = rides
         self.clock = clock
 
@@ -56,5 +58,6 @@ class EventService:
             rides.apply_cancellation(event, found, now, by)
             self.rides.save_all(found)
             self.orders.cancel_of_event(event_id, orders.cancel_with_event)
+            self.entries.cancel_passes(event_id)
 
         return self.events.change(event_id, change)

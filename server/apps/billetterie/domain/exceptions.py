@@ -17,3 +17,12 @@ class OrderRefused(Exception):
         super().__init__(code)
         self.code = code
         self.details = details
+
+
+class EntryRefused(Exception):
+    """The reception cannot do this; `code` is translated by the site, `details` go with it."""
+
+    def __init__(self, code: str, **details):
+        super().__init__(code)
+        self.code = code
+        self.details = details
