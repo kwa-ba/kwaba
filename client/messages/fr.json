@@ -3834,6 +3834,7 @@
       "ligne": "{nombre, plural, one {# billet} other {# billets}} à {prix}",
       "total": "Total",
       "abandonner": "Rendre mes places"
-    }
+    },
+    "affiche": "Affiche : {titre}"
   }
 }

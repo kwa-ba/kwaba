@@ -39,6 +39,10 @@ class EventService:
 
         return self.events.change(event_id, change)
 
+    def set_poster(self, event_id: uuid.UUID, image) -> Event | None:
+        """Also once published: a poster changes nothing to what was bought."""
+        return self.events.set_poster(event_id, image)
+
     def publish(self, event_id: uuid.UUID) -> Event | None:
         return self.events.change(event_id, lambda event: rules.publish(event, self.clock.now()))
 

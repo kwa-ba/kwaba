@@ -127,3 +127,12 @@ def test_wrong_orders(category):
     assert order(category, 3).data == {'code': 'too_many', 'available': 2}
     category.pk = '00000000-0000-0000-0000-000000000000'
     assert order(category).status_code == 404
+
+
+def test_the_team_sees_the_tickets_taken(category, client_for, make_user):
+    order(category, 2)
+    admin = client_for(make_user(role='admin', admin_sections=['billetterie']))
+    listed = admin.get('/api/v1/admin/billetterie/events/').data['results'][0]
+    detail = admin.get(f'/api/v1/admin/billetterie/events/{category.moment.event_id}/').data
+    for event in (listed, detail):
+        assert event['moments'][0]['categories'][0]['taken'] == 2

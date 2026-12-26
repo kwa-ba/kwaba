@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const event = await readEvent(id);
   if (!event) return { robots: { index: false, follow: false } };
   return metadataPage({ locale: langueDe(locale), chemin: `/evenements/${id}`, titre: event.title,
-    description: event.description.slice(0, 160) || undefined });
+    description: event.description.slice(0, 160) || undefined, image: event.poster });
 }
 
 export default async function Page({ params }: Params) {

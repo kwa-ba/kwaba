@@ -25,7 +25,7 @@ def _to_category(model: TicketCategoryModel) -> Category:
 
 
 def to_event(model: EventModel) -> Event:
-    return Event(id=model.pk, created_at=model.created_at, updated_at=model.updated_at,
+    return Event(id=model.pk, poster_url=model.poster.url if model.poster else '', created_at=model.created_at, updated_at=model.updated_at,
                  moments=[Moment(id=m.pk, categories=[_to_category(c) for c in m.categories.all()],
                                  **{name: getattr(m, name) for name in MOMENT_FIELDS})
                           for m in model.moments.all()],
@@ -75,6 +75,22 @@ class DjangoEventRepository(EventRepository):
         model = EventModel.objects.create(**{name: getattr(event, name) for name in EVENT_FIELDS})
         _save_moments(model, event.moments)
         return self.get(model.pk)
+
+    @transaction.atomic
+    def set_poster(self, event_id: uuid.UUID, image) -> Event | None:
+        model = EventModel.objects.select_for_update().filter(pk=event_id).first()
+        if model is None:
+            return None
+        previous = model.poster.name
+        if image is None:
+            model.poster = ''
+        else:
+            model.poster.save(f'{uuid.uuid4().hex}.jpg', image, save=False)
+        model.save(update_fields=['poster', 'updated_at'])
+        if previous:
+            # Once the change is certain: an error would otherwise leave an event without its file
+            transaction.on_commit(lambda: model.poster.storage.delete(previous))
+        return self.get(event_id)
 
     @transaction.atomic
     def change(self, event_id: uuid.UUID, action: Callable[[Event], None]) -> Event | None:

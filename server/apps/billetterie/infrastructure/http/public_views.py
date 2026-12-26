@@ -13,10 +13,15 @@ from config.site import exiger_module
 from shared.backoffice_kit.views import introuvable, paginer
 
 
-def public_json(event: Event, taken: dict) -> dict:
+def poster_address(request, event: Event) -> str | None:
+    return request.build_absolute_uri(event.poster_url) if event.poster_url else None
+
+
+def public_json(request, event: Event, taken: dict) -> dict:
     """Without the capacity, the reserve nor the number of tickets: they belong to the organizer."""
     return {
         'id': event.id, 'title': event.title, 'description': event.description,
+        'poster': poster_address(request, event),
         'moments': [{'id': m.id, 'name': m.name, 'starts_at': m.starts_at, 'ends_at': m.ends_at, 'place': m.place,
                      'categories': [{'id': c.id, 'name': c.name, 'price': c.price, 'places': c.places,
                                      # What one order can take now, not what is left in all
@@ -25,9 +30,9 @@ def public_json(event: Event, taken: dict) -> dict:
     }
 
 
-def _shown(events: list[Event]) -> list[dict]:
+def _shown(request, events: list[Event]) -> list[dict]:
     taken = order_service().taken([c.id for e in events for m in e.moments for c in m.categories])
-    return [public_json(event, taken) for event in events]
+    return [public_json(request, event, taken) for event in events]
 
 
 class PublicView(APIView):
@@ -44,10 +49,10 @@ class PublicEventsView(PublicView):
     def get(self, request):
         events = (public_events().annotate(first=Min('moments__starts_at'), last=Max('moments__ends_at'))
                   .filter(last__gt=timezone.now()).order_by('first', 'title'))
-        return paginer(request, events, lambda models: _shown([to_event(m) for m in models]), en_lot=True)
+        return paginer(request, events, lambda models: _shown(request, [to_event(m) for m in models]), en_lot=True)
 
 
 class PublicEventView(PublicView):
     def get(self, request, event_id):
         event = event_service().get_public(event_id)
-        return Response(_shown([event])[0]) if event else introuvable('Événement')
+        return Response(_shown(request, [event])[0]) if event else introuvable('Événement')

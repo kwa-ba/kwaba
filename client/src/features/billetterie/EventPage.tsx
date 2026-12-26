@@ -14,9 +14,13 @@ export default function EventPage({ event, now }: { event: PublicEvent; now: num
   const coming = event.moments.filter((moment) => !isOver(moment, now));
   const onSale = coming.filter((moment) => moment.categories.length > 0);
   return (
-    <Stage>
+    <Stage backdrop={event.poster}>
       <Link href="/evenements" className="inline-flex items-center gap-2 min-h-[44px] font-semibold"><ArrowLeft size={20} aria-hidden />{t("tous")}</Link>
-      <h1 className="text-4xl sm:text-6xl mt-3"><DisplayText>{event.title}</DisplayText></h1>
+      {event.poster && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={event.poster} alt={t("affiche", { titre: event.title })} className={`${styles.poster} mt-3`} />
+      )}
+      <h1 className="text-4xl sm:text-6xl mt-5"><DisplayText>{event.title}</DisplayText></h1>
       {event.description && <p className={`${styles.soft} text-lg mt-4 max-w-3xl whitespace-pre-line`}>{event.description}</p>}
       <ul className="grid gap-3 sm:grid-cols-2 mt-6 mb-10">
         {event.moments.map((moment) => {

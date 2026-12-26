@@ -1,0 +1,21 @@
+import api from "@/lib/api";
+import type { toPayload } from "./form";
+import type { AdminEvent } from "./types";
+
+const ADMIN = "/v1/admin/billetterie/events/";
+const url = (id: string) => `${ADMIN}${id}/`;
+type Payload = ReturnType<typeof toPayload>;
+
+export const readEvent = async (id: string) => (await api.get<AdminEvent>(url(id))).data;
+export const createEvent = async (payload: Payload) => (await api.post<AdminEvent>(ADMIN, payload)).data;
+export const updateEvent = async (id: string, payload: Payload) => (await api.patch<AdminEvent>(url(id), payload)).data;
+export const publishEvent = async (id: string) => (await api.post<AdminEvent>(`${url(id)}publication/`)).data;
+export const cancelEvent = async (id: string, motif: string, forceMajeure: boolean) =>
+  (await api.post<AdminEvent>(`${url(id)}cancellation/`, { motif, force_majeure: forceMajeure })).data;
+
+export async function sendPoster(id: string, image: File) {
+  const body = new FormData();
+  body.append("image", image);
+  return (await api.put<AdminEvent>(`${url(id)}poster/`, body)).data;
+}
+export const removePoster = async (id: string) => (await api.delete<AdminEvent>(`${url(id)}poster/`)).data;

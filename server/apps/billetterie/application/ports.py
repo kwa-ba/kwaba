@@ -20,6 +20,10 @@ class EventRepository(ABC):
     def add(self, event: Event) -> Event: ...
 
     @abstractmethod
+    def set_poster(self, event_id: uuid.UUID, image) -> Event | None:
+        """Replaces the poster; None takes it out."""
+
+    @abstractmethod
     def change(self, event_id: uuid.UUID, action: Callable[[Event], None]) -> Event | None:
         """Applies `action` to the event under a lock, then saves it; None if it does not exist."""
 

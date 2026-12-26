@@ -1,6 +1,6 @@
 # Module billetterie
 
-Événements publics et privés (ADR-068, trajets : ADR-069, pages publiques : ADR-070, commandes : ADR-071). État : événements, catégories, trajets, pages publiques et commandes ; pas encore de paiement.
+Événements publics et privés (ADR-068, trajets : ADR-069, pages publiques : ADR-070, commandes : ADR-071, back-office : ADR-072). État : événements, catégories, trajets, pages publiques et commandes ; pas encore de paiement.
 Masqué par `MODULE_BILLETTERIE` (voir [réglages du site](reglages-site.md)).
 
 ## API back-office (section `billetterie`)
@@ -11,6 +11,7 @@ Masqué par `MODULE_BILLETTERIE` (voir [réglages du site](reglages-site.md)).
 | GET, PATCH | `events/<id>/` | Fiche, correction d'un brouillon (`moments` remplace toute la liste) |
 | POST | `events/<id>/publication/` | Publie : au moins un moment, tous à venir |
 | POST | `events/<id>/cancellation/` | Annule, avec un `motif` et `force_majeure` (oui ou non) ; règle les trajets |
+| PUT, DELETE | `events/<id>/poster/` | Affiche (`image`, multipart), même une fois publié |
 | GET | `events/<id>/rides/` | Trajets de l'événement et leur règlement |
 | POST | `rides/<id>/report/` | Fin d'un trajet : `done`, `client_cancels`, `client_absent`, `driver_fails`, `declined` |
 
@@ -40,6 +41,8 @@ Un brouillon, un événement annulé ou privé répond 404. La capacité, la ré
 ## Pages du site
 
 `client/src/features/billetterie/` : `/evenements` (liste) et `/evenements/<id>` (page et choix des billets). `/evenements/commande/<jeton>` : coordonnées et compte à rebours. Sans `MODULE_BILLETTERIE_VENTE`, la page montre le total et « La vente ouvre bientôt ».
+
+Back-office : `/backoffice/billetterie` (`features/billetterie/admin/`), liste et page de chaque événement.
 
 ## Trajets
 
