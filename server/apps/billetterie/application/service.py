@@ -1,0 +1,54 @@
+"""Use cases of the team: creates, corrects, publishes and cancels an event."""
+import uuid
+
+from apps.billetterie.application.ports import Clock, EventRepository, RideRepository
+from apps.billetterie.domain import rides, rules
+from apps.billetterie.domain.entities import DRAFT, Event
+from apps.billetterie.domain.exceptions import TransitionRefused
+
+EDITABLE = ('kind', 'title', 'description', 'moments')
+
+
+class EventService:
+    def __init__(self, events: EventRepository, rides: RideRepository, clock: Clock):
+        self.events = events
+        self.rides = rides
+        self.clock = clock
+
+    def get(self, event_id: uuid.UUID) -> Event | None:
+        return self.events.get(event_id)
+
+    def get_public(self, event_id: uuid.UUID) -> Event | None:
+        return self.events.get_public(event_id)
+
+    def create(self, data: dict, author_id: uuid.UUID | None) -> Event:
+        event = Event(created_by_id=author_id, **{k: v for k, v in data.items() if k in EDITABLE})
+        rules.check(event)
+        return self.events.add(event)
+
+    def update(self, event_id: uuid.UUID, data: dict) -> Event | None:
+        def change(event: Event) -> None:
+            # Once published, a change must warn the buyers or guests (R11): not possible before they exist
+            if event.status != DRAFT:
+                raise TransitionRefused('Seul un brouillon peut être modifié.')
+            for name in EDITABLE:
+                if name in data:
+                    setattr(event, name, data[name])
+            rules.check(event)
+
+        return self.events.change(event_id, change)
+
+    def publish(self, event_id: uuid.UUID) -> Event | None:
+        return self.events.change(event_id, lambda event: rules.publish(event, self.clock.now()))
+
+    def cancel(self, event_id: uuid.UUID, reason: str, by: uuid.UUID, force_majeure: bool = False) -> Event | None:
+        now = self.clock.now()
+
+        def change(event: Event) -> None:
+            # In the transaction that holds the event: both are saved, or neither
+            rules.cancel(event, reason, now, force_majeure)
+            found = self.rides.of_event(event_id)
+            rides.apply_cancellation(event, found, now, by)
+            self.rides.save_all(found)
+
+        return self.events.change(event_id, change)

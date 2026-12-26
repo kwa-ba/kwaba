@@ -51,6 +51,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     lireApi<ReglagesSite>("/v1/site/", 300),
   ]);
   const organisations = reglages?.modules.give ? await lireApi<{ results: Organisation[] }>("/v1/give/organisations/", 3600) : null;
+  const events = reglages?.modules.billetterie ? await lireApi<{ results: { id: string }[] }>("/v1/billetterie/events/?page_size=100", 3600) : null;
   const pages = filtrerLiens(PAGES_PUBLIQUES.map((href) => ({ href })), reglages?.modules).map((p) => p.href);
 
   return [
@@ -58,6 +59,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...destinations(logements?.results ?? []).flatMap((chemin) => entrees(chemin, { priority: 0.8, changeFrequency: "weekly" })),
     ...(logements?.results ?? []).flatMap((h) =>
       entrees(`/hebergements/${h.id}`, { priority: 0.8, changeFrequency: "weekly" })),
+    ...(events?.results ?? []).flatMap((e) => entrees(`/evenements/${e.id}`, { priority: 0.7, changeFrequency: "daily" })),
     ...(organisations?.results ?? []).flatMap((o) => entrees(`/give/${o.slug}`, { priority: 0.6 })),
   ];
 }

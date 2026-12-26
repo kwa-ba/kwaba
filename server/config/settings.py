@@ -87,6 +87,7 @@ INSTALLED_APPS = [
     'apps.evasion.apps.EvasionConfig',
     'apps.etablissements.apps.EtablissementsConfig',
     'apps.legal.apps.LegalConfig',
+    'apps.billetterie.apps.BilletterieConfig',
 ]
 
 MIDDLEWARE = [
@@ -363,7 +364,7 @@ ASSISTANCE_TELEPHONES = [n.strip() for n in os.getenv('ASSISTANCE_TELEPHONES', '
 # to True in the API environment and restart the API: no code deployment is needed.
 MODULES = {nom: _env_bool(f'MODULE_{nom.upper()}', 'False') for nom in (
     'experiences', 'together', 'give', 'concierge', 'location_sans_chauffeur', 'paiements_non_ouverts', 'assistant_hote',
-    'evasion', 'etablissements',
+    'evasion', 'etablissements', 'billetterie',
 )}
 
 # Legal notices expected after registration (empty: "to be completed" on the site). The RCCM and NIF
