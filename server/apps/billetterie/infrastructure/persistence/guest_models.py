@@ -28,6 +28,7 @@ class HouseholdModel(models.Model):
     answered_how = models.CharField(max_length=10, blank=True, default='', choices=[
         (guests.ONLINE, 'En ligne'), (guests.HELPER, 'Personne de confiance'), (guests.HOST, 'Hôte'),
         (guests.TEAM, 'Équipe')])
+    call_asked_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

@@ -26,3 +26,11 @@ class EntryRefused(Exception):
         super().__init__(code)
         self.code = code
         self.details = details
+
+
+class InvitationRefused(Exception):
+    """The guest cannot do this; `code` is translated by the site."""
+
+    def __init__(self, code: str):
+        super().__init__(code)
+        self.code = code

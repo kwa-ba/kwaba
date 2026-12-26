@@ -43,6 +43,8 @@ class Household:
     children: int = 0
     answered_at: datetime | None = None
     answered_how: str = ''
+    # Prefers to be called
+    call_asked_at: datetime | None = None
     id: uuid.UUID | None = None
 
     def held(self, moment_id: uuid.UUID) -> int:
@@ -180,7 +182,7 @@ def answer(household: Household, event: Event, coming: list[uuid.UUID] | None, p
         raise EventRefused({'children': ['Il y a plus d’enfants que de personnes.']})
     household.coming = [m for m in household.moment_ids if m in coming]
     household.people, household.children = people, children
-    household.answered_at, household.answered_how = now, how
+    household.answered_at, household.answered_how, household.call_asked_at = now, how, None
 
 
 def controlled(household: Household, event: Event) -> list[Moment]:

@@ -5,7 +5,10 @@ from rest_framework.response import Response
 
 from apps.billetterie.domain.entities import KINDS, STATUSES, Category, Event, Moment
 from apps.billetterie.domain.exceptions import EventRefused, TransitionRefused
-from apps.billetterie.infrastructure.container import event_service, order_service
+from apps.billetterie.domain.guests import check_private
+from apps.billetterie.domain.invitation import LANGUAGES, VOICE_SIZE_MAX, voice_kind
+from apps.billetterie.infrastructure.container import event_service, invitation_service, order_service
+from apps.billetterie.infrastructure.persistence.invitation_repository import set_voice
 from apps.billetterie.infrastructure.persistence.models import EventModel
 from apps.billetterie.infrastructure.persistence.repositories import WITH_ALL, to_event
 from config.site import exiger_module
@@ -13,7 +16,7 @@ from shared.activity import api as activity
 from shared.backoffice_kit.views import VueAdmin, introuvable, motif, paginer
 from shared.media.photos import InvalidPhoto, normalize_photo
 
-from .public_views import poster_address
+from .public_views import poster_address, voices_json
 
 
 class CategoryInput(serializers.Serializer):
@@ -74,7 +77,7 @@ def event_json(request, event: Event, taken: dict) -> dict:
         'id': event.id, 'kind': event.kind, 'title': event.title, 'description': event.description,
         'status': event.status, 'cancelled_at': event.cancelled_at, 'cancellation_reason': event.cancellation_reason,
         'force_majeure': event.force_majeure, 'poster': poster_address(request, event),
-        'style': event.style or None,
+        'style': event.style or None, 'card': event.card or None, 'voices': voices_json(request, event.id),
         'created_at': event.created_at, 'updated_at': event.updated_at,
         'moments': [{'id': m.id, 'name': m.name, 'starts_at': m.starts_at, 'ends_at': m.ends_at, 'place': m.place,
                      'capacity': m.capacity, 'reserve': m.reserve, 'available': m.available,
@@ -186,3 +189,38 @@ class EventStyleView(EventView):
         if not isinstance(request.data, dict):
             raise EventRefused({'style': ['Ce style est incomplet.']})
         return self.answer(request, event_service().set_style(event_id, request.data), 'billetterie_event_saved')
+
+
+class EventCardView(EventView):
+    """PUT: text of the invitation, and who to call."""
+
+    def put(self, request, event_id):
+        if not isinstance(request.data, dict):
+            raise EventRefused({'card': ['Ce texte est incomplet.']})
+        return self.answer(request, invitation_service().set_card(event_id, request.data), 'billetterie_event_saved')
+
+
+class EventVoiceView(EventView):
+    """PUT (multipart, `file`): the invitation said in one language. DELETE: takes it out."""
+    parser_classes = [MultiPartParser]
+
+    def put(self, request, event_id, language):
+        upload = request.FILES.get('file')
+        if upload is None or upload.size > VOICE_SIZE_MAX:
+            raise EventRefused({'file': ['Choisissez un enregistrement de 4 Mo au maximum.']})
+        content = upload.read()
+        kind = voice_kind(content)
+        if kind is None:
+            raise EventRefused({'file': ['Envoyez un enregistrement MP3, M4A, OGG ou WebM.']})
+        return self._set(request, event_id, language, content, kind)
+
+    def delete(self, request, event_id, language):
+        return self._set(request, event_id, language, None)
+
+    def _set(self, request, event_id, language, content, kind=''):
+        event = event_service().get(event_id)
+        if event is None or language not in LANGUAGES:
+            return introuvable('Événement')
+        check_private(event)
+        set_voice(event_id, language, content, kind)
+        return self.answer(request, event, 'billetterie_event_saved')

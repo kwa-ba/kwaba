@@ -59,15 +59,15 @@ class GuestService:
                     setattr(household, name, values[name])
             guests.check(household, event)
 
-        return self._change(event_id, household_id, action)
+        return self.apply(event_id, household_id, action)
 
     def answer(self, event_id: uuid.UUID, household_id: uuid.UUID, coming: list[uuid.UUID] | None, people: int,
                children: int, how: str) -> bool:
-        return self._change(event_id, household_id, lambda household, event: guests.answer(
+        return self.apply(event_id, household_id, lambda household, event: guests.answer(
             household, event, coming, people, children, how, self.clock.now()))
 
     def mark_sent(self, event_id: uuid.UUID, household_id: uuid.UUID) -> bool:
-        return self._change(event_id, household_id,
+        return self.apply(event_id, household_id,
                             lambda household, event: guests.mark_sent(household, event, self.clock.now()))
 
     def remove(self, event_id: uuid.UUID, household_id: uuid.UUID) -> bool:
@@ -126,8 +126,9 @@ class GuestService:
         guests.check_capacity(event, others + added)
         self.guests.add(added)
 
-    def _change(self, event_id: uuid.UUID, household_id: uuid.UUID,
-                action: Callable[[Household, Event], None]) -> bool:
+    def apply(self, event_id: uuid.UUID, household_id: uuid.UUID,
+              action: Callable[[Household, Event], None]) -> bool:
+        """Changes a household with its event locked, then its rights to enter."""
         with self.entries.atomic():
             found = self._locked(event_id)
             if found is None:

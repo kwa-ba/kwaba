@@ -10,7 +10,7 @@ from apps.billetterie.domain.entities import Event
 from apps.billetterie.domain.exceptions import EventRefused
 from apps.billetterie.domain.guests import Household
 from apps.billetterie.infrastructure import guest_file
-from apps.billetterie.infrastructure.container import guest_service
+from apps.billetterie.infrastructure.container import guest_service, invitation_service
 from shared.activity import api as activity
 from shared.backoffice_kit.views import introuvable
 
@@ -45,12 +45,21 @@ def household_json(h: Household) -> dict:
     return {'id': h.id, 'name': h.name, 'places': h.places, 'moments': h.moment_ids, 'phone': h.phone,
             'no_smartphone': h.no_smartphone, 'helper_name': h.helper_name, 'helper_phone': h.helper_phone,
             'note': h.note, 'link': h.token, 'sent_at': h.sent_at, 'reminded_at': h.reminded_at, 'coming': h.coming,
-            'people': h.people, 'children': h.children, 'answered_at': h.answered_at, 'answered_how': h.answered_how}
+            'people': h.people, 'children': h.children, 'answered_at': h.answered_at, 'answered_how': h.answered_how,
+            'call_asked_at': h.call_asked_at}
 
 
 def counts_json(event: Event, households: list[Household]) -> list[dict]:
     return [{'id': m.id, 'name': m.name, 'capacity': m.capacity, 'reserve': m.reserve, 'available': m.available,
              **vars(guests.count(m, households))} for m in event.moments]
+
+
+def requests_json(event_id, households: list[Household]) -> list[dict]:
+    """Other phones waiting for an answer."""
+    names = {h.id: h for h in households}
+    return [{'id': p.id, 'person': p.person, 'household': names[p.household_id].name,
+             'places': names[p.household_id].people or names[p.household_id].places, 'at': p.created_at}
+            for p in invitation_service().requests(event_id) if p.household_id in names]
 
 
 class GuestView(EventView):
@@ -61,7 +70,8 @@ class GuestView(EventView):
         event, households = found
         guests.check_private(event)
         return Response({'answers_until': guests.answers_until(event), 'moments': counts_json(event, households),
-                         'households': [household_json(h) for h in households]}, status=code)
+                         'households': [household_json(h) for h in households],
+                         'requests': requests_json(event_id, households)}, status=code)
 
     def saved(self, event_id, done: bool, what: str, code=status.HTTP_200_OK) -> Response:
         """Never the name of a guest: the journal is kept longer than the list."""
@@ -120,6 +130,22 @@ class SentView(GuestView):
 
     def post(self, request, event_id, household_id):
         return self.saved(event_id, guest_service().mark_sent(event_id, household_id), 'invitation envoyée')
+
+
+class RenewalView(GuestView):
+    """POST: new link and new QR code; the former ones stop working."""
+
+    def post(self, request, event_id, household_id):
+        return self.saved(event_id, invitation_service().renew(event_id, household_id), 'lien refait')
+
+
+class PhoneRequestView(GuestView):
+    """PATCH {accepted}: another phone may show the QR code of a household, or not."""
+
+    def patch(self, request, event_id, phone_id):
+        accepted = serializers.BooleanField().to_internal_value(request.data.get('accepted'))
+        return self.saved(event_id, invitation_service().decide(event_id, phone_id, accepted),
+                          'téléphone accepté' if accepted else 'téléphone refusé')
 
 
 def _row_json(row: Row) -> dict:

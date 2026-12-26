@@ -12,10 +12,12 @@ from apps.billetterie.domain.guests import Household
 from .entry_models import EntryModel, PassModel
 from .entry_repository import PASS_FIELDS, to_pass
 from .guest_models import HouseholdModel, HouseholdMomentModel
+from .invitation_repository import erase_voices
 from .models import EventModel
 
 FIELDS = ('event_id', 'name', 'places', 'phone', 'no_smartphone', 'helper_name', 'helper_phone', 'note', 'token', 'sent_at',
-          'reminded_at', 'people', 'children', 'answered_at', 'answered_how')
+          'reminded_at', 'people', 'children', 'answered_at', 'answered_how',
+          'call_asked_at')
 
 
 def _to_household(model: HouseholdModel) -> Household:
@@ -76,6 +78,7 @@ class DjangoGuestRepository(GuestRepository):
     def erase(self, before: datetime) -> int:
         events = list(EventModel.objects.filter(households__isnull=False).annotate(end=Max('moments__ends_at'))
                       .filter(end__lt=before).values_list('pk', flat=True))
+        erase_voices(events)
         PassModel.objects.filter(event_id__in=events).update(holder='')
         EntryModel.objects.filter(event_id__in=events).update(name='', reason='')
         found = HouseholdModel.objects.filter(event_id__in=events)

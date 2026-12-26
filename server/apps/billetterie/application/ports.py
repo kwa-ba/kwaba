@@ -7,6 +7,7 @@ from datetime import datetime
 from apps.billetterie.domain.entities import Event
 from apps.billetterie.domain.entry import Device, Entry, Pass
 from apps.billetterie.domain.guests import Household
+from apps.billetterie.domain.invitation import GuestPhone
 from apps.billetterie.domain.orders import Order
 from apps.billetterie.domain.rides import Ride
 
@@ -164,6 +165,29 @@ class GuestRepository(ABC):
     @abstractmethod
     def erase(self, before: datetime) -> int:
         """Households of the events over before this date, and the names kept by their entrance."""
+
+
+class InvitationRepository(ABC):
+    """Phones that show a card, and its QR codes."""
+
+    @abstractmethod
+    def phones(self, household_id: uuid.UUID) -> list[GuestPhone]: ...
+
+    @abstractmethod
+    def add_phone(self, phone: GuestPhone) -> None: ...
+
+    @abstractmethod
+    def requests(self, event_id: uuid.UUID) -> list[GuestPhone]: ...
+
+    @abstractmethod
+    def set_status(self, event_id: uuid.UUID, phone_id: uuid.UUID, status: str) -> bool: ...
+
+    @abstractmethod
+    def passes(self, household_id: uuid.UUID) -> list[Pass]: ...
+
+    @abstractmethod
+    def renew(self, household_id: uuid.UUID) -> None:
+        """Forgets the phones and changes the QR codes."""
 
 
 class Clock(ABC):

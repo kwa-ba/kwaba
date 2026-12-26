@@ -1,4 +1,5 @@
 import uuid
+from dataclasses import replace
 from collections.abc import Iterable
 
 from django.db import transaction
@@ -9,6 +10,7 @@ from apps.billetterie.domain.entities import Event
 from apps.billetterie.domain.entry import EXCEPTION, Device, Entry, Pass
 
 from .entry_models import EntryDeviceModel, EntryModel, PassModel
+from .invitation_models import RetiredCodeModel
 from .models import EventModel
 from .repositories import to_event
 
@@ -60,7 +62,11 @@ class DjangoEntryRepository(EntryRepository):
     def pass_to_enter(self, *, code: str | None = None, pass_id: uuid.UUID | None = None) -> Pass | None:
         # Two phones reading the same code wait for each other here
         found = PassModel.objects.select_for_update().filter(**({'code': code} if code else {'pk': pass_id})).first()
-        return to_pass(found) if found else None
+        if found:
+            return to_pass(found)
+        # Replaced code (R8)
+        former = RetiredCodeModel.objects.filter(code=code).select_related('ticket').first() if code else None
+        return replace(to_pass(former.ticket), cancelled=True) if former else None
 
     def search(self, moment_id: uuid.UUID, text: str) -> list[Pass]:
         found = PassModel.objects.filter(moment_id=moment_id, cancelled=False)
