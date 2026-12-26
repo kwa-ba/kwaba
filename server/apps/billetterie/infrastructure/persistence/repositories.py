@@ -4,20 +4,45 @@ from collections.abc import Callable
 from django.db import transaction
 
 from apps.billetterie.application.ports import EventRepository
-from apps.billetterie.domain.entities import Event, Moment
+from apps.billetterie.domain.entities import PUBLIC, PUBLISHED, Category, Event, Moment
 
-from .models import EventModel, EventMomentModel
+from .models import EventModel, EventMomentModel, TicketCategoryModel
 
 EVENT_FIELDS = ('kind', 'title', 'description', 'status', 'cancelled_at', 'cancellation_reason', 'force_majeure',
                 'created_by_id')
 MOMENT_FIELDS = ('name', 'starts_at', 'ends_at', 'place', 'capacity', 'reserve', 'entry_control')
+CATEGORY_FIELDS = ('name', 'price', 'quantity', 'places', 'max_per_order', 'perks')
+WITH_ALL = 'moments__categories'
+
+
+def public_events():
+    """Events anyone may see: public and published."""
+    return EventModel.objects.filter(kind=PUBLIC, status=PUBLISHED).prefetch_related(WITH_ALL)
+
+
+def _to_category(model: TicketCategoryModel) -> Category:
+    return Category(id=model.pk, **{name: getattr(model, name) for name in CATEGORY_FIELDS})
 
 
 def to_event(model: EventModel) -> Event:
     return Event(id=model.pk, created_at=model.created_at, updated_at=model.updated_at,
-                 moments=[Moment(id=m.pk, **{name: getattr(m, name) for name in MOMENT_FIELDS})
+                 moments=[Moment(id=m.pk, categories=[_to_category(c) for c in m.categories.all()],
+                                 **{name: getattr(m, name) for name in MOMENT_FIELDS})
                           for m in model.moments.all()],
                  **{name: getattr(model, name) for name in EVENT_FIELDS})
+
+
+def _save_categories(moment: EventMomentModel, categories: list[Category]) -> None:
+    known = set(moment.categories.values_list('pk', flat=True))
+    kept = {c.id for c in categories if c.id in known}
+    moment.categories.exclude(pk__in=kept).delete()
+    for position, category in enumerate(categories):
+        values = {'position': position, **{name: getattr(category, name) for name in CATEGORY_FIELDS}}
+        if category.id in kept:
+            kept.discard(category.id)
+            TicketCategoryModel.objects.filter(pk=category.id).update(**values)
+        else:
+            TicketCategoryModel.objects.create(moment=moment, **values)
 
 
 def _save_moments(model: EventModel, moments: list[Moment]) -> None:
@@ -30,13 +55,19 @@ def _save_moments(model: EventModel, moments: list[Moment]) -> None:
         if moment.id in kept:
             kept.discard(moment.id)
             EventMomentModel.objects.filter(pk=moment.id).update(**values)
+            saved = EventMomentModel(pk=moment.id)
         else:
-            EventMomentModel.objects.create(event=model, **values)
+            saved = EventMomentModel.objects.create(event=model, **values)
+        _save_categories(saved, moment.categories)
 
 
 class DjangoEventRepository(EventRepository):
     def get(self, event_id: uuid.UUID) -> Event | None:
-        model = EventModel.objects.prefetch_related('moments').filter(pk=event_id).first()
+        model = EventModel.objects.prefetch_related(WITH_ALL).filter(pk=event_id).first()
+        return to_event(model) if model else None
+
+    def get_public(self, event_id: uuid.UUID) -> Event | None:
+        model = public_events().filter(pk=event_id).first()
         return to_event(model) if model else None
 
     @transaction.atomic

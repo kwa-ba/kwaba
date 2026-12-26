@@ -1,6 +1,6 @@
 # Module billetterie
 
-Événements publics et privés (ADR-068). État : socle, visible seulement par l'API du back-office.
+Événements publics et privés (ADR-068). État : événements, catégories de billets et trajets ; ni vente, ni écran.
 Masqué par `MODULE_BILLETTERIE` (voir [réglages du site](reglages-site.md)).
 
 ## API back-office (section `billetterie`)
@@ -15,6 +15,22 @@ Masqué par `MODULE_BILLETTERIE` (voir [réglages du site](reglages-site.md)).
 | POST | `rides/<id>/report/` | Fin d'un trajet : `done`, `client_cancels`, `client_absent`, `driver_fails`, `declined` |
 
 Entrée refusée : 400, champ par champ. Changement d'état impossible : 409. Module masqué : 404.
+
+## Catégories de billets
+
+Pour les événements publics, moment par moment : nom, prix (0 F, ou 200 F au moins, car la commission minimale est de 150 F),
+billets en vente, personnes par billet (`places`, 8 pour un salon de 8), maximum par achat, 6 avantages au plus.
+Les places en vente (billets × personnes) ne dépassent jamais la capacité moins la réserve. Un événement public se publie avec
+au moins une catégorie.
+
+## API publique
+
+| Méthode | Route `/api/v1/billetterie/` | Rôle |
+|---|---|---|
+| GET | `events/` | Événements publics publiés et pas encore finis, le prochain d'abord |
+| GET | `events/<id>/` | Page d'un événement et ses catégories |
+
+Un brouillon, un événement annulé ou privé répond 404. La capacité, la réserve et le nombre de billets ne sont pas montrés.
 
 ## Trajets
 

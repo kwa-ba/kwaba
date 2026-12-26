@@ -1,4 +1,4 @@
-"""Events and moments (ADR-068)."""
+"""Events, moments and ticket categories (ADR-068)."""
 import uuid
 
 from django.db import models
@@ -49,6 +49,25 @@ class EventMomentModel(models.Model):
             models.CheckConstraint(condition=models.Q(reserve__lt=models.F('capacity')),
                                    name='billetterie_moment_reserve_below_capacity'),
         ]
+
+    def __str__(self):
+        return self.name
+
+
+class TicketCategoryModel(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    moment = models.ForeignKey(EventMomentModel, on_delete=models.CASCADE, related_name='categories')
+    position = models.PositiveSmallIntegerField(default=0)
+    name = models.CharField(max_length=24)
+    price = models.PositiveIntegerField()
+    quantity = models.PositiveIntegerField()
+    places = models.PositiveSmallIntegerField(default=1)
+    max_per_order = models.PositiveSmallIntegerField(default=10)
+    perks = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        app_label = 'billetterie'
+        ordering = ['position']
 
     def __str__(self):
         return self.name

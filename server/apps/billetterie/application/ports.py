@@ -12,6 +12,10 @@ class EventRepository(ABC):
     def get(self, event_id: uuid.UUID) -> Event | None: ...
 
     @abstractmethod
+    def get_public(self, event_id: uuid.UUID) -> Event | None:
+        """The event if it is public and published."""
+
+    @abstractmethod
     def add(self, event: Event) -> Event: ...
 
     @abstractmethod

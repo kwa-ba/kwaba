@@ -2,14 +2,24 @@
 from rest_framework import serializers, status
 from rest_framework.response import Response
 
-from apps.billetterie.domain.entities import KINDS, STATUSES, Event, Moment
+from apps.billetterie.domain.entities import KINDS, STATUSES, Category, Event, Moment
 from apps.billetterie.domain.exceptions import EventRefused, TransitionRefused
 from apps.billetterie.infrastructure.container import event_service
 from apps.billetterie.infrastructure.persistence.models import EventModel
-from apps.billetterie.infrastructure.persistence.repositories import to_event
+from apps.billetterie.infrastructure.persistence.repositories import WITH_ALL, to_event
 from config.site import exiger_module
 from shared.activity import api as activity
 from shared.backoffice_kit.views import VueAdmin, introuvable, motif, paginer
+
+
+class CategoryInput(serializers.Serializer):
+    id = serializers.UUIDField(required=False)
+    name = serializers.CharField()
+    price = serializers.IntegerField()
+    quantity = serializers.IntegerField()
+    places = serializers.IntegerField(default=1)
+    max_per_order = serializers.IntegerField(default=10)
+    perks = serializers.ListField(child=serializers.CharField(), default=list)
 
 
 class MomentInput(serializers.Serializer):
@@ -21,6 +31,7 @@ class MomentInput(serializers.Serializer):
     capacity = serializers.IntegerField()
     reserve = serializers.IntegerField(default=0)
     entry_control = serializers.BooleanField(default=True)
+    categories = CategoryInput(many=True, default=list)
 
 
 class EventInput(serializers.Serializer):
@@ -32,7 +43,8 @@ class EventInput(serializers.Serializer):
     def values(self) -> dict:
         data = dict(self.validated_data)
         if 'moments' in data:
-            data['moments'] = [Moment(**m) for m in data['moments']]
+            data['moments'] = [Moment(**{**m, 'categories': [Category(**c) for c in m['categories']]})
+                               for m in data['moments']]
         return data
 
 
@@ -40,6 +52,11 @@ class EventChange(EventInput):
     """Only the fields sent change; a moment sent is always complete (so not `partial=True`)."""
     kind = serializers.CharField(required=False)
     title = serializers.CharField(required=False)
+
+
+def category_json(category: Category) -> dict:
+    return {'id': category.id, 'name': category.name, 'price': category.price, 'quantity': category.quantity,
+            'places': category.places, 'max_per_order': category.max_per_order, 'perks': category.perks}
 
 
 def event_json(event: Event) -> dict:
@@ -50,7 +67,8 @@ def event_json(event: Event) -> dict:
         'created_at': event.created_at, 'updated_at': event.updated_at,
         'moments': [{'id': m.id, 'name': m.name, 'starts_at': m.starts_at, 'ends_at': m.ends_at, 'place': m.place,
                      'capacity': m.capacity, 'reserve': m.reserve, 'available': m.available,
-                     'entry_control': m.entry_control} for m in event.moments],
+                     'entry_control': m.entry_control,
+                     'categories': [category_json(c) for c in m.categories]} for m in event.moments],
     }
 
 
@@ -77,7 +95,7 @@ class EventsAdminView(EventView):
     """GET ?kind=&status=&page=: the events, newest first. POST: creates a draft."""
 
     def get(self, request):
-        events = EventModel.objects.prefetch_related('moments')
+        events = EventModel.objects.prefetch_related(WITH_ALL)
         for name, allowed in (('kind', KINDS), ('status', STATUSES)):
             if request.query_params.get(name) in allowed:
                 events = events.filter(**{name: request.query_params[name]})

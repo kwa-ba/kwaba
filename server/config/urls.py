@@ -38,6 +38,7 @@ urlpatterns = [
     path('api/v1/mobilite/', include('apps.mobilite.urls')),
     path('api/v1/experiences/', include('apps.experiences.urls')),
     path('api/v1/evasion/', include('apps.evasion.infrastructure.http.urls')),
+    path('api/v1/billetterie/', include('apps.billetterie.infrastructure.http.urls')),
     path('api/v1/etablissements/', include('apps.etablissements.urls')),
     path('api/v1/correcteur/', include('apps.correcteur.urls')),
     path('api/v1/legal/', include('apps.legal.urls')),

@@ -1,4 +1,4 @@
-"""An event and its moments (ceremony, reception, concert…). Tickets and invitations will both point to a moment."""
+"""An event, its moments (ceremony, reception, concert…) and the ticket categories sold for each of them."""
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -7,6 +7,20 @@ PUBLIC, PRIVATE = 'public', 'private'
 KINDS = (PUBLIC, PRIVATE)
 DRAFT, PUBLISHED, CANCELLED = 'draft', 'published', 'cancelled'
 STATUSES = (DRAFT, PUBLISHED, CANCELLED)
+
+
+@dataclass
+class Category:
+    """A kind of ticket: Standard, VIP, a lounge for 8… Its price is in CFA francs, 0 when free."""
+    name: str
+    price: int
+    # Tickets on sale
+    quantity: int
+    # People let in by one ticket: 1, or the size of the lounge or table
+    places: int = 1
+    max_per_order: int = 10
+    perks: list[str] = field(default_factory=list)
+    id: uuid.UUID | None = None
 
 
 @dataclass
@@ -20,6 +34,8 @@ class Moment:
     reserve: int = 0
     # Checked with a QR code or a name; otherwise the answers are only counted
     entry_control: bool = True
+    # In the order shown to the buyers; public events only
+    categories: list[Category] = field(default_factory=list)
     id: uuid.UUID | None = None
 
     @property

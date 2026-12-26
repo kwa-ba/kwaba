@@ -19,6 +19,7 @@ Nous proposons l'option 2.
 - **Couches** `domain`, `application`, `infrastructure`, avec le contrat `billetterie-couches` d'import-linter. `api.py` est la seule entrée des autres modules (ADR-019).
 - **Événement** : public ou privé ; brouillon, publié ou annulé. Un événement publié ne se modifie pas encore, car un changement doit prévenir les acheteurs et les invités (R11).
 - **Moment** : nom, dates, lieu, capacité, réserve, contrôle à l'entrée ou non. Places disponibles = capacité − réserve (R1).
+- **Catégorie de billets** : rattachée à un moment d'un événement public ; elle fait partie de l'événement et s'enregistre avec lui.
 - **Back-office** : section `billetterie`, actions inscrites au journal d'activité.
 - **Trajets** : fournis par `transferts` ou `locations`, jamais par l'organisateur, qui n'en paie rien. `RideModel` garde la réservation liée et son règlement ; `domain/rides.py` calcule les montants selon le cas (décision du 26 décembre 2026). Rien n'est encore remboursé ni versé.
 
