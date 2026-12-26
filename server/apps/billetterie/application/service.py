@@ -2,7 +2,7 @@
 import uuid
 
 from apps.billetterie.application.ports import Clock, EntryRepository, EventRepository, OrderRepository, RideRepository
-from apps.billetterie.domain import orders, rides, rules
+from apps.billetterie.domain import orders, rides, rules, style
 from apps.billetterie.domain.entities import DRAFT, Event
 from apps.billetterie.domain.exceptions import TransitionRefused
 
@@ -44,6 +44,11 @@ class EventService:
     def set_poster(self, event_id: uuid.UUID, image) -> Event | None:
         """Also once published: a poster changes nothing to what was bought."""
         return self.events.set_poster(event_id, image)
+
+    def set_style(self, event_id: uuid.UUID, data: dict) -> Event | None:
+        """Also once published: the look changes neither the number nor the validity of a code (R21)."""
+        checked = style.check(data)
+        return self.events.change(event_id, lambda event: setattr(event, 'style', checked))
 
     def publish(self, event_id: uuid.UUID) -> Event | None:
         return self.events.change(event_id, lambda event: rules.publish(event, self.clock.now()))

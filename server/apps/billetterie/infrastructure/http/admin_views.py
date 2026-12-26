@@ -74,6 +74,7 @@ def event_json(request, event: Event, taken: dict) -> dict:
         'id': event.id, 'kind': event.kind, 'title': event.title, 'description': event.description,
         'status': event.status, 'cancelled_at': event.cancelled_at, 'cancellation_reason': event.cancellation_reason,
         'force_majeure': event.force_majeure, 'poster': poster_address(request, event),
+        'style': event.style or None,
         'created_at': event.created_at, 'updated_at': event.updated_at,
         'moments': [{'id': m.id, 'name': m.name, 'starts_at': m.starts_at, 'ends_at': m.ends_at, 'place': m.place,
                      'capacity': m.capacity, 'reserve': m.reserve, 'available': m.available,
@@ -176,3 +177,12 @@ class EventPosterView(EventView):
 
     def delete(self, request, event_id):
         return self.answer(request, event_service().set_poster(event_id, None), 'billetterie_event_saved')
+
+
+class EventStyleView(EventView):
+    """PUT: colours, QR code and clothes of the guests, all at once."""
+
+    def put(self, request, event_id):
+        if not isinstance(request.data, dict):
+            raise EventRefused({'style': ['Ce style est incomplet.']})
+        return self.answer(request, event_service().set_style(event_id, request.data), 'billetterie_event_saved')

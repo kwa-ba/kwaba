@@ -11,6 +11,8 @@ import { categoryColour, eventDates } from "./display";
 import { readTicket } from "./entrance/api";
 import { codeAddress } from "./entrance/code";
 import type { Ticket } from "./entrance/types";
+import CodePicture from "./style/CodePicture";
+import { toneHex } from "./style/colours";
 import styles from "./billetterie.module.css";
 
 export default function TicketPage({ token }: { token: string }) {
@@ -55,9 +57,10 @@ function TicketCard({ ticket }: { ticket: Ticket }) {
           <p className="font-semibold mt-1.5">{ticket.event.title}</p>
         </header>
         {ticket.code ? (
-          <div className={styles.qr}>
+          <div className={styles.qr} style={ticket.style ? { background: toneHex(ticket.style.code.background, ticket.style.colours) } : undefined}>
             {/* Only drawn in the browser, once the ticket is read */}
-            <QRCodeSVG value={codeAddress(window.location.origin, ticket.code)} size={220} level="M" marginSize={0} bgColor="#ffffff" fgColor="#10231f" title={t("qr")} className="w-full h-auto" />
+            {ticket.style ? <CodePicture text={codeAddress(window.location.origin, ticket.code)} style={ticket.style} title={t("qr")} className="w-full h-auto" />
+              : <QRCodeSVG value={codeAddress(window.location.origin, ticket.code)} size={220} level="M" marginSize={0} bgColor="#ffffff" fgColor="#10231f" title={t("qr")} className="w-full h-auto" />}
           </div>
         ) : <p role="status" className={`${styles.error} mx-5 my-8 text-lg`}>{t("annule")}</p>}
         <p className="text-xl font-bold px-5">{ticket.holder}</p>

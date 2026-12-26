@@ -1,4 +1,5 @@
 import api from "@/lib/api";
+import type { EventStyle } from "../style/types";
 import type { toPayload } from "./form";
 import type { AdminEvent, Entrance } from "./types";
 
@@ -23,3 +24,5 @@ export const removePoster = async (id: string) => (await api.delete<AdminEvent>(
 export const readEntrance = async (id: string) => (await api.get<Entrance>(`${url(id)}entrance/`)).data;
 export const setDevice = async (id: string, deviceId: string, status: "authorized" | "revoked") =>
   (await api.patch<Entrance>(`${url(id)}entrance/${deviceId}/`, { status })).data;
+
+export const saveStyle = async (id: string, style: EventStyle) => (await api.put<AdminEvent>(`${url(id)}style/`, style)).data;

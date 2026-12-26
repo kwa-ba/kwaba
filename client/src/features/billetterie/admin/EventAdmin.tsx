@@ -11,10 +11,12 @@ import { Champ, Liste, Saisie, Zone } from "@/components/backoffice/Panneau";
 import { cancelEvent, createEvent, publishEvent, readEvent, sendPoster, updateEvent } from "./api";
 import EntrancePanel from "./EntrancePanel";
 import EventSummary from "./EventSummary";
+import EventTabs from "./EventTabs";
 import { emptyEvent, emptyMoment, errorLines, type EventForm, fromEvent, toPayload } from "./form";
 import { StatusPill } from "./labels";
 import MomentFields, { addButton } from "./MomentFields";
 import PosterField, { NewPosterField } from "./PosterField";
+import StyleEditor from "./style/StyleEditor";
 import type { AdminEvent, EventKind } from "./types";
 
 const LIST = "/backoffice/billetterie";
@@ -25,7 +27,7 @@ function BackLink() {
 }
 
 /** `id`: an event, or null for a new one. */
-export default function EventAdmin({ id }: { id: string | null }) {
+export default function EventAdmin({ id, page = "event" }: { id: string | null; page?: "event" | "colours" }) {
   const queryClient = useQueryClient();
   const key = ["admin", "billetterie", "event", id];
   const { data: event, isError, refetch } = useQuery({ queryKey: key, queryFn: () => readEvent(id!), enabled: !!id });
@@ -41,7 +43,8 @@ export default function EventAdmin({ id }: { id: string | null }) {
     <div className="space-y-5">
       <BackLink />
       <EventHeader event={event} onChange={changed} />
-      {event.status === "draft" ? <EventEditor key={event.id} event={event} onChange={changed} /> : (
+      <EventTabs id={event.id} />
+      {page === "colours" ? <StyleEditor key={event.id} event={event} onChange={changed} /> : event.status === "draft" ? <EventEditor key={event.id} event={event} onChange={changed} /> : (
         <div className="grid xl:grid-cols-[1fr_340px] gap-5 items-start">
           <EventSummary event={event} />
           <div className="space-y-5">
