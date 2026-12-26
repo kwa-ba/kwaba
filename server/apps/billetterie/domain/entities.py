@@ -54,6 +54,8 @@ class Event:
     cancelled_at: datetime | None = None
     cancellation_reason: str = ''
     force_majeure: bool = False
+    # Address of the poster, empty without one
+    poster_url: str = ''
     created_by_id: uuid.UUID | None = None
     id: uuid.UUID | None = None
     created_at: datetime | None = None

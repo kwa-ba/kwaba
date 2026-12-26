@@ -15,7 +15,11 @@ export default function EventCard({ event }: { event: PublicEvent }) {
   const dates = eventDates(first.starts_at, locale);
   const price = lowestPrice(event);
   return (
-    <Link href={`/evenements/${event.id}`} className={`${styles.card} ${styles.lift} flex flex-col gap-4 p-5 min-h-[230px]`}>
+    <Link href={`/evenements/${event.id}`} className={`${styles.card} ${styles.lift} flex flex-col gap-4 p-5 min-h-[230px] overflow-hidden`}>
+      {event.poster && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={event.poster} alt="" loading="lazy" className="-mx-5 -mt-5 w-[calc(100%+2.5rem)] max-w-none h-48 object-cover" />
+      )}
       <span className={`${styles.glass} ${styles.display} self-start rounded-[20px] px-4 py-2 text-center text-2xl`}>
         {dates.day}<span className="block font-body text-xs font-semibold uppercase mt-1">{dates.month}</span>
       </span>

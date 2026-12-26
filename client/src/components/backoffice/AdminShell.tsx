@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
-import { Activity, ArrowLeft, Waves, CalendarCheck, CalendarCog, CalendarRange, Car, ClipboardCheck, Compass, FileText, HandHeart, Home, Landmark, LayoutDashboard, Menu, Percent, Plane, Route, ShieldAlert, ShieldCheck, Star, Users } from "lucide-react";
+import { Activity, ArrowLeft, Waves, CalendarCheck, CalendarCog, CalendarRange, Car, ClipboardCheck, Compass, FileText, HandHeart, Home, Landmark, LayoutDashboard, Menu, Percent, Plane, Route, ShieldAlert, ShieldCheck, Star, Users, Ticket } from "lucide-react";
 import Logo from "@/components/layout/Logo";
 import MobileDrawer, { DrawerItem } from "@/components/layout/MobileDrawer";
 import ThemeSelector from "@/components/layout/ThemeSelector";
@@ -15,7 +15,7 @@ import { AlerteVerifications, useCompteursVerification } from "@/features/verifi
 
 type SousPage = { href: string; label: string };
 
-const NAV: { href: string; label: string; icon: typeof Users; section: string; compteur?: boolean; permission?: string; module?: Module; sousPages?: SousPage[] }[] = [
+const NAV: { href: string; label: string; icon: typeof Users; section: string; compteur?: boolean; permission?: string; module?: Module; /** Not in the menu while its module is off: its API answers 404. */ needsModule?: boolean; sousPages?: SousPage[] }[] = [
   { href: "/backoffice", label: "Tableau de bord", icon: LayoutDashboard, section: "tableau-de-bord" },
   // Identity documents and visits are handled in the agent space, which admins share with field agents
   { href: "/agent", label: "Vérifications", icon: ClipboardCheck, section: "verifications", compteur: true },
@@ -32,6 +32,7 @@ const NAV: { href: string; label: string; icon: typeof Users; section: string; c
   { href: "/backoffice/experiences", label: "Expériences", icon: Compass, section: "experiences" },
   // Its zones can be prepared while the module is hidden: the menu says so (ADR-050)
   { href: "/backoffice/evasion", label: "Kwa-Ba Évasion", icon: Waves, section: "evasion", module: "evasion" },
+  { href: "/backoffice/billetterie", label: "Billetterie", icon: Ticket, section: "billetterie", module: "billetterie", needsModule: true },
   { href: "/backoffice/give", label: "Kwa-Ba Give", icon: HandHeart, section: "give" },
   { href: "/backoffice/documents", label: "Documents", icon: FileText, section: "documents" },
   // One heading for all the money pages (GL-1): its pages open below it while one of them is shown
@@ -81,10 +82,11 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   // Module switches: a section whose module is hidden to the public says so in the menu
   const { data: reglages } = useReglagesSite();
   // Limited admin: only their sections (the API refuses the others anyway)
-  const menu = droits
+  const menu = (droits
     ? NAV.filter((n) => (!n.section || droits.sections.includes(n.section))
       && (!n.permission || droits.permissions.includes(n.permission)))
-    : NAV.filter((n) => !n.permission);
+    : NAV.filter((n) => !n.permission))
+    .filter((n) => !n.needsModule || (!!n.module && reglages?.modules[n.module] === true));
   const { data: compteurs } = useCompteursVerification(estAdmin && (droits?.sections.includes("verifications") ?? false));
   const enAttente = compteurs?.total ?? 0;
 

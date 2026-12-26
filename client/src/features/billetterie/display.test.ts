@@ -6,7 +6,7 @@ const moment = (prices: number[]): EventMoment => ({
   id: "m", name: "Soirée", place: "Avépozo", starts_at: "2027-06-12T20:00:00Z", ends_at: "2027-06-13T02:00:00Z",
   categories: prices.map((price, i) => ({ id: `${i}`, name: `C${i}`, price, places: 1, max_per_order: 10, perks: [] })),
 });
-const event = (...moments: EventMoment[]): PublicEvent => ({ id: "e", title: "Soirée", description: "", moments });
+const event = (...moments: EventMoment[]): PublicEvent => ({ id: "e", title: "Soirée", description: "", poster: null, moments });
 
 describe("ticketing display", () => {
   it("writes the titles in the style of the pages", () => {

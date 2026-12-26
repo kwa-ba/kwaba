@@ -23,6 +23,8 @@ export interface PublicEvent {
   id: string;
   title: string;
   description: string;
+  /** Address of the poster. */
+  poster: string | null;
   moments: EventMoment[];
 }
 

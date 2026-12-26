@@ -1,6 +1,6 @@
 from django.urls import path
 
-from .admin_views import EventAdminView, EventCancellationView, EventPublicationView, EventsAdminView
+from .admin_views import EventAdminView, EventCancellationView, EventPosterView, EventPublicationView, EventsAdminView
 from .ride_views import EventRidesView, RideReportView
 
 urlpatterns = [
@@ -10,6 +10,7 @@ urlpatterns = [
          name='admin-billetterie-event-publication'),
     path('events/<uuid:event_id>/cancellation/', EventCancellationView.as_view(),
          name='admin-billetterie-event-cancellation'),
+    path('events/<uuid:event_id>/poster/', EventPosterView.as_view(), name='admin-billetterie-event-poster'),
     path('events/<uuid:event_id>/rides/', EventRidesView.as_view(), name='admin-billetterie-event-rides'),
     path('rides/<uuid:ride_id>/report/', RideReportView.as_view(), name='admin-billetterie-ride-report'),
 ]

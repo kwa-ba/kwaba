@@ -3834,6 +3834,7 @@
       "ligne": "{nombre, plural, one {# ticket} other {# tickets}} at {prix}",
       "total": "Total",
       "abandonner": "Give my places back"
-    }
+    },
+    "affiche": "Poster: {titre}"
   }
 }
