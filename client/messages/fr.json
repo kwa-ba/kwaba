@@ -3814,7 +3814,7 @@
       "gardees": "Places gardées encore",
       "expiree": "Les 15 minutes sont passées : vos places ont été remises en vente.",
       "liberee": "Vos places ont été rendues. Rien ne vous a été débité.",
-      "payee": "Votre commande est payée.",
+      "payee": "Votre commande est confirmée.",
       "aRembourser": "Votre paiement n'a pas pu être accepté : il doit vous être remboursé.",
       "champs": {
         "name": "Votre nom",
@@ -3833,8 +3833,30 @@
       "paiementBientot": "Le paiement n'est pas encore ouvert. Rien ne vous est débité.",
       "ligne": "{nombre, plural, one {# billet} other {# billets}} à {prix}",
       "total": "Total",
-      "abandonner": "Rendre mes places"
+      "abandonner": "Rendre mes places",
+      "billetsTitre": "Vos billets",
+      "billet": "Billet {numero} sur {total}",
+      "gardezLien": "Gardez le lien de cette page. Vous pouvez envoyer chaque billet à la personne qui vient avec vous."
     },
-    "affiche": "Affiche : {titre}"
+    "affiche": "Affiche : {titre}",
+    "billet": {
+      "titre": "Votre billet",
+      "chargement": "Chargement de votre billet…",
+      "erreur": "Un problème est survenu. Vérifiez votre connexion, puis réessayez.",
+      "reessayer": "Réessayer",
+      "introuvable": "Ce billet n'existe pas.",
+      "qr": "QR code à montrer à l'entrée",
+      "annule": "Ce billet n'est plus valable.",
+      "places": "{nombre, plural, one {Valable pour # personne} other {Valable pour # personnes}}",
+      "entres": "{nombre, plural, one {# personne déjà entrée} other {# personnes déjà entrées}}",
+      "quand": "{date}, {heure}",
+      "envoyer": "Envoyer ce billet",
+      "copie": "Lien copié",
+      "sansTelephone": "Pas de téléphone le jour J ? Donnez votre nom à l'entrée."
+    },
+    "code": {
+      "titre": "Code d'entrée Kwa-Ba",
+      "texte": "Montrez ce code à l'accueil de l'événement. Pour revoir votre billet, ouvrez le lien que vous avez reçu."
+    }
   }
 }

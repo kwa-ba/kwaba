@@ -53,4 +53,9 @@ describe("cheminMesurable", () => {
   it("ne confond pas une page publique avec une page de l'équipe", () => {
     expect(cheminMesurable("/agents-de-voyage")).toBe("/agents-de-voyage");
   });
+
+  it("l'accueil d'un événement, hors des pages traduites, garde ses liens secrets", () => {
+    expect(cheminMesurable("/entree/secret")).toBe("/entree/:id");
+    expect(cheminMesurable("/entree/poste/secret")).toBe("/entree/poste/:id");
+  });
 });

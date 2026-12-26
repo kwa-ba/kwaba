@@ -1,0 +1,58 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Copy } from "lucide-react";
+import { toast } from "sonner";
+import { ActionButton, Pill } from "@/components/backoffice/AdminTable";
+import { readEntrance, setDevice } from "./api";
+import { errorLines } from "./form";
+import type { EntranceDevice } from "./types";
+
+const REFRESH_MS = 10_000;
+const STATUS = { waiting: { ton: "orange", label: "En attente" }, authorized: { ton: "vert", label: "Autorisé" }, revoked: { ton: "rouge", label: "Retiré" } } as const;
+
+/** Entrance of a published event: what to give to the reception, its phones, people in. */
+export default function EntrancePanel({ eventId }: { eventId: string }) {
+  const queryClient = useQueryClient();
+  const key = ["admin", "billetterie", "entrance", eventId];
+  const { data, isError } = useQuery({ queryKey: key, queryFn: () => readEntrance(eventId), refetchInterval: REFRESH_MS });
+  const change = useMutation({
+    mutationFn: ({ device, status }: { device: EntranceDevice; status: "authorized" | "revoked" }) => setDevice(eventId, device.id, status),
+    onSuccess: (next) => queryClient.setQueryData(key, next),
+    onError: (error) => toast.error(errorLines(error)[0]),
+  });
+  if (isError && !data) return <p role="alert" className="bg-surface rounded-2xl border border-gray-100 p-5 text-sm">Impossible de charger l&apos;entrée.</p>;
+  if (!data) return <div className="h-40 skeleton rounded-2xl" />;
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/entree/${data.link}`);
+      toast.success("Lien copié");
+    } catch {
+      toast.error("Copie impossible sur ce navigateur.");
+    }
+  };
+  return (
+    <section aria-labelledby="entree" className="bg-surface rounded-2xl border border-gray-100 p-5 space-y-4">
+      <h2 id="entree" className="font-heading font-bold text-dark">Entrée</h2>
+      {data.moments.length === 0 && <p className="text-sm text-muted">Aucun moment de cet événement n&apos;a de contrôle à l&apos;entrée.</p>}
+      {data.moments.map((m) => <p key={m.id} className="flex justify-between gap-3 text-sm"><span className="text-dark">{m.name}</span><span className="tabular-nums"><strong>{m.entered}</strong> entrés, {m.expected} attendus</span></p>)}
+      <button type="button" onClick={copy} className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-gray-200 text-sm font-semibold text-dark hover:bg-gray-50"><Copy size={16} aria-hidden /> Copier le lien de l&apos;accueil</button>
+      <p className="text-sm text-dark">Code du responsable : <strong className="font-mono text-base tracking-widest">{data.manager_code}</strong></p>
+      <p className="text-xs text-muted">Le lien ouvre la veille de l&apos;événement. Ne donnez le code qu&apos;au responsable sur place : il autorise les téléphones et les exceptions.</p>
+      {data.devices.length > 0 && (
+        <ul className="divide-y divide-gray-100 border-t border-gray-100">
+          {data.devices.map((d) => (
+            <li key={d.id} className="py-3 space-y-2">
+              <p className="flex items-center justify-between gap-2 text-sm"><span><strong className="text-dark">{d.label}</strong>, {d.person}<span className="block text-xs text-muted">Numéro {d.number}</span></span><Pill ton={STATUS[d.status].ton}>{STATUS[d.status].label}</Pill></p>
+              <div className="flex gap-2">
+                {d.status !== "authorized" && <ActionButton disabled={change.isPending} onClick={() => change.mutate({ device: d, status: "authorized" })}>Autoriser</ActionButton>}
+                {d.status !== "revoked" && <ActionButton danger disabled={change.isPending} onClick={() => change.mutate({ device: d, status: "revoked" })}>{d.status === "waiting" ? "Refuser" : "Retirer"}</ActionButton>}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

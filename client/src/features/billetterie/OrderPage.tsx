@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Clock, Loader2 } from "lucide-react";
+import { Check, ChevronRight, Clock, Loader2 } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { useErreurTelephone } from "@/components/ui/PhoneInput";
 import { useFormat } from "@/lib/format";
@@ -78,7 +78,25 @@ function OrderContent({ order, deadline, onChange }: { order: Order; deadline: n
   const amount = (value: number) => (value ? formatFcfa(value) : tEvent("gratuit"));
   const eventLink = `/evenements/${order.event.id}`;
 
-  if (order.status === "paid") return <Notice text={t("payee")} link={eventLink} />;
+  if (order.status === "paid") {
+    return (
+      <>
+        <h1 className="text-4xl sm:text-5xl"><DisplayText>{t("billetsTitre")}</DisplayText></h1>
+        <p role="status" className="flex items-center gap-3 text-lg mt-4 mb-6"><Check aria-hidden />{t("payee")}</p>
+        <ul className="grid gap-3 max-w-xl">
+          {order.tickets.map((ticket, index) => (
+            <li key={ticket.token}>
+              <Link href={`/evenements/billet/${ticket.token}`} className={`${styles.card} ${styles.lift} flex items-center justify-between gap-4 p-5`}>
+                <span><strong className="text-lg">{t("billet", { numero: index + 1, total: order.tickets.length })}</strong><span className={`${styles.soft} block`}>{order.category.name} · {ticket.number}</span></span>
+                <ChevronRight aria-hidden />
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <p className={`${styles.soft} mt-5 max-w-xl`}>{t("gardezLien")}</p>
+      </>
+    );
+  }
   if (order.status === "refund_due") return <Notice text={t("aRembourser")} link="/evenements" />;
   if (order.status === "released") return <Notice text={t("liberee")} link={eventLink} />;
   if (order.status === "expired" || left === 0) return <Notice text={t("expiree")} link={eventLink} />;

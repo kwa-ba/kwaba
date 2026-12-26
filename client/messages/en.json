@@ -3814,7 +3814,7 @@
       "gardees": "Places held for",
       "expiree": "The 15 minutes are over: your places are back on sale.",
       "liberee": "Your places have been given back. You have not been charged.",
-      "payee": "Your order is paid.",
+      "payee": "Your order is confirmed.",
       "aRembourser": "Your payment could not be accepted: it must be refunded to you.",
       "champs": {
         "name": "Your name",
@@ -3833,8 +3833,30 @@
       "paiementBientot": "Payment is not open yet. You are not charged.",
       "ligne": "{nombre, plural, one {# ticket} other {# tickets}} at {prix}",
       "total": "Total",
-      "abandonner": "Give my places back"
+      "abandonner": "Give my places back",
+      "billetsTitre": "Your tickets",
+      "billet": "Ticket {numero} of {total}",
+      "gardezLien": "Keep the link of this page. You can send each ticket to the person coming with you."
     },
-    "affiche": "Poster: {titre}"
+    "affiche": "Poster: {titre}",
+    "billet": {
+      "titre": "Your ticket",
+      "chargement": "Loading your ticket…",
+      "erreur": "Something went wrong. Check your connection, then try again.",
+      "reessayer": "Try again",
+      "introuvable": "This ticket does not exist.",
+      "qr": "QR code to show at the entrance",
+      "annule": "This ticket is no longer valid.",
+      "places": "{nombre, plural, one {Valid for # person} other {Valid for # people}}",
+      "entres": "{nombre, plural, one {# person already in} other {# people already in}}",
+      "quand": "{date}, {heure}",
+      "envoyer": "Send this ticket",
+      "copie": "Link copied",
+      "sansTelephone": "No phone on the day? Give your name at the entrance."
+    },
+    "code": {
+      "titre": "Kwa-Ba entry code",
+      "texte": "Show this code at the reception of the event. To see your ticket again, open the link you received."
+    }
   }
 }

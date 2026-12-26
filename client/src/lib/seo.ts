@@ -27,7 +27,7 @@ export const PAGES_PUBLIQUES = [
  */
 export const CHEMINS_PRIVES = [
   "/profil", "/favoris", "/messages", "/reservation", "/hote/espace", "/hote/annonce", "/pro", "/auto/espace", "/auto/inscription", "/auto/vehicule", "/chauffeur/espace", "/chauffeur/inscription", "/give/don", "/together/", "/transfert/", "/location/",
-  "/backoffice", "/agent", "/alertes", "/payer", "/evenements/commande", "/securite/", "/api/",
+  "/backoffice", "/agent", "/alertes", "/payer", "/evenements/commande", "/evenements/billet", "/entree", "/e/", "/securite/", "/api/",
 ] as const;
 
 export function langueDe(valeur: string): Langue {

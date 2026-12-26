@@ -1,6 +1,6 @@
 import api from "@/lib/api";
 import type { toPayload } from "./form";
-import type { AdminEvent } from "./types";
+import type { AdminEvent, Entrance } from "./types";
 
 const ADMIN = "/v1/admin/billetterie/events/";
 const url = (id: string) => `${ADMIN}${id}/`;
@@ -19,3 +19,7 @@ export async function sendPoster(id: string, image: File) {
   return (await api.put<AdminEvent>(`${url(id)}poster/`, body)).data;
 }
 export const removePoster = async (id: string) => (await api.delete<AdminEvent>(`${url(id)}poster/`)).data;
+
+export const readEntrance = async (id: string) => (await api.get<Entrance>(`${url(id)}entrance/`)).data;
+export const setDevice = async (id: string, deviceId: string, status: "authorized" | "revoked") =>
+  (await api.patch<Entrance>(`${url(id)}entrance/${deviceId}/`, { status })).data;

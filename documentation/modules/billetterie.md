@@ -1,6 +1,6 @@
 # Module billetterie
 
-Événements publics et privés (ADR-068, trajets : ADR-069, pages publiques : ADR-070, commandes : ADR-071, back-office : ADR-072). État : événements, catégories, trajets, pages publiques et commandes ; pas encore de paiement.
+Événements publics et privés (ADR-068, trajets : ADR-069, pages publiques : ADR-070, commandes : ADR-071, back-office : ADR-072, billets et entrée : ADR-073). État : événements, catégories, trajets, pages publiques et commandes ; pas encore de paiement.
 Masqué par `MODULE_BILLETTERIE` (voir [réglages du site](reglages-site.md)).
 
 ## API back-office (section `billetterie`)
@@ -12,6 +12,8 @@ Masqué par `MODULE_BILLETTERIE` (voir [réglages du site](reglages-site.md)).
 | POST | `events/<id>/publication/` | Publie : au moins un moment, tous à venir |
 | POST | `events/<id>/cancellation/` | Annule, avec un `motif` et `force_majeure` (oui ou non) ; règle les trajets |
 | PUT, DELETE | `events/<id>/poster/` | Affiche (`image`, multipart), même une fois publié |
+| GET | `events/<id>/entrance/` | Lien de l'accueil, code du responsable, téléphones, entrées |
+| PATCH | `events/<id>/entrance/<téléphone>/` | `authorized` ou `revoked` |
 | GET | `events/<id>/rides/` | Trajets de l'événement et leur règlement |
 | POST | `rides/<id>/report/` | Fin d'un trajet : `done`, `client_cancels`, `client_absent`, `driver_fails`, `declined` |
 
@@ -32,6 +34,8 @@ au moins une catégorie.
 | GET | `events/<id>/` | Page d'un événement et ses catégories |
 | POST | `orders/` | `{category_id, quantity}` : garde les places 15 minutes |
 | GET, PATCH, DELETE | `orders/<jeton>/` | Commande ; `{name, phone, email}` ; rend les places |
+| GET | `tickets/<jeton>/` | Billet, avec le contenu de son QR code |
+| … | `entry/…` | Accueil (ci-dessous) |
 
 Les commandes répondent 404 sans `MODULE_BILLETTERIE_VENTE`. Refus : 409 avec un `code` (`sold_out`, `too_many`, `closed`, `expired`,
 `already_paid`, `wrong_details`), traduit par le site. `max_per_order` tient compte des places prises : 0 veut dire complet.
@@ -42,7 +46,22 @@ Un brouillon, un événement annulé ou privé répond 404. La capacité, la ré
 
 `client/src/features/billetterie/` : `/evenements` (liste) et `/evenements/<id>` (page et choix des billets). `/evenements/commande/<jeton>` : coordonnées et compte à rebours. Sans `MODULE_BILLETTERIE_VENTE`, la page montre le total et « La vente ouvre bientôt ».
 
+`/evenements/billet/<jeton>` : le billet. `/e/<code>` : page neutre ouverte par un appareil photo ordinaire.
+
 Back-office : `/backoffice/billetterie` (`features/billetterie/admin/`), liste et page de chaque événement.
+
+## Entrée
+
+1. L'équipe copie le lien de l'accueil (`/entree/<lien>`) depuis la page de l'événement.
+2. Chaque téléphone l'ouvre, donne un nom et reçoit un numéro (`/entree/poste/<jeton>`).
+3. Le responsable l'autorise : dans le back-office, ou en tapant son code à 6 chiffres sur ce téléphone.
+4. L'accueil scanne, cherche un nom ou enregistre une exception (code du responsable, places de la réserve).
+
+API publique `entry/links/<lien>/`, puis `entry/<jeton>/` : `authorization/`, `readings/`, `entries/`, `search/`, `exceptions/`, `undo/`.
+Résultats d'une lecture : `entered`, `choose`, `used`, `cancelled`, `unknown`, `other_moment`. `attempt` est l'identifiant de la demande :
+la renvoyer après une coupure ne compte pas deux entrées. L'entrée ouvre 24 h avant le premier moment et ferme 12 h après le dernier.
+
+**Pas encore fait** : scan sans réseau, écran pour annuler une entrée (l'API existe).
 
 ## Trajets
 

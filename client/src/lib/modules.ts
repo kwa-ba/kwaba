@@ -30,6 +30,8 @@ export const PAGES_MODULES: Record<string, Module> = {
   "/hote/annonce": "assistant_hote",
   "/pro": "etablissements",
   "/evenements": "billetterie",
+  "/e": "billetterie",
+  "/entree": "billetterie",
 };
 
 export function moduleDuChemin(chemin: string): Module | null {

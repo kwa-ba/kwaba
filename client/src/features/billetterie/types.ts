@@ -40,6 +40,8 @@ export interface Order {
   unit_price: number;
   total: number;
   has_details: boolean;
+  /** Once paid, or at once when free. */
+  tickets: { token: string; number: string }[];
   category: { name: string; places: number };
   event: { id: string; title: string; starts_at: string; place: string };
 }

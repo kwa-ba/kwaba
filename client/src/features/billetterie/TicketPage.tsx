@@ -1,0 +1,79 @@
+"use client";
+
+import { useLocale, useTranslations } from "next-intl";
+import { useQuery } from "@tanstack/react-query";
+import { QRCodeSVG } from "qrcode.react";
+import { Loader2, Share2 } from "lucide-react";
+import { toast } from "sonner";
+import DisplayText from "./DisplayText";
+import Stage from "./Stage";
+import { categoryColour, eventDates } from "./display";
+import { readTicket } from "./entrance/api";
+import { codeAddress } from "./entrance/code";
+import type { Ticket } from "./entrance/types";
+import styles from "./billetterie.module.css";
+
+export default function TicketPage({ token }: { token: string }) {
+  const t = useTranslations("evenements.billet");
+  const { data, isPending, isError, refetch } = useQuery({ queryKey: ["billetterie", "billet", token], queryFn: () => readTicket(token) });
+  if (isPending) return <Stage><p role="status" className="flex items-center gap-3 text-lg"><Loader2 className="animate-spin" aria-hidden />{t("chargement")}</p></Stage>;
+  if (isError || !data) {
+    return (
+      <Stage>
+        <div role="status" className={`${styles.glass} p-6 max-w-xl text-lg space-y-4`}>
+          <p>{t(isError ? "erreur" : "introuvable")}</p>
+          {isError && <button type="button" onClick={() => refetch()} className="min-h-[44px] font-semibold underline">{t("reessayer")}</button>}
+        </div>
+      </Stage>
+    );
+  }
+  return <Stage backdrop={data.event.poster}><TicketCard ticket={data} /></Stage>;
+}
+
+function TicketCard({ ticket }: { ticket: Ticket }) {
+  const t = useTranslations("evenements.billet");
+  const locale = useLocale();
+  const colour = categoryColour(ticket.rank);
+  const dates = eventDates(ticket.event.starts_at, locale);
+
+  const share = async () => {
+    const url = window.location.href;
+    try {
+      if (navigator.share) await navigator.share({ title: ticket.event.title, url });
+      else {
+        await navigator.clipboard.writeText(url);
+        toast.success(t("copie"));
+      }
+    } catch { /* the window was closed */ }
+  };
+
+  return (
+    <div className="max-w-[420px] mx-auto space-y-5" style={{ "--accent": colour.main, "--light": colour.light } as React.CSSProperties}>
+      <article className={`${styles.glass} overflow-hidden text-center`}>
+        <header className={styles.ticketHead}>
+          <h1 className="text-3xl"><DisplayText>{ticket.label}</DisplayText></h1>
+          <p className="font-semibold mt-1.5">{ticket.event.title}</p>
+        </header>
+        {ticket.code ? (
+          <div className={styles.qr}>
+            {/* Only drawn in the browser, once the ticket is read */}
+            <QRCodeSVG value={codeAddress(window.location.origin, ticket.code)} size={220} level="M" marginSize={0} bgColor="#ffffff" fgColor="#10231f" title={t("qr")} className="w-full h-auto" />
+          </div>
+        ) : <p role="status" className={`${styles.error} mx-5 my-8 text-lg`}>{t("annule")}</p>}
+        <p className="text-xl font-bold px-5">{ticket.holder}</p>
+        <p className={`${styles.soft} mt-1`}>{t("places", { nombre: ticket.places })}</p>
+        <p className="mt-1 tabular-nums">{ticket.number}</p>
+        {ticket.entered > 0 && <p role="status" className="mt-2 font-semibold">{t("entres", { nombre: ticket.entered })}</p>}
+        <p className="border-t-2 border-dashed border-white/30 mt-5 px-5 py-5">
+          {t("quand", { date: dates.long, heure: dates.time })}<br /><span className={styles.soft}>{ticket.event.place}</span>
+        </p>
+      </article>
+      {ticket.code && (
+        <>
+          <button type="button" onClick={share} className={`${styles.glass} w-full min-h-[54px] flex items-center justify-center gap-2.5 font-semibold`}><Share2 size={19} aria-hidden />{t("envoyer")}</button>
+          <p className={`${styles.soft} text-center`}>{t("sansTelephone")}</p>
+        </>
+      )}
+    </div>
+  );
+}

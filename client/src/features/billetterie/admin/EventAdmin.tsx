@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import ConfirmDialog, { type Confirmation } from "@/components/backoffice/ConfirmDialog";
 import { Champ, Liste, Saisie, Zone } from "@/components/backoffice/Panneau";
 import { cancelEvent, createEvent, publishEvent, readEvent, updateEvent } from "./api";
+import EntrancePanel from "./EntrancePanel";
 import EventSummary from "./EventSummary";
 import { emptyEvent, emptyMoment, errorLines, type EventForm, fromEvent, toPayload } from "./form";
 import { StatusPill } from "./labels";
@@ -42,7 +43,10 @@ export default function EventAdmin({ id }: { id: string | null }) {
       <EventHeader event={event} onChange={changed} />
       <div className="grid xl:grid-cols-[1fr_340px] gap-5 items-start">
         {event.status === "draft" ? <EventEditor key={event.id} event={event} onChange={changed} /> : <EventSummary event={event} />}
-        <PosterField event={event} onChange={changed} />
+        <div className="space-y-5">
+          {event.status === "published" && <EntrancePanel eventId={event.id} />}
+          <PosterField event={event} onChange={changed} />
+        </div>
       </div>
     </div>
   );
