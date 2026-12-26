@@ -19,8 +19,9 @@ import { useLocationOuverte } from "@/features/locations";
 const ANCIENNE_CLE = "kwaba_bientot_ferme";
 // Lets the visitor see the page before opening the window
 const DELAI_MS = 2400;
-// Pages where the window would get in the way: becoming a host, signing a contract
-const PAGES_EXCLUES = /^\/(en\/)?(hote|contrat)(\/|$)/;
+// Pages where the window would get in the way: becoming a host, signing a contract, buying a ticket (places held
+// for 15 minutes)
+const PAGES_EXCLUES = /^\/(en\/)?(hote|contrat|evenements)(\/|$)/;
 const CLE_VUE = "kwaba_bientot_vue";
 const CLE_FERMEE = "kwaba_bientot_fermee";
 const CLE_INSCRIT = "kwaba_bientot_inscrit";

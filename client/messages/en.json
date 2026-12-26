@@ -3797,6 +3797,43 @@
     "ajouter": "Add a {categorie} ticket",
     "total": "{nombre, plural, one {# ticket} other {# tickets}}: {montant}",
     "venteBientot": "Sales open soon.",
-    "termine": "This event is over."
+    "termine": "This event is over.",
+    "acheter": "Buy, {montant}",
+    "garde": "Your places will be held for 15 minutes.",
+    "complet": "Sold out",
+    "venteFermee": "Sales are closed for this ticket.",
+    "restant": "{nombre, plural, =0 {No ticket left in this category.} one {Only one ticket left.} other {Only # tickets left.}}",
+    "commande": {
+      "titre": "Your order",
+      "chargement": "Loading your order…",
+      "erreur": "Something went wrong. Check your connection, then try again.",
+      "reessayer": "Try again",
+      "introuvable": "This order no longer exists.",
+      "autres": "See the events",
+      "choisirAutre": "Choose my tickets",
+      "gardees": "Places held for",
+      "expiree": "The 15 minutes are over: your places are back on sale.",
+      "liberee": "Your places have been given back. You have not been charged.",
+      "payee": "Your order is paid.",
+      "aRembourser": "Your payment could not be accepted: it must be refunded to you.",
+      "champs": {
+        "name": "Your name",
+        "phone": "Your phone number",
+        "email": "Your email"
+      },
+      "faux": {
+        "name": "Enter your name.",
+        "phone": "Enter a valid phone number.",
+        "email": "Enter a valid email address."
+      },
+      "usage": "We use these details to send your tickets and to tell you about any change.",
+      "continuer": "Continue",
+      "envoi": "Saving…",
+      "enregistre": "Your details are saved.",
+      "paiementBientot": "Payment is not open yet. You are not charged.",
+      "ligne": "{nombre, plural, one {# ticket} other {# tickets}} at {prix}",
+      "total": "Total",
+      "abandonner": "Give my places back"
+    }
   }
 }

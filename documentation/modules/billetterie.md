@@ -1,6 +1,6 @@
 # Module billetterie
 
-Événements publics et privés (ADR-068, trajets : ADR-069, pages publiques : ADR-070). État : événements, catégories, trajets et pages publiques ; pas encore de vente.
+Événements publics et privés (ADR-068, trajets : ADR-069, pages publiques : ADR-070, commandes : ADR-071). État : événements, catégories, trajets, pages publiques et commandes ; pas encore de paiement.
 Masqué par `MODULE_BILLETTERIE` (voir [réglages du site](reglages-site.md)).
 
 ## API back-office (section `billetterie`)
@@ -29,12 +29,17 @@ au moins une catégorie.
 |---|---|---|
 | GET | `events/` | Événements publics publiés et pas encore finis, le prochain d'abord |
 | GET | `events/<id>/` | Page d'un événement et ses catégories |
+| POST | `orders/` | `{category_id, quantity}` : garde les places 15 minutes |
+| GET, PATCH, DELETE | `orders/<jeton>/` | Commande ; `{name, phone, email}` ; rend les places |
+
+Les commandes répondent 404 sans `MODULE_BILLETTERIE_VENTE`. Refus : 409 avec un `code` (`sold_out`, `too_many`, `closed`, `expired`,
+`already_paid`, `wrong_details`), traduit par le site. `max_per_order` tient compte des places prises : 0 veut dire complet.
 
 Un brouillon, un événement annulé ou privé répond 404. La capacité, la réserve et le nombre de billets ne sont pas montrés.
 
 ## Pages du site
 
-`client/src/features/billetterie/` : `/evenements` (liste) et `/evenements/<id>` (page et choix des billets). Le bouton de vente n'existe pas encore : le total s'affiche, avec « La vente ouvre bientôt ».
+`client/src/features/billetterie/` : `/evenements` (liste) et `/evenements/<id>` (page et choix des billets). `/evenements/commande/<jeton>` : coordonnées et compte à rebours. Sans `MODULE_BILLETTERIE_VENTE`, la page montre le total et « La vente ouvre bientôt ».
 
 ## Trajets
 

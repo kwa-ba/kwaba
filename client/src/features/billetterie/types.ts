@@ -5,6 +5,7 @@ export interface TicketCategory {
   price: number;
   /** People let in by one ticket. */
   places: number;
+  /** What one order can take now, 0 when sold out. */
   max_per_order: number;
   perks: string[];
 }
@@ -23,4 +24,33 @@ export interface PublicEvent {
   title: string;
   description: string;
   moments: EventMoment[];
+}
+
+export type OrderStatus = "pending" | "expired" | "released" | "paid" | "refund_due";
+
+/** Order of a buyer without an account, read with its secret link. */
+export interface Order {
+  token: string;
+  status: OrderStatus;
+  /** Counted by the server: the clock of the phone may be wrong. */
+  seconds_left: number;
+  quantity: number;
+  unit_price: number;
+  total: number;
+  has_details: boolean;
+  category: { name: string; places: number };
+  event: { id: string; title: string; starts_at: string; place: string };
+}
+
+export interface BuyerDetails {
+  name: string;
+  phone: string;
+  email: string;
+}
+
+/** Answer 409 of the orders. */
+export interface OrderRefusal {
+  code: "closed" | "sold_out" | "too_many" | "expired" | "already_paid" | "wrong_details";
+  available?: number;
+  fields?: (keyof BuyerDetails)[];
 }

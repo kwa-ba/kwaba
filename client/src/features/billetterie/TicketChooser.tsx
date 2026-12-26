@@ -2,10 +2,14 @@
 
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { useMutation } from "@tanstack/react-query";
 import { Check, Minus, Plus, Users } from "lucide-react";
+import { useRouter } from "@/i18n/navigation";
 import { useFormat } from "@/lib/format";
+import { useReglagesSite } from "@/lib/site";
 import DisplayText from "./DisplayText";
 import Wristband from "./Wristband";
+import { openOrder, orderRefusal } from "./api";
 import { categoryColour, eventDates } from "./display";
 import type { EventMoment } from "./types";
 import styles from "./billetterie.module.css";
@@ -13,7 +17,7 @@ import styles from "./billetterie.module.css";
 /** Above this number, the names no longer fit in the tabs: the cards are enough. */
 const TABS_MAX = 4;
 
-/** Choice of a category and of a number of tickets. Orders are not open yet: the button only tells the total. */
+/** Choice of a category and of a number of tickets. While the sales are closed, only the total is shown. */
 export default function TicketChooser({ title, moments }: { title: string; moments: EventMoment[] }) {
   const t = useTranslations("evenements");
   const locale = useLocale();
@@ -22,15 +26,35 @@ export default function TicketChooser({ title, moments }: { title: string; momen
   const [chosen, setChosen] = useState<Record<string, string>>({});
   const [counts, setCounts] = useState<Record<string, number>>({});
 
+  // What the server answered since the page was made, by category
+  const [limits, setLimits] = useState<Record<string, number>>({});
+  // undefined while the settings are read: neither « buy » nor « soon »
+  const salesOpen = useReglagesSite().data?.modules.billetterie_vente;
+  const router = useRouter();
+
   const moment = moments.find((m) => m.id === momentId) ?? moments[0];
-  const { categories } = moment;
-  const current = categories.find((c) => c.id === chosen[moment.id]) ?? categories[0];
-  const count = counts[current.id] ?? 1;
+  const categories = moment.categories.map((c) => ({ ...c, max_per_order: limits[c.id] ?? c.max_per_order }));
+  const current = categories.find((c) => c.id === chosen[moment.id]) ?? categories.find((c) => c.max_per_order > 0) ?? categories[0];
+  const soldOut = current.max_per_order === 0;
+  const count = Math.min(counts[current.id] ?? 1, Math.max(1, current.max_per_order));
   const colour = categoryColour(categories.indexOf(current));
   const dates = eventDates(moment.starts_at, locale);
   const price = (amount: number) => (amount ? formatFcfa(amount) : t("gratuit"));
   const choose = (id: string) => setChosen((before) => ({ ...before, [moment.id]: id }));
   const setCount = (value: number) => setCounts((before) => ({ ...before, [current.id]: value }));
+
+  const order = useMutation({
+    mutationFn: () => openOrder(current.id, count),
+    onSuccess: ({ token }) => router.push(`/evenements/commande/${token}`),
+    onError: (error) => {
+      const available = orderRefusal(error)?.available;
+      if (available !== undefined) setLimits((before) => ({ ...before, [current.id]: available }));
+    },
+  });
+  const refusal = order.isError ? orderRefusal(order.error) : null;
+  const problem = !order.isError ? null
+    : refusal?.code === "closed" ? t("venteFermee")
+    : refusal ? t("restant", { nombre: refusal.available ?? 0 }) : t("commande.erreur");
 
   return (
     <section aria-labelledby="billets" className={styles.columns} style={{ "--accent": colour.main, "--light": colour.light } as React.CSSProperties}>
@@ -75,7 +99,7 @@ export default function TicketChooser({ title, moments }: { title: string; momen
                   </ul>
                 )}
               </label>
-              {selected ? (
+              {c.max_per_order === 0 ? <span className={styles.full}>{t("complet")}</span> : selected ? (
                 <div className={styles.stepper}>
                   <button type="button" aria-label={t("retirer", { categorie: c.name })} disabled={count <= 1} onClick={() => setCount(count - 1)}><Minus size={18} aria-hidden /></button>
                   <output aria-live="polite">{count}</output>
@@ -88,10 +112,15 @@ export default function TicketChooser({ title, moments }: { title: string; momen
 
         <div className={styles.buy}>
           <div className={styles.halo}>
-            <p className={styles.action} aria-live="polite"><span>{t("total", { nombre: count, montant: price(current.price * count) })}</span></p>
+            {salesOpen ? (
+              <button type="button" disabled={soldOut || order.isPending} onClick={() => order.mutate()} className={styles.action}>
+                <span>{soldOut ? t("complet") : t("acheter", { montant: price(current.price * count) })}</span>
+              </button>
+            ) : <p className={styles.action} aria-live="polite"><span>{t("total", { nombre: count, montant: price(current.price * count) })}</span></p>}
           </div>
-          <p className={`${styles.soft} relative text-center text-sm mt-4`}>{t("venteBientot")}</p>
+          {problem && <p role="alert" className={`${styles.error} relative text-center`}>{problem}</p>}
         </div>
+        {salesOpen !== undefined && <p className={`${styles.soft} text-center text-sm`}>{t(salesOpen ? "garde" : "venteBientot")}</p>}
       </div>
     </section>
   );
