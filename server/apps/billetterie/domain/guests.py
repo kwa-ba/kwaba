@@ -38,6 +38,8 @@ class Household:
     honour: bool = False
     title: str = ''
     table_id: uuid.UUID | None = None
+    # Family or circle of friends whose quota it uses (domain/groups.py)
+    group_id: uuid.UUID | None = None
     token: str = field(default_factory=lambda: secrets.token_urlsafe(32))
     sent_at: datetime | None = None
     reminded_at: datetime | None = None

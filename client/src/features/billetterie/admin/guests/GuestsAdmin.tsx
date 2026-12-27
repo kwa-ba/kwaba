@@ -12,13 +12,15 @@ import { errorLines } from "../form";
 import type { AdminEvent } from "../types";
 import AnswerPanel from "./AnswerPanel";
 import { markSent, markWarned, readGuests, removeHousehold, renewLink, setDeadline } from "./api";
+import Groups, { JoinGroup } from "./Groups";
+import GroupsPanel from "./GroupsPanel";
 import HouseholdPanel from "./HouseholdPanel";
 import ImportPanel from "./ImportPanel";
 import PhoneRequests from "./PhoneRequests";
-import { answerLabel, changeAddress, type Filter, FILTERS, followUp, shortDay, shownHouseholds, toCall, whatsappAddress } from "./list";
+import { answerLabel, changeAddress, type Filter, FILTERS, followUp, NO_GROUP, shortDay, shownHouseholds, toCall, whatsappAddress } from "./list";
 import type { GuestList, Household, MomentCount } from "./types";
 
-type Panel = { kind: "add" } | { kind: "import" } | { kind: "change" | "answer"; household: Household };
+type Panel = { kind: "add" } | { kind: "import" } | { kind: "groups" } | { kind: "change" | "answer"; household: Household };
 const REFRESH_MS = 30_000;
 const action = "min-h-[36px] text-sm font-bold text-brand hover:underline disabled:opacity-50 disabled:no-underline";
 
@@ -28,6 +30,7 @@ export default function GuestsAdmin({ event }: { event: AdminEvent }) {
   const { data, isError, refetch } = useQuery({ queryKey: key, queryFn: () => readGuests(event.id), refetchInterval: REFRESH_MS });
   const [panel, setPanel] = useState<Panel | null>(null);
   const [filter, setFilter] = useState<Filter>(useSearchParams().get("filtre") === "prevenir" ? "warn" : "all");
+  const [group, setGroup] = useState("");
   const [search, setSearch] = useState("");
   const [momentId, setMomentId] = useState("");
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
@@ -50,7 +53,8 @@ export default function GuestsAdmin({ event }: { event: AdminEvent }) {
   // The checked entrance is the one whose places matter first
   const main = event.moments.find((m) => m.entry_control) ?? event.moments[0];
   const count = data.moments.find((m) => m.id === (momentId || main?.id));
-  const shown = shownHouseholds(data.households, filter, search);
+  const shown = shownHouseholds(data.households, filter, search, data.groups.length ? group : "");
+  const groupNames = new Map(data.groups.map((g) => [g.id, g.name]));
   const calls = toCall(data.households);
   const toWarn = data.households.filter((h) => h.to_warn).length;
   const filters = FILTERS.filter((f) => f.value !== "warn" || toWarn > 0 || filter === "warn");
@@ -113,6 +117,8 @@ export default function GuestsAdmin({ event }: { event: AdminEvent }) {
         </div>
       )}
       {count && <Counts count={count} />}
+      <Groups groups={data.groups} households={data.households} chosen={group} onChoose={setGroup} onManage={open ? () => setPanel({ kind: "groups" }) : undefined} />
+      {open && group === NO_GROUP && data.groups.length > 0 && shown.length > 0 && <JoinGroup eventId={event.id} groups={data.groups} households={shown} onSaved={(list) => { update(list); if (list.households.every((h) => h.group)) setGroup(""); }} />}
 
       <div className="flex flex-wrap items-center gap-2">
         <div role="group" aria-label="Filtrer" className="flex flex-wrap gap-2">
@@ -141,6 +147,7 @@ export default function GuestsAdmin({ event }: { event: AdminEvent }) {
                         <th scope="row" className="text-left font-bold lg:px-4 lg:py-3 text-dark">
                           {h.name}
                           {h.honour && <span className="block text-xs font-semibold text-brand">Invité d&apos;honneur{h.title && `, ${h.title}`}</span>}
+                          {h.group && !group && <span className="block text-xs font-normal text-muted">{groupNames.get(h.group)}</span>}
                           {h.note && <span className="block text-xs font-normal text-muted">{h.note}</span>}
                         </th>
                         <td className="hidden lg:table-cell px-4 py-3 tabular-nums">{h.places}</td>
@@ -179,9 +186,10 @@ export default function GuestsAdmin({ event }: { event: AdminEvent }) {
           <span><strong>{calls} foyer{calls > 1 ? "s" : ""} à appeler.</strong> Ils l&apos;ont demandé, ou n&apos;ont pas de smartphone : notez leur réponse, ils entreront avec leur nom.</span></p>
       )}
 
-      {(panel?.kind === "add" || panel?.kind === "change") && <HouseholdPanel eventId={event.id} moments={event.moments} household={panel.kind === "change" ? panel.household : null} onRemove={remove} onRenew={event.status === "published" ? renew : undefined} onClose={() => setPanel(null)} onSaved={saved} />}
+      {(panel?.kind === "add" || panel?.kind === "change") && <HouseholdPanel eventId={event.id} moments={event.moments} groups={data.groups} group={groupNames.has(group) ? group : null} household={panel.kind === "change" ? panel.household : null} onRemove={remove} onRenew={event.status === "published" ? renew : undefined} onClose={() => setPanel(null)} onSaved={saved} />}
       {panel?.kind === "answer" && <AnswerPanel eventId={event.id} moments={event.moments} household={panel.household} onClose={() => setPanel(null)} onSaved={saved} />}
-      {panel?.kind === "import" && <ImportPanel eventId={event.id} onClose={() => setPanel(null)} onSaved={saved} />}
+      {panel?.kind === "import" && <ImportPanel eventId={event.id} groups={data.groups} onClose={() => setPanel(null)} onSaved={saved} />}
+      {panel?.kind === "groups" && <GroupsPanel eventId={event.id} groups={data.groups} available={Math.max(...data.moments.map((m) => m.available))} onClose={() => setPanel(null)} onSaved={saved} />}
       <ConfirmDialog confirmation={confirmation} onClose={() => setConfirmation(null)} />
     </div>
   );

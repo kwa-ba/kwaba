@@ -7,17 +7,18 @@ from django.db.models import Max
 
 from apps.billetterie.application.ports import GuestRepository
 from apps.billetterie.domain.entry import Pass
+from apps.billetterie.domain.groups import Group
 from apps.billetterie.domain.guests import Household
 from apps.billetterie.domain.seating import Table
 
 from .entry_models import EntryModel, PassModel
 from .entry_repository import PASS_FIELDS, to_pass
-from .guest_models import HouseholdModel, HouseholdMomentModel, TableModel
+from .guest_models import GroupModel, HouseholdModel, HouseholdMomentModel, TableModel
 from .invitation_repository import erase_voices
 from .models import EventModel
 
 FIELDS = ('event_id', 'name', 'places', 'phone', 'no_smartphone', 'helper_name', 'helper_phone', 'note', 'honour', 'title', 'table_id',
-          'token', 'sent_at',
+          'group_id', 'token', 'sent_at',
           'reminded_at', 'people', 'children', 'answered_at', 'answered_how',
           'call_asked_at', 'warned_at')
 
@@ -76,6 +77,24 @@ class DjangoGuestRepository(GuestRepository):
             else:
                 TableModel.objects.create(event_id=event_id, **values)
 
+    def groups(self, event_id: uuid.UUID) -> list[Group]:
+        return [Group(id=m.pk, name=m.name, quota=m.quota) for m in GroupModel.objects.filter(event_id=event_id)]
+
+    @transaction.atomic
+    def save_groups(self, event_id: uuid.UUID, groups: list[Group]) -> None:
+        known = set(GroupModel.objects.filter(event_id=event_id).values_list('pk', flat=True))
+        kept = {g.id for g in groups if g.id in known}
+        GroupModel.objects.filter(event_id=event_id).exclude(pk__in=kept).delete()
+        for position, group in enumerate(groups):
+            values = {'name': group.name, 'quota': group.quota, 'position': position}
+            if group.id in kept:
+                GroupModel.objects.filter(pk=group.id).update(**values)
+            else:
+                GroupModel.objects.create(event_id=event_id, **values)
+
+    def set_group(self, event_id: uuid.UUID, household_ids: list[uuid.UUID], group_id: uuid.UUID) -> None:
+        HouseholdModel.objects.filter(event_id=event_id, pk__in=household_ids).update(group_id=group_id)
+
     def seat(self, event_id: uuid.UUID, places: dict[uuid.UUID, uuid.UUID | None]) -> None:
         for household_id, table_id in places.items():
             HouseholdModel.objects.filter(event_id=event_id, pk=household_id).update(table_id=table_id)
@@ -113,5 +132,7 @@ class DjangoGuestRepository(GuestRepository):
         found = HouseholdModel.objects.filter(event_id__in=events)
         erased = found.count()
         found.delete()
+        # Often the name of a family
+        GroupModel.objects.filter(event_id__in=events).delete()
         EventModel.objects.filter(pk__in=events).update(protocol_name='', protocol_phone='', host_link=None)
         return erased

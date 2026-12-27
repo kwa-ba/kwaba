@@ -16,6 +16,7 @@ from .buyer_views import BuyerSendingView, BuyersView
 from .entrance_admin import EntranceDeviceView, EntranceMainView, EntranceView
 from .guest_views import (
     AnswerView,
+    GroupsView,
     GuestFileView,
     GuestsView,
     HostLinkView,
@@ -51,6 +52,7 @@ urlpatterns = [
     path('events/<uuid:event_id>/buyers/<uuid:order_id>/sending/', BuyerSendingView.as_view(),
          name='admin-billetterie-buyer-sending'),
     path('events/<uuid:event_id>/guests/', GuestsView.as_view(), name='admin-billetterie-guests'),
+    path('events/<uuid:event_id>/groups/', GroupsView.as_view(), name='admin-billetterie-groups'),
     path('events/<uuid:event_id>/guests/file/', GuestFileView.as_view(), name='admin-billetterie-guest-file'),
     path('events/<uuid:event_id>/guests/<uuid:household_id>/', HouseholdView.as_view(), name='admin-billetterie-household'),
     path('events/<uuid:event_id>/guests/<uuid:household_id>/answer/', AnswerView.as_view(),

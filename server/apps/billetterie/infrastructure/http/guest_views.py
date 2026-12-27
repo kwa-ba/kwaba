@@ -7,7 +7,7 @@ from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 
 from apps.billetterie.application.guest_service import Row
-from apps.billetterie.domain import guests, seating
+from apps.billetterie.domain import groups, guests, seating
 from apps.billetterie.domain.entities import Event
 from apps.billetterie.domain.exceptions import EventRefused
 from apps.billetterie.domain.guests import Household
@@ -32,6 +32,7 @@ class HouseholdInput(serializers.Serializer):
     note = serializers.CharField(max_length=500, required=False, allow_blank=True)
     honour = serializers.BooleanField(required=False)
     title = serializers.CharField(max_length=200, required=False, allow_blank=True)
+    group = serializers.UUIDField(required=False, allow_null=True, source='group_id')
 
 
 class AnswerInput(serializers.Serializer):
@@ -50,12 +51,18 @@ def household_json(h: Household, to_warn: set) -> dict:
             'no_smartphone': h.no_smartphone, 'helper_name': h.helper_name, 'helper_phone': h.helper_phone,
             'note': h.note, 'link': h.token, 'sent_at': h.sent_at, 'reminded_at': h.reminded_at, 'coming': h.coming,
             'people': h.people, 'children': h.children, 'answered_at': h.answered_at, 'answered_how': h.answered_how,
-            'call_asked_at': h.call_asked_at, 'honour': h.honour, 'title': h.title, 'table': h.table_id, 'to_warn': h.id in to_warn}
+            'call_asked_at': h.call_asked_at, 'honour': h.honour, 'title': h.title, 'table': h.table_id, 'group': h.group_id,
+            'to_warn': h.id in to_warn}
 
 
 def counts_json(event: Event, households: list[Household]) -> list[dict]:
     return [{'id': m.id, 'name': m.name, 'capacity': m.capacity, 'reserve': m.reserve, 'available': m.available,
              **vars(guests.count(m, households))} for m in event.moments]
+
+
+def groups_json(event_id, households: list[Household]) -> list[dict]:
+    return [{'id': g.id, 'name': g.name, 'quota': g.quota, **vars(groups.count(households, g.id))}
+            for g in guest_service().groups(event_id)]
 
 
 def requests_json(event_id, households: list[Household]) -> list[dict]:
@@ -83,7 +90,7 @@ class GuestView(EventView):
         to_warn = guest_service().to_warn(event, households)
         return Response({'answers_until': guests.answers_until(event), 'moments': counts_json(event, households),
                          'households': [household_json(h, to_warn) for h in households],
-                         'requests': requests_json(event_id, households), **plan_json(event)}, status=code)
+                         'requests': requests_json(event_id, households), 'groups': groups_json(event_id, households), **plan_json(event)}, status=code)
 
     def saved(self, event_id, done: bool, what: str, code=status.HTTP_200_OK) -> Response:
         """Never the name of a guest: the journal is kept longer than the list."""
@@ -173,15 +180,15 @@ def _row_json(row: Row) -> dict:
 
 
 class GuestFileView(GuestView):
-    """GET: the Excel file to fill in. POST (multipart `file`, `save`): reads a list, then adds its correct rows when
-    `save` is 1."""
+    """GET: the Excel file to fill in. POST (multipart `file`, `group`, `save`): reads a list, then adds its correct rows
+    when `save` is 1. `group`: the one of the lines that name none. `refusal`: why the rows do not fit together."""
     parser_classes = [MultiPartParser]
 
     def get(self, request, event_id):
         found = guest_service().read(event_id)
         if found is None:
             return introuvable('Événement')
-        response = HttpResponse(guest_file.template(found[0]), content_type=EXCEL)
+        response = HttpResponse(guest_file.template(found[0], guest_service().groups(event_id)), content_type=EXCEL)
         response['Content-Disposition'] = 'attachment; filename="invites.xlsx"'
         return response
 
@@ -192,15 +199,45 @@ class GuestFileView(GuestView):
         upload = request.FILES.get('file')
         if upload is None or upload.size > guest_file.SIZE_MAX:
             raise EventRefused({'file': ['Choisissez un fichier de 2 Mo au maximum.']})
+        known = guest_service().groups(event_id)
+        group = next((g.id for g in known if str(g.id) == request.data.get('group')), None)
         try:
-            rows = guest_file.read(upload.read(), found[0])
+            rows = guest_file.read(upload.read(), found[0], known, group)
         except guest_file.UnreadableFile as refusal:
             raise EventRefused({'file': [str(refusal)]}) from None
         save = request.data.get('save') == '1'
-        guest_service().import_rows(event_id, rows, save=save)
+        refusal = guest_service().import_rows(event_id, rows, save=save)
         if save:
             return self.saved(event_id, True, 'liste importée')
-        return Response({'rows': [_row_json(row) for row in rows]})
+        return Response({'rows': [_row_json(row) for row in rows], 'refusal': refusal})
+
+
+class GroupInput(serializers.Serializer):
+    id = serializers.UUIDField(required=False, allow_null=True)
+    name = serializers.CharField(max_length=200, allow_blank=True)
+    quota = serializers.IntegerField()
+
+
+class GroupsInput(serializers.Serializer):
+    groups = GroupInput(many=True, max_length=50)
+
+
+class MembersInput(serializers.Serializer):
+    households = serializers.ListField(child=serializers.UUIDField(), max_length=guests.HOUSEHOLDS_MAX)
+    group = serializers.UUIDField()
+
+
+class GroupsView(GuestView):
+    """PUT {groups}: all the groups with their quota; the households of a missing one stay, without a group.
+    PATCH {households, group}: puts them in this group."""
+
+    def put(self, request, event_id):
+        wanted = [groups.Group(**g) for g in self.entry(GroupsInput)['groups']]
+        return self.saved(event_id, guest_service().set_groups(event_id, wanted), 'groupes')
+
+    def patch(self, request, event_id):
+        data = self.entry(MembersInput)
+        return self.saved(event_id, guest_service().join_group(event_id, data['households'], data['group']), 'groupe choisi')
 
 
 class TableInput(serializers.Serializer):

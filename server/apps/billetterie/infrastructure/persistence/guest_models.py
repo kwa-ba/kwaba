@@ -24,6 +24,22 @@ class TableModel(models.Model):
         return f'Table {self.number}'
 
 
+class GroupModel(models.Model):
+    """Family or circle of friends of a private event, with its number of places. Erased with the households."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    event = models.ForeignKey(EventModel, on_delete=models.CASCADE, related_name='guest_groups')
+    name = models.CharField(max_length=40)
+    quota = models.PositiveIntegerField()
+    position = models.PositiveSmallIntegerField()
+
+    class Meta:
+        app_label = 'billetterie'
+        ordering = ['position']
+
+    def __str__(self):
+        return self.name
+
+
 class HouseholdModel(models.Model):
     """Guests invited together to a private event. Erased 30 days after it."""
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -38,6 +54,7 @@ class HouseholdModel(models.Model):
     honour = models.BooleanField(default=False)
     title = models.CharField(max_length=60, blank=True, default='')
     table = models.ForeignKey(TableModel, on_delete=models.SET_NULL, null=True, blank=True, related_name='households')
+    group = models.ForeignKey(GroupModel, on_delete=models.SET_NULL, null=True, blank=True, related_name='households')
     token = models.CharField(max_length=64, unique=True)
     sent_at = models.DateTimeField(null=True, blank=True)
     reminded_at = models.DateTimeField(null=True, blank=True)

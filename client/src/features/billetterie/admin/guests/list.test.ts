@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { answerLabel, changeAddress, followUp, shownHouseholds, toCall, whatsappAddress } from "./list";
+import { answerLabel, changeAddress, followUp, NO_GROUP, shownHouseholds, toCall, whatsappAddress } from "./list";
 import type { Household } from "./types";
 
 const household = (values: Partial<Household> = {}): Household => ({
   id: "1", name: "Famille Mensah", places: 4, moments: ["r"], phone: "+22890123456", no_smartphone: false, helper_name: "", helper_phone: "",
-  note: "", link: "abc", sent_at: null, reminded_at: null, coming: null, people: 0, children: 0, answered_at: null, answered_how: "", call_asked_at: null, honour: false, title: "", table: null, to_warn: false, ...values,
+  note: "", link: "abc", sent_at: null, reminded_at: null, coming: null, people: 0, children: 0, answered_at: null, answered_how: "", call_asked_at: null, honour: false, title: "", table: null, group: null, to_warn: false, ...values,
 });
 
 describe("guest list", () => {
@@ -16,6 +16,13 @@ describe("guest list", () => {
     expect(toCall(list)).toBe(1);
     expect(toCall([household({ no_smartphone: true, helper_phone: "+22890000000" })])).toBe(0);
     expect(toCall([household({ call_asked_at: "2027-05-03T10:00:00Z" })])).toBe(1);
+  });
+
+  it("keeps one group, or those without one", () => {
+    const list = [household({ group: "a" }), household({ name: "Yao" })];
+    expect(shownHouseholds(list, "all", "", "a").map((h) => h.name)).toEqual(["Famille Mensah"]);
+    expect(shownHouseholds(list, "all", "", NO_GROUP).map((h) => h.name)).toEqual(["Yao"]);
+    expect(shownHouseholds(list, "all", "")).toHaveLength(2);
   });
 
   it("expects a guest of honour without an answer", () => {

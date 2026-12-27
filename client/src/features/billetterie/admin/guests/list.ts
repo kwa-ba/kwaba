@@ -21,9 +21,13 @@ const TESTS: Record<Filter, (h: Household) => boolean> = {
 
 export const plainText = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
-export function shownHouseholds(households: Household[], filter: Filter, search: string): Household[] {
+/** Filter of the households that have no group yet. */
+export const NO_GROUP = "none";
+
+/** `group`: identifier, NO_GROUP, or empty for all. */
+export function shownHouseholds(households: Household[], filter: Filter, search: string, group = ""): Household[] {
   const words = plainText(search).split(/\s+/).filter(Boolean);
-  return households.filter((h) => TESTS[filter](h) && words.every((w) => plainText(`${h.name} ${h.helper_name} ${h.phone}`).includes(w)));
+  return households.filter((h) => TESTS[filter](h) && (!group || (h.group ?? NO_GROUP) === group) && words.every((w) => plainText(`${h.name} ${h.helper_name} ${h.phone}`).includes(w)));
 }
 
 export const toCall = (households: Household[]) => households.filter(TESTS.call).length;
