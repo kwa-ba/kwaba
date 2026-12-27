@@ -1,5 +1,6 @@
 """Tickets and entrance (ADR-073). A code or a link never adds a right: it points to a pass, whose places are counted
 once, by the server, when it is read."""
+import hashlib
 import secrets
 import uuid
 from dataclasses import dataclass, field
@@ -17,6 +18,9 @@ OPENS_BEFORE, CLOSES_AFTER = timedelta(hours=24), timedelta(hours=12)
 WAITING, AUTHORIZED, REVOKED = 'waiting', 'authorized', 'revoked'
 BY_CODE, BY_NAME, EXCEPTION = 'code', 'name', 'exception'
 PHONE_END = 3
+# The main phone calls the server every 20 seconds: silent for longer, it may be working alone
+SILENT_AFTER = timedelta(seconds=75)
+SYNC_MAX = 200
 # The protocol receives the guests of honour; the reception never sees their names (R26)
 RECEPTION, PROTOCOL = 'reception', 'protocol'
 
@@ -24,8 +28,8 @@ RECEPTION, PROTOCOL = 'reception', 'protocol'
 ENTERED, CHOOSE, USED, CANCELLED, UNKNOWN, OTHER_MOMENT, HONOUR = (
     'entered', 'choose', 'used', 'cancelled', 'unknown', 'other_moment', 'honour')
 # Reasons of a refusal, translated by the site
-CLOSED, NOT_AUTHORIZED, WRONG_CODE, NO_RESERVE, WRONG_COUNT, NOT_FOUND = (
-    'closed', 'not_authorized', 'wrong_code', 'no_reserve', 'wrong_count', 'not_found')
+CLOSED, NOT_AUTHORIZED, WRONG_CODE, NO_RESERVE, WRONG_COUNT, NOT_FOUND, NOT_MAIN, MAIN_SILENT = (
+    'closed', 'not_authorized', 'wrong_code', 'no_reserve', 'wrong_count', 'not_found', 'not_main', 'main_silent')
 
 
 def new_number() -> str:
@@ -79,6 +83,12 @@ class Device:
     token: str = field(default_factory=lambda: secrets.token_urlsafe(32))
     # Told to the manager, who compares it before accepting the phone
     number: str = field(default_factory=lambda: f'{secrets.randbelow(10**4):04}')
+    # The only one that goes on without network (R29)
+    is_main: bool = False
+    seen_at: datetime | None = None
+    # Last list it kept, and its number of tickets
+    list_at: datetime | None = None
+    list_count: int = 0
     id: uuid.UUID | None = None
 
 
@@ -97,6 +107,8 @@ class Entry:
     name: str = ''
     reason: str = ''
     undone_at: datetime | None = None
+    # Recorded by the main phone without network, sent afterwards
+    offline: bool = False
     id: uuid.UUID | None = None
 
 
@@ -111,6 +123,27 @@ def check_open(event: Event, now: datetime) -> None:
 def check_device(device: Device) -> None:
     if device.status != AUTHORIZED:
         raise EntryRefused(NOT_AUTHORIZED)
+
+
+def code_key(code: str) -> str:
+    """What the main phone keeps instead of a code: enough to recognise it, not to draw it again."""
+    return hashlib.sha256(code.encode()).hexdigest()
+
+
+def check_new_main(device: Device, current: Device | None, now: datetime, stopped: bool) -> None:
+    """Two phones working alone could let the same code in twice: a silent main phone is replaced only once the
+    manager says that it has stopped."""
+    if device.status != AUTHORIZED or device.role != RECEPTION:
+        raise EntryRefused(NOT_AUTHORIZED)
+    if current and current.id != device.id and not stopped and (
+            current.seen_at is None or now - current.seen_at > SILENT_AFTER):
+        raise EntryRefused(MAIN_SILENT, label=current.label, person=current.person)
+
+
+def offline_time(event: Event, at: datetime, sent_at: datetime, now: datetime) -> datetime:
+    """Real time of an entry: the clock of the phone may be wrong, the time elapsed on it is not."""
+    first = min(m.starts_at for m in event.moments) - OPENS_BEFORE
+    return max(first, min(now, now - (sent_at - at)))
 
 
 def find_moment(event: Event, moment_id: uuid.UUID) -> Moment:

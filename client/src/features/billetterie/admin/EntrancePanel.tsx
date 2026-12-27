@@ -1,27 +1,47 @@
 "use client";
 
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy } from "lucide-react";
 import { toast } from "sonner";
+import ConfirmDialog, { type Confirmation } from "@/components/backoffice/ConfirmDialog";
 import { ActionButton, Pill } from "@/components/backoffice/AdminTable";
+import { entryRefusal } from "../entrance/api";
 import { people, time } from "../entrance/ui";
-import { readEntrance, setDevice } from "./api";
+import { readEntrance, setDevice, setMainDevice } from "./api";
 import { errorLines } from "./form";
 import ProtocolContact from "./ProtocolContact";
 import type { DeviceRole, EntranceDevice } from "./types";
 
 const REFRESH_MS = 10_000;
+/** The main phone answers every 20 seconds (domain/entry.py, SILENT_AFTER). */
+const SILENT_MS = 75_000;
 const STATUS = { waiting: { ton: "orange", label: "En attente" }, authorized: { ton: "vert", label: "Autorisé" }, revoked: { ton: "rouge", label: "Retiré" } } as const;
 
 /** Entrance of a published event: what to give to the reception, its phones, people in. */
 export default function EntrancePanel({ eventId, invited }: { eventId: string; invited: boolean }) {
   const queryClient = useQueryClient();
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const key = ["admin", "billetterie", "entrance", eventId];
-  const { data, isError } = useQuery({ queryKey: key, queryFn: () => readEntrance(eventId), refetchInterval: REFRESH_MS });
+  const { data, isError, dataUpdatedAt } = useQuery({ queryKey: key, queryFn: () => readEntrance(eventId), refetchInterval: REFRESH_MS });
   const change = useMutation({
     mutationFn: ({ device, status, role }: { device: EntranceDevice; status: "authorized" | "revoked"; role?: DeviceRole }) => setDevice(eventId, device.id, status, role),
     onSuccess: (next) => queryClient.setQueryData(key, next),
     onError: (error) => toast.error(errorLines(error)[0]),
+  });
+  const main = useMutation({
+    mutationFn: (device: EntranceDevice) => setMainDevice(eventId, device.id, false),
+    onSuccess: (next) => queryClient.setQueryData(key, next),
+    onError: (error, device) => {
+      const refusal = entryRefusal(error);
+      if (refusal?.code !== "main_silent") return void toast.error(errorLines(error)[0]);
+      setConfirmation({
+        titre: `${refusal.label} ne répond plus`,
+        message: `Il scanne peut-être encore sans réseau : un même code pourrait passer deux fois. Appelez ${refusal.person} et vérifiez que ce téléphone est arrêté.`,
+        libelle: "Il est arrêté, changer",
+        action: async () => { queryClient.setQueryData(key, await setMainDevice(eventId, device.id, true)); },
+      });
+    },
   });
   if (isError && !data) return <p role="alert" className="bg-surface rounded-2xl border border-gray-100 p-5 text-sm">Impossible de charger l&apos;entrée.</p>;
   if (!data) return <div className="h-40 skeleton rounded-2xl" />;
@@ -46,15 +66,24 @@ export default function EntrancePanel({ eventId, invited }: { eventId: string; i
         <ul className="divide-y divide-gray-100 border-t border-gray-100">
           {data.devices.map((d) => (
             <li key={d.id} className="py-3 space-y-2">
-              <p className="flex items-center justify-between gap-2 text-sm"><span><strong className="text-dark">{d.label}</strong>, {d.person}<span className="block text-xs text-muted">Numéro {d.number}{d.role === "protocol" && ". Protocole"}</span></span><Pill ton={STATUS[d.status].ton}>{STATUS[d.status].label}</Pill></p>
+              <p className="flex items-center justify-between gap-2 text-sm"><span><strong className="text-dark">{d.label}</strong>, {d.person}<span className="block text-xs text-muted">Numéro {d.number}{d.role === "protocol" && ". Protocole"}</span></span><Pill ton={STATUS[d.status].ton}>{d.is_main ? "Principal" : STATUS[d.status].label}</Pill></p>
+              {d.is_main && <MainState device={d} now={dataUpdatedAt} />}
               <div className="flex flex-wrap gap-2">
                 {(d.status !== "authorized" || d.role === "protocol") && <ActionButton disabled={change.isPending} onClick={() => change.mutate({ device: d, status: "authorized", role: "reception" })}>{invited ? "Pour l'accueil" : "Autoriser"}</ActionButton>}
                 {invited && (d.status !== "authorized" || d.role === "reception") && <ActionButton disabled={change.isPending} onClick={() => change.mutate({ device: d, status: "authorized", role: "protocol" })}>Pour le protocole</ActionButton>}
+                {d.status === "authorized" && d.role === "reception" && !d.is_main && <ActionButton disabled={main.isPending} onClick={() => main.mutate(d)}>Choisir comme principal</ActionButton>}
                 {d.status !== "revoked" && <ActionButton danger disabled={change.isPending} onClick={() => change.mutate({ device: d, status: "revoked" })}>{d.status === "waiting" ? "Refuser" : "Retirer"}</ActionButton>}
               </div>
             </li>
           ))}
         </ul>
+      )}
+      {data.devices.some((d) => d.status === "authorized") && <p className="text-xs text-muted">Si le réseau tombe, seul le téléphone principal continue de scanner. Changez-le tant que le réseau fonctionne.</p>}
+      {data.over.length > 0 && (
+        <div role="alert" className="rounded-xl bg-red-50 text-red-800 p-3 text-sm">
+          <p className="font-bold">Plus d&apos;entrées que de places, après une coupure</p>
+          <ul>{data.over.map((o) => <li key={o.id}>{o.name} : {o.entered} entrés pour {people(o.places)}</li>)}</ul>
+        </div>
       )}
       {data.by_hand.length > 0 && (
         <details className="border-t border-gray-100 pt-4 text-sm">
@@ -65,6 +94,14 @@ export default function EntrancePanel({ eventId, invited }: { eventId: string; i
         </details>
       )}
       {invited && <ProtocolContact eventId={eventId} name={data.protocol_name} phone={data.protocol_phone} onSaved={(next) => queryClient.setQueryData(key, next)} />}
+      <ConfirmDialog confirmation={confirmation} onClose={() => setConfirmation(null)} />
     </section>
   );
+}
+
+/** Ready to go on without network, or not. */
+function MainState({ device: d, now }: { device: EntranceDevice; now: number }) {
+  if (d.seen_at && now - new Date(d.seen_at).getTime() > SILENT_MS) return <p className="text-xs font-semibold text-amber-800">Sans réseau depuis {time(d.seen_at)}. Il continue avec la liste {d.list_at ? `de ${time(d.list_at)}` : "papier"}.</p>;
+  if (!d.list_at) return <p className="text-xs font-semibold text-amber-800">Liste pas encore chargée. Ouvrez la page d&apos;entrée sur ce téléphone.</p>;
+  return <p className="text-xs text-green-700">Liste chargée : {d.list_count}, à {time(d.list_at)}</p>;
 }

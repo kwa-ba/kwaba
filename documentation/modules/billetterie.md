@@ -1,6 +1,6 @@
 # Module billetterie
 
-Événements publics et privés (ADR-068, trajets : ADR-069, pages publiques : ADR-070, commandes : ADR-071, back-office : ADR-072, billets et entrée : ADR-073, couleurs et QR code : ADR-074, invités et carte : ADR-075, tables, honneur et hôte : ADR-076). État : événements, catégories, trajets, pages publiques, commandes, entrée et invitations privées ; pas encore de paiement.
+Événements publics et privés (ADR-068, trajets : ADR-069, pages publiques : ADR-070, commandes : ADR-071, back-office : ADR-072, billets et entrée : ADR-073, entrée sans réseau : ADR-077, couleurs et QR code : ADR-074, invités et carte : ADR-075, tables, honneur et hôte : ADR-076). État : événements, catégories, trajets, pages publiques, commandes, entrée et invitations privées ; pas encore de paiement.
 Masqué par `MODULE_BILLETTERIE` (voir [réglages du site](reglages-site.md)).
 
 ## API back-office (section `billetterie`)
@@ -64,7 +64,16 @@ la renvoyer après une coupure ne compte pas deux entrées. L'entrée ouvre 24 h
 
 Recherche par nom : `phone_end` donne les trois derniers chiffres du téléphone, pour vérifier la personne sans montrer son numéro. Une entrée faite par erreur s'annule avec le code du responsable, et ses places redeviennent libres. `events/<id>/entrance/` liste dans `by_hand` les entrées faites sans QR code (par le nom ou par exception), avec l'heure et le téléphone.
 
-**Pas encore fait** : scan sans réseau.
+### Sans réseau (ADR-077)
+
+Un seul téléphone continue : `is_main`. `POST entry/<jeton>/main/` (code du responsable) ou `POST events/<id>/entrance/<téléphone>/main/` le change ; 409 `main_silent` si l'actuel ne répond plus, à confirmer avec `stopped`.
+
+| Méthode | `entry/<jeton>/offline/` | Rôle |
+|---|---|---|
+| GET | Principal seulement | Liste : empreinte des codes, places, entrées, table ; codes remplacés |
+| POST | Téléphone qui a eu la liste | Entrées faites seul (200 au plus) ; `done` : reçues, `over` : places dépassées |
+
+Côté site : `entrance/offline.ts` (règles, les mêmes que `domain/entry.py`), `store.ts` (sur le téléphone), `usePost.ts` (choix entre serveur et liste), `worker.ts` et `public/entree-sw.js` (page rouverte sans réseau).
 
 ## Couleurs et QR code
 

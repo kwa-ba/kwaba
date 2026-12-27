@@ -25,6 +25,7 @@ export const removePoster = async (id: string) => (await api.delete<AdminEvent>(
 export const readEntrance = async (id: string) => (await api.get<Entrance>(`${url(id)}entrance/`)).data;
 export const setDevice = async (id: string, deviceId: string, status: "authorized" | "revoked", role?: DeviceRole) =>
   (await api.patch<Entrance>(`${url(id)}entrance/${deviceId}/`, { status, role })).data;
+export const setMainDevice = async (id: string, deviceId: string, stopped: boolean) => (await api.post<Entrance>(`${url(id)}entrance/${deviceId}/main/`, { stopped })).data;
 export const saveProtocol = async (id: string, contact: Pick<Entrance, "protocol_name" | "protocol_phone">) => (await api.patch<Entrance>(`${url(id)}entrance/`, contact)).data;
 
 /** Opens the page of the host, or changes its address. */

@@ -46,6 +46,12 @@ export interface EntranceDevice {
   number: string;
   status: "waiting" | "authorized" | "revoked";
   role: DeviceRole;
+  /** The only one that goes on without network. */
+  is_main: boolean;
+  seen_at: string | null;
+  /** Last list it kept. */
+  list_at: string | null;
+  list_count: number;
 }
 
 export interface Entrance {
@@ -56,6 +62,8 @@ export interface Entrance {
   protocol_phone: string;
   moments: { id: string; name: string; entered: number; expected: number }[];
   devices: EntranceDevice[];
+  /** More people in than places, after a cut. */
+  over: { id: string; name: string; places: number; entered: number }[];
   /** Entries by name and by exception, the latest first. */
   by_hand: { id: string; at: string; how: "name" | "exception"; count: number; name: string; reason: string; device: string; person: string }[];
 }

@@ -8,16 +8,18 @@ import Reception from "./Reception";
 import { currentMoment } from "./moments";
 import type { EntranceMoment, EntranceSession, HonourGuest } from "./types";
 import { field, people, primary, Problem, problemText, Screen, secondary } from "./ui";
+import type { Post } from "./usePost";
 
 const REFRESH_MS = 10_000;
 
 /** Phone of the protocol: the guests of honour, received by name, in one tap. */
-export default function ProtocolPost({ token, session, moments }: { token: string; session: EntranceSession; moments: EntranceMoment[] }) {
+export default function ProtocolPost({ post, session, moments }: { post: Post; session: EntranceSession; moments: EntranceMoment[] }) {
+  const { token } = post;
   const [momentId, setMomentId] = useState(() => currentMoment(moments).id);
   const [open, setOpen] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
   const { data, error } = useQuery({ queryKey: ["entree", token, "honneur", momentId], queryFn: () => readHonour(token, momentId), refetchInterval: REFRESH_MS });
-  if (scanning) return <><Reception token={token} session={session} moments={moments} /><div className="max-w-md mx-auto px-4 pb-6"><button type="button" onClick={() => setScanning(false)} className={secondary}>Revenir aux invités d&apos;honneur</button></div></>;
+  if (scanning) return <><Reception post={post} session={session} moments={moments} /><div className="max-w-md mx-auto px-4 pb-6"><button type="button" onClick={() => setScanning(false)} className={secondary}>Revenir aux invités d&apos;honneur</button></div></>;
 
   const guests = data ?? [];
   const arrived = guests.reduce((sum, g) => sum + g.entered, 0);
@@ -25,7 +27,7 @@ export default function ProtocolPost({ token, session, moments }: { token: strin
   return (
     <Screen title="Invités d'honneur" subtitle={`${session.event}. ${session.person}, protocole`}>
       {moments.length > 1 && <select aria-label="Moment" value={momentId} onChange={(e) => { setMomentId(e.target.value); setOpen(null); }} className={field}>{moments.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>}
-      {error && <Problem>{problemText(error)}</Problem>}
+      {post.offline ? <Problem>Pas de réseau : les arrivées ne s&apos;enregistrent pas. Notez-les sur la feuille du protocole. Reprise automatique.</Problem> : error && <Problem>{problemText(error)}</Problem>}
       {data && <p role="status" className="text-lg text-dark"><strong className="tabular-nums">{arrived}</strong> arrivé{arrived > 1 ? "s" : ""} sur <strong className="tabular-nums">{expected}</strong></p>}
       {data?.length === 0 && <p className="rounded-2xl bg-surface border border-gray-200 p-5 text-dark">Aucun invité d&apos;honneur n&apos;est attendu à ce moment.</p>}
       <ul className="space-y-3">

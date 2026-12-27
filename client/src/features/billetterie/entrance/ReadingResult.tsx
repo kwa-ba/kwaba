@@ -31,7 +31,7 @@ export default function ReadingResult({ token, reading, invited, sending, onEnte
       {ticket && good && ticket.table && <p className="mt-2 font-heading font-bold text-3xl">Table {ticket.table}</p>}
       {ticket && good && ticket.escort && <p className="mt-2 rounded-xl bg-white/70 px-3 py-2 font-semibold">À accompagner jusqu&apos;à sa table</p>}
       {reading.result === "entered" && ticket && ticket.places > 1 && <p className="mt-1">{people(reading.entry?.count ?? 0)}. Il reste {ticket.left} sur {ticket.places}.</p>}
-      {reading.result === "entered" && reading.entry && <Undo token={token} entry={reading.entry.id} onUndone={onUndone} />}
+      {reading.result === "entered" && reading.entry && !reading.entry.offline && <Undo token={token} entry={reading.entry.id} onUndone={onUndone} />}
       {reading.result === "unknown" && <p className="mt-2">Ce code ne vient pas de cet événement. Cherchez le nom.</p>}
       {reading.result === "other_moment" && <p className="mt-2">Valable pour un autre moment de l&apos;événement.</p>}
       {!good && reading.before.length > 0 && (

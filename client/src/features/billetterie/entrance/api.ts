@@ -1,13 +1,17 @@
 import api, { estErreurApi } from "@/lib/api";
-import type { EntranceSession, EntryRefusal, HiddenGuest, HonourGuest, PassView, Reading, Ticket } from "./types";
+import type { KeptList, Recorded } from "./offline";
+import type { EntranceSession, EntryRefusal, HiddenGuest, HonourGuest, OverFull, PassView, Reading, Ticket } from "./types";
 
 const BASE = "/v1/billetterie/";
-const post = async (token: string, route: string, body: object) => (await api.post(`${BASE}entry/${encodeURIComponent(token)}/${route}/`, body)).data;
+/** A weak network that says nothing is a cut: people wait at the door. */
+const WAIT_MS = 8000;
+const LIST_WAIT_MS = 30_000;
+const post = async (token: string, route: string, body: object) => (await api.post(`${BASE}entry/${encodeURIComponent(token)}/${route}/`, body, { timeout: WAIT_MS })).data;
 
 /** null: unknown link. */
 async function readOrNull<T>(url: string): Promise<T | null> {
   try {
-    return (await api.get<T>(url)).data;
+    return (await api.get<T>(url, { timeout: WAIT_MS })).data;
   } catch (error) {
     if (estErreurApi(error) && error.response?.status === 404) return null;
     throw error;
@@ -36,7 +40,7 @@ export const letInByException = (token: string, body: { moment_id: string; name:
 export const undoEntry = (token: string, entry_id: string, manager_code: string) => post(token, "undo", { entry_id, manager_code });
 
 export async function searchPasses(token: string, moment: string, q: string) {
-  return (await api.get<{ results: (PassView | HiddenGuest)[] }>(`${BASE}entry/${encodeURIComponent(token)}/search/`, { params: { moment, q } })).data.results;
+  return (await api.get<{ results: (PassView | HiddenGuest)[] }>(`${BASE}entry/${encodeURIComponent(token)}/search/`, { params: { moment, q }, timeout: WAIT_MS })).data.results;
 }
 
 /** Guests of honour, for the phone of the protocol only. */
@@ -46,3 +50,16 @@ export const readHonour = async (token: string, moment: string) =>
 export function entryRefusal(error: unknown): EntryRefusal | null {
   return estErreurApi(error) && error.response?.status === 409 ? (error.response.data as EntryRefusal) : null;
 }
+
+/** The server did not answer: no network, too slow, or stopped. A refusal is an answer. */
+export function unreachable(error: unknown): boolean {
+  return estErreurApi(error) && (!error.response || [502, 503, 504].includes(error.response.status));
+}
+
+/** Everything the main phone needs without network. */
+export const readKeptList = async (token: string) => (await api.get<KeptList>(`${BASE}entry/${encodeURIComponent(token)}/offline/`, { timeout: LIST_WAIT_MS })).data;
+
+export const sendRecorded = (token: string, entries: Recorded[]): Promise<{ done: string[]; over: OverFull[] }> =>
+  post(token, "offline", { sent_at: new Date().toISOString(), entries: entries.map(({ attempt, pass_id, count, how, at }) => ({ attempt, pass_id, count, how, at })) });
+
+export const becomeMain = (token: string, manager_code: string, stopped: boolean) => post(token, "main", { manager_code, stopped });
