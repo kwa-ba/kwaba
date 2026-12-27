@@ -61,12 +61,12 @@ def test_a_payment_is_collected_and_handed_to_its_product(provider, donation):
     assert (url, payment.prestataire, payment.transaction_id) == ('https://pay.test/C1', NAME, 'C1')
     assert (asked.payment_id, asked.amount, asked.payer.email) == (str(payment.pk), 5_000, donation.payer.email)
 
-    collection_changed('C1')
+    collection_changed(NAME, 'C1')
     assert donation.received == []  # told that something changed, but the provider still says « waiting »
 
     provider.collection.state = PAID
-    collection_changed('C1')
-    collection_changed('C1')
+    collection_changed(NAME, 'C1')
+    collection_changed(NAME, 'C1')
     payment.refresh_from_db()
     assert (payment.statut, payment.mode, payment.telephone) == ('reussi', 'togocel', '90000001')
     assert [p.pk for p in donation.received] == [payment.pk]
@@ -116,7 +116,7 @@ def test_a_payout_whose_answer_is_lost_leaves_once(provider, host_payout):
     _wait_for_the_next_try(host_payout)
     host_payouts.envoyer_versements_dus()
     provider.payouts.settle('P1', TransferStatus.SENT)
-    payout_changed('P1')
+    payout_changed(NAME, 'P1')
 
     assert provider.payouts.sent_amounts == [54_000]
     host_payout.refresh_from_db()
@@ -147,7 +147,7 @@ def test_without_refunds_of_its_own_the_money_goes_back_by_a_payout(provider, ma
     assert refunds.envoyer_remboursements() == 1
     assert provider.payouts.payouts['P1']['number'] == '90000009'
     provider.payouts.settle('P1', TransferStatus.SENT)
-    payout_changed('P1')
+    payout_changed(NAME, 'P1')
 
     refund.refresh_from_db()
     assert refund.statut == 'envoye' and provider.payouts.sent_amounts == [20_000]

@@ -122,7 +122,8 @@ def _refund_at_the_provider(remboursement: RemboursementModel) -> bool:
         state = provider.refunds.refund(RefundRequest(
             refund_id=str(remboursement.id), amount=remboursement.montant, capture_id=paiement.capture_id,
             paid_amount=paiement.montant, paid_amount_eur=paiement.montant_eur))
-        remboursement.payout_id, remboursement.derniere_erreur = state.transfer_id, ''
+        remboursement.payout_id, remboursement.provider = state.transfer_id, provider.name
+        remboursement.derniere_erreur = ''
         if state.status == TransferStatus.SENT:
             remboursement.statut, remboursement.envoye_le = 'envoye', timezone.now()
         else:
@@ -150,8 +151,7 @@ def synchroniser_remboursement(remboursement: RemboursementModel):
             remboursement.statut, remboursement.envoye_le = 'envoye', timezone.now()
         else:
             remboursement.statut = 'a_traiter'
-            remboursement.derniere_erreur = (
-                state.error or f'Remboursement refusé par {providers.payout_provider().label}')
+            remboursement.derniere_erreur = state.error or f'Remboursement refusé par {providers.sender(remboursement).label}'
         remboursement.save()
         if remboursement.statut == 'envoye':
             grand_livre.remboursement_envoye(remboursement)
@@ -159,4 +159,4 @@ def synchroniser_remboursement(remboursement: RemboursementModel):
 
 def _read(remboursement: RemboursementModel) -> TransferState:
     refunds = providers.provider(remboursement.paiement.prestataire).refunds
-    return (refunds or providers.payout_provider().payouts).read(remboursement.payout_id)
+    return (refunds or providers.sender(remboursement).payouts).read(remboursement.payout_id)

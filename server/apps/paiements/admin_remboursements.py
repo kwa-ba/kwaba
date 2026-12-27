@@ -184,7 +184,7 @@ class RemboursementActionView(VueAdmin):
                     return Response({'reference': ['Référence du remboursement chez FedaPay (3 à 60 caractères).']},
                                     status=status.HTTP_400_BAD_REQUEST)
                 r.statut, r.envoye_le, r.derniere_erreur = 'envoye', timezone.now(), ''
-                r.payout_id = f'manuel-{reference}'[:64]
+                r.payout_id, r.provider = f'manuel-{reference}'[:64], ''  # sent by the team, by no provider
                 r.save()
                 # The money left: T05 out of the money account (ledger)
                 grand_livre.remboursement_envoye(r)

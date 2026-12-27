@@ -247,7 +247,7 @@ def test_driver_payout_confirmed_by_the_fedapay_webhook(client_for, make_user, f
     worker.passe()
     services.assigner_chauffeur(t, chauffeur)
     v = VersementChauffeurModel.objects.get(transfert=t)
-    VersementChauffeurModel.objects.filter(pk=v.pk).update(statut='en_cours', payout_id='P-CHAUFFEUR', tentatives=1)
+    VersementChauffeurModel.objects.filter(pk=v.pk).update(statut='en_cours', payout_id='P-CHAUFFEUR', provider='fedapay', tentatives=1)
 
     handle_event({'name': 'payout.sent', 'entity': {'id': 'P-CHAUFFEUR'}})
 

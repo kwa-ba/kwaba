@@ -34,9 +34,9 @@ def reserver(modele, pk, de: str) -> bool:
 def still_in_progress(line) -> bool:
     """Locks the row and reads it again, once the provider has answered: another process may have settled it, or sent a
     new payout, in the meantime. The answer read then no longer concerns it. Inside a transaction."""
-    payout_id = line.payout_id
+    payout = (line.provider, line.payout_id)
     line.refresh_from_db(from_queryset=type(line).objects.select_for_update())
-    return line.statut == 'en_cours' and line.payout_id == payout_id
+    return line.statut == 'en_cours' and (line.provider, line.payout_id) == payout
 
 
 def lancer_payout(ligne, *, mode: str, beneficiary: Beneficiary, compte: dict | None = None):
@@ -46,8 +46,8 @@ def lancer_payout(ligne, *, mode: str, beneficiary: Beneficiary, compte: dict | 
     payout again instead of creating a second one, which would pay twice. A payout never started has paid nothing: it
     is started again, or replaced when the account it was made for (`compte`, fields of the row) has changed since.
     """
-    payouts = providers.payout_provider().payouts
     if ligne.payout_id:
+        payouts = providers.sender(ligne).payouts
         status = payouts.read(ligne.payout_id).status
         if status == TransferStatus.NOT_STARTED:
             if all(getattr(ligne, champ) == valeur for champ, valeur in (compte or {}).items()):
@@ -55,17 +55,19 @@ def lancer_payout(ligne, *, mode: str, beneficiary: Beneficiary, compte: dict | 
                 return
         elif status != TransferStatus.FAILED:
             return  # already started: its outcome comes through the synchronisation
-    ligne.payout_id = payouts.create(amount=ligne.montant, operator=mode, beneficiary=beneficiary)
+    provider = providers.payout_provider()
+    ligne.payout_id = provider.payouts.create(amount=ligne.montant, operator=mode, beneficiary=beneficiary)
+    ligne.provider = provider.name
     for champ, valeur in (compte or {}).items():
         setattr(ligne, champ, valeur)
-    ligne.save(update_fields=['payout_id', *(compte or {})])
-    payouts.start(ligne.payout_id)
+    ligne.save(update_fields=['payout_id', 'provider', *(compte or {})])
+    provider.payouts.start(ligne.payout_id)
 
 
 def envoyer_payout(ligne, *, mode: str, numero: str, pays: str, email: str, titulaire: str) -> bool:
     """Sends a Mobile Money payout for a scheduled row (payout to a host or to a driver).
 
-    The row must have the fields statut, tentatives, payout_id, mode, numero, derniere_erreur.
+    The row must have the fields statut, tentatives, payout_id, provider, mode, numero, derniere_erreur.
     Returns True if the provider accepted the sending.
     """
     if not peut_reessayer(ligne) or not reserver(type(ligne), ligne.pk, 'planifie'):
@@ -86,7 +88,7 @@ def envoyer_payout(ligne, *, mode: str, numero: str, pays: str, email: str, titu
 
 def synchroniser_payout(ligne):
     """Reads again at the provider the status of an ongoing payout (host or driver)."""
-    provider = providers.payout_provider()
+    provider = providers.sender(ligne)
     try:
         state = provider.payouts.read(ligne.payout_id)
     except ProviderError:

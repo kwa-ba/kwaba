@@ -36,3 +36,8 @@ def collector(method: str) -> Provider:
 def payout_provider() -> Provider:
     """The provider that sends the new payouts."""
     return next(p for p in PROVIDERS.values() if p.default_payouts)
+
+
+def sender(line) -> Provider:
+    """The provider that sent this payout or refund, even if new ones leave through another today."""
+    return PROVIDERS[line.provider] if line.provider else payout_provider()
