@@ -49,7 +49,21 @@ Un retour d'événement garde un aéroport de rattachement : il donne la grille 
 | Réservation | au moins 24 h avant le départ (`retour_evenement_delai_heures`) |
 | Par personne | un retour par événement |
 
-**Pas encore ouvert au public** : ni route, ni emails, ni bon, et l'annulation d'un événement n'annule pas encore ses retours.
+**Lien avec la billetterie** (`event_return_rides.py`) : un retour payé devient un trajet de l'événement (`billetterie.api.add_ride`). La billetterie décide ensuite qui est remboursé et qui est payé (ADR-069), et `transferts` bouge l'argent.
+
+| Situation | Client | Chauffeur attribué |
+|---|---|---|
+| Le client annule 24 h avant ou plus | remboursé | non payé |
+| Le client annule plus tard, ou ne vient pas | non remboursé | payé |
+| Événement annulé 24 h avant ou plus, ou force majeure | remboursé | non payé |
+| Événement annulé plus tard | remboursé | payé par Kwa-Ba |
+| Événement annulé, client déjà sur place | retour gardé ; s'il n'en veut plus, remboursé | selon le délai |
+| Kwa-Ba annule | remboursé | non payé |
+| Paiement reçu alors que l'événement est annulé, ou la place reprise | remboursé | |
+
+L'annulation d'un événement est appliquée aux retours par la passe du worker. Un retour annulé tard garde son versement planifié : il part à sa date.
+
+**Pas encore ouvert au public** : ni route, ni emails, ni bon.
 
 ## Règles (`tarifs.py`)
 

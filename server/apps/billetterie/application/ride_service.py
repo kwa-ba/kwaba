@@ -16,6 +16,12 @@ class RideService:
     def of_event(self, event_id: uuid.UUID) -> list[Ride]:
         return self.rides.of_event(event_id)
 
+    def of_bookings(self, provider: str, booking_ids: list[uuid.UUID]) -> list[Ride]:
+        return self.rides.of_bookings(provider, booking_ids)
+
+    def unsettled_bookings(self, provider: str) -> list[uuid.UUID]:
+        return self.rides.unsettled_bookings(provider)
+
     def add(self, ride: Ride) -> Ride | None:
         if ride.direction not in rides.DIRECTIONS or ride.provider not in rides.PROVIDERS:
             raise ValueError('Unknown direction or provider')
@@ -35,3 +41,19 @@ class RideService:
             raise EventRefused({'cause': ['Indiquez comment le trajet a fini.']})
         now = self.clock.now()
         return self.rides.change(ride_id, lambda event, ride, journey: rides.report(event, ride, journey, what, now, by))
+
+    def settle_booking(self, provider: str, booking_id: uuid.UUID, what: str) -> Ride | None:
+        """The module of the booking says how it ended. A ride already settled, by the team or with the event, keeps
+        its first settlement. None if the booking is not linked to an event."""
+        found = self.rides.of_bookings(provider, [booking_id])
+        if not found:
+            return None
+        now = self.clock.now()
+
+        def settle_once(event: Event, ride: Ride, journey: list[Ride]) -> None:
+            if ride.is_settled:
+                return
+            cause = rides.DECLINED if ride.kept and what == rides.CLIENT_CANCELS else what
+            rides.report(event, ride, journey, cause, now, None)
+
+        return self.rides.change(found[0].id, settle_once)

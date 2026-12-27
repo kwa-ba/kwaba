@@ -1,57 +1,17 @@
 """ADR-083: the returns of an event are limited to the confirmed drivers minus one, and booked in time."""
 import threading
 import time
-from datetime import datetime, timedelta, timezone as dt_timezone
+from datetime import datetime, timezone as dt_timezone
 from uuid import uuid4
 
 import pytest
 from django.db import connection
 
-from apps.billetterie.models import EventModel, EventMomentModel
 from apps.finance import api as finance
 from apps.transferts import event_returns, services
-from apps.transferts.models import (
-    AeroportModel, EventReturnOfferModel, TarifTransfertModel, TransfertModel, TripType, ZoneTransfertModel,
-)
+from apps.transferts.models import EventReturnOfferModel, TransfertModel, TripType
 
-H = timedelta(hours=1)
-# Lomé is at UTC+0: the event goes from 18 h to 23 h, a week ahead
-START = (datetime.now(dt_timezone.utc) + timedelta(days=7)).replace(hour=18, minute=0, second=0, microsecond=0)
-END = START + 5 * H
-
-
-@pytest.fixture
-def make_event():
-    def _make(start=START, **fields):
-        event = EventModel.objects.create(**{'kind': 'public', 'title': 'Concert', 'status': 'published', **fields})
-        EventMomentModel.objects.create(event=event, name='Accueil', starts_at=start, ends_at=start + H,
-                                        place='Hall', capacity=300)
-        EventMomentModel.objects.create(event=event, name='Concert', starts_at=start + H, ends_at=start + 5 * H,
-                                        place='Palais des Congrès, Lomé', capacity=300)
-        return event
-
-    return _make
-
-
-@pytest.fixture
-def event(make_event):
-    # Written here, not left to the migrations: a test with real transactions finds the tables emptied by the others
-    lome, _ = AeroportModel.objects.get_or_create(pk='LFW', defaults={
-        'nom': 'Gnassingbé Eyadéma', 'ville': 'Lomé', 'pays': 'TG', 'fuseau': 'Africa/Lome'})
-    ZoneTransfertModel.objects.update_or_create(pk='grand_lome', defaults={'actif': True})
-    TarifTransfertModel.objects.update_or_create(aeroport=lome, zone='grand_lome', categorie='berline',
-                                                 defaults={'prix': 10_000, 'actif': True})
-    return make_event()
-
-
-def _open(event, drivers):
-    return event_returns.open_returns(event.pk, confirmed_drivers=drivers, by=None)
-
-
-def _book(event, traveller, departure=END, **fields):
-    return event_returns.book(**{'traveller': traveller, 'event_id': event.pk, 'departure': departure,
-                                 'category': 'berline', 'passengers': 2, 'destination': 'Agoè, Lomé',
-                                 'phone': '+22890000001', **fields})
+from tests.integration.transferts.returns import END, H, START, book as _book, open_returns as _open
 
 
 def test_a_return_leaves_from_the_last_place_with_its_night_bonus(event, make_user):

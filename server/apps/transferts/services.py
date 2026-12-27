@@ -21,19 +21,17 @@ from apps.legal import api as legal
 from apps.mobilite import api as mobilite
 from apps.paiements import api as paiements
 
-from . import tarifs, trips
+from . import event_return_rides, tarifs, trips
+from .cancellation import CancellationTerms
+from .exceptions import TransfertErreur
 from .models import (
-    AeroportModel, ChauffeurModel, PrixVehiculeTransfertModel, TarifTransfertModel, TransfertModel,
+    AeroportModel, ChauffeurModel, PrixVehiculeTransfertModel, TarifTransfertModel, TransfertModel, TripType,
     VersementChauffeurModel, VersementProprietaireTransfertModel,
 )
 from shared.language.api import t
 
 PAYS_KWABA = 'TG'  # transfers abroad need a cleared driver (T-H15)
 logger = logging.getLogger('apps.transferts')
-
-
-class TransfertErreur(Exception):
-    """Error whose message can be shown as is to the traveller."""
 
 
 def heure_locale(aeroport: AeroportModel, arrivee_naive: datetime) -> datetime:
@@ -121,6 +119,8 @@ def demarrer_paiement(transfert: TransfertModel, moyen: str, *, to_app: bool = F
         raise paiements.PaiementErreur(t('transferts.not_awaiting_payment'))
     if transfrontalier(transfert) and not transfert.logement_fixe:
         raise paiements.PaiementErreur(t('transferts.lodging_to_set'))
+    if trips.is_event_return(transfert) and not event_return_rides.is_event_open(transfert):
+        raise paiements.PaiementErreur(t('transferts.return_not_offered'))
     if transfert.expire_le and transfert.expire_le <= timezone.now():
         raise paiements.PaiementErreur(t('transferts.payment_time_over'))
     if transfert.moyen != moyen:
@@ -141,6 +141,13 @@ def paiement_recu(paiement):
         return
     if transfert.statut == 'annule' and transfert.annule_par != 'expiration':
         paiements.rembourser(paiement, paiement.montant, "Transfert annulé avant la confirmation du paiement")
+        return
+    refusal = event_return_rides.link_to_event(transfert) if trips.is_event_return(transfert) else None
+    if refusal:
+        paiements.rembourser(paiement, paiement.montant, refusal)
+        if transfert.statut != 'annule':
+            transfert.statut, transfert.annule_par, transfert.annule_le = 'annule', 'plateforme', timezone.now()
+            transfert.save(update_fields=['statut', 'annule_par', 'annule_le'])
         return
     transfert.statut, transfert.expire_le = 'confirme', None
     transfert.annule_par, transfert.annule_le = '', None
@@ -243,8 +250,19 @@ def assigner_chauffeur(transfert: TransfertModel, chauffeur: ChauffeurModel, *, 
     logger.info("Chauffeur %s attribué au transfert %s", chauffeur.pk, transfert.reference)
 
 
-def annuler(transfert: TransfertModel, par: str) -> int:
-    """Cancels the transfer; returns the amount refunded to the traveller."""
+def _cancellation_terms(transfert: TransfertModel, par: str) -> CancellationTerms:
+    if trips.is_event_return(transfert):
+        return event_return_rides.cancellation_terms(transfert, par)
+    # Less than 24 h before arrival: the driver is already on the way, they are still paid
+    refunded = par != 'voyageur' or transfert.arrivee - timezone.now() > tarifs.DELAI_ANNULATION_GRATUITE
+    return CancellationTerms(
+        refund=transfert.prix if refunded else 0, driver_paid=not refunded,
+        reason="Annulation par le voyageur" if par == 'voyageur' else "Annulation par Kwa-Ba")
+
+
+def annuler(transfert: TransfertModel, par: str, terms: CancellationTerms | None = None) -> int:
+    """Cancels the transfer; returns the amount refunded to the traveller. `terms`: already decided by the ticketing
+    module for a return from an event, else the usual rules."""
     with transaction.atomic():
         transfert = TransfertModel.objects.select_for_update().get(pk=transfert.pk)
         if transfert.statut in ('annule', 'termine'):
@@ -254,17 +272,15 @@ def annuler(transfert: TransfertModel, par: str) -> int:
 
         rembourse = 0
         if paiements.paiement_reussi('transfert', transfert.pk):
-            gratuit = transfert.arrivee - timezone.now() > tarifs.DELAI_ANNULATION_GRATUITE
-            if par != 'voyageur' or gratuit:
-                rembourse = transfert.prix
+            terms = terms or _cancellation_terms(transfert, par)
+            rembourse = terms.refund
+            if not terms.driver_paid:
                 VersementChauffeurModel.objects.filter(transfert=transfert, statut__in=('planifie', 'echoue')).update(
                     statut='annule',
                 )
                 VersementProprietaireTransfertModel.objects.filter(
                     transfert=transfert, statut__in=('planifie', 'echoue')).update(statut='annule')
-            # Less than 24 h before arrival: the driver is already on the way, they are still paid
-            motif = "Annulation par le voyageur" if par == 'voyageur' else "Annulation par Kwa-Ba"
-            paiements.rembourser_en_partie('transfert', transfert.pk, rembourse, motif)
+            paiements.rembourser_en_partie('transfert', transfert.pk, rembourse, terms.reason)
 
         transfert.statut, transfert.annule_par, transfert.annule_le = 'annule', par, timezone.now()
         transfert.save(update_fields=['statut', 'annule_par', 'annule_le'])
@@ -351,13 +367,19 @@ def confirmer_fin(transfert: TransfertModel, *, par_id=None, litige: str = '') -
     return transfert
 
 
+def _payable() -> Q:
+    """F-12: only a finished ride (code, or confirmed by an agent) is paid. A return cancelled too late is paid too: its
+    payouts are still scheduled only when they stay due (ADR-083)."""
+    finished = Q(transfert__statut='termine', transfert__fin_a_confirmer=False)
+    return finished | Q(transfert__statut='annule', transfert__trip_type=TripType.EVENT_RETURN)
+
+
 def envoyer_versements_chauffeurs() -> int:
     if not paiements.fedapay_actif():
         return 0
     envoyes = 0
     dus = VersementChauffeurModel.objects.filter(
-        # F-12: only a finished ride (code, or confirmed by an agent) is paid
-        statut='planifie', date_prevue__lte=timezone.now(), transfert__statut='termine', transfert__fin_a_confirmer=False,
+        _payable(), statut='planifie', date_prevue__lte=timezone.now(),
     ).select_related('chauffeur')[:50]
     for v in dus:
         c = v.chauffeur
@@ -377,7 +399,7 @@ def envoyer_versements_proprietaires() -> int:
 
     envoyes = 0
     dus = VersementProprietaireTransfertModel.objects.filter(
-        statut='planifie', date_prevue__lte=timezone.now(), transfert__statut='termine', transfert__fin_a_confirmer=False)[:50]
+        _payable(), statut='planifie', date_prevue__lte=timezone.now())[:50]
     for v in dus:
         compte = locations.versement_proprietaire(v.proprietaire_id)
         if not compte:
@@ -398,6 +420,7 @@ def passe() -> dict:
     stats = {
         'transferts_expires': expirer(),
         'transferts_clotures_sans_code': cloturer_sans_code(),
+        **event_return_rides.passe(),
         'versements_chauffeurs': envoyer_versements_chauffeurs(),
         'emails_transferts': notifications.envoyer_notifications(),
     }
