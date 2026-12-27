@@ -4,20 +4,22 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy } from "lucide-react";
 import { toast } from "sonner";
 import { ActionButton, Pill } from "@/components/backoffice/AdminTable";
+import { people, time } from "../entrance/ui";
 import { readEntrance, setDevice } from "./api";
 import { errorLines } from "./form";
-import type { EntranceDevice } from "./types";
+import ProtocolContact from "./ProtocolContact";
+import type { DeviceRole, EntranceDevice } from "./types";
 
 const REFRESH_MS = 10_000;
 const STATUS = { waiting: { ton: "orange", label: "En attente" }, authorized: { ton: "vert", label: "Autorisé" }, revoked: { ton: "rouge", label: "Retiré" } } as const;
 
 /** Entrance of a published event: what to give to the reception, its phones, people in. */
-export default function EntrancePanel({ eventId }: { eventId: string }) {
+export default function EntrancePanel({ eventId, invited }: { eventId: string; invited: boolean }) {
   const queryClient = useQueryClient();
   const key = ["admin", "billetterie", "entrance", eventId];
   const { data, isError } = useQuery({ queryKey: key, queryFn: () => readEntrance(eventId), refetchInterval: REFRESH_MS });
   const change = useMutation({
-    mutationFn: ({ device, status }: { device: EntranceDevice; status: "authorized" | "revoked" }) => setDevice(eventId, device.id, status),
+    mutationFn: ({ device, status, role }: { device: EntranceDevice; status: "authorized" | "revoked"; role?: DeviceRole }) => setDevice(eventId, device.id, status, role),
     onSuccess: (next) => queryClient.setQueryData(key, next),
     onError: (error) => toast.error(errorLines(error)[0]),
   });
@@ -44,15 +46,25 @@ export default function EntrancePanel({ eventId }: { eventId: string }) {
         <ul className="divide-y divide-gray-100 border-t border-gray-100">
           {data.devices.map((d) => (
             <li key={d.id} className="py-3 space-y-2">
-              <p className="flex items-center justify-between gap-2 text-sm"><span><strong className="text-dark">{d.label}</strong>, {d.person}<span className="block text-xs text-muted">Numéro {d.number}</span></span><Pill ton={STATUS[d.status].ton}>{STATUS[d.status].label}</Pill></p>
-              <div className="flex gap-2">
-                {d.status !== "authorized" && <ActionButton disabled={change.isPending} onClick={() => change.mutate({ device: d, status: "authorized" })}>Autoriser</ActionButton>}
+              <p className="flex items-center justify-between gap-2 text-sm"><span><strong className="text-dark">{d.label}</strong>, {d.person}<span className="block text-xs text-muted">Numéro {d.number}{d.role === "protocol" && ". Protocole"}</span></span><Pill ton={STATUS[d.status].ton}>{STATUS[d.status].label}</Pill></p>
+              <div className="flex flex-wrap gap-2">
+                {(d.status !== "authorized" || d.role === "protocol") && <ActionButton disabled={change.isPending} onClick={() => change.mutate({ device: d, status: "authorized", role: "reception" })}>{invited ? "Pour l'accueil" : "Autoriser"}</ActionButton>}
+                {invited && (d.status !== "authorized" || d.role === "reception") && <ActionButton disabled={change.isPending} onClick={() => change.mutate({ device: d, status: "authorized", role: "protocol" })}>Pour le protocole</ActionButton>}
                 {d.status !== "revoked" && <ActionButton danger disabled={change.isPending} onClick={() => change.mutate({ device: d, status: "revoked" })}>{d.status === "waiting" ? "Refuser" : "Retirer"}</ActionButton>}
               </div>
             </li>
           ))}
         </ul>
       )}
+      {data.by_hand.length > 0 && (
+        <details className="border-t border-gray-100 pt-4 text-sm">
+          <summary className="cursor-pointer font-semibold text-dark min-h-[40px]">{data.by_hand.length} entrée{data.by_hand.length > 1 ? "s" : ""} sans QR code</summary>
+          <ul className="divide-y divide-gray-100 max-h-80 overflow-y-auto">
+            {data.by_hand.map((e) => <li key={e.id} className="py-2.5 text-dark"><strong>{e.name}</strong>, {people(e.count)}<span className="block text-xs text-muted">{time(e.at)}, {e.device}, {e.person}. {e.how === "exception" ? `Exception : ${e.reason}` : "Par le nom"}</span></li>)}
+          </ul>
+        </details>
+      )}
+      {invited && <ProtocolContact eventId={eventId} name={data.protocol_name} phone={data.protocol_phone} onSaved={(next) => queryClient.setQueryData(key, next)} />}
     </section>
   );
 }

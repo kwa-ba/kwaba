@@ -17,15 +17,15 @@ export default function HouseholdPanel({ eventId, moments, household, onRemove, 
   eventId: string; moments: AdminMoment[]; household: Household | null; onRemove: (household: Household) => void; onRenew?: (household: Household) => void; onClose: () => void; onSaved: (list: GuestList) => void;
 }) {
   const [form, setForm] = useState<HouseholdForm>(() => household ?? {
-    name: "", places: 2, moments: moments.map((m) => m.id), phone: "", no_smartphone: false, helper_name: "", helper_phone: "", note: "",
+    name: "", places: 2, moments: moments.map((m) => m.id), phone: "", no_smartphone: false, helper_name: "", helper_phone: "", note: "", honour: false, title: "",
   });
   const [helped, setHelped] = useState(form.helper_name !== "");
   const [sameName, setSameName] = useState(false);
   const set = (values: Partial<HouseholdForm>) => setForm((before) => ({ ...before, ...values }));
   const save = useMutation({
     mutationFn: () => {
-      const { name, places, moments: invited, phone, no_smartphone, note } = form;
-      const values: HouseholdForm = { name, places, moments: invited, phone, no_smartphone, note, helper_name: helped ? form.helper_name : "", helper_phone: helped ? form.helper_phone : "" };
+      const { name, places, moments: invited, phone, no_smartphone, note, honour, title } = form;
+      const values: HouseholdForm = { name, places, moments: invited, phone, no_smartphone, note, honour, title: honour ? title : "", helper_name: helped ? form.helper_name : "", helper_phone: helped ? form.helper_phone : "" };
       return household ? changeHousehold(eventId, household.id, values) : addHousehold(eventId, { ...values, same_name: sameName });
     },
     onSuccess: onSaved,
@@ -42,7 +42,7 @@ export default function HouseholdPanel({ eventId, moments, household, onRemove, 
           <label className="flex items-center gap-2 font-semibold"><input type="checkbox" className="accent-primary w-5 h-5" checked={sameName} onChange={(e) => setSameName(e.target.checked)} />Ce sont deux foyers différents</label>
         </div>
       )}
-      <Champ label="Places, enfants compris" erreur={errors.places}>
+      <Champ label={form.honour ? "Places, délégation comprise" : "Places, enfants compris"} aide={form.honour ? "Avec le chauffeur, la sécurité et les proches qui entrent" : undefined} erreur={errors.places}>
         <Saisie type="number" inputMode="numeric" required min={1} max={PLACES_MAX} value={form.places || ""} onChange={(e) => set({ places: Number(e.target.value) })} />
       </Champ>
       {moments.length > 1 && (
@@ -67,6 +67,13 @@ export default function HouseholdPanel({ eventId, moments, household, onRemove, 
         <div className="space-y-4 border-l-2 border-gray-200 pl-4">
           <Champ label="Son nom" aide="Elle reçoit la carte et répond à sa place" erreur={errors.helper_name}><Saisie required maxLength={80} autoComplete="off" value={form.helper_name} onChange={(e) => set({ helper_name: e.target.value })} /></Champ>
           <PhoneInput label="Son téléphone" labelClassName={LIBELLE_ADMIN} taille="compact" autoComplete="off" value={form.helper_phone} onChange={(helper_phone) => set({ helper_phone })} error={errors.helper_phone} />
+        </div>
+      )}
+      <Interrupteur label="Invité d'honneur" checked={form.honour} onChange={(honour) => set({ honour })} />
+      {form.honour && (
+        <div className="space-y-3 border-l-2 border-gray-200 pl-4">
+          <Champ label="Titre" aide="Par exemple Ministre, Chef traditionnel" erreur={errors.title}><Saisie maxLength={60} value={form.title} onChange={(e) => set({ title: e.target.value })} /></Champ>
+          <p className="text-sm text-dark">Ni QR code, ni réponse : ses places sont gardées et le protocole le reçoit. L&apos;accueil ne voit jamais son nom.</p>
         </div>
       )}
       <Champ label="Note" aide="Pour l'équipe seulement, par exemple « à asseoir sans escaliers »" erreur={errors.note}><Saisie maxLength={200} value={form.note} onChange={(e) => set({ note: e.target.value })} /></Champ>

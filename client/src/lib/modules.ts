@@ -32,6 +32,7 @@ export const PAGES_MODULES: Record<string, Module> = {
   "/evenements": "billetterie",
   "/e": "billetterie",
   "/entree": "billetterie",
+  "/mon-evenement": "billetterie",
   "/invitation": "billetterie",
 };
 

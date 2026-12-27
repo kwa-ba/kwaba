@@ -2,24 +2,25 @@ import type { Household } from "./types";
 
 export const FILTERS = [
   { value: "all", label: "Tous" }, { value: "waiting", label: "Sans réponse" }, { value: "call", label: "À appeler" },
-  { value: "phone", label: "Sans smartphone" }, { value: "out", label: "Ne viennent pas" },
+  { value: "phone", label: "Sans smartphone" }, { value: "honour", label: "Honneur" }, { value: "out", label: "Ne viennent pas" },
 ] as const;
 export type Filter = (typeof FILTERS)[number]["value"];
 
 const TESTS: Record<Filter, (h: Household) => boolean> = {
   all: () => true,
-  waiting: (h) => h.coming === null,
+  waiting: (h) => h.coming === null && !h.honour,
   // Asked to be called, or nothing can be sent to them
-  call: (h) => h.coming === null && (h.call_asked_at !== null || (h.no_smartphone && !h.helper_phone)),
+  call: (h) => h.coming === null && !h.honour && (h.call_asked_at !== null || (h.no_smartphone && !h.helper_phone)),
   phone: (h) => h.no_smartphone,
+  honour: (h) => h.honour,
   out: (h) => h.coming !== null && h.coming.length === 0,
 };
 
-const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+export const plainText = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 export function shownHouseholds(households: Household[], filter: Filter, search: string): Household[] {
-  const words = plain(search).split(/\s+/).filter(Boolean);
-  return households.filter((h) => TESTS[filter](h) && words.every((w) => plain(`${h.name} ${h.helper_name} ${h.phone}`).includes(w)));
+  const words = plainText(search).split(/\s+/).filter(Boolean);
+  return households.filter((h) => TESTS[filter](h) && words.every((w) => plainText(`${h.name} ${h.helper_name} ${h.phone}`).includes(w)));
 }
 
 export const toCall = (households: Household[]) => households.filter(TESTS.call).length;
@@ -28,6 +29,7 @@ export const toCall = (households: Household[]) => households.filter(TESTS.call)
 export const shortDay = (iso: string) => new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(iso));
 
 export function answerLabel(h: Household): { tone: "vert" | "orange" | "rouge"; text: string } {
+  if (h.coming === null && h.honour) return { tone: "vert", text: `${h.places} attendu${h.places > 1 ? "s" : ""}` };
   if (h.coming === null) return { tone: "orange", text: "Sans réponse" };
   if (!h.coming.length) return { tone: "rouge", text: h.places > 1 ? "Ne viennent pas" : "Ne vient pas" };
   return { tone: "vert", text: `${h.people} confirmé${h.people > 1 ? "s" : ""}` };
@@ -41,6 +43,7 @@ export function followUp(h: Household): string {
     case "host": return "Notée par l'hôte";
     case "team": return "Notée par l'équipe";
   }
+  if (h.honour) return "Reçu par le protocole";
   if (h.call_asked_at) return "Demande à être appelé";
   if (h.reminded_at) return `Relance le ${shortDay(h.reminded_at)}`;
   if (h.sent_at) return `Envoyée le ${shortDay(h.sent_at)}`;

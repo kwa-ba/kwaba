@@ -23,6 +23,12 @@ class EventModel(models.Model):
     # Checked by domain/invitation.py
     card = models.JSONField(default=dict, blank=True)
     answers_until = models.DateTimeField(null=True, blank=True)
+    # Checked by domain/seating.py
+    zones = models.JSONField(default=list, blank=True)
+    protocol_name = models.CharField(max_length=80, blank=True, default='')
+    protocol_phone = models.CharField(max_length=20, blank=True, default='')
+    # Page of the host, closed at any time by the team
+    host_link = models.CharField(max_length=64, unique=True, null=True, blank=True)
     status = models.CharField(max_length=10, default=DRAFT, db_index=True,
                               choices=[(DRAFT, 'Brouillon'), (PUBLISHED, 'Publié'), (CANCELLED, 'Annulé')])
     cancelled_at = models.DateTimeField(null=True, blank=True)

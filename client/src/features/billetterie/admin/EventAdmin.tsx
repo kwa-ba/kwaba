@@ -15,10 +15,13 @@ import EventTabs from "./EventTabs";
 import { emptyEvent, emptyMoment, errorLines, type EventForm, fromEvent, toPayload } from "./form";
 import { StatusPill } from "./labels";
 import GuestsAdmin from "./guests/GuestsAdmin";
+import HostLinkPanel from "./HostLinkPanel";
 import MomentFields, { addButton } from "./MomentFields";
 import PosterField, { NewPosterField } from "./PosterField";
 import CardEditor from "./style/CardEditor";
+import PrintsAdmin from "./prints/PrintsAdmin";
 import StyleEditor from "./style/StyleEditor";
+import TablesAdmin from "./tables/TablesAdmin";
 import type { AdminEvent, EventKind } from "./types";
 
 const LIST = "/backoffice/billetterie";
@@ -29,7 +32,7 @@ function BackLink() {
 }
 
 /** `id`: an event, or null for a new one. */
-export default function EventAdmin({ id, page = "event" }: { id: string | null; page?: "event" | "guests" | "colours" }) {
+export default function EventAdmin({ id, page = "event" }: { id: string | null; page?: "event" | "guests" | "tables" | "colours" | "prints" }) {
   const queryClient = useQueryClient();
   const key = ["admin", "billetterie", "event", id];
   const { data: event, isError, refetch } = useQuery({ queryKey: key, queryFn: () => readEvent(id!), enabled: !!id });
@@ -46,11 +49,12 @@ export default function EventAdmin({ id, page = "event" }: { id: string | null; 
       <BackLink />
       <EventHeader event={event} onChange={changed} />
       <EventTabs event={event} />
-      {page === "guests" ? <GuestsAdmin event={event} /> : page === "colours" ? <Fragment key={event.id}>{event.kind === "private" && <CardEditor event={event} onChange={changed} />}<StyleEditor event={event} onChange={changed} /></Fragment> : event.status === "draft" ? <EventEditor key={event.id} event={event} onChange={changed} /> : (
+      {page === "guests" ? <GuestsAdmin event={event} /> : page === "tables" ? <TablesAdmin event={event} /> : page === "prints" ? <PrintsAdmin event={event} /> : page === "colours" ? <Fragment key={event.id}>{event.kind === "private" && <CardEditor event={event} onChange={changed} />}<StyleEditor event={event} onChange={changed} /></Fragment> : event.status === "draft" ? <EventEditor key={event.id} event={event} onChange={changed} /> : (
         <div className="grid xl:grid-cols-[1fr_340px] gap-5 items-start">
           <EventSummary event={event} />
           <div className="space-y-5">
-            {event.status === "published" && <EntrancePanel eventId={event.id} />}
+            {event.status === "published" && <EntrancePanel eventId={event.id} invited={event.kind === "private"} />}
+            {event.kind === "private" && <HostLinkPanel event={event} onChange={changed} />}
             <PosterField event={event} onChange={changed} />
           </div>
         </div>

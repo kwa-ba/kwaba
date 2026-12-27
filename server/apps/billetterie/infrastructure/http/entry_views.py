@@ -6,6 +6,7 @@ from rest_framework.response import Response
 
 from apps.billetterie.application.entry_service import Reading
 from apps.billetterie.domain import entry
+from apps.billetterie.domain.entities import PRIVATE
 from apps.billetterie.domain.entry import Entry, Pass
 from apps.billetterie.domain.exceptions import EntryRefused
 from apps.billetterie.infrastructure.container import entry_service
@@ -47,7 +48,13 @@ class ExceptionInput(serializers.Serializer):
 
 def _pass_json(found: Pass) -> dict:
     return {'id': found.id, 'number': found.number, 'holder': found.holder, 'label': found.label,
-            'places': found.places, 'entered': found.entered, 'left': found.left}
+            'places': found.places, 'entered': found.entered, 'left': found.left, 'table': found.table, 'escort': found.escort, 'phone_end': found.phone_end,
+            'honour': False}
+
+
+def _honour_json(found: Pass) -> dict:
+    """For the protocol only."""
+    return {**_pass_json(found), 'title': found.title, 'honour': True}
 
 
 def _entry_json(done: Entry) -> dict:
@@ -118,10 +125,12 @@ class SessionView(EntryView):
             return introuvable('Téléphone')
         device, event = session
         shown = {'status': device.status, 'number': device.number, 'label': device.label, 'person': device.person,
-                 'event': event.title}
+                 'role': device.role, 'event': event.title,
+                 'invited': event.kind == PRIVATE}
         if device.status == entry.AUTHORIZED:
             shown['moments'] = [{'id': m.id, 'name': m.name, 'starts_at': m.starts_at, 'ends_at': m.ends_at,
                                  **_counts(m.id)} for m in event.moments if m.entry_control]
+            shown['protocol'] = {'name': event.protocol_name, 'phone': event.protocol_phone}
         return Response(shown)
 
 
@@ -133,7 +142,8 @@ class AuthorizationView(EntryView):
         device, _ = entry_service().session(token)
         if device.status == entry.REVOKED:
             raise EntryRefused(entry.NOT_AUTHORIZED)
-        entry_service().set_status(device.event_id, device.id, entry.AUTHORIZED)
+        role = entry.PROTOCOL if request.data.get('role') == entry.PROTOCOL else entry.RECEPTION
+        entry_service().set_status(device.event_id, device.id, entry.AUTHORIZED, role)
         return Response({'status': entry.AUTHORIZED})
 
 
@@ -156,7 +166,19 @@ class SearchView(EntryView):
         text = request.query_params.get('q', '').strip()[:80]
         moment = serializers.UUIDField().to_internal_value(request.query_params.get('moment', ''))
         found = entry_service().search(token, moment, text) if len(text) >= SEARCH_MIN else []
-        return Response({'results': [_pass_json(p) for p in found]})
+        if not any(p.honour for p in found):
+            return Response({'results': [_pass_json(p) for p in found]})
+        # The reception only learns that the protocol must be called (R26)
+        return Response({'results': [{'id': p.id, 'honour': True} if p.honour else _pass_json(p) for p in found]})
+
+
+class HonourView(EntryView):
+    """GET ?moment=: guests of honour, on the phone of the protocol."""
+
+    def get(self, request, token):
+        moment = serializers.UUIDField().to_internal_value(request.query_params.get('moment', ''))
+        return Response({'results': [_honour_json(p) for p in entry_service().honour(token, moment)],
+                         'counts': _counts(moment)})
 
 
 class ExceptionsView(EntryView):

@@ -9,7 +9,7 @@ from apps.billetterie.domain.entities import PUBLIC, PUBLISHED, Category, Event,
 from .models import EventModel, EventMomentModel, TicketCategoryModel
 
 EVENT_FIELDS = ('kind', 'title', 'description', 'status', 'cancelled_at', 'cancellation_reason', 'force_majeure', 'style',
-                'card', 'answers_until', 'created_by_id')
+                'card', 'answers_until', 'zones', 'protocol_name', 'protocol_phone', 'host_link', 'created_by_id')
 MOMENT_FIELDS = ('name', 'starts_at', 'ends_at', 'place', 'capacity', 'reserve', 'entry_control')
 CATEGORY_FIELDS = ('name', 'price', 'quantity', 'places', 'max_per_order', 'perks')
 WITH_ALL = 'moments__categories'
@@ -64,6 +64,10 @@ def _save_moments(model: EventModel, moments: list[Moment]) -> None:
 class DjangoEventRepository(EventRepository):
     def get(self, event_id: uuid.UUID) -> Event | None:
         model = EventModel.objects.prefetch_related(WITH_ALL).filter(pk=event_id).first()
+        return to_event(model) if model else None
+
+    def of_host_link(self, link: str) -> Event | None:
+        model = EventModel.objects.prefetch_related(WITH_ALL).filter(host_link=link).first()
         return to_event(model) if model else None
 
     def get_public(self, event_id: uuid.UUID) -> Event | None:

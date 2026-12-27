@@ -16,10 +16,13 @@ OPENS_BEFORE, CLOSES_AFTER = timedelta(hours=24), timedelta(hours=12)
 
 WAITING, AUTHORIZED, REVOKED = 'waiting', 'authorized', 'revoked'
 BY_CODE, BY_NAME, EXCEPTION = 'code', 'name', 'exception'
+PHONE_END = 3
+# The protocol receives the guests of honour; the reception never sees their names (R26)
+RECEPTION, PROTOCOL = 'reception', 'protocol'
 
 # Answers of a reading
-ENTERED, CHOOSE, USED, CANCELLED, UNKNOWN, OTHER_MOMENT = (
-    'entered', 'choose', 'used', 'cancelled', 'unknown', 'other_moment')
+ENTERED, CHOOSE, USED, CANCELLED, UNKNOWN, OTHER_MOMENT, HONOUR = (
+    'entered', 'choose', 'used', 'cancelled', 'unknown', 'other_moment', 'honour')
 # Reasons of a refusal, translated by the site
 CLOSED, NOT_AUTHORIZED, WRONG_CODE, NO_RESERVE, WRONG_COUNT, NOT_FOUND = (
     'closed', 'not_authorized', 'wrong_code', 'no_reserve', 'wrong_count', 'not_found')
@@ -51,6 +54,13 @@ class Pass:
     cancelled: bool = False
     # People already in
     entered: int = 0
+    # From the household, never saved with the pass
+    table: int | None = None
+    escort: bool = False
+    honour: bool = False
+    title: str = ''
+    # Last digits of its phone, asked before an entry by name
+    phone_end: str = ''
     id: uuid.UUID | None = None
 
     @property
@@ -65,6 +75,7 @@ class Device:
     person: str
     label: str = ''
     status: str = WAITING
+    role: str = RECEPTION
     token: str = field(default_factory=lambda: secrets.token_urlsafe(32))
     # Told to the manager, who compares it before accepting the phone
     number: str = field(default_factory=lambda: f'{secrets.randbelow(10**4):04}')
@@ -120,6 +131,12 @@ def read(found: Pass | None, event_id: uuid.UUID, moment_id: uuid.UUID) -> str:
     if found.left == 0:
         return USED
     return ENTERED if found.places == 1 else CHOOSE
+
+
+def for_reception(found: Pass, text: str) -> bool:
+    """A guest of honour only answers to its whole name: a few letters must not tell that it is invited."""
+    names = found.holder.casefold().split()
+    return not found.honour or all(word in names for word in text.casefold().split())
 
 
 def check_count(found: Pass, count: int) -> None:

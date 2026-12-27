@@ -7,6 +7,23 @@ from apps.billetterie.domain import guests
 from .models import EventModel, EventMomentModel
 
 
+class TableModel(models.Model):
+    """A table of the plan of a private event."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    event = models.ForeignKey(EventModel, on_delete=models.CASCADE, related_name='tables')
+    number = models.PositiveSmallIntegerField()
+    seats = models.PositiveSmallIntegerField()
+    x = models.FloatField()
+    y = models.FloatField()
+
+    class Meta:
+        app_label = 'billetterie'
+        ordering = ['number']
+
+    def __str__(self):
+        return f'Table {self.number}'
+
+
 class HouseholdModel(models.Model):
     """Guests invited together to a private event. Erased 30 days after it."""
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -18,6 +35,9 @@ class HouseholdModel(models.Model):
     helper_name = models.CharField(max_length=80, blank=True, default='')
     helper_phone = models.CharField(max_length=20, blank=True, default='')
     note = models.CharField(max_length=200, blank=True, default='')
+    honour = models.BooleanField(default=False)
+    title = models.CharField(max_length=60, blank=True, default='')
+    table = models.ForeignKey(TableModel, on_delete=models.SET_NULL, null=True, blank=True, related_name='households')
     token = models.CharField(max_length=64, unique=True)
     sent_at = models.DateTimeField(null=True, blank=True)
     reminded_at = models.DateTimeField(null=True, blank=True)

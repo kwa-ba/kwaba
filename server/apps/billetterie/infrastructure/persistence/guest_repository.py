@@ -8,14 +8,16 @@ from django.db.models import Max
 from apps.billetterie.application.ports import GuestRepository
 from apps.billetterie.domain.entry import Pass
 from apps.billetterie.domain.guests import Household
+from apps.billetterie.domain.seating import Table
 
 from .entry_models import EntryModel, PassModel
 from .entry_repository import PASS_FIELDS, to_pass
-from .guest_models import HouseholdModel, HouseholdMomentModel
+from .guest_models import HouseholdModel, HouseholdMomentModel, TableModel
 from .invitation_repository import erase_voices
 from .models import EventModel
 
-FIELDS = ('event_id', 'name', 'places', 'phone', 'no_smartphone', 'helper_name', 'helper_phone', 'note', 'token', 'sent_at',
+FIELDS = ('event_id', 'name', 'places', 'phone', 'no_smartphone', 'helper_name', 'helper_phone', 'note', 'honour', 'title', 'table_id',
+          'token', 'sent_at',
           'reminded_at', 'people', 'children', 'answered_at', 'answered_how',
           'call_asked_at')
 
@@ -55,6 +57,30 @@ class DjangoGuestRepository(GuestRepository):
         HouseholdMomentModel.objects.filter(household_id=household.id).delete()
         HouseholdMomentModel.objects.bulk_create(_invited(household))
 
+    def tables(self, event_id: uuid.UUID) -> list[Table]:
+        return [Table(id=m.pk, number=m.number, seats=m.seats, x=m.x, y=m.y) for m in TableModel.objects.filter(event_id=event_id)]
+
+    @transaction.atomic
+    def save_tables(self, event_id: uuid.UUID, tables: list[Table]) -> None:
+        known = set(TableModel.objects.filter(event_id=event_id).values_list('pk', flat=True))
+        kept = {t.id for t in tables if t.id in known}
+        # Its households are only no longer placed
+        TableModel.objects.filter(event_id=event_id).exclude(pk__in=kept).delete()
+        for table in tables:
+            values = {'number': table.number, 'seats': table.seats, 'x': table.x, 'y': table.y}
+            if table.id in kept:
+                TableModel.objects.filter(pk=table.id).update(**values)
+            else:
+                TableModel.objects.create(event_id=event_id, **values)
+
+    def seat(self, event_id: uuid.UUID, places: dict[uuid.UUID, uuid.UUID | None]) -> None:
+        for household_id, table_id in places.items():
+            HouseholdModel.objects.filter(event_id=event_id, pk=household_id).update(table_id=table_id)
+
+    def codes(self, event_id: uuid.UUID) -> list[Pass]:
+        return [to_pass(m) for m in PassModel.objects.filter(event_id=event_id, household__isnull=False, cancelled=False)
+                .select_related('household__table')]
+
     def remove(self, household_id: uuid.UUID) -> None:
         # An entry recorded then undone stays in the history, with its pass
         passes = PassModel.objects.filter(household_id=household_id)
@@ -84,4 +110,5 @@ class DjangoGuestRepository(GuestRepository):
         found = HouseholdModel.objects.filter(event_id__in=events)
         erased = found.count()
         found.delete()
+        EventModel.objects.filter(pk__in=events).update(protocol_name='', protocol_phone='', host_link=None)
         return erased

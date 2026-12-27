@@ -44,6 +44,8 @@ class EntryDeviceModel(models.Model):
     label = models.CharField(max_length=40)
     status = models.CharField(max_length=12, default=entry.WAITING, choices=[
         (entry.WAITING, 'En attente'), (entry.AUTHORIZED, 'Autorisé'), (entry.REVOKED, 'Retiré')])
+    role = models.CharField(max_length=10, default=entry.RECEPTION, choices=[
+        (entry.RECEPTION, 'Accueil'), (entry.PROTOCOL, 'Protocole')])
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

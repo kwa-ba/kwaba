@@ -64,7 +64,12 @@ class EventService:
         def change(event: Event) -> None:
             rules.publish(event, self.clock.now())
             if event.kind == PRIVATE:
-                guests.check_publication(event, self.guest_list.of_event(event_id))
+                households = self.guest_list.of_event(event_id)
+                guests.check_publication(event, households)
+                # Expected without an answer
+                for h in households:
+                    if h.honour:
+                        self.guest_list.save_passes(guests.update_passes(h, event, self.guest_list.passes(h.id)))
 
         return self.events.change(event_id, change)
 

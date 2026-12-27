@@ -121,6 +121,7 @@ export default function GuestsAdmin({ event }: { event: AdminEvent }) {
                       <tr key={h.id} className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 p-4 lg:p-0 lg:table-row">
                         <th scope="row" className="text-left font-bold lg:px-4 lg:py-3 text-dark">
                           {h.name}
+                          {h.honour && <span className="block text-xs font-semibold text-brand">Invité d&apos;honneur{h.title && `, ${h.title}`}</span>}
                           {h.note && <span className="block text-xs font-normal text-muted">{h.note}</span>}
                         </th>
                         <td className="hidden lg:table-cell px-4 py-3 tabular-nums">{h.places}</td>
@@ -130,7 +131,7 @@ export default function GuestsAdmin({ event }: { event: AdminEvent }) {
                         <td className="col-span-2 lg:px-4 lg:py-3">
                           {open && (
                             <div className="flex flex-wrap gap-x-5 lg:justify-end">
-                              {event.status === "published" && (!h.no_smartphone || h.helper_phone) && [false, true].map((spoken) => (
+                              {event.status === "published" && !h.honour && (!h.no_smartphone || h.helper_phone) && [false, true].map((spoken) => (
                                 <a key={String(spoken)} href={whatsappAddress(h, event.title, data.answers_until, window.location.origin, spoken)} target="_blank" rel="noreferrer" onClick={() => sent.mutate(h.id)} title={spoken ? "Carte à écouter, avec de gros boutons" : undefined} className={cn(action, "inline-flex items-center")} aria-label={`${spoken ? "Carte à écouter" : "WhatsApp"}, ${h.name}`}>{spoken ? "À écouter" : "WhatsApp"}</a>
                               ))}
                               {event.status === "published" && <button type="button" onClick={() => setPanel({ kind: "answer", household: h })} className={action} aria-label={`Noter la réponse, ${h.name}`}>Noter</button>}

@@ -24,7 +24,17 @@ export interface Household {
   answered_how: AnswerSource | "";
   /** The guest prefers to answer by phone. */
   call_asked_at: string | null;
+  /** Received by the protocol, without a QR code nor an answer. */
+  honour: boolean;
+  title: string;
+  /** Identifier of its table. */
+  table: string | null;
 }
+
+/** x, y: centre on the plan, in percent. */
+export interface Table { id?: string; number: number; seats: number; x: number; y: number }
+export interface Zone { name: string; x: number; y: number }
+export interface Plan { tables: Table[]; zones: Zone[] }
 
 export interface MomentCount {
   id: string;
@@ -48,6 +58,10 @@ export interface GuestList {
   moments: MomentCount[];
   households: Household[];
   requests: PhoneRequest[];
+  /** Moment whose guests sit at the tables. */
+  seated_moment: string | null;
+  tables: (Table & { id: string })[];
+  zones: Zone[];
 }
 
 export interface ImportedRow {
@@ -58,5 +72,5 @@ export interface ImportedRow {
   duplicate: boolean;
 }
 
-export type HouseholdForm = Pick<Household, "name" | "places" | "moments" | "phone" | "no_smartphone" | "helper_name" | "helper_phone" | "note">;
+export type HouseholdForm = Pick<Household, "name" | "places" | "moments" | "phone" | "no_smartphone" | "helper_name" | "helper_phone" | "note" | "honour" | "title">;
 export interface Answer { coming: string[] | null; people: number; children: number; how: "team" | "host" }

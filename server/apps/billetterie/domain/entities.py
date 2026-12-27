@@ -62,6 +62,13 @@ class Event:
     card: dict = field(default_factory=dict)
     # Private events: last day to answer, None for the usual one (domain/guests.py)
     answers_until: datetime | None = None
+    # Marks of the table plan: entrance, stage… (domain/seating.py)
+    zones: list = field(default_factory=list)
+    # Who receives the guests of honour
+    protocol_name: str = ''
+    protocol_phone: str = ''
+    # Secret part of the address of the host's page, None when it is closed
+    host_link: str | None = None
     created_by_id: uuid.UUID | None = None
     id: uuid.UUID | None = None
     created_at: datetime | None = None
