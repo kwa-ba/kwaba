@@ -16,7 +16,7 @@ from django.utils import formats, timezone
 
 from .notifications import _envoyer, _fcfa
 from .registre import PRODUITS
-from .services import delai_paiement
+from .application.payment_methods import delai_paiement
 from shared.language.api import in_language, t
 
 logger = logging.getLogger('apps.paiements.relances')

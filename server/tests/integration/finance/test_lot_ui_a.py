@@ -12,7 +12,7 @@ from apps.documents import services as documents
 from apps.documents.models import AvoirModel, FactureModel, ParametresSocieteModel
 from apps.finance import api as finance
 from apps.finance.models import ValidationModel
-from apps.paiements import services
+from apps.paiements.application import host_payouts
 from apps.paiements.models import PaiementModel, ProfilVersementModel, RemboursementModel, VersementModel
 from apps.reservations.models import ReservationModel
 
@@ -99,7 +99,7 @@ def test_the_back_office_lists_and_settles_invoices_left_without_credit_note(sej
     # As before credit notes existed (F-2026-00006): a refund without its credit note
     paiement = PaiementModel.objects.get(reservation_id=r.id, statut='reussi')
     with transaction.atomic():
-        # Written as the old code did: without going through services.rembourser, hence without credit note
+        # Written as the old code did: without going through refunds.rembourser, hence without credit note
         RemboursementModel.objects.create(reservation_id=r.id, paiement=paiement, montant=facture.total_ttc,
                                           motif='Annulation ancienne', statut='envoye')
     admin = client_for(make_user(role='admin', admin_sections=['documents']))
@@ -194,7 +194,7 @@ def test_a_payout_from_the_threshold_waits_for_two_approvals(sejour, finance_adm
     versement = VersementModel.objects.get(reservation_id=r.id)
     assert versement.montant >= 250_000
 
-    assert services.envoyer_versements_dus() == 0  # held: asked by the system
+    assert host_payouts.envoyer_versements_dus() == 0  # held: asked by the system
     versement.refresh_from_db()
     assert versement.statut == 'planifie' and 'double validation' in versement.derniere_erreur
     v = ValidationModel.objects.get(operation='versement_hote')
@@ -202,11 +202,11 @@ def test_a_payout_from_the_threshold_waits_for_two_approvals(sejour, finance_adm
 
     alice, bob = finance_admin(), finance_admin()
     assert alice.post(f'{VALIDATIONS}{v.pk}/approuver/').json()['statut'] == 'en_attente'  # first of two
-    assert services.envoyer_versements_dus() == 0
+    assert host_payouts.envoyer_versements_dus() == 0
     assert alice.post(f'{VALIDATIONS}{v.pk}/approuver/').status_code == 409
     assert bob.post(f'{VALIDATIONS}{v.pk}/approuver/').json()['statut'] == 'executee'
 
-    assert services.envoyer_versements_dus() == 1
+    assert host_payouts.envoyer_versements_dus() == 1
     versement.refresh_from_db()
     assert versement.statut == 'en_cours' and versement.derniere_erreur == ''
 
@@ -217,7 +217,7 @@ def test_a_small_payout_leaves_as_before(sejour):  # noqa: F811
     ProfilVersementModel.objects.create(hote_id=sejour.hote.pk, pays='TG', operateur='moov_tg', numero='90000000',
                                         titulaire='Hôte')
     VersementModel.objects.filter(reservation_id=r.id).update(date_prevue=timezone.now() - timedelta(hours=1))
-    assert services.envoyer_versements_dus() == 1 and not ValidationModel.objects.exists()
+    assert host_payouts.envoyer_versements_dus() == 1 and not ValidationModel.objects.exists()
 
 
 # --- GL-10: the Finance role, read only ----------------------------------------------------------------------------

@@ -7,7 +7,8 @@ from django.db import transaction
 
 from apps.users import api as users
 
-from . import grand_livre, services
+from . import grand_livre
+from .application import host_payouts, payment_methods, payout_sending
 from .models import DamagePayoutModel, PaiementModel, ProfilVersementModel
 
 logger = logging.getLogger('apps.paiements')
@@ -25,7 +26,7 @@ def schedule(reservation, *, amount: int, reason: str) -> DamagePayoutModel:
 
 def send_due() -> int:
     """Sends the scheduled compensations; an inactive host or one without a payout profile waits."""
-    if not services.fedapay_actif():
+    if not payment_methods.fedapay_actif():
         return 0
     sent = 0
     due = users.attacher(DamagePayoutModel.objects.filter(statut='planifie')[:50], 'hote')
@@ -37,7 +38,7 @@ def send_due() -> int:
                 payout.save(update_fields=['derniere_erreur', 'mis_a_jour_le'])
             continue
         profil = ProfilVersementModel.objects.get(hote_id=payout.hote_id)
-        sent += services.envoyer_payout(payout, mode=profil.operateur, numero=profil.numero, pays=profil.pays,
+        sent += payout_sending.envoyer_payout(payout, mode=profil.operateur, numero=profil.numero, pays=profil.pays,
                                         email=payout.hote.email,
                                         titulaire=profil.titulaire or payout.hote.get_full_name())
     return sent
@@ -45,7 +46,7 @@ def send_due() -> int:
 
 def _blocking_reason(payout: DamagePayoutModel) -> str:
     if not (payout.hote and payout.hote.is_active):
-        return services.COMPTE_DESACTIVE
+        return host_payouts.COMPTE_DESACTIVE
     if not ProfilVersementModel.objects.filter(hote_id=payout.hote_id).exists():
         return NO_PROFILE
     return ''
@@ -54,7 +55,7 @@ def _blocking_reason(payout: DamagePayoutModel) -> str:
 def synchronise(payout: DamagePayoutModel) -> None:
     """Reads the payout's status again from FedaPay; once sent, T09 in the ledger."""
     with transaction.atomic():
-        services.synchroniser_payout(payout)
+        payout_sending.synchroniser_payout(payout)
         if payout.statut != 'envoye':
             return
         paiement = (PaiementModel.objects.filter(reservation_id=payout.reservation_id, statut='reussi')

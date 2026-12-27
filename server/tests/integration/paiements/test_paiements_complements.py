@@ -8,7 +8,8 @@ from django.core.management import call_command
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from apps.paiements import fedapay, paypal, services
+from apps.paiements import fedapay, paypal
+from apps.paiements.application import collection, host_payouts, payment_methods, payout_sending, refunds, webhook, worker
 from apps.paiements.models import PaiementModel, ProfilVersementModel, RemboursementModel, VersementModel
 from apps.reservations.models import ReservationModel
 from apps.reservations import paiement as reservations_paiement
@@ -116,11 +117,11 @@ def test_versement_refuse_puis_echoue_et_alerte(faux, make_user, make_hebergemen
     resa = _reservation_payee(_client(make_user()), make_hebergement(host=hote))
     ProfilVersementModel.objects.create(hote_id=hote.pk, pays='TG', operateur='togocel', numero='90000001', titulaire='Ama')
     v = VersementModel.objects.get(reservation_id=resa.id)
-    VersementModel.objects.filter(pk=v.pk).update(date_prevue=timezone.now() - timedelta(minutes=1), tentatives=services.MAX_TENTATIVES - 1,
+    VersementModel.objects.filter(pk=v.pk).update(date_prevue=timezone.now() - timedelta(minutes=1), tentatives=payout_sending.MAX_TENTATIVES - 1,
                                                   mis_a_jour_le=timezone.now() - timedelta(days=1))
 
     faux.payout_erreur = 'Opération non autorisée'
-    services.envoyer_versements_dus()
+    host_payouts.envoyer_versements_dus()
     v.refresh_from_db()
     assert (v.statut, v.derniere_erreur) == ('echoue', 'Opération non autorisée')
     from apps.paiements import notifications
@@ -134,10 +135,10 @@ def test_versement_signale_en_echec_par_fedapay_puis_webhook(faux, make_user, ma
     v = VersementModel.objects.get(reservation_id=resa.id)
     VersementModel.objects.filter(pk=v.pk).update(statut='en_cours', payout_id='P7', tentatives=1)
     faux.payout_statut = 'failed'
-    services.traiter_evenement({'name': 'payout.failed', 'entity': {'id': 'P7'}})
+    webhook.traiter_evenement({'name': 'payout.failed', 'entity': {'id': 'P7'}})
     v.refresh_from_db()
     assert (v.statut, v.derniere_erreur) == ('planifie', 'invalid_number')  # new try scheduled
-    services.traiter_evenement({'name': 'payout.sent', 'entity': {}})  # without an id: ignored
+    webhook.traiter_evenement({'name': 'payout.sent', 'entity': {}})  # without an id: ignored
 
 
 def test_remboursement_paypal_en_attente_puis_confirme(faux, make_user, make_hebergement):
@@ -145,11 +146,11 @@ def test_remboursement_paypal_en_attente_puis_confirme(faux, make_user, make_heb
     resa = _reservation_payee(voyageur, make_hebergement(), moyen='paypal')
     assert resa.status == 'confirmed'
     voyageur.delete(f'/api/v1/reservations/{resa.id}/')
-    services.envoyer_remboursements()
+    refunds.envoyer_remboursements()
     rb = RemboursementModel.objects.get(reservation_id=resa.id)
     assert (rb.statut, rb.payout_id) == ('en_cours', 'REF9')
     faux.remboursement = 'COMPLETED'
-    services.passe()
+    worker.passe()
     rb.refresh_from_db()
     assert rb.statut == 'envoye' and rb.notifie
     assert any('Remboursement de' in m.subject and 'PayPal' in m.body for m in mail.outbox)
@@ -162,12 +163,12 @@ def test_remboursement_paypal_refuse_et_sans_capture(faux, make_user, make_heber
     rb = RemboursementModel.objects.get(reservation_id=resa.id)
     RemboursementModel.objects.filter(pk=rb.pk).update(statut='en_cours', payout_id='REF9')
     faux.remboursement = 'FAILED'
-    services.synchroniser_remboursement(RemboursementModel.objects.get(pk=rb.pk))
+    refunds.synchroniser_remboursement(RemboursementModel.objects.get(pk=rb.pk))
     assert RemboursementModel.objects.get(pk=rb.pk).statut == 'a_traiter'
 
     PaiementModel.objects.filter(pk=rb.paiement_id).update(capture_id='')
     RemboursementModel.objects.filter(pk=rb.pk).update(statut='a_envoyer')
-    services.envoyer_remboursements()
+    refunds.envoyer_remboursements()
     assert RemboursementModel.objects.get(pk=rb.pk).statut == 'a_traiter'
 
 
@@ -176,11 +177,11 @@ def test_remboursement_mobile_money_suivi_par_fedapay(faux, make_user, make_hebe
     resa = _reservation_payee(voyageur, make_hebergement())
     assert PaiementModel.objects.get(reservation_id=resa.id).telephone == '90000009'
     voyageur.delete(f'/api/v1/reservations/{resa.id}/')
-    services.envoyer_remboursements()
+    refunds.envoyer_remboursements()
     rb = RemboursementModel.objects.get(reservation_id=resa.id)
     assert rb.statut == 'en_cours'
     faux.payout_statut = 'failed'
-    services.traiter_evenement({'name': 'payout.failed', 'entity': {'id': rb.payout_id}})
+    webhook.traiter_evenement({'name': 'payout.failed', 'entity': {'id': rb.payout_id}})
     assert RemboursementModel.objects.get(pk=rb.pk).statut == 'a_traiter'
 
 
@@ -188,7 +189,7 @@ def test_annulation_par_l_hote_rembourse_tout(faux, make_user, make_hebergement)
     resa = _reservation_payee(_client(make_user()), make_hebergement(), dans=3)
     assert reservations_paiement.annuler(resa, par='hote') == resa.total_price
     assert VersementModel.objects.get(reservation_id=resa.id).statut == 'annule'
-    with pytest.raises(services.PaiementErreur):
+    with pytest.raises(payment_methods.PaiementErreur):
         reservations_paiement.annuler(resa, par='plateforme')
 
 
@@ -249,7 +250,7 @@ def test_paypal_capture_en_attente_ne_confirme_rien(faux, make_user, make_heberg
     assert not VersementModel.objects.filter(reservation_id=resa.id).exists()
 
     faux.capture = 'COMPLETED'  # review over: the money is there
-    services.synchroniser_paiement(PaiementModel.objects.get(reservation_id=resa.id))
+    collection.synchroniser_paiement(PaiementModel.objects.get(reservation_id=resa.id))
     resa.refresh_from_db()
     assert resa.status == 'confirmed'
 

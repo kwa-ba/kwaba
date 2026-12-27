@@ -14,7 +14,7 @@ from rest_framework.test import APIClient
 from apps.give import services
 from apps.give.models import DonModel, OrganisationModel, ProjetModel, ReversementModel
 from apps.paiements import fedapay, paypal
-from apps.paiements import services as paiements
+from apps.paiements.application import collection
 from apps.paiements.models import PaiementModel
 from tests.integration.sessions import session_token
 
@@ -136,7 +136,7 @@ def test_paiement_tardif_accepte(faux, make_user, ong):
     don = _donner(_client(make_user()), ong)
     DonModel.objects.filter(pk=don.pk).update(statut='echoue')
     faux.statut = 'approved'
-    paiements.synchroniser_paiement(PaiementModel.objects.get(don_id=don.id))
+    collection.synchroniser_paiement(PaiementModel.objects.get(don_id=don.id))
     don.refresh_from_db()
     assert don.statut == 'paye' and don.paye_le
     services.paiement_recu(PaiementModel.objects.get(don_id=don.id))  # second notification: no effect

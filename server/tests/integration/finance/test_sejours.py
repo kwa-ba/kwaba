@@ -9,7 +9,8 @@ from django.utils import timezone
 
 from apps.finance import api as finance
 from apps.finance.models import MouvementModel
-from apps.paiements import api as paiements_api, fedapay, services, tarifs
+from apps.paiements import api as paiements_api, fedapay, tarifs
+from apps.paiements.application import collection, host_payouts, payout_sending, refunds
 from apps.paiements.models import (ConditionsHoteModel, PaiementModel, ProfilVersementModel, ReglagesTarifsModel,
                                    RemboursementModel, VersementModel)
 from apps.reservations import api as reservations_api
@@ -122,7 +123,7 @@ def test_the_status_checked_twice_writes_the_payment_once(sejour):
     """FB-04 through the flow: the browser and the webhook can both confirm the payment."""
     r = sejour.reserver()
     sejour.payer(r)
-    services.synchroniser_paiement(PaiementModel.objects.get(reservation_id=r.id))
+    collection.synchroniser_paiement(PaiementModel.objects.get(reservation_id=r.id))
 
     assert MouvementModel.objects.filter(reservation_id=r.id, nature_id='T01').count() == 1
 
@@ -176,9 +177,9 @@ def test_a_free_cancellation_gives_everything_back_and_leaves_no_revenue(sejour)
     remboursement = RemboursementModel.objects.get(reservation_id=r.id)
     assert remboursement.statut == 'a_envoyer'
 
-    services.envoyer_remboursements()
+    refunds.envoyer_remboursements()
     sejour.faux.statut_payout = 'sent'
-    services.synchroniser_remboursement(RemboursementModel.objects.get(pk=remboursement.pk))
+    refunds.synchroniser_remboursement(RemboursementModel.objects.get(pk=remboursement.pk))
 
     assert lignes(r)[('T05', 'sortie')] == paiement.montant
     assert finance.soldes_comptes_argent() == {'FEDAPAY': 0}
@@ -239,10 +240,10 @@ def test_the_payout_to_the_host_settles_what_is_owed(sejour):
     arrivee_passee(r)
     VersementModel.objects.filter(reservation_id=r.id).update(date_prevue=timezone.now() - timedelta(minutes=1))
 
-    services.envoyer_versements_dus()
+    host_payouts.envoyer_versements_dus()
     sejour.faux.statut_payout = 'sent'
     versement = VersementModel.objects.get(reservation_id=r.id)
-    services.synchroniser_payout(versement)
+    payout_sending.synchroniser_payout(versement)
 
     assert VersementModel.objects.get(pk=versement.pk).statut == 'envoye'
     assert lignes(r)[('T09', 'sortie')] == r.montant_hote

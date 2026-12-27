@@ -12,7 +12,8 @@ from shared.activity.models import ActivityEntryModel
 from apps.documents.models import JustificatifCautionModel
 from apps.finance import api as finance
 from apps.finance.models import MouvementModel, RapprochementLigneModel, RegularisationModel, ValidationModel
-from apps.paiements import fedapay, rapprochement, services
+from apps.paiements import fedapay, rapprochement
+from apps.paiements.application import refunds
 from apps.paiements.models import PaiementModel, RemboursementModel
 from apps.reservations import api as reservations_api
 
@@ -122,10 +123,10 @@ def test_a_cancelled_and_refunded_stay_balances_its_internal_moves(sejour, relev
     r = sejour.reserver(dans_jours=30)
     paiement = sejour.payer(r)
     reservations_api.annuler(r, 'voyageur')
-    services.envoyer_remboursements()
+    refunds.envoyer_remboursements()
     sejour.faux.statut_payout = 'sent'
     remboursement = RemboursementModel.objects.get(reservation_id=r.id)
-    services.synchroniser_remboursement(remboursement)
+    refunds.synchroniser_remboursement(remboursement)
     remboursement.refresh_from_db()
     hier.retour()
 

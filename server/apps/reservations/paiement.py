@@ -40,7 +40,7 @@ def demarrer_paiement(reservation, moyen: str = 'mobile_money', *, payeur=None, 
             raise paiements.PaiementErreur(t('reservations.payment_time_over'))
 
     if reservation.payment_method != moyen:
-        # Last method used: a refund by card is then sent by hand (paiements.services._par_carte)
+        # Last method used: a refund by card is then sent by hand (paiements.application.refunds.par_carte)
         reservation.payment_method = moyen
         reservation.save(update_fields=['payment_method'])
     return paiements.creer_paiement(

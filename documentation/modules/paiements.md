@@ -3,6 +3,23 @@
 Encaissement des réservations, versements aux hôtes et remboursements.
 Code : `server/apps/paiements/` (backend), `client/src/lib/paiement.ts`, `client/src/app/(main)/reservation/paiement/`, `client/src/components/hote/RevenusHote.tsx` (frontend).
 
+## Organisation du code (ADR-075)
+
+Un fichier par cas d'usage, dans `server/apps/paiements/application/` :
+
+| Fichier | Rôle |
+|---|---|
+| `payment_methods.py` | moyens de paiement ouverts, délai pour payer, `PaiementErreur` |
+| `collection.py` | créer un paiement, relire son statut chez le prestataire, le confirmer |
+| `cancellation.py` | argent d'un séjour annulé |
+| `payout_sending.py` | envoyer et suivre un versement, quel que soit son bénéficiaire, sans payer deux fois |
+| `host_payouts.py` | versements dus aux hôtes, double validation |
+| `refunds.py` | décider, envoyer et suivre un remboursement |
+| `worker.py` | une passe du worker |
+| `webhook.py` | événement reçu du prestataire |
+
+Les autres modules passent toujours par `api.py`. Deux processus (worker et webhook) peuvent traiter la même ligne : elle est relue sous verrou avant d'être réglée (`still_in_progress`), et testée dans `test_simultaneous_operations.py`.
+
 ## Principe
 
 Kwa-Ba encaisse tout le paiement, le conserve jusqu'au séjour, puis reverse sa part à l'hôte.
