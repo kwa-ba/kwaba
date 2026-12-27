@@ -188,7 +188,7 @@ def repartition(transfert: TransfertModel, chauffeur: ChauffeurModel, *, jours: 
                            prix_vehicule=prix_vehicule(chauffeur.vehicule_id, transfert.aeroport, transfert.zone),
                            vehicule_lie=bool(chauffeur.vehicule_id), transfrontalier=transfrontalier(transfert),
                            excellence=chauffeur.excellence, jours=jours, nuitees=nuitees, zone=transfert.zone,
-                           logement_repas=transfert.logement_repas)
+                           logement_repas=transfert.logement_repas, night_bonus=transfert.night_bonus)
 
 
 def assigner_chauffeur(transfert: TransfertModel, chauffeur: ChauffeurModel, *, jours: int | None = None,
