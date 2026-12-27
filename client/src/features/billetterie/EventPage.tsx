@@ -34,7 +34,7 @@ export default function EventPage({ event, now }: { event: PublicEvent; now: num
           );
         })}
       </ul>
-      {onSale.length > 0 && <TicketChooser title={event.title} moments={onSale} />}
+      {onSale.length > 0 && <TicketChooser partners={event.partners} moments={onSale} />}
       {coming.length === 0 && <p className={`${styles.glass} p-6 text-lg`}>{t("termine")}</p>}
     </Stage>
   );

@@ -10,8 +10,23 @@ MOMENTS_MAX = 10
 CATEGORIES_MAX, CATEGORY_NAME_MAX = 8, 24
 PERKS_MAX, PERK_MAX = 6, 40
 PLACES_MAX, ORDER_MAX = 50, 20
+# More, or longer, would no longer be readable on the crown
+PARTNERS_MAX, PARTNER_MAX = 6, 24
 # A paid ticket costs more than the smallest commission (150 F), or the organizer would receive nothing
 PRICE_MIN, PRICE_MAX = 200, 10_000_000
+
+
+def partners(names: list[str]) -> list[str]:
+    """Names of the partners, cleaned, in the order chosen by the team."""
+    names = [' '.join(name.split()) for name in names]
+    names = [name for name in names if name]
+    if len(names) > PARTNERS_MAX:
+        raise EventRefused({'partners': [f'{PARTNERS_MAX} partenaires au maximum.']})
+    if any(len(name) > PARTNER_MAX for name in names):
+        raise EventRefused({'partners': [f'Un nom de partenaire a {PARTNER_MAX} caractères au maximum.']})
+    if len({name.casefold() for name in names}) < len(names):
+        raise EventRefused({'partners': ['Le même partenaire est écrit deux fois.']})
+    return names
 
 
 def _category_errors(category: Category, label: str) -> list[str]:

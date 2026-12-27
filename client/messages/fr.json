@@ -3786,6 +3786,7 @@
     }
   },
   "evenements": {
+    "partenaires": "{nombre, plural, one {Partenaire de l’événement} other {Partenaires de l’événement}}",
     "titre": "Événements",
     "intro": "Concerts, soirées et festivals près de chez vous.",
     "aucun": "Aucun événement annoncé pour l'instant.",
@@ -3859,7 +3860,10 @@
       "quand": "{date}, {heure}",
       "envoyer": "Envoyer ce billet",
       "copie": "Lien copié",
-      "sansTelephone": "Pas de téléphone le jour J ? Donnez votre nom à l'entrée."
+      "sansTelephone": "Pas de téléphone le jour J ? Donnez votre nom à l'entrée.",
+      "appleWallet": "Ajouter à Cartes d'Apple",
+      "googleWallet": "Ajouter à Google Wallet",
+      "walletAncien": "Déjà ajouté à votre téléphone ? Ajoutez-le à nouveau : l'ancien ne se met pas à jour seul."
     },
     "code": {
       "titre": "Code d'entrée Kwa-Ba",

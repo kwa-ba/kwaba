@@ -7,7 +7,7 @@ Tout tourne sur un seul VPS (Ubuntu 24.04), en Docker Compose, dans `/opt/kwaba`
 | `nginx` | HTTPS (Let's Encrypt), redirections, routage : `/api/auth/*` → client, `/api/*` `/admin/*` `/static/*` → API, `/photos/*` → bucket R2 (avec cache), le reste → client | 80, 443 |
 | `client` | Site Next.js (image `kwaba-client`, par digest) | non |
 | `api` | API Django / Gunicorn (image `kwaba-server`, par digest) | non |
-| `consumer`, `relay`, `payments` | Emails (RabbitMQ), relais de la messagerie, worker des paiements (même image que l'API) | non |
+| `consumer`, `relay`, `payments`, `agenda` | Emails (RabbitMQ), relais de la messagerie, worker des paiements, worker de l'agenda et de la billetterie (même image que l'API) | non |
 | `postgres`, `rabbitmq` | Base et broker, volumes persistants, sur un réseau interne sans accès à Internet | non |
 | `languagetool` | Correcteur de fautes des annonces (LanguageTool), sur le réseau interne : le texte ne quitte pas le serveur. Facultatif : sans lui, le site marche et rien n'est souligné | non |
 
@@ -112,10 +112,10 @@ Relancer le workflow **deploy** avec un manifest antérieur (en prod, cocher `sk
 - Restaurer (après avoir arrêté l'API et les workers) :
   ```bash
   cd /opt/kwaba
-  docker compose --env-file .deploy.env stop api consumer relay payments
+  docker compose --env-file .deploy.env stop api consumer relay payments agenda
   docker compose --env-file .deploy.env exec -T postgres sh -c 'dropdb -U "$POSTGRES_USER" "$POSTGRES_DB" && createdb -U "$POSTGRES_USER" "$POSTGRES_DB"'
   docker compose --env-file .deploy.env exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner' < backups/<fichier>.dump
-  docker compose --env-file .deploy.env up -d --wait api consumer relay payments
+  docker compose --env-file .deploy.env up -d --wait api consumer relay payments agenda
   ```
 
 ## Fichiers privés

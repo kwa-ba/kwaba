@@ -56,6 +56,17 @@ class EventService:
         """Also once published: a poster changes nothing to what was bought."""
         return self.events.set_poster(event_id, image)
 
+    def set_partners(self, event_id: uuid.UUID, names: list[str]) -> Event | None:
+        """Also once published: a partner often comes late, and changes nothing to what was bought."""
+        checked = rules.partners(names)
+
+        def change(event: Event) -> None:
+            if event.kind == PRIVATE:
+                raise TransitionRefused("Un événement privé n'affiche pas de partenaires.")
+            event.partners = checked
+
+        return self.events.change(event_id, change)
+
     def set_style(self, event_id: uuid.UUID, data: dict) -> Event | None:
         """Also once published: the look changes neither the number nor the validity of a code (R21)."""
         checked = style.check(data)

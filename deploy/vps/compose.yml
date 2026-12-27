@@ -14,7 +14,7 @@ x-logging: &logging
 x-security: &security
   - no-new-privileges:true
 
-# API, consumer, relay and payments worker: same image, different command
+# API, consumer, relay, payments and agenda workers: same image, different command. scripts/deploy.sh names each of them
 x-server: &server
   image: ${SERVER_IMAGE:?SERVER_IMAGE manquant (.deploy.env)}
   env_file: [env/server.env, env/postgres.env, env/rabbitmq.env]

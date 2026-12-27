@@ -10,6 +10,7 @@ import DisplayText from "./DisplayText";
 import Stage from "./Stage";
 import { categoryColour, eventDates } from "./display";
 import { readTicket } from "./entrance/api";
+import WalletButtons from "./WalletButtons";
 import { codeAddress } from "./entrance/code";
 import type { Ticket } from "./entrance/types";
 import CodePicture from "./style/CodePicture";
@@ -30,10 +31,10 @@ export default function TicketPage({ token }: { token: string }) {
       </Stage>
     );
   }
-  return <Stage backdrop={data.event.poster}><TicketCard ticket={data} /></Stage>;
+  return <Stage backdrop={data.event.poster}><TicketCard ticket={data} token={token} /></Stage>;
 }
 
-function TicketCard({ ticket }: { ticket: Ticket }) {
+function TicketCard({ ticket, token }: { ticket: Ticket; token: string }) {
   const t = useTranslations("evenements.billet");
   const locale = useLocale();
   const colour = categoryColour(ticket.rank);
@@ -75,6 +76,7 @@ function TicketCard({ ticket }: { ticket: Ticket }) {
       </article>
       {ticket.code && (
         <>
+          <WalletButtons wallets={ticket.wallets} token={token} changed={!!ticket.change} />
           <button type="button" onClick={share} className={`${styles.glass} w-full min-h-[54px] flex items-center justify-center gap-2.5 font-semibold`}><Share2 size={19} aria-hidden />{t("envoyer")}</button>
           <p className={`${styles.soft} text-center`}>{t("sansTelephone")}</p>
         </>

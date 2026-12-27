@@ -7,5 +7,12 @@
   "pdf_name": "ticket",
   "pdf_once": "Show this QR code at the entrance, on your phone or printed. Each place works only once: do not publish this ticket. Ticket forgotten? Give your name.",
   "pdf_one_person": "Valid for 1 person",
-  "pdf_people": "Valid for {count} people"
+  "pdf_people": "Valid for {count} people",
+  "wallet_category": "Ticket",
+  "wallet_event": "Event",
+  "wallet_date": "Date",
+  "wallet_people": "People",
+  "wallet_place": "Place",
+  "wallet_holder": "Name",
+  "wallet_rules": "At the entrance"
 }

@@ -50,6 +50,8 @@ export interface EntryRefusal { code: "closed" | "not_authorized" | "wrong_code"
 /** Entered twice during a cut: people beyond the places. */
 export interface OverFull { holder: string; number: string; count: number }
 
+export type Wallet = "apple" | "google";
+
 export interface Ticket {
   number: string; holder: string; label: string; places: number; entered: number; cancelled: boolean;
   /** Content of the QR code, null once cancelled. */
@@ -57,6 +59,8 @@ export interface Ticket {
   rank: number;
   /** What changed since it was bought. */
   change: Former | null;
+  /** Where the phone can keep it; empty while no wallet is configured. */
+  wallets: Wallet[];
   /** Colours chosen by the organizer, null without any. */
   style: EventStyle | null;
   event: { id: string; title: string; poster: string | null; moment: string; starts_at: string; place: string };

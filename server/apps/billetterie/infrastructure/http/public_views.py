@@ -38,7 +38,7 @@ def public_json(request, event: Event, taken: dict) -> dict:
     """Without the capacity, the reserve nor the number of tickets: they belong to the organizer."""
     return {
         'id': event.id, 'title': event.title, 'description': event.description,
-        'poster': poster_address(request, event),
+        'poster': poster_address(request, event), 'partners': event.partners,
         'moments': [{'id': m.id, 'name': m.name, 'starts_at': m.starts_at, 'ends_at': m.ends_at, 'place': m.place,
                      'categories': [{'id': c.id, 'name': c.name, 'price': c.price, 'places': c.places,
                                      # What one order can take now, not what is left in all

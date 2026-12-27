@@ -56,6 +56,14 @@ EVENTS = [
                                                perks=['Dîner compris', 'Table réservée'])])]),
 ]
 
+# Made-up names, engraved on the crown
+PARTNERS = {
+    'Portes ouvertes': ['Café des Palmiers'],
+    'Soirée en bord de mer': ['Radio Lagune', 'Banque Horizon', 'Hôtel Palmier'],
+    'Concert au bord du lac': ['Radio Lagune', 'Studio Kéwé'],
+    'Festival des saveurs': ['Radio Lagune', 'Banque Horizon', 'Hôtel Palmier', 'Studio Kéwé', 'Transports Mono', 'Eau des Plateaux'],
+}
+
 
 class Command(BaseCommand):
     help = "Crée dix événements publics fictifs, avec leur affiche (idempotent, hors production)."
@@ -73,6 +81,7 @@ class Command(BaseCommand):
                 found.append(Moment(name, start, start + timedelta(hours=length), place, 400, 20, categories=categories))
             event = service.create({'kind': PUBLIC, 'title': title, 'description': description, 'moments': found}, None)
             service.set_poster(event.id, draw_poster(title, found[0].place, colours))
+            service.set_partners(event.id, PARTNERS.get(title, []))
             service.publish(event.id)
             created += 1
         self.stdout.write(self.style.SUCCESS(f"{created} événement(s) fictif(s) créé(s)."))

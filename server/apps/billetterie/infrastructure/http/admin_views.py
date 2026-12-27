@@ -81,6 +81,7 @@ def event_json(request, event: Event, taken: dict) -> dict:
         'id': event.id, 'kind': event.kind, 'title': event.title, 'description': event.description,
         'status': event.status, 'cancelled_at': event.cancelled_at, 'cancellation_reason': event.cancellation_reason,
         'force_majeure': event.force_majeure, 'poster': poster_address(request, event),
+        'partners': event.partners,
         'style': event.style or None, 'card': event.card or None, 'host_link': event.host_link, 'voices': voices_json(request, event, outdated=True),
         'created_at': event.created_at, 'updated_at': event.updated_at,
         'moments': [{'id': m.id, 'name': m.name, 'starts_at': m.starts_at, 'ends_at': m.ends_at, 'place': m.place,
@@ -224,6 +225,20 @@ class EventPosterView(EventView):
 
     def delete(self, request, event_id):
         return self.answer(request, event_service().set_poster(event_id, None), 'billetterie_event_saved')
+
+
+class PartnersInput(serializers.Serializer):
+    partners = serializers.ListField(child=serializers.CharField(allow_blank=True, max_length=200), allow_empty=True, max_length=50)
+
+
+class EventPartnersView(EventView):
+    """PUT {partners: [names]}: the names engraved on the crown of the public page (ADR-080)."""
+
+    def put(self, request, event_id):
+        entry = PartnersInput(data=request.data)
+        entry.is_valid(raise_exception=True)
+        event = event_service().set_partners(event_id, entry.validated_data['partners'])
+        return self.answer(request, event, 'billetterie_event_saved')
 
 
 class EventStyleView(EventView):

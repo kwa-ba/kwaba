@@ -7,8 +7,8 @@ import { Check, Minus, Plus, Users } from "lucide-react";
 import { useRouter } from "@/i18n/navigation";
 import { useFormat } from "@/lib/format";
 import { useReglagesSite } from "@/lib/site";
+import Crown from "./Crown";
 import DisplayText from "./DisplayText";
-import Wristband from "./Wristband";
 import { openOrder, orderRefusal } from "./api";
 import { categoryColour, eventDates } from "./display";
 import type { EventMoment } from "./types";
@@ -18,7 +18,7 @@ import styles from "./billetterie.module.css";
 const TABS_MAX = 4;
 
 /** Choice of a category and of a number of tickets. While the sales are closed, only the total is shown. */
-export default function TicketChooser({ title, moments }: { title: string; moments: EventMoment[] }) {
+export default function TicketChooser({ partners, moments }: { partners: string[]; moments: EventMoment[] }) {
   const t = useTranslations("evenements");
   const locale = useLocale();
   const { formatFcfa } = useFormat();
@@ -59,9 +59,17 @@ export default function TicketChooser({ title, moments }: { title: string; momen
   return (
     <section aria-labelledby="billets" className={styles.columns} style={{ "--accent": colour.main, "--light": colour.light } as React.CSSProperties}>
       <div className={styles.aside}>
-        <Wristband title={title} detail={`KWA-BA · ${dates.day} ${dates.month.toLocaleUpperCase(locale)}`} />
+        <Crown partners={partners} detail={`KWA-BA · ${dates.day} ${dates.month.toLocaleUpperCase(locale)}`} />
         <p className={styles.pass}><DisplayText>{current.name}</DisplayText></p>
         <p className={`${styles.soft} text-center mt-2 mb-5`}>{t("quand", { date: dates.long, heure: dates.time })}<br />{moment.place}</p>
+        {partners.length > 0 && (
+          <div className={`${styles.soft} mb-5 text-center text-sm`}>
+            <h2>{t("partenaires", { nombre: partners.length })}</h2>
+            <ul className="mt-0.5 flex flex-wrap justify-center gap-x-4 gap-y-0.5">
+              {partners.map((name) => <li key={name}>{name}</li>)}
+            </ul>
+          </div>
+        )}
       </div>
 
       <div className="space-y-3.5">

@@ -17,8 +17,8 @@
 .display { font-family: var(--font-display), var(--font-montserrat), sans-serif; font-weight: 400; letter-spacing: .01em; line-height: 1.08; }
 .soft { color: #d3dfdc; }
 
-.band { display: block; width: min(300px, 78%); margin: 0 auto; filter: drop-shadow(0 22px 26px #0009); }
-.band [data-accent] { fill: var(--accent); transition: fill .4s; }
+.crown { display: block; width: min(320px, 88%); margin: 0 auto; filter: drop-shadow(0 20px 22px #0009); }
+.crown [data-accent] { fill: var(--accent); transition: fill .4s; }
 .pass { font-size: 30px; text-align: center; color: var(--light); margin-top: 6px; transition: color .4s; }
 
 .tabs { display: flex; border-radius: 99px; padding: 5px; }
@@ -51,7 +51,7 @@
   .wrap { padding: 44px 24px 80px; }
   .columns { display: grid; grid-template-columns: 1fr 540px; gap: 56px; align-items: start; }
   .aside { position: sticky; top: 100px; }
-  .band { width: 380px; max-width: 100%; }
+  .crown { width: 420px; max-width: 100%; }
   .pass { font-size: 44px; }
   .buy { position: static; margin: 0; background: none; padding: 22px 0 0; }
 }

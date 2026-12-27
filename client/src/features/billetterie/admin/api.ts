@@ -25,6 +25,8 @@ export async function sendPoster(id: string, image: File) {
 }
 export const removePoster = async (id: string) => (await api.delete<AdminEvent>(`${url(id)}poster/`)).data;
 
+export const savePartners = async (id: string, partners: string[]) => (await api.put<AdminEvent>(`${url(id)}partners/`, { partners })).data;
+
 export const readEntrance = async (id: string) => (await api.get<Entrance>(`${url(id)}entrance/`)).data;
 export const setDevice = async (id: string, deviceId: string, status: "authorized" | "revoked", role?: DeviceRole) =>
   (await api.patch<Entrance>(`${url(id)}entrance/${deviceId}/`, { status, role })).data;
