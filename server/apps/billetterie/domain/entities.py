@@ -56,6 +56,8 @@ class Event:
     force_majeure: bool = False
     # Address of the poster, empty without one
     poster_url: str = ''
+    # Names engraved on the crown of the public page (domain/rules.py)
+    partners: list[str] = field(default_factory=list)
     # Colours, QR code and clothes (domain/style.py), empty until chosen
     style: dict = field(default_factory=dict)
     # Text of the invitation (domain/invitation.py), empty until written

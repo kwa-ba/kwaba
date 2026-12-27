@@ -3786,6 +3786,7 @@
     }
   },
   "evenements": {
+    "partenaires": "{nombre, plural, one {Event partner} other {Event partners}}",
     "titre": "Events",
     "intro": "Concerts, parties and festivals near you.",
     "aucun": "No event announced yet.",

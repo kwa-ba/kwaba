@@ -25,6 +25,8 @@ export interface PublicEvent {
   description: string;
   /** Address of the poster. */
   poster: string | null;
+  /** Names engraved on the crown, in the order of the team. */
+  partners: string[];
   moments: EventMoment[];
 }
 

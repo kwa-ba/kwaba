@@ -1,6 +1,6 @@
 # Module billetterie
 
-Événements publics et privés (ADR-068, trajets : ADR-069, pages publiques : ADR-070, commandes : ADR-071, back-office : ADR-072, billets et entrée : ADR-073, entrée sans réseau : ADR-077, couleurs et QR code : ADR-074, invités et carte : ADR-075, tables, honneur et hôte : ADR-076, changement de date ou de lieu : ADR-078, billets par e-mail : ADR-079). État : événements, catégories, trajets, pages publiques, commandes, entrée et invitations privées ; pas encore de paiement.
+Événements publics et privés (ADR-068, trajets : ADR-069, pages publiques : ADR-070, commandes : ADR-071, back-office : ADR-072, billets et entrée : ADR-073, entrée sans réseau : ADR-077, couleurs et QR code : ADR-074, invités et carte : ADR-075, tables, honneur et hôte : ADR-076, changement de date ou de lieu : ADR-078, billets par e-mail : ADR-079, couronne et partenaires : ADR-080). État : événements, catégories, trajets, pages publiques, commandes, entrée et invitations privées ; pas encore de paiement.
 Masqué par `MODULE_BILLETTERIE` (voir [réglages du site](reglages-site.md)).
 
 ## API back-office (section `billetterie`)
@@ -15,6 +15,7 @@ Masqué par `MODULE_BILLETTERIE` (voir [réglages du site](reglages-site.md)).
 | GET | `events/<id>/buyers/` | Acheteurs (`?q=`, `?failed=1`), les 100 plus récents |
 | POST | `events/<id>/buyers/<commande>/sending/` | `{email}` facultatif : renvoie les billets |
 | PUT, DELETE | `events/<id>/poster/` | Affiche (`image`, multipart), même une fois publié |
+| PUT | `events/<id>/partners/` | Partenaires gravés sur la couronne (`partners`, six noms au plus), même une fois publié (ADR-080) |
 | PUT | `events/<id>/style/` | Couleurs, salle, QR code et tenue ; `{}` les retire |
 | GET | `events/<id>/entrance/` | Lien de l'accueil, code du responsable, téléphones, entrées |
 | PATCH | `events/<id>/entrance/<téléphone>/` | `authorized` ou `revoked` |

@@ -38,6 +38,8 @@ export interface AdminEvent {
   title: string;
   description: string;
   poster: string | null;
+  /** Engraved on the crown of the public page. */
+  partners: string[];
   /** null until chosen. */
   style: EventStyle | null;
   /** Text of the invitation, null until written. */

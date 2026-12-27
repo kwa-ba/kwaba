@@ -19,6 +19,7 @@ import GuestsAdmin from "./guests/GuestsAdmin";
 import HostLinkPanel from "./HostLinkPanel";
 import MomentFields, { addButton } from "./MomentFields";
 import MovePanel from "./MovePanel";
+import PartnersField from "./PartnersField";
 import PosterField, { NewPosterField } from "./PosterField";
 import CardEditor from "./style/CardEditor";
 import PrintsAdmin from "./prints/PrintsAdmin";
@@ -64,6 +65,7 @@ export default function EventAdmin({ id, page = "event" }: { id: string | null; 
             {event.status === "published" && <EntrancePanel eventId={event.id} invited={event.kind === "private"} />}
             {event.kind === "private" && <HostLinkPanel event={event} onChange={changed} />}
             <PosterField event={event} onChange={changed} />
+            {event.kind === "public" && <PartnersField event={event} onChange={changed} />}
           </div>
         </div>
       )}
@@ -85,7 +87,7 @@ function EventHeader({ event, onChange }: { event: AdminEvent; onChange: (event:
   };
   const publish = () => setConfirmation({
     titre: "Publier cet événement ?", libelle: "Publier",
-    message: `Ensuite, seuls la date, le lieu et l'affiche pourront changer.${event.kind === "public" ? " Il sera visible par tous." : ""} Enregistrez vos changements avant de publier.`,
+    message: `Ensuite, seuls la date, le lieu, l'affiche et les partenaires pourront changer.${event.kind === "public" ? " Il sera visible par tous." : ""} Enregistrez vos changements avant de publier.`,
     action: run(() => publishEvent(event.id), "Événement publié"),
   });
   const cancel = () => setConfirmation({
@@ -149,6 +151,7 @@ function EventEditor({ event, onChange }: { event?: AdminEvent; onChange: (event
         <Champ label="Description"><Zone rows={4} maxLength={5000} value={form.description} onChange={(e) => set({ description: e.target.value })} /></Champ>
       </section>
       {event ? <PosterField event={event} onChange={onChange} /> : <NewPosterField image={poster} onChange={setPoster} />}
+      {event?.kind === "public" && form.kind === "public" && <PartnersField event={event} onChange={onChange} />}
       {form.moments.map((moment, index) => (
         <MomentFields key={moment.key} moment={moment} number={index + 1} sells={form.kind === "public"}
           onChange={(next) => set({ moments: form.moments.map((m) => (m.key === moment.key ? next : m)) })}

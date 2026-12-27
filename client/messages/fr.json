@@ -3786,6 +3786,7 @@
     }
   },
   "evenements": {
+    "partenaires": "{nombre, plural, one {Partenaire de l’événement} other {Partenaires de l’événement}}",
     "titre": "Événements",
     "intro": "Concerts, soirées et festivals près de chez vous.",
     "aucun": "Aucun événement annoncé pour l'instant.",
