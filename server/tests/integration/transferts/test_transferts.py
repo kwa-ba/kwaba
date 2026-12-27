@@ -7,8 +7,7 @@ from django.core import mail
 from django.utils import timezone
 
 from apps.paiements import fedapay
-from apps.paiements import services as paiements
-from apps.paiements.application import refunds
+from apps.paiements.application import refunds, webhook, worker
 from apps.paiements.models import PaiementModel, RemboursementModel
 from apps.transferts import services
 from apps.transferts.models import AeroportModel, ChauffeurModel, TransfertModel, VersementChauffeurModel
@@ -147,7 +146,7 @@ def test_cycle_complet_paiement_attribution_versement(client_for, make_user, fau
     assert faux.transaction['montant'] == 10000
     assert client.get(f'{TRANSFERTS}{t.id}/').data['chauffeur'] is None  # not assigned yet
 
-    paiements.passe()
+    worker.passe()
     sujets = {m.subject for m in mail.outbox}
     assert 'Transfert confirmé : Lomé' in sujets
     assert any(s.startswith('[Kwa-Ba] Chauffeur à attribuer') for s in sujets)
@@ -159,20 +158,20 @@ def test_cycle_complet_paiement_attribution_versement(client_for, make_user, fau
     assert detail['statut'] == 'chauffeur_assigne'
     assert detail['chauffeur']['telephone'] == '+228 90 11 22 33'
     mail.outbox.clear()
-    paiements.passe()
+    worker.passe()
     assert {m.to[0] for m in mail.outbox} == {'voyageur@test.kwaba', 'komi@test.kwaba'}
 
     v = VersementChauffeurModel.objects.get(transfert=t)
     assert (v.montant, v.commission) == (8500, 1500)
     VersementChauffeurModel.objects.filter(pk=v.pk).update(date_prevue=timezone.now() - timedelta(minutes=1))
-    paiements.passe()
+    worker.passe()
     assert faux.payouts == []  # F-12: nothing goes before the mission end code
     t.refresh_from_db()
     services.terminer(t, t.code_fin)  # the driver enters the code the traveller gives them
     t.refresh_from_db()
     assert t.statut == 'termine'
-    paiements.passe()  # envoi
-    paiements.passe()  # FedaPay confirms
+    worker.passe()  # envoi
+    worker.passe()  # FedaPay confirms
     assert faux.payouts[0]['mode'] == 'togocel' and faux.payouts[0]['montant'] == 8500
 
 
@@ -244,12 +243,12 @@ def test_a_transfer_can_only_be_linked_to_one_s_own_stay(client_for, make_user, 
 
 def test_driver_payout_confirmed_by_the_fedapay_webhook(client_for, make_user, faux, chauffeur):
     t = _reserver_et_payer(client_for(make_user()), faux, categorie='berline')
-    paiements.passe()
+    worker.passe()
     services.assigner_chauffeur(t, chauffeur)
     v = VersementChauffeurModel.objects.get(transfert=t)
     VersementChauffeurModel.objects.filter(pk=v.pk).update(statut='en_cours', payout_id='P-CHAUFFEUR', tentatives=1)
 
-    paiements.traiter_evenement({'name': 'payout.sent', 'entity': {'id': 'P-CHAUFFEUR'}})
+    webhook.traiter_evenement({'name': 'payout.sent', 'entity': {'id': 'P-CHAUFFEUR'}})
 
     v.refresh_from_db()
     assert v.statut == 'envoye' and v.envoye_le is not None

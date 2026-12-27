@@ -55,13 +55,13 @@ Chaque événement d'argent d'un séjour payé en ligne écrit ses lignes dans l
 | Événement | Lignes | Où |
 | --- | --- | --- |
 | Paiement accepté | T01 prix des nuits et T02 ménage (dus à l'hôte ou à l'hôtel), R01 frais de service, C01 caution séquestrée (argent du voyageur, inscrite au registre des cautions), R07 forfait de la garantie renforcée ; référence de la transaction FedaPay, moyen (Moov, Mixx, carte) | `reservations/paiement.py`, `paiement_recu` |
-| Paiement refusé tout de suite (payé deux fois, réservation annulée entre-temps, dates prises) | T05 entrée : dû au voyageur | `paiements.services.rembourser` |
+| Paiement refusé tout de suite (payé deux fois, réservation annulée entre-temps, dates prises) | T05 entrée : dû au voyageur | `paiements.application.refunds.rembourser` |
 | Arrivée du voyageur (14 h le jour d'arrivée) | T01 sortie et R02 (particulier) ou R03 (hôtel) : la commission devient un produit | `reservations/paiement.py`, `constater_commissions`, une fois par séjour (`commission_constatee_le`) |
-| Annulation | T02 et T01 sortie de ce qui est rendu, R01 rectifié si les frais sont rendus, C02 sortie de toute la caution (REC émis, registre soldé), R07 rectifié si l'hôte ou Kwa-Ba annule, R08 pour la part de Kwa-Ba sur les nuits retenues (cas FF-02), puis T05 entrée | `paiements.services.annuler_paiement_reservation` |
+| Annulation | T02 et T01 sortie de ce qui est rendu, R01 rectifié si les frais sont rendus, C02 sortie de toute la caution (REC émis, registre soldé), R07 rectifié si l'hôte ou Kwa-Ba annule, R08 pour la part de Kwa-Ba sur les nuits retenues (cas FF-02), puis T05 entrée | `paiements.application.cancellation.annuler_paiement_reservation` |
 | Caution soldée après le départ (délai `caution_restitution_heures` passé) | C02 sortie de ce qui est rendu, puis T05 entrée ; C03 sortie de ce qui est retenu (motif et décision) et T10 entrée, due à l'hôte ([ADR-038](../ADR/ADR-038-retenue-sur-caution-versee-a-l-hote.md)) ; REC ou RET émis, registre soldé | `reservations/deposit.py`, `return_due_deposits` (worker) |
 | Frais réduits après le paiement (Pack Séjour + Chauffeur) | R01 rectifié (ligne inverse puis nouveau montant), puis T05 entrée de la différence | `reservations.api.reduire_frais_pack_sejour` |
-| Remboursement envoyé | T05 sortie | `paiements.services` (FedaPay et PayPal) |
-| Versement à l'hôte envoyé | T09 sortie | `paiements.services.synchroniser_payout` |
+| Remboursement envoyé | T05 sortie | `paiements.application.refunds` (FedaPay et PayPal) |
+| Versement à l'hôte envoyé | T09 sortie | `paiements.application.payout_sending.synchroniser_payout` |
 | Indemnité de dommage versée à l'hôte | T09 sortie | `paiements/damage_payouts.py`, `synchronise` |
 
 Les montants sont ceux figés sur la réservation à sa création : un taux changé ensuite ne modifie rien (FA-11). Un séjour payé avant le grand livre, ou payé hors ligne, n'y a aucune ligne : il n'en reçoit jamais après coup (aucune sortie de ce qui n'est jamais entré). Les réservations existantes sont marquées par la migration `reservations 0012`.
@@ -171,7 +171,7 @@ Décisions des 18 et 19 novembre 2026 : dotation de **10 % du revenu net du mois
 
 Une facture ne se supprime ni ne se modifie (LPF Togo art. 64) : une vente rendue est neutralisée par une **facture d'avoir**, série `AVO-AAAA-NNNNN`, numérotation continue sans trou (`SequencePieceModel`, verrou à chaque émission), PDF figé, qui cite la facture d'origine (numéro, date, montant). `AvoirModel` : montants positifs, à déduire ; jamais plus que ce que la facture contient encore.
 
-- **Quand** : à chaque remboursement décidé (`paiements.services.rembourser`), et à l'émission d'une facture d'un objet déjà remboursé. Le produit payé dit ce qui a été rendu (`Produit.rembourse`, `paiements.api.total_rembourse`, sur le **premier paiement réussi** de l'objet seulement : un paiement fait deux fois et rendu n'est pas une vente annulée).
+- **Quand** : à chaque remboursement décidé (`paiements.application.refunds.rembourser`), et à l'émission d'une facture d'un objet déjà remboursé. Le produit payé dit ce qui a été rendu (`Produit.rembourse`, `paiements.api.total_rembourse`, sur le **premier paiement réussi** de l'objet seulement : un paiement fait deux fois et rendu n'est pas une vente annulée).
 - **Montant** (décision du 18/11) : le montant remboursé. Annulation totale : un avoir du total qui reprend les lignes de la facture. Remboursement partiel (nuits retenues) : un avoir du montant rendu, une ligne ; la facture reste valable pour la part conservée. Un séjour annulé jamais facturé n'a ni facture ni avoir.
 - **Idempotent** : `documents.api.regulariser_avoirs` émet la différence entre ce qui a été rendu et les avoirs déjà émis ; un second appel n'émet rien. Un échec (société non renseignée) n'empêche jamais le remboursement : la facture apparaît dans **Documents → Avoirs**, « factures remboursées sans avoir », avec un bouton « Émettre l'avoir ».
 - **Factures antérieures** (F-2026-00006) : `manage.py regulariser_avoirs` (`--simulation` pour voir sans émettre), relançable sans doublon.

@@ -17,7 +17,7 @@ from .application import refunds
 from .api import apercu_annulation_sejour
 from .models import RemboursementModel
 from .operateurs import OPERATEUR_CHOICES, PAYS_CHOICES
-from .services import PaiementErreur
+from .application.payment_methods import PaiementErreur
 
 STATUTS_REMBOURSEMENT = dict(RemboursementModel.STATUTS)
 BAREMES = (('voyageur', "Conditions d'annulation du voyageur"),

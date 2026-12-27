@@ -17,8 +17,7 @@ from apps.locations.models import (
     VersementChauffeurLocationModel, VersementPartenaireModel,
 )
 from apps.paiements import fedapay
-from apps.paiements import services as paiements
-from apps.paiements.application import refunds
+from apps.paiements.application import refunds, worker
 from apps.paiements.models import PaiementModel, RemboursementModel
 from apps.transferts.api import fiche_chauffeur
 from apps.transferts.models import ChauffeurModel
@@ -245,7 +244,7 @@ def test_full_cycle_owner_and_driver_payouts(client_for, make_user, faux, catalo
     assert faux.transaction['montant'] == 158000
     assert client.get(f'{LOCATIONS}{loc.id}/').data['vehicule_attribue'] is None
 
-    paiements.passe()
+    worker.passe()
     sujets = {m.subject for m in mail.outbox}
     assert 'Réservation confirmée : Lomé' in sujets
     assert any(s.startswith('[Kwa-Ba] Location à attribuer') for s in sujets)
@@ -262,7 +261,7 @@ def test_full_cycle_owner_and_driver_payouts(client_for, make_user, faux, catalo
                                                          'niveau_libelle': 'Standard'}}
     assert not any(x in str(detail) for x in ('Lomé Auto Location', 'Yao', '90 44 55 66', 'Kodjo', '91 00 00 00'))
     mail.outbox.clear()
-    paiements.passe()
+    worker.passe()
     emails = {m.to[0]: m.body for m in mail.outbox}
     assert set(emails) == {'voyageur@test.kwaba', 'yao@test.kwaba', 'kodjo@test.kwaba'}
     # Contact details of the owner and the driver: by email to the traveller, after the payment
@@ -276,15 +275,15 @@ def test_full_cycle_owner_and_driver_payouts(client_for, make_user, faux, catalo
     vc = VersementChauffeurLocationModel.objects.get(location=loc)
     assert (vc.montant_brut, vc.commission, vc.montant) == (28000, 4000, 24000)  # 6,000 per day for the driver
     _payes(loc)
-    paiements.passe()
+    worker.passe()
     assert faux.payouts == []  # F-12: nothing goes before the mission end code
     LocationModel.objects.filter(pk=loc.pk).update(debut=timezone.now() - timedelta(days=3))
     loc.refresh_from_db()
     services.terminer(loc, loc.code_fin)  # the code the traveller gives at the return
     loc.refresh_from_db()
     assert loc.statut == 'terminee'
-    paiements.passe()  # envoi
-    paiements.passe()  # FedaPay confirms
+    worker.passe()  # envoi
+    worker.passe()  # FedaPay confirms
     assert sorted(p['montant'] for p in faux.payouts) == [24000, 112000]
 
 
@@ -367,7 +366,7 @@ def test_contacts_in_free_text_are_masked_for_the_partner(client_for, make_user,
                              precisions='Siège enfant svp, écrivez-moi sur ama.k@gmail.com ou au 99 88 77 66.')
     services.attribuer(loc, partenaire=loueur, chauffeur=fiche_chauffeur(chauffeur.pk))
     mail.outbox.clear()
-    paiements.passe()
+    worker.passe()
     for destinataire in ('yao@test.kwaba', 'kodjo@test.kwaba'):
         corps = next(m.body for m in mail.outbox if m.to == [destinataire])
         assert 'Bè Kpota' in corps and 'Siège enfant' in corps
@@ -400,7 +399,7 @@ def test_cancellation_between_48_and_24_hours_refunds_half(client_for, make_user
     vc = VersementChauffeurLocationModel.objects.get(location=loc)
     assert (vc.statut, vc.montant) == ('planifie', 12000)  # half of their share is still paid to them
     _payes(loc)
-    paiements.passe()
+    worker.passe()
     assert sorted(p['montant'] for p in faux.payouts) == [12000, 56000]
 
 
@@ -460,7 +459,7 @@ def test_deposit_paid_online_then_refunded_minus_damages(client_for, make_user, 
 
     services.attribuer(loc, partenaire=loueur, vehicule='Toyota Yaris grise')
     mail.outbox.clear()
-    paiements.passe()
+    worker.passe()
     au_loueur = next(m.body for m in mail.outbox if m.to == ['yao@test.kwaba'])
     assert 'ne lui demandez rien' in au_loueur and 'Signalez-le à Kwa-Ba dans les 48 heures' in au_loueur
 
@@ -475,13 +474,13 @@ def test_deposit_paid_online_then_refunded_minus_damages(client_for, make_user, 
     services.retenir_caution(loc, 30000, 'Rétroviseur cassé', justificatifs=[photo()])
     v = VersementPartenaireModel.objects.get(location=loc)
     assert (v.montant_brut, v.commission, v.montant) == (160000, 18000, 142000)  # the withheld amount is added, without commission
-    paiements.passe()
+    worker.passe()
     loc.refresh_from_db()
     assert loc.caution_restituee_le is None and faux.payouts == []  # reporting period not over: nothing goes out
 
     loc = _vehicule_rendu(loc, heures=49)  # decision 13: given back 48 h after the return
     mail.outbox.clear()
-    paiements.passe()
+    worker.passe()
     loc.refresh_from_db()
     assert loc.caution_restituee_le is not None
     rb = RemboursementModel.objects.get(location_id=loc.id)
@@ -559,7 +558,7 @@ def test_deposit_paid_to_the_partner_when_online_deposit_is_off(client_for, make
     assert client.get(f'{LOCATIONS}{loc.id}/').data['caution_etat'] is None
     services.attribuer(loc, partenaire=loueur)
     mail.outbox.clear()
-    paiements.passe()
+    worker.passe()
     au_loueur = next(m.body for m in mail.outbox if m.to == ['yao@test.kwaba'])
     assert 'Caution à encaisser à la remise : 60 000' in au_loueur
 

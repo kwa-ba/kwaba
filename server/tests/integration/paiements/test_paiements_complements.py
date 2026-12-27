@@ -8,8 +8,8 @@ from django.core.management import call_command
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from apps.paiements import fedapay, paypal, services
-from apps.paiements.application import collection, host_payouts, payment_methods, payout_sending, refunds
+from apps.paiements import fedapay, paypal
+from apps.paiements.application import collection, host_payouts, payment_methods, payout_sending, refunds, webhook, worker
 from apps.paiements.models import PaiementModel, ProfilVersementModel, RemboursementModel, VersementModel
 from apps.reservations.models import ReservationModel
 from apps.reservations import paiement as reservations_paiement
@@ -135,10 +135,10 @@ def test_versement_signale_en_echec_par_fedapay_puis_webhook(faux, make_user, ma
     v = VersementModel.objects.get(reservation_id=resa.id)
     VersementModel.objects.filter(pk=v.pk).update(statut='en_cours', payout_id='P7', tentatives=1)
     faux.payout_statut = 'failed'
-    services.traiter_evenement({'name': 'payout.failed', 'entity': {'id': 'P7'}})
+    webhook.traiter_evenement({'name': 'payout.failed', 'entity': {'id': 'P7'}})
     v.refresh_from_db()
     assert (v.statut, v.derniere_erreur) == ('planifie', 'invalid_number')  # new try scheduled
-    services.traiter_evenement({'name': 'payout.sent', 'entity': {}})  # without an id: ignored
+    webhook.traiter_evenement({'name': 'payout.sent', 'entity': {}})  # without an id: ignored
 
 
 def test_remboursement_paypal_en_attente_puis_confirme(faux, make_user, make_hebergement):
@@ -150,7 +150,7 @@ def test_remboursement_paypal_en_attente_puis_confirme(faux, make_user, make_heb
     rb = RemboursementModel.objects.get(reservation_id=resa.id)
     assert (rb.statut, rb.payout_id) == ('en_cours', 'REF9')
     faux.remboursement = 'COMPLETED'
-    services.passe()
+    worker.passe()
     rb.refresh_from_db()
     assert rb.statut == 'envoye' and rb.notifie
     assert any('Remboursement de' in m.subject and 'PayPal' in m.body for m in mail.outbox)
@@ -181,7 +181,7 @@ def test_remboursement_mobile_money_suivi_par_fedapay(faux, make_user, make_hebe
     rb = RemboursementModel.objects.get(reservation_id=resa.id)
     assert rb.statut == 'en_cours'
     faux.payout_statut = 'failed'
-    services.traiter_evenement({'name': 'payout.failed', 'entity': {'id': rb.payout_id}})
+    webhook.traiter_evenement({'name': 'payout.failed', 'entity': {'id': rb.payout_id}})
     assert RemboursementModel.objects.get(pk=rb.pk).statut == 'a_traiter'
 
 

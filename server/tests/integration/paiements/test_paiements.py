@@ -16,8 +16,8 @@ from apps.hebergements.models import HebergementModel
 from apps.reservations.models import ReservationModel
 from apps.reservations import paiement as reservations_paiement
 
-from apps.paiements import fedapay, paypal, services, tarifs
-from apps.paiements.application import collection, host_payouts, refunds
+from apps.paiements import fedapay, paypal, tarifs
+from apps.paiements.application import collection, host_payouts, refunds, webhook, worker
 from apps.paiements.models import PaiementModel, RemboursementModel, VersementModel
 
 FEDAPAY_TEST = {'SECRET_KEY': 'sk_sandbox_test', 'ENV': 'sandbox', 'WEBHOOK_SECRET': 'whsec_test', 'EXPIRATION_MINUTES': 30}
@@ -129,7 +129,7 @@ class CycleTests(TestCase):
         resa = self.reserver()
         self.payer(resa)
         paiement = PaiementModel.objects.get(reservation_id=resa.id)
-        services.traiter_evenement({'name': 'transaction.approved', 'entity': {'id': paiement.transaction_id}})
+        webhook.traiter_evenement({'name': 'transaction.approved', 'entity': {'id': paiement.transaction_id}})
         collection._paiement_reussi(paiement.pk, {})
         self.assertEqual(VersementModel.objects.count(), 1)
         self.assertFalse(RemboursementModel.objects.exists())
@@ -194,7 +194,7 @@ class CycleTests(TestCase):
         self.assertEqual(self.faux.payouts[0]['montant'], 54000)
         self.assertEqual(self.faux.payouts[0]['mode'], 'moov_tg')
         self.faux.statut_payout = 'sent'
-        services.passe()
+        worker.passe()
         v.refresh_from_db()
         self.assertEqual(v.statut, 'envoye')
 
@@ -314,16 +314,16 @@ class CycleTests(TestCase):
         get_user_model().objects.create_user('admin@test.tg', 'x', first_name='Ad', last_name='Min', role='admin')
         resa = self.reserver(dans_jours=10)
         self.payer(resa)
-        services.passe()
+        worker.passe()
         sujets = sorted(m.subject for m in mail.outbox)
         self.assertEqual(sujets, ['Nouvelle réservation payée : Villa test', 'Séjour confirmé : Villa test'])
         self.assertIn('63 600 FCFA', [m for m in mail.outbox if m.to == ['voy@test.tg']][0].body)
         self.assertIn("pas encore indiqué où recevoir", [m for m in mail.outbox if m.to == ['hote@test.tg']][0].body)
-        services.passe()
+        worker.passe()
         self.assertEqual(len(mail.outbox), 2)  # no duplicate
 
         VersementModel.objects.filter(reservation_id=resa.id).update(statut='echoue', derniere_erreur='Numéro invalide')
-        services.passe()
+        worker.passe()
         self.assertEqual(mail.outbox[-1].to, ['admin@test.tg'])
         self.assertIn('Numéro invalide', mail.outbox[-1].body)
 

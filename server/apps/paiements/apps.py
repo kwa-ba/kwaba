@@ -13,7 +13,7 @@ class PaiementsConfig(AppConfig):
 
         from . import account_deletion
         from . import checks  # noqa: F401  (paiements.E001: no booking confirmed without payment in production)
-        from .services import autoriser_versement
+        from .application.host_payouts import autoriser_versement
 
         # A payout to a host from the threshold waits for two people (GL-10)
         declarer_operation('versement_hote', "Versement à l'hôte", autoriser_versement)

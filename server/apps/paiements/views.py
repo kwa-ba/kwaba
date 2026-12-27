@@ -14,8 +14,8 @@ from rest_framework.views import APIView
 from shared.activity import api as activity
 from apps.users import api as users
 
-from . import deposit, fedapay, host_payout_profile, payout_changes, paypal, services, tarifs
-from .application import payment_methods
+from . import deposit, fedapay, host_payout_profile, payout_changes, paypal, tarifs
+from .application import payment_methods, webhook
 from .models import ProfilVersementModel, VersementModel
 from .operateurs import PAYS, operateurs_ouverts, pays_ouverts
 from .payout_confirmation import refused_confirmation
@@ -81,7 +81,7 @@ class WebhookFedaPayView(APIView):
         except ValueError:
             return Response({'detail': 'Corps invalide.'}, status=status.HTTP_400_BAD_REQUEST)
         try:
-            services.traiter_evenement(evenement)
+            webhook.traiter_evenement(evenement)
         except Exception:
             # 500: FedaPay will send the event again later
             logger.exception("Erreur pendant le traitement du webhook %s", evenement.get('name'))
