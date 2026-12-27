@@ -1,7 +1,7 @@
 """A payment started from the mobile app sends the traveller back to it (ADR-041)."""
 import pytest
 
-from apps.paiements import fedapay
+from apps.paiements.infrastructure.providers.fedapay import http_client as fedapay
 
 FEDAPAY_TEST = {'SECRET_KEY': 'sk_sandbox_test', 'ENV': 'sandbox', 'WEBHOOK_SECRET': 'whsec_test', 'EXPIRATION_MINUTES': 30}
 

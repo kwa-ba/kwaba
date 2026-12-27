@@ -1,7 +1,7 @@
 """Minimal client of the FedaPay API (https://docs.fedapay.com).
 
-Only this module talks to FedaPay: changing provider (Ghana, English-speaking countries…) means
-writing another client exposing the same methods.
+Only this folder talks to FedaPay: changing provider (Ghana, English-speaking countries…) means
+adding the folder of another one (ADR-075).
 """
 import hashlib
 import hmac
@@ -10,6 +10,8 @@ import time
 
 import requests
 from django.conf import settings
+
+from apps.paiements.application.ports import ProviderError
 
 logger = logging.getLogger('apps.paiements.fedapay')
 
@@ -36,7 +38,7 @@ STATUTS_PAYOUT = {
 PAYOUT_NON_LANCE = 'pending'
 
 
-class FedaPayErreur(Exception):
+class FedaPayErreur(ProviderError):
     pass
 
 

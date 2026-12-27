@@ -10,7 +10,9 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 
-from apps.paiements import fedapay, payout_changes, services
+from apps.paiements import payout_changes
+from apps.paiements.infrastructure.providers.fedapay import http_client as fedapay
+from apps.paiements.application import host_payouts, payout_sending, refunds
 from apps.paiements.models import (
     PaiementModel, PayoutAccountChangeModel, ProfilVersementModel, RemboursementModel, VersementModel,
 )
@@ -88,9 +90,9 @@ def _changement_echu():
 
 def test_reponse_perdue_au_lancement_ne_paie_pas_deux_fois(fedapay_etat, versement_du):
     fedapay_etat.lancement_perdu = 1
-    services.envoyer_versements_dus()
+    host_payouts.envoyer_versements_dus()
     _attendre(versement_du)
-    services.envoyer_versements_dus()
+    host_payouts.envoyer_versements_dus()
 
     assert fedapay_etat.lances() == ['P1']
     versement_du.refresh_from_db()
@@ -99,20 +101,20 @@ def test_reponse_perdue_au_lancement_ne_paie_pas_deux_fois(fedapay_etat, verseme
 
 def test_lancement_refuse_relance_le_meme_payout(fedapay_etat, versement_du):
     fedapay_etat.lancement_refuse = 1
-    services.envoyer_versements_dus()
+    host_payouts.envoyer_versements_dus()
     _attendre(versement_du)
-    services.envoyer_versements_dus()
+    host_payouts.envoyer_versements_dus()
 
     assert list(fedapay_etat.payouts) == ['P1']
     assert fedapay_etat.lances() == ['P1']
 
 
 def test_payout_echoue_chez_fedapay_repart_sur_un_nouveau(fedapay_etat, versement_du):
-    services.envoyer_versements_dus()
+    host_payouts.envoyer_versements_dus()
     fedapay_etat.payouts['P1']['status'] = 'failed'
-    services.synchroniser_payout(VersementModel.objects.get(pk=versement_du.pk))
+    payout_sending.synchroniser_payout(VersementModel.objects.get(pk=versement_du.pk))
     _attendre(versement_du)
-    services.envoyer_versements_dus()
+    host_payouts.envoyer_versements_dus()
 
     assert fedapay_etat.lances() == ['P1', 'P2']
     versement_du.refresh_from_db()
@@ -121,10 +123,10 @@ def test_payout_echoue_chez_fedapay_repart_sur_un_nouveau(fedapay_etat, versemen
 
 def test_nouveau_numero_avant_lancement_cree_un_nouveau_payout(fedapay_etat, versement_du):
     fedapay_etat.lancement_refuse = 1
-    services.envoyer_versements_dus()
+    host_payouts.envoyer_versements_dus()
     ProfilVersementModel.objects.filter(hote_id=versement_du.hote_id).update(numero='90000002')
     _attendre(versement_du)
-    services.envoyer_versements_dus()
+    host_payouts.envoyer_versements_dus()
 
     assert fedapay_etat.lances() == ['P2']
     assert fedapay_etat.payouts['P2']['numero'] == '90000002'
@@ -136,9 +138,9 @@ def test_remboursement_reponse_perdue_ne_rembourse_pas_deux_fois(fedapay_etat, m
     remboursement = RemboursementModel.objects.create(reservation_id=resa.id, paiement=paiement, montant=63600,
                                                       motif='Annulation', pays='TG', operateur='togocel', numero='90000009')
     fedapay_etat.lancement_perdu = 1
-    services.envoyer_remboursements()
+    refunds.envoyer_remboursements()
     _attendre(remboursement)
-    services.envoyer_remboursements()
+    refunds.envoyer_remboursements()
 
     assert fedapay_etat.lances() == ['P1']
     remboursement.refresh_from_db()
@@ -153,14 +155,14 @@ def test_profil_enregistre_ne_relance_pas_un_versement_echoue(
         fedapay_etat, versement_du, client_for, password, compte, attendu):
     # A failed payout is in the hands of the administrators: they may have paid it by hand
     VersementModel.objects.filter(pk=versement_du.pk).update(
-        statut='echoue', tentatives=services.MAX_TENTATIVES, derniere_erreur='Numéro invalide', notifie=True)
+        statut='echoue', tentatives=payout_sending.MAX_TENTATIVES, derniere_erreur='Numéro invalide', notifie=True)
     reponse = _hote(client_for, versement_du).put(PROFIL, {**compte, 'password': password}, format='json')
     assert reponse.status_code == attendu
     _changement_echu()
 
     versement_du.refresh_from_db()
-    assert (versement_du.statut, versement_du.tentatives) == ('echoue', services.MAX_TENTATIVES)
-    services.envoyer_versements_dus()
+    assert (versement_du.statut, versement_du.tentatives) == ('echoue', payout_sending.MAX_TENTATIVES)
+    host_payouts.envoyer_versements_dus()
     assert fedapay_etat.payouts == {}
 
 
@@ -168,7 +170,7 @@ def test_profil_reenregistre_ne_saute_pas_l_attente(fedapay_etat, versement_du, 
     VersementModel.objects.filter(pk=versement_du.pk).update(tentatives=2, derniere_erreur='FedaPay injoignable')
     assert _hote(client_for, versement_du).put(PROFIL, COMPTE, format='json').status_code == 200
 
-    services.envoyer_versements_dus()
+    host_payouts.envoyer_versements_dus()
     assert fedapay_etat.payouts == {}  # the second try was just now: the next one waits 30 minutes
 
 
@@ -179,11 +181,11 @@ def test_nouveau_numero_attend_son_delai_puis_relance_le_versement(fedapay_etat,
 
     # ADR-056: during the delay, neither toward the old number nor toward the new one
     _attendre(versement_du)
-    assert services.envoyer_versements_dus() == 0
+    assert host_payouts.envoyer_versements_dus() == 0
     assert fedapay_etat.payouts == {}
 
     _changement_echu()
-    assert services.envoyer_versements_dus() == 1
+    assert host_payouts.envoyer_versements_dus() == 1
     assert fedapay_etat.payouts['P1']['numero'] == '90000002'
 
 
@@ -192,10 +194,10 @@ def test_nouveau_numero_attend_son_delai_puis_relance_le_versement(fedapay_etat,
 def test_versement_d_un_hote_desactive_est_suspendu(fedapay_etat, versement_du):
     comptes = get_user_model().objects.filter(pk=versement_du.hote_id)
     comptes.update(is_active=False)
-    assert services.envoyer_versements_dus() == 0
+    assert host_payouts.envoyer_versements_dus() == 0
     versement_du.refresh_from_db()
     assert versement_du.statut == 'planifie' and 'désactivé' in versement_du.derniere_erreur
     assert fedapay_etat.payouts == {}
 
     comptes.update(is_active=True)  # account reactivated by an administrator: the payout leaves
-    assert services.envoyer_versements_dus() == 1
+    assert host_payouts.envoyer_versements_dus() == 1

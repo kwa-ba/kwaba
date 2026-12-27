@@ -448,6 +448,8 @@ class _VersementMixin(models.Model):
     date_prevue = models.DateTimeField()
     statut = models.CharField(max_length=20, choices=STATUTS, default='planifie')
     payout_id = models.CharField(max_length=64, blank=True)
+    # Payment provider that created payout_id: it is read again there, whoever sends the new payouts (ADR-075)
+    provider = models.CharField(max_length=20, blank=True, default='', db_default='')
     mode = models.CharField(max_length=30, blank=True)
     numero = models.CharField(max_length=20, blank=True)
     tentatives = models.PositiveSmallIntegerField(default=0)

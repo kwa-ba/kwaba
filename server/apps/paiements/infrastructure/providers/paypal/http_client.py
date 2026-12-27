@@ -10,6 +10,8 @@ from decimal import ROUND_HALF_UP, Decimal
 import requests
 from django.conf import settings
 
+from apps.paiements.application.ports import ProviderError
+
 logger = logging.getLogger('apps.paiements.paypal')
 
 URLS = {
@@ -25,7 +27,7 @@ STATUTS_COMMANDE = {
 }
 
 
-class PayPalErreur(Exception):
+class PayPalErreur(ProviderError):
     pass
 
 

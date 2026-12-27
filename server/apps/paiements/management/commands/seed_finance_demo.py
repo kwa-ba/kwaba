@@ -2,7 +2,7 @@
 has something to show (ledger, journal, accounts, trial balance, reports, closing checks).
 
 What runs is the application itself: the traveller searches, books, pays and sometimes cancels through the HTTP API,
-and the payments worker (services.passe) records the arrivals, sends the payouts to the host and the refunds. Only two
+and the payments worker (worker.passe) records the arrivals, sends the payouts to the host and the refunds. Only two
 things are simulated:
 - FedaPay: a fake client in this process (no call to the sandbox), which approves every payment and sends every payout;
 - the clock: each simulated day of the last months runs at its own date, so the lines fall in their real months.
@@ -32,7 +32,9 @@ from rest_framework.test import APIClient
 from apps.documents import api as documents
 from apps.finance import api as finance
 from apps.hebergements import api as hebergements
-from apps.paiements import demo, fedapay, rapprochement, services
+from apps.paiements import demo, rapprochement
+from apps.paiements.infrastructure.providers.fedapay import http_client as fedapay
+from apps.paiements.application import worker
 from apps.paiements.models import PaiementModel, ProfilVersementModel, RemboursementModel, VersementModel
 from apps.users import api as users
 from config.demo import refuser_en_production
@@ -205,7 +207,7 @@ class Command(BaseCommand):
                 # them back from FedaPay at its next pass
                 for heure in (time(20, 0), time(22, 0)):
                     horloge['maintenant'] = min(self._moment(jour, heure), reel() - timedelta(minutes=1))
-                    services.passe()
+                    worker.passe()
                 jour += timedelta(days=1)
 
         # Reconciliation with FedaPay (GL-12) of every finished day since the first one, demo operations included

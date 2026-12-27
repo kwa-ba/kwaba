@@ -7,14 +7,17 @@ from . import damage_payouts, deposit, grand_livre, notifications, tarifs
 from .documents import recu_paiement
 from .models import ConditionsHoteModel, PaiementModel, ProfilVersementModel, RemboursementModel
 from .operateurs import OPERATEUR_CHOICES, PAYS_CHOICES, operateurs_du_pays
-from .paypal import FCFA_PAR_EURO
+from .infrastructure.providers.paypal.http_client import FCFA_PAR_EURO
 from .registre import ProduitPaye, Relance, enregistrer as enregistrer_produit
-from .services import (
-    INDISPONIBLE, PaiementErreur, annuler_paiement_reservation, creer_paiement, delai_paiement, envoyer_payout,
-    fedapay_actif, indiquer_numero_remboursement, moyens_actifs, paiement_actif, planifier_versement_hote, rembourser,
-    reservation_possible,
-    synchroniser_paiement, synchroniser_payout,
+from .application.cancellation import annuler_paiement_reservation
+from .application.collection import creer_paiement, synchroniser_paiement
+from .application.host_payouts import planifier_versement_hote
+from .application.payment_methods import (
+    INDISPONIBLE, PaiementErreur, delai_paiement, moyens_actifs, paiement_actif,
+    payouts_active as fedapay_actif, reservation_possible,
 )
+from .application.payout_sending import envoyer_payout, synchroniser_payout
+from .application.refunds import indiquer_numero_remboursement, rembourser
 from .holder_names import holder_differs
 from .payout_changes import (
     PayoutAccount, describe as describe_payout_change, holds_payout, needs_delay as payout_change_needs_delay,
