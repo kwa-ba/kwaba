@@ -10,8 +10,9 @@ Kwa-Ba ne gère pas de flotte : il travaille avec des **chauffeurs partenaires i
 ```
 Voyageur ──paie 10 000 FCFA──▶ Kwa-Ba
                                  │  chauffeur attribué par l'équipe, payé 24 h après la prise en charge
-                                 ├──▶ Chauffeur : 8 000 FCFA (Mobile Money)
-                                 └──▶ Kwa-Ba : 2 000 FCFA (commission de 20 %)
+                                 ├──▶ Chauffeur : 3 000 FCFA (Mobile Money, Grand Lomé)
+                                 ├──▶ Propriétaire du véhicule : 5 500 FCFA
+                                 └──▶ Kwa-Ba : 1 500 FCFA (commission de 15 %)
 ```
 
 ## Cycle
@@ -32,8 +33,8 @@ Voyageur ──paie 10 000 FCFA──▶ Kwa-Ba
 | Règle | Valeur |
 |---|---|
 | Véhicules | Berline (3 passagers, 3 bagages), SUV confort (4, 4), Minibus (7, 8) |
-| Majoration de nuit (arrivée entre 22 h et 6 h, heure locale) | +25 %, arrondi aux 500 FCFA |
-| Commission Kwa-Ba | 20 % du prix de la course |
+| Majoration de nuit | aucune depuis le 23 octobre 2026 |
+| Commission Kwa-Ba | 15 % du prix de la course (Back-office → Tarifs) |
 | Délai minimum de réservation | 6 h avant l'atterrissage |
 | Annulation gratuite | jusqu'à 24 h avant l'arrivée ; ensuite rien n'est remboursé (le chauffeur reste payé) |
 | Attente incluse | 60 min après l'heure d'arrivée |
