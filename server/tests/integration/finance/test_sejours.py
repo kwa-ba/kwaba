@@ -10,7 +10,7 @@ from django.utils import timezone
 from apps.finance import api as finance
 from apps.finance.models import MouvementModel
 from apps.paiements import api as paiements_api, fedapay, services, tarifs
-from apps.paiements.application import payout_sending, refunds
+from apps.paiements.application import collection, payout_sending, refunds
 from apps.paiements.models import (ConditionsHoteModel, PaiementModel, ProfilVersementModel, ReglagesTarifsModel,
                                    RemboursementModel, VersementModel)
 from apps.reservations import api as reservations_api
@@ -123,7 +123,7 @@ def test_the_status_checked_twice_writes_the_payment_once(sejour):
     """FB-04 through the flow: the browser and the webhook can both confirm the payment."""
     r = sejour.reserver()
     sejour.payer(r)
-    services.synchroniser_paiement(PaiementModel.objects.get(reservation_id=r.id))
+    collection.synchroniser_paiement(PaiementModel.objects.get(reservation_id=r.id))
 
     assert MouvementModel.objects.filter(reservation_id=r.id, nature_id='T01').count() == 1
 

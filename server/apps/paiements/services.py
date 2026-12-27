@@ -14,13 +14,11 @@ transaction is always read again from FedaPay before acting.
 import logging
 from datetime import timedelta
 
-from django.db import transaction
 from django.utils import timezone
 
 from apps.users import api as users
-from config import prelancement
 
-from . import fedapay, grand_livre, host_payout_profile, payout_changes, paypal, tarifs, versements
+from . import host_payout_profile, payout_changes, tarifs, versements
 from .application.payment_methods import (  # noqa: F401
     PaiementErreur, INDISPONIBLE, MOYENS, delai_paiement, fedapay_actif, paypal_actif, moyens_actifs, paiement_actif, reservation_possible,
 )
@@ -30,144 +28,19 @@ from .application.payout_sending import (  # noqa: F401
 from .application.refunds import (  # noqa: F401
     par_carte, rembourser, indiquer_numero_remboursement, _client_payout, envoyer_remboursements, _rembourser_paypal, synchroniser_remboursement, _statut_remboursement_paypal, _statut_remboursement_fedapay,
 )
+from .application.collection import (  # noqa: F401
+    creer_paiement, synchroniser_paiement, _montant_paypal_attendu, _synchroniser_paypal, _telephone, _paiement_reussi,
+)
+from .application.cancellation import (  # noqa: F401
+    annuler_paiement_reservation,
+)
 from .models import PaiementModel, ProfilVersementModel, RemboursementModel, VersementModel
 from .registre import PRODUITS
-from shared.language.api import t
 
 logger = logging.getLogger('apps.paiements')
 
 
 # --- Encaissement ------------------------------------------------------------------------
-
-def creer_paiement(*, type_objet: str, objet_id, montant: int, moyen: str, description: str, url_retour: str,
-                   voyageur, payeur=None) -> str:
-    """Creates the transaction at the provider for the object (booking, transfer, rental or donation) and returns
-    the address of the payment page. `url_retour`: page of the site the traveller comes back to. `payeur`: someone
-    else than the traveller pays (payment by a third party); `voyageur` is then that payer, for the provider."""
-    # Backstop: the views already refuse in pre-launch mode, no payment may ever be created before the opening
-    if prelancement.actif():
-        raise PaiementErreur(prelancement.MESSAGE)
-    if moyen not in moyens_actifs():
-        raise PaiementErreur(t('paiements.method_unavailable'))
-    cible = {f'{type_objet}_id': objet_id, 'payeur_id': payeur.pk if payeur else None}
-
-    if MOYENS[moyen] == 'paypal':
-        paiement = PaiementModel(**cible, montant=montant, prestataire='paypal', montant_eur=paypal.en_euros(montant))
-        try:
-            paiement.transaction_id, paiement.url_paiement = paypal.client().creer_commande(
-                montant_eur=paiement.montant_eur, description=description, reference=str(paiement.id),
-                url_retour=url_retour, url_annulation=f"{url_retour}?annule=1",
-            )
-        except paypal.PayPalErreur:
-            logger.exception("Création de la commande PayPal impossible pour %s", objet_id)
-            raise PaiementErreur(t('paiements.paypal_unavailable'))
-        paiement.save()
-        return paiement.url_paiement
-
-    try:
-        transaction_id, url = fedapay.client().creer_transaction(
-            montant=montant, description=description, callback_url=url_retour,
-            client={
-                'firstname': voyageur.first_name or 'Voyageur',
-                'lastname': voyageur.last_name or 'Kwa-Ba',
-                'email': voyageur.email,
-            },
-        )
-    except fedapay.FedaPayErreur:
-        logger.exception("Création de la transaction impossible pour %s", objet_id)
-        raise PaiementErreur(t('paiements.provider_unavailable'))
-    PaiementModel.objects.create(**cible, montant=montant, transaction_id=transaction_id, url_paiement=url)
-    return url
-
-
-def synchroniser_paiement(paiement: PaiementModel) -> str:
-    """Reads the transaction again at the provider and applies its status. Returns the up-to-date internal status."""
-    if paiement.statut != 'en_attente' or not paiement.transaction_id:
-        return paiement.statut
-    if paiement.prestataire == 'paypal':
-        return _synchroniser_paypal(paiement)
-    try:
-        donnees = fedapay.client().lire_transaction(paiement.transaction_id)
-    except fedapay.FedaPayErreur:
-        return paiement.statut
-
-    nouveau = fedapay.STATUTS_TRANSACTION.get(str(donnees.get('status', '')).lower())
-    if nouveau == 'reussi':
-        _paiement_reussi(paiement.pk, donnees)
-    elif nouveau:
-        PaiementModel.objects.filter(pk=paiement.pk, statut='en_attente').update(statut=nouveau)
-    paiement.refresh_from_db()
-    return paiement.statut
-
-
-def _montant_paypal_attendu(capture: dict, paiement: PaiementModel) -> bool:
-    montant = capture.get('amount')
-    if not montant or paiement.montant_eur is None:
-        return True  # nothing to compare: the order was created by the server with this amount
-    from decimal import Decimal, InvalidOperation
-    try:
-        return montant.get('currency_code') == 'EUR' and Decimal(str(montant.get('value'))) == paiement.montant_eur
-    except InvalidOperation:
-        return False
-
-
-def _synchroniser_paypal(paiement: PaiementModel) -> str:
-    """Order approved by the traveller (APPROVED) → it is captured; COMPLETED → successful payment."""
-    try:
-        api = paypal.client()
-        commande = api.lire_commande(paiement.transaction_id)
-        if commande.get('status') == 'APPROVED':
-            commande = api.capturer(paiement.transaction_id)
-    except paypal.PayPalErreur:
-        return paiement.statut
-
-    nouveau = paypal.STATUTS_COMMANDE.get(commande.get('status'))
-    if nouveau == 'reussi':
-        # An order completed is not the money received: its capture can wait for a review at PayPal (PENDING), then
-        # be refused. Only a completed capture, of the amount asked for, confirms the payment; meanwhile the payment
-        # stays pending and is read again at the next pass.
-        capture = paypal.capture(commande)
-        if capture.get('status') in ('DECLINED', 'FAILED'):
-            nouveau = 'echoue'
-        elif capture.get('status') != 'COMPLETED':
-            return paiement.statut
-        elif not _montant_paypal_attendu(capture, paiement):
-            logger.error("Capture PayPal %s d'un autre montant que le paiement %s : à vérifier", capture.get('id'), paiement.pk)
-            return paiement.statut
-    if nouveau == 'reussi':
-        PaiementModel.objects.filter(pk=paiement.pk).update(capture_id=paypal.id_capture(commande))
-        _paiement_reussi(paiement.pk, {'mode': 'paypal'})
-    elif nouveau:
-        PaiementModel.objects.filter(pk=paiement.pk, statut='en_attente').update(statut=nouveau)
-    paiement.refresh_from_db()
-    return paiement.statut
-
-
-def _telephone(donnees: dict) -> tuple[str, str]:
-    """Charged number (used for refunds), when FedaPay provides it."""
-    for source in (donnees.get('payment_method'), (donnees.get('customer') or {}).get('phone_number')):
-        if isinstance(source, dict) and source.get('number'):
-            return str(source['number']), str(source.get('country') or '')[:2].upper()
-    return '', ''
-
-
-def _paiement_reussi(paiement_id, donnees: dict):
-    with transaction.atomic():
-        paiement = PaiementModel.objects.select_for_update().get(pk=paiement_id)
-        if paiement.statut == 'reussi':
-            return  # already processed (webhook received twice, or webhook + browser check)
-
-        paiement.statut = 'reussi'
-        paiement.mode = str(donnees.get('mode') or '')[:40]
-        if paiement.prestataire == 'fedapay':
-            paiement.telephone, paiement.pays_telephone = _telephone(donnees)
-        paiement.save()
-        logger.info("Paiement reçu : %s FCFA pour %s", paiement.montant, paiement.reference)
-        # Ledger: a refund decided by the product right now (paid twice, cancelled meanwhile) classifies this money
-        paiement.nouvel_encaissement = True
-
-        # The module of the paid object handles it (confirmation, refund if paid twice or cancelled meanwhile…)
-        PRODUITS[paiement.type_objet].paiement_recu(paiement)
 
 
 def planifier_versement_hote(reservation):
@@ -187,43 +60,6 @@ def planifier_versement_hote(reservation):
 
 
 # --- Annulation --------------------------------------------------------------------------
-
-def annuler_paiement_reservation(reservation, par: str) -> int:
-    """Money of a cancelled stay: the traveller's refund according to the scale, the host's payout reduced or
-    cancelled. `par`: voyageur, hote or plateforme. Returns the amount refunded (0 if never paid)."""
-    paiement = PaiementModel.objects.filter(reservation_id=reservation.id, statut='reussi').order_by('cree_le').first()
-    if not paiement:
-        return 0
-    montants = tarifs.montants_de(reservation)
-    if par == 'voyageur':
-        bareme = tarifs.bareme_voyageur(montants, reservation)
-        motif = "Annulation par le voyageur"
-    else:
-        bareme = tarifs.full_refund(montants)
-        motif = "Annulation par l'hôte" if par == 'hote' else "Annulation par Kwa-Ba"
-
-    versement = VersementModel.objects.select_for_update().filter(reservation_id=reservation.id).first()
-    if versement and versement.statut in ('planifie', 'echoue'):
-        # What it withheld for an older recovery goes back to it, withheld again on the payout that really leaves
-        versements.liberer_retenues(versement)
-        if bareme.nuits_retenues:
-            versement.montant_brut = bareme.nuits_retenues
-            versement.commission = bareme.commission_hote
-            versement.montant = bareme.montant_hote
-            versement.statut = 'planifie'
-        else:
-            versement.statut = 'annule'
-        versement.save()
-    elif versement and versement.statut in ('en_cours', 'envoye'):
-        # Paid (or being paid) before the cancellation: the host's next payouts give it back (GL-23, FF-04)
-        versements.ouvrir_recuperation(versement, bareme.montant_hote if bareme.nuits_retenues else 0,
-                                       motif=f"{motif} après le versement ({reservation.reference})")
-
-    # Ledger: what is given back leaves the host's money and the fees, then is owed to the traveller (rembourser)
-    grand_livre.annulation_sejour(reservation, paiement, bareme,
-                                  commission_constatee=bool(getattr(reservation, 'commission_constatee_le', None)))
-    rembourser(paiement, bareme.rembourse_voyageur, motif)
-    return bareme.rembourse_voyageur
 
 
 # --- Payouts and refunds (worker) -----------------------------------------------

@@ -13,7 +13,7 @@ from django.db import connection
 from django.utils import timezone
 
 from apps.paiements import fedapay, registre, services, versements
-from apps.paiements.application import payout_sending, refunds
+from apps.paiements.application import collection, payout_sending, refunds
 from apps.paiements.models import (
     PaiementModel, ProfilVersementModel, RecuperationModel, RemboursementModel, VersementModel,
 )
@@ -120,7 +120,7 @@ def test_two_confirmations_of_one_payment_are_handled_once(provider, monkeypatch
                                            transaction_id='T1')
     provider.on_read = _meeting_point()
 
-    _run_together(*[lambda: services.synchroniser_paiement(PaiementModel.objects.get(pk=payment.pk))] * 2)
+    _run_together(*[lambda: collection.synchroniser_paiement(PaiementModel.objects.get(pk=payment.pk))] * 2)
 
     payment.refresh_from_db()
     assert payment.statut == 'reussi'

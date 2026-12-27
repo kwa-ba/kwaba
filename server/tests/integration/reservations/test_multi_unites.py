@@ -83,7 +83,8 @@ class TestRefused:
 
 def test_payment_after_expiry_refunded_when_the_units_are_gone(make_user, hotel, monkeypatch):
     """A booking whose payment arrives late is confirmed only if its units are still free (stock checked again)."""
-    from apps.paiements import api as paiements_api, services
+    from apps.paiements import api as paiements_api
+    from apps.paiements.application import collection
     from apps.paiements.models import PaiementModel
 
     double = hotel.types.get()
@@ -97,7 +98,7 @@ def test_payment_after_expiry_refunded_when_the_units_are_gone(make_user, hotel,
     rembourses = []
     monkeypatch.setattr(paiements_api, 'rembourser', lambda p, montant, motif: rembourses.append(motif))  # no real refund
 
-    services._paiement_reussi(paiement.pk, {})
+    collection._paiement_reussi(paiement.pk, {})
 
     en_retard.refresh_from_db()
     assert en_retard.status == 'cancelled' and rembourses == ["Dates plus disponibles au moment du paiement"]
@@ -108,7 +109,8 @@ def test_payment_after_expiry_refunded_when_the_units_are_gone(make_user, hotel,
     ('annulee_avant', "Réservation annulée avant la confirmation du paiement"),
 ])
 def test_payment_refunded_when_paid_twice_or_cancelled_before(make_user, hotel, monkeypatch, cas, motif):
-    from apps.paiements import api as paiements_api, services
+    from apps.paiements import api as paiements_api
+    from apps.paiements.application import collection
     from apps.paiements.models import PaiementModel
 
     arrivee, depart = _sejour()
@@ -123,6 +125,6 @@ def test_payment_refunded_when_paid_twice_or_cancelled_before(make_user, hotel, 
     rembourses = []
     monkeypatch.setattr(paiements_api, 'rembourser', lambda p, montant, m: rembourses.append((montant, m)))
 
-    services._paiement_reussi(paiement.pk, {})
+    collection._paiement_reussi(paiement.pk, {})
 
     assert rembourses == [(1000, motif)]

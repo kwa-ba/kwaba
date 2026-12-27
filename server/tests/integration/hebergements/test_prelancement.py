@@ -5,8 +5,7 @@ import pytest
 from django.utils import timezone
 
 from apps.hebergements.models import HebergementModel
-from apps.paiements import services as paiements
-from apps.paiements.application import payment_methods
+from apps.paiements.application import collection, payment_methods
 from apps.reservations.models import ReservationModel
 
 LANCEMENT = '/api/v1/hebergements/lancement/'
@@ -75,7 +74,7 @@ class TestPrelaunchOn:
         reservation = make_reservation(make_hebergement(), status='pending')
 
         with pytest.raises(payment_methods.PaiementErreur):
-            paiements.creer_paiement(type_objet='reservation', objet_id=reservation.id, montant=1000, moyen='mobile_money', description='test',
+            collection.creer_paiement(type_objet='reservation', objet_id=reservation.id, montant=1000, moyen='mobile_money', description='test',
                                      url_retour='https://kwa-ba.com', voyageur=reservation.guest)
 
 

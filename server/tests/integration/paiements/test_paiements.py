@@ -17,7 +17,7 @@ from apps.reservations.models import ReservationModel
 from apps.reservations import paiement as reservations_paiement
 
 from apps.paiements import fedapay, paypal, services, tarifs
-from apps.paiements.application import refunds
+from apps.paiements.application import collection, refunds
 from apps.paiements.models import PaiementModel, RemboursementModel, VersementModel
 
 FEDAPAY_TEST = {'SECRET_KEY': 'sk_sandbox_test', 'ENV': 'sandbox', 'WEBHOOK_SECRET': 'whsec_test', 'EXPIRATION_MINUTES': 30}
@@ -130,7 +130,7 @@ class CycleTests(TestCase):
         self.payer(resa)
         paiement = PaiementModel.objects.get(reservation_id=resa.id)
         services.traiter_evenement({'name': 'transaction.approved', 'entity': {'id': paiement.transaction_id}})
-        services._paiement_reussi(paiement.pk, {})
+        collection._paiement_reussi(paiement.pk, {})
         self.assertEqual(VersementModel.objects.count(), 1)
         self.assertFalse(RemboursementModel.objects.exists())
 
@@ -152,7 +152,7 @@ class CycleTests(TestCase):
         self.assertNotEqual(autre.pk, resa.pk)
 
         self.faux.statut_transaction = 'approved'
-        services.synchroniser_paiement(PaiementModel.objects.get(reservation_id=resa.id))
+        collection.synchroniser_paiement(PaiementModel.objects.get(reservation_id=resa.id))
         resa.refresh_from_db()
         self.assertEqual(resa.status, 'cancelled')
         self.assertEqual(RemboursementModel.objects.get(reservation_id=resa.id).montant, 63600)
@@ -260,7 +260,7 @@ class CycleTests(TestCase):
         resa = self.reserver(dans_jours=10)
         self.api.post(f'/api/v1/paiements/reservations/{resa.id}/payer/', {'moyen': 'carte'}, format='json')
         self.faux.lire_transaction = lambda i: {'id': i, 'status': 'approved', 'mode': 'card'}
-        services.synchroniser_paiement(PaiementModel.objects.get(reservation_id=resa.id))
+        collection.synchroniser_paiement(PaiementModel.objects.get(reservation_id=resa.id))
         resa.refresh_from_db()
         self.assertEqual((resa.status, resa.payment_method), ('confirmed', 'carte'))
         self.api.delete(f'/api/v1/reservations/{resa.id}/')
@@ -272,7 +272,7 @@ class CycleTests(TestCase):
         resa = self.reserver(dans_jours=10)
         self.api.post(f'/api/v1/paiements/reservations/{resa.id}/payer/')
         self.faux.lire_transaction = lambda i: {'id': i, 'status': 'approved', 'mode': 'momo_test'}  # without a number, like FedaPay
-        services.synchroniser_paiement(PaiementModel.objects.get(reservation_id=resa.id))
+        collection.synchroniser_paiement(PaiementModel.objects.get(reservation_id=resa.id))
 
         r = self.api.delete(f'/api/v1/reservations/{resa.id}/')
         self.assertTrue(r.data['numero_requis'])

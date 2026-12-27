@@ -9,7 +9,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.paiements import fedapay, paypal, services
-from apps.paiements.application import payment_methods, payout_sending, refunds
+from apps.paiements.application import collection, payment_methods, payout_sending, refunds
 from apps.paiements.models import PaiementModel, ProfilVersementModel, RemboursementModel, VersementModel
 from apps.reservations.models import ReservationModel
 from apps.reservations import paiement as reservations_paiement
@@ -250,7 +250,7 @@ def test_paypal_capture_en_attente_ne_confirme_rien(faux, make_user, make_heberg
     assert not VersementModel.objects.filter(reservation_id=resa.id).exists()
 
     faux.capture = 'COMPLETED'  # review over: the money is there
-    services.synchroniser_paiement(PaiementModel.objects.get(reservation_id=resa.id))
+    collection.synchroniser_paiement(PaiementModel.objects.get(reservation_id=resa.id))
     resa.refresh_from_db()
     assert resa.status == 'confirmed'
 
