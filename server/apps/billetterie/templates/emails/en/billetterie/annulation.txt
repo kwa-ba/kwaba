@@ -1,0 +1,12 @@
+{% autoescape off %}Hello {{ name }},
+
+“{{ event }}”, planned on {{ old_date }}, is cancelled. Please do not travel: your tickets are no longer valid.
+{% if amount %}
+Your payment of {{ amount }} F is to be refunded. You have nothing to ask for.
+{% endif %}
+If you gave a ticket to someone, please let them know.
+
+Your order: {{ url }}
+
+The Kwa-Ba team
+{% endautoescape %}

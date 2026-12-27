@@ -28,11 +28,13 @@ def host_json(request, event: Event) -> dict:
     counts = {c['id']: c for c in counts_json(event, households)}
     return {
         'status': event.status, 'title': event.title, 'style': event.style or None, 'card': event.card or None,
-        'voices': voices_json(request, event.id), 'answers_until': guests.answers_until(event),
+        'voices': voices_json(request, event), 'answers_until': guests.answers_until(event),
         'moments': [{**counts[m.id], 'starts_at': m.starts_at, 'ends_at': m.ends_at, 'place': m.place,
                      'entered': entry_service().counts(m.id)[0] if m.entry_control else None} for m in event.moments],
         'households': [_household_json(h, arrived) for h in households],
         'requests': requests_json(event.id, households),
+        # Households that still believe the former date or place, or that it takes place
+        'to_warn': len(guest_service().to_warn(event, households)),
     }
 
 

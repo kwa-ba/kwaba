@@ -8,6 +8,7 @@ import { Link } from "@/i18n/navigation";
 import { useErreurTelephone } from "@/components/ui/PhoneInput";
 import { useFormat } from "@/lib/format";
 import { normaliserTelephone } from "@/lib/telephone/telephone";
+import { ChangeNotice, RefundRequest } from "./ChangeNotice";
 import DisplayText from "./DisplayText";
 import Stage from "./Stage";
 import { orderRefusal, readOrder, releaseOrder, saveDetails } from "./api";
@@ -83,6 +84,7 @@ function OrderContent({ order, deadline, onChange }: { order: Order; deadline: n
       <>
         <h1 className="text-4xl sm:text-5xl"><DisplayText>{t("billetsTitre")}</DisplayText></h1>
         <p role="status" className="flex items-center gap-3 text-lg mt-4 mb-6"><Check aria-hidden />{t("payee")}</p>
+        <ChangeNotice change={order.change} now={order.event}><RefundRequest order={order} onChange={onChange} /></ChangeNotice>
         <ul className="grid gap-3 max-w-xl">
           {order.tickets.map((ticket, index) => (
             <li key={ticket.token}>
@@ -97,7 +99,11 @@ function OrderContent({ order, deadline, onChange }: { order: Order; deadline: n
       </>
     );
   }
-  if (order.status === "refund_due") return <Notice text={t("aRembourser")} link="/evenements" />;
+  if (order.status === "refund_due") {
+    const text = order.refund_asked ? t("remboursementDemande", { montant: formatFcfa(order.total) })
+      : order.cancelled ? t(order.total ? "annuleRembourse" : "annule", { titre: order.event.title, montant: formatFcfa(order.total) }) : t("aRembourser");
+    return <Notice text={text} link="/evenements" />;
+  }
   if (order.status === "released") return <Notice text={t("liberee")} link={eventLink} />;
   if (order.status === "expired" || left === 0) return <Notice text={t("expiree")} link={eventLink} />;
 
@@ -107,6 +113,7 @@ function OrderContent({ order, deadline, onChange }: { order: Order; deadline: n
       <p className={`${styles.timer} ${left <= SOON_S ? styles.soon : ""} mt-5 mb-7`}>
         <Clock size={20} aria-hidden />{t("gardees")} <strong role="timer" className="tabular-nums">{clock(left)}</strong>
       </p>
+      <ChangeNotice change={order.change} now={order.event} />
       <div className={styles.columns}>
         {order.has_details ? (
           <div role="status" className={`${styles.glass} p-6 space-y-2`}>

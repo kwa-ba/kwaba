@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
 import { Loader2, Share2 } from "lucide-react";
 import { toast } from "sonner";
+import { ChangeNotice } from "./ChangeNotice";
 import DisplayText from "./DisplayText";
 import Stage from "./Stage";
 import { categoryColour, eventDates } from "./display";
@@ -51,6 +52,7 @@ function TicketCard({ ticket }: { ticket: Ticket }) {
 
   return (
     <div className="max-w-[420px] mx-auto space-y-5" style={{ "--accent": colour.main, "--light": colour.light } as React.CSSProperties}>
+      {ticket.code && <ChangeNotice change={ticket.change} now={ticket.event} />}
       <article className={`${styles.glass} overflow-hidden text-center`}>
         <header className={styles.ticketHead}>
           <h1 className="text-3xl"><DisplayText>{ticket.label}</DisplayText></h1>

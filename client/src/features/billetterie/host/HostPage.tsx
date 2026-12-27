@@ -49,6 +49,7 @@ function Host({ link, view }: { link: string; view: HostView }) {
       </header>
       {view.status === "cancelled" && <Problem>Cet événement est annulé.</Problem>}
       {view.status === "draft" && <p className="rounded-2xl bg-amber-50 text-amber-950 p-4">L&apos;équipe prépare encore votre événement. Aucune invitation n&apos;est partie.</p>}
+      {view.to_warn > 0 && <p role="status" className="rounded-2xl bg-amber-50 text-amber-950 p-4"><strong>{plural(view.to_warn, "foyer")} {view.to_warn > 1 ? "ne connaissent" : "ne connaît"} pas encore {view.status === "cancelled" ? "l'annulation" : "le changement de date ou de lieu"}.</strong> L&apos;équipe Kwa-Ba s&apos;occupe de prévenir vos invités.</p>}
       <Requests link={link} view={view} />
       {view.moments.length > 1 && (
         <div role="group" aria-label="Moment" className="flex flex-wrap gap-2">
@@ -61,7 +62,7 @@ function Host({ link, view }: { link: string; view: HostView }) {
       <section className="space-y-4">
         <button type="button" aria-expanded={showCard} onClick={() => setShowCard(!showCard)} className={secondary}>{showCard ? "Cacher la carte" : "Voir la carte de vos invités"}</button>
         {showCard && <div className="rounded-3xl border border-gray-200 overflow-hidden"><Front preview onAnswer={() => undefined} card={{
-          state: "open", style: view.style, event: { title: view.title, card: view.card }, voices: view.voices, answers_until: view.answers_until ?? moment.starts_at, can_answer: true, phones: 0,
+          state: "open", style: view.style, event: { title: view.title, card: view.card }, voices: view.voices, answers_until: view.answers_until ?? moment.starts_at, can_answer: true, news: [], phones: 0,
           household: { name: "Nom de l'invité", places: 4, helper: "", coming: null, people: 0, children: 0, call_asked: false },
           moments: view.moments.map((m) => ({ id: m.id, name: m.name, starts_at: m.starts_at, ends_at: m.ends_at, place: m.place, code: null, number: null, entered: 0 })),
         }} /></div>}

@@ -4,6 +4,7 @@ from datetime import datetime
 
 from apps.billetterie.domain.rides import Ride
 from apps.billetterie.infrastructure.container import guest_service, order_service, ride_service
+from apps.billetterie.infrastructure.warnings import warn_buyers
 from config.site import module_actif
 
 __all__ = ['add_ride', 'is_active', 'passe']
@@ -23,6 +24,8 @@ def add_ride(*, event_id: uuid.UUID, journey_id: uuid.UUID, direction: str, prov
 
 
 def passe() -> dict:
-    """Regular pass of the worker: erases the old unpaid orders and the guests of the past events."""
+    """Regular pass of the worker: erases the old unpaid orders and the guests of the past events, then tells the
+    buyers about the events moved or cancelled."""
     return {'commandes_billetterie_effacees': order_service().purge(),
-            'foyers_billetterie_effaces': guest_service().erase_old()}
+            'foyers_billetterie_effaces': guest_service().erase_old(),
+            'acheteurs_billetterie_prevenus': warn_buyers()}

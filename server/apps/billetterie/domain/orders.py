@@ -5,6 +5,7 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
+from .changes import REFUND, Change, News, news
 from .entities import PUBLIC, PUBLISHED, Category, Event, Moment
 from .entry import Pass
 from .exceptions import OrderRefused
@@ -17,10 +18,12 @@ STATUSES = (PENDING, PAID, RELEASED, REFUND_DUE)
 NAME_MAX, EMAIL_MAX = 80, 254
 # Reference of an order with nothing to pay
 FREE = 'free'
+# After as many failed e-mails, the team calls the buyer
+FAILURES_MAX = 10
 
 # Reasons of a refusal, translated by the site
-CLOSED, SOLD_OUT, TOO_MANY, EXPIRED, ALREADY_PAID, WRONG_DETAILS = (
-    'closed', 'sold_out', 'too_many', 'expired', 'already_paid', 'wrong_details')
+CLOSED, SOLD_OUT, TOO_MANY, EXPIRED, ALREADY_PAID, WRONG_DETAILS, NO_REFUND, USED = (
+    'closed', 'sold_out', 'too_many', 'expired', 'already_paid', 'wrong_details', 'no_refund', 'used')
 
 
 @dataclass
@@ -39,11 +42,26 @@ class Order:
     email: str = ''
     payment_reference: str = ''
     paid_at: datetime | None = None
+    # Language of the e-mails
+    language: str = 'fr'
+    # Last e-mail about a new date, a new place or a cancellation
+    warned_at: datetime | None = None
+    warning_failures: int = 0
+    # The buyer cannot come on the new day
+    refund_asked_at: datetime | None = None
     id: uuid.UUID | None = None
 
     @property
     def total(self) -> int:
         return self.unit_price * self.quantity
+
+    @property
+    def opened_at(self) -> datetime:
+        return self.expires_at - HOLD
+
+    @property
+    def last_told(self) -> datetime:
+        return self.warned_at or self.opened_at
 
     def holds(self, now: datetime) -> bool:
         """Its places are not for sale: paid, or still being paid."""
@@ -124,6 +142,30 @@ def passes(order: Order, event: Event) -> list[Pass]:
     moment, category = find_category(event, order.category_id)
     return [Pass(event_id=event.id, moment_id=moment.id, order_id=order.id, label=category.name, holder=order.name,
                  places=category.places) for _ in range(order.quantity)]
+
+
+def order_news(order: Order, event: Event, changes: list[Change], since: datetime) -> News | None:
+    found = find_category(event, order.category_id)
+    return next((n for n in news(event, changes, since) if found and n.moment.id == found[0].id), None)
+
+
+def refund_until(order: Order, event: Event, changes: list[Change]) -> datetime | None:
+    """Last moment to ask for the money back: the day is not the one bought any more. None: no such right."""
+    if order.status != PAID or not order.total or event.status != PUBLISHED:
+        return None
+    moved = order_news(order, event, changes, order.opened_at)
+    return moved.at + REFUND if moved and moved.day else None
+
+
+def ask_refund(order: Order, event: Event, changes: list[Change], entered: bool, now: datetime) -> None:
+    if order.refund_asked_at:
+        return
+    until = refund_until(order, event, changes)
+    if until is None or now > until:
+        raise OrderRefused(NO_REFUND)
+    if entered:
+        raise OrderRefused(USED)
+    order.status, order.refund_asked_at = REFUND_DUE, now
 
 
 def cancel_with_event(order: Order) -> None:

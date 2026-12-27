@@ -19,12 +19,12 @@ from .models import EventModel
 FIELDS = ('event_id', 'name', 'places', 'phone', 'no_smartphone', 'helper_name', 'helper_phone', 'note', 'honour', 'title', 'table_id',
           'token', 'sent_at',
           'reminded_at', 'people', 'children', 'answered_at', 'answered_how',
-          'call_asked_at')
+          'call_asked_at', 'warned_at')
 
 
 def _to_household(model: HouseholdModel) -> Household:
     invited = list(model.invited.all())
-    return Household(id=model.pk, moment_ids=[i.moment_id for i in invited],
+    return Household(id=model.pk, created_at=model.created_at, moment_ids=[i.moment_id for i in invited],
                      coming=[i.moment_id for i in invited if i.coming] if model.answered_at else None,
                      **{name: getattr(model, name) for name in FIELDS})
 
@@ -56,6 +56,9 @@ class DjangoGuestRepository(GuestRepository):
         HouseholdModel.objects.filter(pk=household.id).update(**{name: getattr(household, name) for name in FIELDS})
         HouseholdMomentModel.objects.filter(household_id=household.id).delete()
         HouseholdMomentModel.objects.bulk_create(_invited(household))
+
+    def set_warned(self, household_id: uuid.UUID, at: datetime) -> bool:
+        return bool(HouseholdModel.objects.filter(pk=household_id).update(warned_at=at))
 
     def tables(self, event_id: uuid.UUID) -> list[Table]:
         return [Table(id=m.pk, number=m.number, seats=m.seats, x=m.x, y=m.y) for m in TableModel.objects.filter(event_id=event_id)]

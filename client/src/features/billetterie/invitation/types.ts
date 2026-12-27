@@ -1,4 +1,5 @@
 import type { EventStyle } from "../style/types";
+import type { Former } from "../types";
 
 export interface CardText { intro: string; hosts: string; text: string; contact_name: string; contact_phone: string }
 export interface Voice { language: string; name: string; url: string }
@@ -22,6 +23,8 @@ export interface OpenCard {
   voices: Voice[];
   answers_until: string;
   can_answer: boolean;
+  /** What changed since this household was invited. */
+  news: (Former & { id: string })[];
   /** Phones that show the QR code. */
   phones: number;
   household: { name: string; places: number; helper: string; coming: string[] | null; people: number; children: number; call_asked: boolean };

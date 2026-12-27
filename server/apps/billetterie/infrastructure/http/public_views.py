@@ -5,6 +5,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.billetterie.domain.changes import News, news
 from apps.billetterie.domain.entities import Event
 from apps.billetterie.domain.invitation import LANGUAGES
 from apps.billetterie.domain.orders import remaining
@@ -19,9 +20,18 @@ def poster_address(request, event: Event) -> str | None:
     return request.build_absolute_uri(event.poster_url) if event.poster_url else None
 
 
-def voices_json(request, event_id) -> list[dict]:
-    return [{'language': v.language, 'name': LANGUAGES[v.language], 'url': request.build_absolute_uri(v.file.url)}
-            for v in VoiceModel.objects.filter(event_id=event_id)]
+def news_json(found: News) -> dict:
+    """Former date and place of a moment."""
+    return {'id': found.moment.id, 'starts_at': found.former.starts_at, 'place': found.former.place,
+            'date_changed': found.date, 'day_changed': found.day, 'place_changed': found.place}
+
+
+def voices_json(request, event: Event, *, outdated: bool = False) -> list[dict]:
+    """A recording says the date and the place: once they changed, only the team still gets it, to record it again."""
+    changes = event_service().changes(event.id)
+    found = [(v, bool(news(event, changes, v.created_at))) for v in VoiceModel.objects.filter(event_id=event.id)]
+    return [{'language': v.language, 'name': LANGUAGES[v.language], 'url': request.build_absolute_uri(v.file.url),
+             **({'outdated': old} if outdated else {})} for v, old in found if outdated or not old]
 
 
 def public_json(request, event: Event, taken: dict) -> dict:

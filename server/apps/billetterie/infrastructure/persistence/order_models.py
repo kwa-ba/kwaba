@@ -24,6 +24,10 @@ class OrderModel(models.Model):
     email = models.CharField(max_length=254, blank=True, default='')
     payment_reference = models.CharField(max_length=100, blank=True, default='')
     paid_at = models.DateTimeField(null=True, blank=True)
+    language = models.CharField(max_length=5, default='fr')
+    warned_at = models.DateTimeField(null=True, blank=True)
+    warning_failures = models.PositiveSmallIntegerField(default=0)
+    refund_asked_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

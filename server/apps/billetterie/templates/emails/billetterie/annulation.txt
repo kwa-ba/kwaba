@@ -1,0 +1,12 @@
+{% autoescape off %}Bonjour {{ name }},
+
+« {{ event }} », prévu {{ old_date }}, est annulé. Ne vous déplacez pas : vos billets ne sont plus valables.
+{% if amount %}
+Votre paiement de {{ amount }} F doit vous être remboursé. Vous n'avez rien à demander.
+{% endif %}
+Si vous avez donné un billet à quelqu'un, prévenez cette personne.
+
+Votre commande : {{ url }}
+
+L'équipe Kwa-Ba
+{% endautoescape %}

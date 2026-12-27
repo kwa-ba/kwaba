@@ -25,7 +25,7 @@ export default function CardEditor({ event, onChange }: { event: AdminEvent; onC
   const errors = save.isError ? erreursApi(save.error) : {};
   const changed = JSON.stringify(card) !== saved;
   const example: OpenCard = {
-    state: "open", style: event.style, event: { title: event.title, card }, voices: event.voices, answers_until: event.moments[0]?.starts_at ?? new Date().toISOString(), can_answer: true, phones: 0,
+    state: "open", style: event.style, event: { title: event.title, card }, voices: event.voices, answers_until: event.moments[0]?.starts_at ?? new Date().toISOString(), can_answer: true, news: [], phones: 0,
     household: { name: "Famille Mensah", places: 4, helper: "", coming: null, people: 0, children: 0, call_asked: false },
     moments: event.moments.map((m) => ({ id: m.id, name: m.name, starts_at: m.starts_at, ends_at: m.ends_at, place: m.place, code: null, number: null, entered: 0 })),
   };
@@ -71,6 +71,7 @@ function Voices({ event, onChange }: { event: AdminEvent; onChange: (event: Admi
           return (
             <li key={language} className="py-3 flex flex-wrap items-center gap-3">
               <span className="w-20 font-semibold text-dark">{name}</span>
+              {voice?.outdated && <p className="w-full text-sm font-semibold text-red-700">Dit l&apos;ancienne date ou l&apos;ancien lieu : à refaire.</p>}
               {voice && <audio controls preload="none" src={voice.url} aria-label={`Écouter la voix, ${name}`} className="h-10 flex-1 min-w-[200px]" />}
               <label className="inline-flex items-center gap-2 min-h-[40px] text-sm font-bold text-brand cursor-pointer hover:underline has-focus-visible:ring-2 has-focus-visible:ring-primary rounded-lg">
                 <Mic size={16} aria-hidden />{busy ? "Envoi…" : voice ? "Remplacer" : "Ajouter une voix"}<span className="sr-only">, {name}</span>

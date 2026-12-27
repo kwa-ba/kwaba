@@ -4,6 +4,7 @@ from .admin_views import (
     EventAdminView,
     EventCancellationView,
     EventCardView,
+    EventMoveView,
     EventPosterView,
     EventPublicationView,
     EventsAdminView,
@@ -22,6 +23,7 @@ from .guest_views import (
     PrintView,
     RenewalView,
     SentView,
+    WarnedView,
 )
 from .ride_views import EventRidesView, RideReportView
 
@@ -30,6 +32,7 @@ urlpatterns = [
     path('events/<uuid:event_id>/', EventAdminView.as_view(), name='admin-billetterie-event'),
     path('events/<uuid:event_id>/publication/', EventPublicationView.as_view(),
          name='admin-billetterie-event-publication'),
+    path('events/<uuid:event_id>/move/', EventMoveView.as_view(), name='admin-billetterie-event-move'),
     path('events/<uuid:event_id>/cancellation/', EventCancellationView.as_view(),
          name='admin-billetterie-event-cancellation'),
     path('events/<uuid:event_id>/poster/', EventPosterView.as_view(), name='admin-billetterie-event-poster'),
@@ -48,6 +51,8 @@ urlpatterns = [
          name='admin-billetterie-household-answer'),
     path('events/<uuid:event_id>/guests/<uuid:household_id>/sent/', SentView.as_view(),
          name='admin-billetterie-household-sent'),
+    path('events/<uuid:event_id>/guests/<uuid:household_id>/warned/', WarnedView.as_view(),
+         name='admin-billetterie-household-warned'),
     path('events/<uuid:event_id>/guests/<uuid:household_id>/renewal/', RenewalView.as_view(),
          name='admin-billetterie-household-renewal'),
     path('events/<uuid:event_id>/phones/<uuid:phone_id>/', PhoneRequestView.as_view(),

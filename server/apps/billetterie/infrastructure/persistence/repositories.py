@@ -1,12 +1,14 @@
 import uuid
 from collections.abc import Callable
+from datetime import datetime
 
 from django.db import transaction
 
 from apps.billetterie.application.ports import EventRepository
+from apps.billetterie.domain.changes import Change, Former
 from apps.billetterie.domain.entities import PUBLIC, PUBLISHED, Category, Event, Moment
 
-from .models import EventModel, EventMomentModel, TicketCategoryModel
+from .models import EventChangeModel, EventModel, EventMomentModel, TicketCategoryModel
 
 EVENT_FIELDS = ('kind', 'title', 'description', 'status', 'cancelled_at', 'cancellation_reason', 'force_majeure', 'style',
                 'card', 'answers_until', 'zones', 'protocol_name', 'protocol_phone', 'host_link', 'created_by_id')
@@ -108,3 +110,14 @@ class DjangoEventRepository(EventRepository):
         model.save()
         _save_moments(model, event.moments)
         return self.get(event_id)
+
+    def add_change(self, change: Change) -> None:
+        EventChangeModel.objects.create(
+            event_id=change.event_id, made_at=change.made_at, made_by_id=change.made_by_id,
+            former=[{'moment': str(f.moment_id), 'starts_at': f.starts_at.isoformat(), 'ends_at': f.ends_at.isoformat(),
+                     'place': f.place} for f in change.former])
+
+    def changes(self, event_id: uuid.UUID) -> list[Change]:
+        return [Change(id=m.pk, event_id=m.event_id, made_at=m.made_at, made_by_id=m.made_by_id, former=[
+            Former(uuid.UUID(f['moment']), datetime.fromisoformat(f['starts_at']), datetime.fromisoformat(f['ends_at']),
+                   f['place']) for f in m.former]) for m in EventChangeModel.objects.filter(event_id=event_id)]

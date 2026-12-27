@@ -344,6 +344,8 @@ ACTIONS: dict[str, ActionSpec] = {
     'billetterie_event_saved': ActionSpec('Événement enregistré', OBJECTS, ROUTINE,
                                           (('id', 'object', 'libelle'),)),
     'billetterie_event_published': ActionSpec('Événement publié', OBJECTS, IMPORTANT, (('id', 'object', 'libelle'),)),
+    'billetterie_event_moved': ActionSpec("Date ou lieu d'un événement changé", OBJECTS, IMPORTANT,
+                                          (('id', 'object', 'libelle'),)),
     'billetterie_event_cancelled': ActionSpec('Événement annulé', OBJECTS, SENSITIVE,
                                               (('id', 'object', 'libelle'),), _reason),
     # The title of the event only: the names of the guests are erased after it, the journal is not

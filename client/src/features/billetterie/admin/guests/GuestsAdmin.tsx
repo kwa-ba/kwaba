@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Phone, Plus, Search, Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -10,11 +11,11 @@ import { cn } from "@/lib/utils";
 import { errorLines } from "../form";
 import type { AdminEvent } from "../types";
 import AnswerPanel from "./AnswerPanel";
-import { markSent, readGuests, removeHousehold, renewLink, setDeadline } from "./api";
+import { markSent, markWarned, readGuests, removeHousehold, renewLink, setDeadline } from "./api";
 import HouseholdPanel from "./HouseholdPanel";
 import ImportPanel from "./ImportPanel";
 import PhoneRequests from "./PhoneRequests";
-import { answerLabel, type Filter, FILTERS, followUp, shortDay, shownHouseholds, toCall, whatsappAddress } from "./list";
+import { answerLabel, changeAddress, type Filter, FILTERS, followUp, shortDay, shownHouseholds, toCall, whatsappAddress } from "./list";
 import type { GuestList, Household, MomentCount } from "./types";
 
 type Panel = { kind: "add" } | { kind: "import" } | { kind: "change" | "answer"; household: Household };
@@ -26,13 +27,22 @@ export default function GuestsAdmin({ event }: { event: AdminEvent }) {
   const key = ["admin", "billetterie", "guests", event.id];
   const { data, isError, refetch } = useQuery({ queryKey: key, queryFn: () => readGuests(event.id), refetchInterval: REFRESH_MS });
   const [panel, setPanel] = useState<Panel | null>(null);
-  const [filter, setFilter] = useState<Filter>("all");
+  const [filter, setFilter] = useState<Filter>(useSearchParams().get("filtre") === "prevenir" ? "warn" : "all");
   const [search, setSearch] = useState("");
   const [momentId, setMomentId] = useState("");
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const update = (list: GuestList) => queryClient.setQueryData(key, list);
   const saved = (list: GuestList) => { update(list); setPanel(null); toast.success("Liste enregistrée"); };
   const sent = useMutation({ mutationFn: (id: string) => markSent(event.id, id), onSuccess: update });
+
+  const warned = useMutation({
+    mutationFn: (id: string) => markWarned(event.id, id),
+    onSuccess: (list) => {
+      update(list);
+      queryClient.invalidateQueries({ queryKey: ["admin", "billetterie", "event", event.id] });
+    },
+    onError: () => toast.error("Ce foyer n'a pas pu être noté comme prévenu. Réessayez."),
+  });
 
   if (isError && !data) return <p role="alert" className="bg-surface rounded-2xl border border-gray-100 p-8 text-center">Impossible de charger les invités. <button type="button" onClick={() => refetch()} className="font-bold text-brand hover:underline">Réessayer</button></p>;
   if (!data) return <div className="h-64 skeleton rounded-2xl" />;
@@ -42,6 +52,8 @@ export default function GuestsAdmin({ event }: { event: AdminEvent }) {
   const count = data.moments.find((m) => m.id === (momentId || main?.id));
   const shown = shownHouseholds(data.households, filter, search);
   const calls = toCall(data.households);
+  const toWarn = data.households.filter((h) => h.to_warn).length;
+  const filters = FILTERS.filter((f) => f.value !== "warn" || toWarn > 0 || filter === "warn");
   const open = event.status !== "cancelled";
   const remove = (h: Household) => setConfirmation({
     titre: `Retirer ${h.name} ?`, libelle: "Retirer", danger: true,
@@ -88,6 +100,13 @@ export default function GuestsAdmin({ event }: { event: AdminEvent }) {
 
       {open && <PhoneRequests eventId={event.id} requests={data.requests} onDecided={update} />}
 
+      {toWarn > 0 && (
+        <div role="status" className="rounded-2xl border border-amber-300 bg-amber-50 text-amber-950 p-4 text-sm flex flex-wrap items-center gap-x-5 gap-y-2">
+          <p className="flex-1 min-w-[240px]"><strong>{toWarn} foyer{toWarn > 1 ? "s" : ""} à prévenir.</strong> {open ? "La date ou le lieu a changé." : "L'événement est annulé."} Écrivez ou appelez, puis touchez « Prévenu ». Un foyer qui ouvre sa carte est noté tout seul.</p>
+          {filter !== "warn" && <button type="button" onClick={() => setFilter("warn")} className="min-h-[40px] font-bold underline underline-offset-2">Voir la liste</button>}
+        </div>
+      )}
+
       {data.moments.length > 1 && (
         <div role="group" aria-label="Moment" className="flex flex-wrap gap-2">
           {data.moments.map((m) => <Chip key={m.id} chosen={m.id === count?.id} onClick={() => setMomentId(m.id)}>{m.name}</Chip>)}
@@ -97,7 +116,7 @@ export default function GuestsAdmin({ event }: { event: AdminEvent }) {
 
       <div className="flex flex-wrap items-center gap-2">
         <div role="group" aria-label="Filtrer" className="flex flex-wrap gap-2">
-          {FILTERS.map((f) => <Chip key={f.value} chosen={filter === f.value} onClick={() => setFilter(f.value)}>{f.label}</Chip>)}
+          {filters.map((f) => <Chip key={f.value} chosen={filter === f.value} onClick={() => setFilter(f.value)}>{f.label}</Chip>)}
         </div>
         <label className="relative w-full sm:w-64 sm:ml-auto">
           <span className="sr-only">Chercher un nom</span>
@@ -127,11 +146,18 @@ export default function GuestsAdmin({ event }: { event: AdminEvent }) {
                         <td className="hidden lg:table-cell px-4 py-3 tabular-nums">{h.places}</td>
                         <td className="hidden lg:table-cell px-4 py-3 tabular-nums">{h.coming?.length ? h.children : ""}</td>
                         <td className="lg:px-4 lg:py-3 justify-self-end"><Pill ton={answer.tone}>{answer.text}</Pill></td>
-                        <td className="col-span-2 lg:px-4 lg:py-3 text-muted"><span className="lg:hidden">{h.places} place{h.places > 1 ? "s" : ""}. </span>{followUp(h)}</td>
+                        <td className="col-span-2 lg:px-4 lg:py-3 text-muted"><span className="lg:hidden">{h.places} place{h.places > 1 ? "s" : ""}. </span>{h.to_warn ? "Ne connaît pas encore le changement" : followUp(h)}</td>
                         <td className="col-span-2 lg:px-4 lg:py-3">
+                          {h.to_warn && (
+                            <div className="flex flex-wrap gap-x-5 lg:justify-end">
+                              {h.no_smartphone && !h.helper_phone ? h.phone && <a href={`tel:${h.phone}`} className={cn(action, "inline-flex items-center")} aria-label={`Appeler ${h.name}`}>Appeler</a>
+                                : <a href={changeAddress(h, event, window.location.origin)} target="_blank" rel="noreferrer" onClick={() => warned.mutate(h.id)} className={cn(action, "inline-flex items-center")} aria-label={`Prévenir par WhatsApp, ${h.name}`}>Prévenir par WhatsApp</a>}
+                              <button type="button" disabled={warned.isPending} onClick={() => warned.mutate(h.id)} className={action} aria-label={`Prévenu, ${h.name}`}>Prévenu</button>
+                            </div>
+                          )}
                           {open && (
                             <div className="flex flex-wrap gap-x-5 lg:justify-end">
-                              {event.status === "published" && !h.honour && (!h.no_smartphone || h.helper_phone) && [false, true].map((spoken) => (
+                              {event.status === "published" && !h.to_warn && !h.honour && (!h.no_smartphone || h.helper_phone) && [false, true].map((spoken) => (
                                 <a key={String(spoken)} href={whatsappAddress(h, event.title, data.answers_until, window.location.origin, spoken)} target="_blank" rel="noreferrer" onClick={() => sent.mutate(h.id)} title={spoken ? "Carte à écouter, avec de gros boutons" : undefined} className={cn(action, "inline-flex items-center")} aria-label={`${spoken ? "Carte à écouter" : "WhatsApp"}, ${h.name}`}>{spoken ? "À écouter" : "WhatsApp"}</a>
                               ))}
                               {event.status === "published" && <button type="button" onClick={() => setPanel({ kind: "answer", household: h })} className={action} aria-label={`Noter la réponse, ${h.name}`}>Noter</button>}

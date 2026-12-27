@@ -49,7 +49,10 @@ class Household:
     answered_how: str = ''
     # Prefers to be called
     call_asked_at: datetime | None = None
+    # Last time it was told about a new date, a new place or a cancellation
+    warned_at: datetime | None = None
     id: uuid.UUID | None = None
+    created_at: datetime | None = None
 
     @property
     def attends(self) -> list[uuid.UUID]:
@@ -57,6 +60,20 @@ class Household:
         if self.coming is None:
             return self.moment_ids if self.honour else []
         return self.coming
+
+    def _knew(self) -> list[datetime]:
+        # A guest of honour is told by the host or the protocol, without an invitation recorded here
+        known = (self.sent_at, self.reminded_at, self.answered_at, self.warned_at, self.created_at if self.honour else None)
+        return [at for at in known if at]
+
+    @property
+    def first_told(self) -> datetime | None:
+        """When it learned the date and the place; None if nothing was sent yet."""
+        return min(self._knew(), default=None)
+
+    @property
+    def last_told(self) -> datetime | None:
+        return max(self._knew(), default=None)
 
     @property
     def expected(self) -> int:
@@ -114,9 +131,23 @@ def set_answers_until(event: Event, until: datetime) -> None:
     event.answers_until = until
 
 
-def check_private(event: Event) -> None:
+def reopen_answers(event: Event, now: datetime) -> None:
+    """After a new date: a guest who said yes may no longer come, and the other way round. The deadline is kept when it
+    still makes sense."""
+    start = min(m.starts_at for m in event.moments)
+    if now < answers_until(event) < start:
+        return
+    choices = (start - ANSWERS_BEFORE, start - LATE_ANSWERS_BEFORE)
+    event.answers_until = next((until for until in choices if until > now + timedelta(days=1)), start)
+
+
+def check_list(event: Event) -> None:
     if event.kind != PRIVATE:
         raise TransitionRefused('Seul un événement privé a une liste d’invités.')
+
+
+def check_private(event: Event) -> None:
+    check_list(event)
     if event.status == CANCELLED:
         raise TransitionRefused('Cet événement est annulé.')
 

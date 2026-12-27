@@ -93,6 +93,9 @@ class DjangoEntryRepository(EntryRepository):
     def cancel_passes(self, event_id: uuid.UUID) -> None:
         PassModel.objects.filter(event_id=event_id).update(cancelled=True)
 
+    def cancel_passes_of_order(self, order_id: uuid.UUID) -> None:
+        PassModel.objects.filter(order_id=order_id).update(cancelled=True)
+
     def device(self, token: str) -> Device | None:
         model = EntryDeviceModel.objects.filter(token=token).first()
         return _to_device(model) if model else None

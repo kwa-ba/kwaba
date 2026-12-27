@@ -11,6 +11,7 @@ import Dress from "./Dress";
 import Frame, { Box, LINK, MAIN, Monogram, Title } from "./Frame";
 import { Contact } from "./InvitationPage";
 import { mapAddress } from "./look";
+import News from "./News";
 import type { OpenCard } from "./types";
 
 /** After the answer: the QR code of the entrance, or a thank you. */
@@ -33,7 +34,8 @@ export function Answered({ card, onChange, onFront }: { card: OpenCard; onChange
   return (
     <Frame style={card.style}>
       <Monogram style={card.style} />
-      <Title className="mt-5">{t(coming.length ? "merci" : "dommage")}</Title>
+      <div className="mt-5"><News card={card} /></div>
+      <Title>{t(coming.length ? "merci" : "dommage")}</Title>
       {!coming.length && <p className="text-center mt-3">{t("dommageAide")}</p>}
       {codes.map((m) => (
         <figure key={m.id} className="mt-5 text-center">

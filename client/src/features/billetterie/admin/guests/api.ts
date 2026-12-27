@@ -9,6 +9,7 @@ export const changeHousehold = async (event: string, id: string, form: Household
 export const removeHousehold = async (event: string, id: string) => (await api.delete<GuestList>(url(event, `${id}/`))).data;
 export const noteAnswer = async (event: string, id: string, answer: Answer) => (await api.put<GuestList>(url(event, `${id}/answer/`), answer)).data;
 export const markSent = async (event: string, id: string) => (await api.post<GuestList>(url(event, `${id}/sent/`))).data;
+export const markWarned = async (event: string, id: string) => (await api.post<GuestList>(url(event, `${id}/warned/`))).data;
 export const setDeadline = async (event: string, until: string) => (await api.patch<GuestList>(url(event), { answers_until: until })).data;
 export const readTemplate = async (event: string) => (await api.get<Blob>(url(event, "file/"), { responseType: "blob" })).data;
 

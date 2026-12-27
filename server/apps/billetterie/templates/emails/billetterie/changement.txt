@@ -1,0 +1,19 @@
+{% autoescape off %}Bonjour {{ name }},
+
+{% if date and place %}La date et le lieu de « {{ event }} » ont changé.{% elif date %}La date de « {{ event }} » a changé.{% else %}Le lieu de « {{ event }} » a changé.{% endif %}
+
+{% if date %}  Nouvelle date : {{ new_date }}
+  Avant : {{ old_date }}
+{% endif %}{% if place %}  Nouveau lieu : {{ new_place }}
+  Avant : {{ old_place }}
+{% else %}  Lieu : {{ new_place }}
+{% endif %}
+Vos billets restent valables, avec les mêmes QR codes. Vous n'avez rien à faire.
+Si vous avez donné un billet à quelqu'un, prévenez cette personne.
+
+Voir vos billets : {{ url }}
+{% if refund_until %}
+Vous ne pouvez pas venir à la nouvelle date ? Demandez le remboursement sur cette même page, jusqu'au {{ refund_until }}.
+{% endif %}
+L'équipe Kwa-Ba
+{% endautoescape %}

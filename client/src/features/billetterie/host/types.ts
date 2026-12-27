@@ -33,4 +33,6 @@ export interface HostView {
   moments: HostMoment[];
   households: HostHousehold[];
   requests: PhoneRequest[];
+  /** Households that do not know the new date, the new place or the cancellation yet. */
+  to_warn: number;
 }

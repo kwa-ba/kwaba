@@ -4,7 +4,8 @@ from dataclasses import dataclass, field
 
 from apps.billetterie.application.guest_service import GuestService
 from apps.billetterie.application.ports import Clock, EventRepository, InvitationRepository
-from apps.billetterie.domain import guests, invitation
+from apps.billetterie.domain import changes, guests, invitation
+from apps.billetterie.domain.changes import News
 from apps.billetterie.domain.entities import Event
 from apps.billetterie.domain.entry import Pass
 from apps.billetterie.domain.exceptions import InvitationRefused, TransitionRefused
@@ -22,6 +23,8 @@ class Card:
     phones: int
     can_answer: bool
     passes: list[Pass] = field(default_factory=list)
+    # What changed since the household was invited
+    news: list[News] = field(default_factory=list)
 
 
 class InvitationService:
@@ -44,8 +47,15 @@ class InvitationService:
         now = self.clock.now()
         can_answer = (state == invitation.OPEN and now <= guests.answers_until(event)
                       and now < min(m.starts_at for m in event.moments))
-        return Card(event, household, state, invitation.own_phone(phones, key), sum(p.status == ACCEPTED for p in phones),
-                    can_answer, self.invitations.passes(household.id) if state == invitation.OPEN else [])
+        own = invitation.own_phone(phones, key)
+        made = self.events.changes(event.id)
+        shown = state == invitation.OPEN or (own is not None and own.status == ACCEPTED)
+        if shown and changes.must_tell(event, made, household.last_told, household.moment_ids):
+            # The card says it first: nobody has to call this household any more
+            self.guest_list.guests.set_warned(household.id, now)
+        known = [n for n in changes.news(event, made, household.first_told) if n.moment.id in household.moment_ids]
+        return Card(event, household, state, own, sum(p.status == ACCEPTED for p in phones), can_answer,
+                    self.invitations.passes(household.id) if state == invitation.OPEN else [], known)
 
     def answer(self, token: str, key: str, coming: list[uuid.UUID], people: int, children: int) -> Card | None:
         found = self._find(token)
@@ -106,6 +116,8 @@ class InvitationService:
         """New link and new QR code (R8): the former ones stop working, the people already in stay in."""
         def action(household: Household, event: Event) -> None:
             fresh = Household(event_id=event.id, name='', places=1, moment_ids=[])
+            # Still to be told if the date changes before the new link is sent
+            household.warned_at = household.last_told
             household.token, household.sent_at, household.reminded_at = fresh.token, None, None
             self.invitations.renew(household.id)
 

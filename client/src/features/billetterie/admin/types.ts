@@ -1,6 +1,6 @@
 import type { CardText, Voice } from "../invitation/types";
 import type { EventStyle } from "../style/types";
-import type { EventMoment, TicketCategory } from "../types";
+import type { EventMoment, Former, TicketCategory } from "../types";
 
 export type EventKind = "public" | "private";
 export type EventStatus = "draft" | "published" | "cancelled";
@@ -18,6 +18,20 @@ export interface AdminMoment extends Omit<EventMoment, "categories"> {
   categories: AdminCategory[];
 }
 
+/** After a new date, a new place or a cancellation. */
+export interface Warnings {
+  at: string;
+  /** What the last change replaced. */
+  moments: (Former & { id: string })[];
+  /** Not told yet. */
+  households: number;
+  buyers: number;
+  /** Buyers whose e-mail does not arrive. */
+  to_call: { name: string; phone: string; email: string }[];
+  /** Booked for the former hour, not settled. */
+  rides: number;
+}
+
 export interface AdminEvent {
   id: string;
   kind: EventKind;
@@ -28,12 +42,14 @@ export interface AdminEvent {
   style: EventStyle | null;
   /** Text of the invitation, null until written. */
   card: CardText | null;
-  voices: Voice[];
+  voices: (Voice & { outdated: boolean })[];
   /** Secret part of the address of the host's page, null while closed. */
   host_link: string | null;
   status: EventStatus;
   cancellation_reason: string;
   moments: AdminMoment[];
+  /** null: nothing changed. Left out of the list of the events. */
+  warnings?: Warnings | null;
 }
 
 export type DeviceRole = "reception" | "protocol";

@@ -5,17 +5,17 @@ from rest_framework import serializers, status
 from rest_framework.response import Response
 
 from apps.billetterie.application.entry_service import Reading
-from apps.billetterie.domain import entry
+from apps.billetterie.domain import entry, orders
 from apps.billetterie.domain.entities import PRIVATE
 from apps.billetterie.domain.entry import Entry, Pass
 from apps.billetterie.domain.exceptions import EntryRefused
-from apps.billetterie.infrastructure.container import entry_service
+from apps.billetterie.infrastructure.container import entry_service, event_service, order_service
 from apps.billetterie.infrastructure.persistence.models import EventModel
 from shared.activity import api as activity
 from shared.backoffice_kit.views import introuvable
 from shared.securite.limites import Tentatives, limite_ip
 
-from .public_views import PublicView, poster_address
+from .public_views import PublicView, news_json, poster_address
 
 SEARCH_MIN = 2
 
@@ -274,12 +274,14 @@ class TicketView(EntryView):
             return introuvable('Billet')
         ticket, event = found
         moment = entry.find_moment(event, ticket.moment_id)
+        order = order_service().orders.of_id(ticket.order_id) if ticket.order_id else None
+        changed = orders.order_news(order, event, event_service().changes(event.id), order.opened_at) if order else None
         category = next((i for i, c in enumerate(moment.categories) if c.name == ticket.label), 0)
         return Response({
             'number': ticket.number, 'holder': ticket.holder, 'label': ticket.label, 'places': ticket.places,
             'entered': ticket.entered, 'cancelled': ticket.cancelled, 'code': None if ticket.cancelled else ticket.code,
             # Rank of the category, which gives its colour
-            'rank': category, 'style': event.style or None,
+            'rank': category, 'change': changed and news_json(changed), 'style': event.style or None,
             'event': {'id': event.id, 'title': event.title, 'poster': poster_address(request, event),
                       'moment': moment.name, 'starts_at': moment.starts_at, 'place': moment.place},
         })
