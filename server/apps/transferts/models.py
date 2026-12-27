@@ -139,6 +139,11 @@ class ChauffeurModel(models.Model):
         return bool(self.fondateur_debut and self.fondateur_fin and self.fondateur_debut <= jour <= self.fondateur_fin)
 
 
+class TripType(models.TextChoices):
+    AIRPORT_ARRIVAL = 'airport_arrival', "Arrivée à l'aéroport"
+    EVENT_RETURN = 'event_return', "Retour d'événement"
+
+
 class TransfertModel(models.Model):
     STATUTS = [
         ('en_attente_paiement', 'En attente de paiement'),
@@ -157,9 +162,15 @@ class TransfertModel(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     voyageur_id = models.UUIDField(db_index=True)
     reservation_id = models.UUIDField(null=True, blank=True, db_index=True, help_text='Séjour Kwa-Ba associé (facultatif)')
+    # What the ride is (ADR-083): from the airport after a flight, or back home from an event
+    trip_type = models.CharField(max_length=20, choices=TripType.choices, default=TripType.AIRPORT_ARRIVAL,
+                                 db_default=TripType.AIRPORT_ARRIVAL)
+    # Also the base of a return from an event: its fares, its time zone, its country and its drivers
     aeroport = models.ForeignKey(AeroportModel, on_delete=models.PROTECT, related_name='transferts')
-    arrivee = models.DateTimeField(help_text="Heure d'atterrissage prévue")
-    numero_vol = models.CharField(max_length=10)
+    arrivee = models.DateTimeField(help_text="Heure d'atterrissage prévue, ou de départ pour un retour d'événement")
+    numero_vol = models.CharField(max_length=10, blank=True, help_text="Vide pour un retour d'événement")
+    pickup_address = models.CharField(max_length=255, blank=True, default='', db_default='',
+                                      help_text="Lieu de prise en charge d'un retour d'événement")
     passagers = models.PositiveSmallIntegerField()
     bagages = models.PositiveSmallIntegerField()
     categorie = models.CharField(max_length=20, help_text='Gamme du référentiel mobilité (code)')
@@ -225,6 +236,12 @@ class TransfertModel(models.Model):
         ordering = ['-arrivee']
         verbose_name = 'Transfert aéroport'
         verbose_name_plural = 'Transferts aéroport'
+        constraints = [
+            models.CheckConstraint(
+                condition=(models.Q(trip_type=TripType.AIRPORT_ARRIVAL, pickup_address='')
+                           | models.Q(trip_type=TripType.EVENT_RETURN, numero_vol='') & ~models.Q(pickup_address='')),
+                name='transfer_pickup_matches_trip_type'),
+        ]
 
     def __str__(self):
         return f"{self.reference} · {self.aeroport_id} → {self.destination[:40]}"
