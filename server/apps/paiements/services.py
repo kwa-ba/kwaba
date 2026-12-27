@@ -331,6 +331,14 @@ def _reserver(modele, pk, de: str) -> bool:
     return modele.objects.filter(pk=pk, statut=de).update(statut='en_cours') == 1
 
 
+def _still_in_progress(line) -> bool:
+    """Locks the row and reads it again, once the provider has answered: another process may have settled it, or sent a
+    new payout, in the meantime. The answer read then no longer concerns it. Inside a transaction."""
+    payout_id = line.payout_id
+    line.refresh_from_db(from_queryset=type(line).objects.select_for_update())
+    return line.statut == 'en_cours' and line.payout_id == payout_id
+
+
 def _lancer_payout(ligne, *, mode: str, client: dict, compte: dict | None = None):
     """Creates the row's payout if it has none yet, then starts it.
 
@@ -362,6 +370,7 @@ def envoyer_payout(ligne, *, mode: str, numero: str, pays: str, email: str, titu
     """
     if not _peut_reessayer(ligne) or not _reserver(type(ligne), ligne.pk, 'planifie'):
         return False
+    ligne.refresh_from_db()  # its amount may have changed since the worker listed the payouts due
     prenom, _, nom = titulaire.strip().partition(' ')
     ligne.tentatives += 1
     try:
@@ -384,20 +393,20 @@ def synchroniser_payout(ligne):
     except fedapay.FedaPayErreur:
         return
     statut = fedapay.STATUTS_PAYOUT.get(str(donnees.get('status', '')).lower())
-    if statut == 'envoye':
-        ligne.statut, ligne.envoye_le = 'envoye', timezone.now()
-        logger.info("Versement de %s FCFA envoyé (%s)", ligne.montant, ligne.pk)
-    elif statut == 'echoue':
-        ligne.derniere_erreur = str(donnees.get('last_error_code') or 'Versement refusé par FedaPay')
-        ligne.statut = 'echoue' if ligne.tentatives >= MAX_TENTATIVES else 'planifie'
-        if isinstance(ligne, VersementModel):
-            with transaction.atomic():
-                # Its stay was cancelled meanwhile: nothing was paid, nothing to recover, never sent again in full
-                if versements.versement_echoue_apres_annulation(ligne):
-                    return
-    else:
+    if statut is None:
         return
     with transaction.atomic():
+        if not _still_in_progress(ligne):
+            return
+        if statut == 'envoye':
+            ligne.statut, ligne.envoye_le = 'envoye', timezone.now()
+            logger.info("Versement de %s FCFA envoyé (%s)", ligne.montant, ligne.pk)
+        else:
+            ligne.derniere_erreur = str(donnees.get('last_error_code') or 'Versement refusé par FedaPay')
+            ligne.statut = 'echoue' if ligne.tentatives >= MAX_TENTATIVES else 'planifie'
+            # Its stay was cancelled meanwhile: nothing was paid, nothing to recover, never sent again in full
+            if isinstance(ligne, VersementModel) and versements.versement_echoue_apres_annulation(ligne):
+                return
         ligne.save()
         if statut == 'envoye' and isinstance(ligne, VersementModel):
             paiement = PaiementModel.objects.filter(reservation_id=ligne.reservation_id, statut='reussi').order_by(
@@ -551,36 +560,38 @@ def _rembourser_paypal(remboursement: RemboursementModel) -> int:
 
 
 def synchroniser_remboursement(remboursement: RemboursementModel):
-    if remboursement.paiement.prestataire == 'paypal':
-        try:
-            statut = paypal.client().lire_remboursement(remboursement.payout_id).get('status')
-        except paypal.PayPalErreur:
-            return
-        if statut == 'COMPLETED':
-            remboursement.statut, remboursement.envoye_le = 'envoye', timezone.now()
-            with transaction.atomic():
-                remboursement.save()
-                grand_livre.remboursement_envoye(remboursement)
-        elif statut in ('FAILED', 'CANCELLED'):
-            remboursement.statut, remboursement.derniere_erreur = 'a_traiter', f"Remboursement PayPal {statut}"
-            remboursement.save()
-        return
     try:
-        donnees = fedapay.client().lire_versement(remboursement.payout_id)
-    except fedapay.FedaPayErreur:
+        if remboursement.paiement.prestataire == 'paypal':
+            statut, erreur = _statut_remboursement_paypal(remboursement)
+        else:
+            statut, erreur = _statut_remboursement_fedapay(remboursement)
+    except (paypal.PayPalErreur, fedapay.FedaPayErreur):
         return
-    statut = fedapay.STATUTS_PAYOUT.get(str(donnees.get('status', '')).lower())
-    if statut == 'envoye':
-        remboursement.statut, remboursement.envoye_le = 'envoye', timezone.now()
-    elif statut == 'echoue':
-        remboursement.statut = 'a_traiter'
-        remboursement.derniere_erreur = str(donnees.get('last_error_code') or 'Remboursement refusé par FedaPay')
-    else:
+    if statut is None:
         return
     with transaction.atomic():
+        if not _still_in_progress(remboursement):
+            return
+        if statut == 'envoye':
+            remboursement.statut, remboursement.envoye_le = 'envoye', timezone.now()
+        else:
+            remboursement.statut, remboursement.derniere_erreur = 'a_traiter', erreur
         remboursement.save()
         if statut == 'envoye':
             grand_livre.remboursement_envoye(remboursement)
+
+
+def _statut_remboursement_paypal(remboursement: RemboursementModel) -> tuple[str | None, str]:
+    """(envoye, echoue or None while it is not settled, error to show)."""
+    statut = paypal.client().lire_remboursement(remboursement.payout_id).get('status')
+    interne = {'COMPLETED': 'envoye', 'FAILED': 'echoue', 'CANCELLED': 'echoue'}.get(statut)
+    return interne, f"Remboursement PayPal {statut}"
+
+
+def _statut_remboursement_fedapay(remboursement: RemboursementModel) -> tuple[str | None, str]:
+    donnees = fedapay.client().lire_versement(remboursement.payout_id)
+    interne = fedapay.STATUTS_PAYOUT.get(str(donnees.get('status', '')).lower())
+    return interne, str(donnees.get('last_error_code') or 'Remboursement refusé par FedaPay')
 
 
 def passe() -> dict:

@@ -80,10 +80,15 @@ def liberer_retenues(versement: VersementModel) -> None:
 
 def retenir(versement: VersementModel) -> int:
     """Before a host's payout leaves, withholds what the host still owes on their recoveries, oldest first, once per
-    payout. Returns what is left to send (0: the payout is settled by the withholding, nothing leaves)."""
-    if versement.retenue or versement.tentatives:
-        return versement.montant
+    payout. Returns what is left to send (0: the payout is settled by the withholding, or was cancelled meanwhile,
+    nothing leaves)."""
     with transaction.atomic():
+        # Locked and read again: it may have been cancelled, or withheld, since the worker listed the payouts due
+        versement.refresh_from_db(from_queryset=VersementModel.objects.select_for_update())
+        if versement.statut != 'planifie':
+            return 0
+        if versement.retenue or versement.tentatives:
+            return versement.montant
         ouvertes = list(RecuperationModel.objects.select_for_update().filter(
             hote_id=versement.hote_id, statut='en_cours').exclude(reservation_id=versement.reservation_id))
         for recuperation in ouvertes:
