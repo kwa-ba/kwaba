@@ -14,6 +14,7 @@ from apps.reservations import api as reservations
 
 from . import services, tarifs, trips
 from .models import AeroportModel, AvisChauffeurModel, TransfertModel
+from .return_guarantee_views import guarantee_json
 from shared.language.api import t
 
 
@@ -56,6 +57,8 @@ class TransfertSerializer(serializers.ModelSerializer):
     annulation_gratuite = serializers.SerializerMethodField()
     reservation = serializers.UUIDField(source='reservation_id', read_only=True)
     waiting_minutes = serializers.SerializerMethodField()
+    # Return from an event whose driver did not come (ADR-083); null for any other ride
+    guarantee = serializers.SerializerMethodField()
     # F-12: the code the traveller gives the driver at the end of the ride (only while the ride is running)
     code_fin = serializers.SerializerMethodField()
 
@@ -66,13 +69,16 @@ class TransfertSerializer(serializers.ModelSerializer):
             'trip_type', 'pickup_address',
             'bagages', 'categorie', 'vehicule', 'destination', 'zone', 'logement_repas', 'logement_fixe',
             'telephone', 'message', 'reservation', 'prix',
-            'majoration_nuit', 'night_bonus', 'waiting_minutes', 'moyen', 'statut', 'expire_le', 'annule_par', 'chauffeur', 'avis_chauffeur', 'paiement',
+            'majoration_nuit', 'night_bonus', 'waiting_minutes', 'guarantee', 'moyen', 'statut', 'expire_le', 'annule_par', 'chauffeur', 'avis_chauffeur', 'paiement',
             'remboursement',
             'annulation_gratuite', 'code_fin', 'cloture', 'termine_le', 'cree_le',
         ]
 
     def get_vehicule(self, obj):
         return tarifs.vehicle(obj.categorie)
+
+    def get_guarantee(self, obj):
+        return guarantee_json(obj) if trips.is_event_return(obj) else None
 
     def get_waiting_minutes(self, obj):
         return trips.waiting_minutes(obj)

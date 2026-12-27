@@ -10,8 +10,8 @@ from apps.users import api as users
 from shared.language.api import in_language, t
 from shared.notifications.api import push
 
-from . import tarifs, trips
-from .models import TransfertModel, VersementChauffeurModel
+from . import return_guarantee_notifications, tarifs, trips
+from .models import ReturnGuaranteeClaimModel, TransfertModel, VersementChauffeurModel
 
 logger = logging.getLogger('apps.transferts.notifications')
 
@@ -151,6 +151,11 @@ def envoyer_notifications() -> int:
 
     total += _traiter(qs.filter(statut='termine', chauffeur__isnull=False, avis_chauffeur_demande=False),
                       avis_au_voyageur, 'avis_chauffeur_demande')
+    claims = ReturnGuaranteeClaimModel.objects.select_related('transfer__aeroport', 'transfer__chauffeur')
+    total += _traiter(claims.filter(status='reported', team_notified=False), return_guarantee_notifications.to_check,
+                      'team_notified')
+    total += _traiter(claims.exclude(status='reported').filter(decision_notified=False),
+                      return_guarantee_notifications.decision, 'decision_notified')
     versements = VersementChauffeurModel.objects.select_related('chauffeur', 'transfert__aeroport')
     total += _traiter(versements.filter(statut='envoye', notifie=False), versement_au_chauffeur, 'notifie')
     total += _traiter(

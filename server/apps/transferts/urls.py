@@ -2,6 +2,7 @@ from django.urls import path
 
 from .espace import EspaceChauffeurView, EspaceTerminerMissionView, EspacePrixVehiculeView
 from .event_return_views import EventReturnView
+from .return_guarantee_views import NoDriverView, TaxiReceiptView
 from .views import (
     AeroportsView, AvisChauffeurTransfertView, CompteRemboursementTransfertView, DevisView, PayerTransfertView,
     TransfertsView, TransfertView,
@@ -20,6 +21,8 @@ urlpatterns = [
     path('devis/', DevisView.as_view(), name='transferts-devis'),
     path('', TransfertsView.as_view(), name='transferts'),
     path('<uuid:pk>/', TransfertView.as_view(), name='transfert'),
+    path('<uuid:pk>/no-driver/', NoDriverView.as_view(), name='event-return-no-driver'),
+    path('<uuid:pk>/taxi-receipt/', TaxiReceiptView.as_view(), name='event-return-taxi-receipt'),
     path('<uuid:pk>/payer/', PayerTransfertView.as_view(), name='transfert-payer'),
     path('<uuid:pk>/avis-chauffeur/', AvisChauffeurTransfertView.as_view(), name='transfert-avis-chauffeur'),
     path('<uuid:pk>/compte-remboursement/', CompteRemboursementTransfertView.as_view(), name='transfert-compte-remboursement'),

@@ -1,0 +1,12 @@
+{% autoescape off %}Hello {{ prenom }},
+
+You told us that no driver came for your return {{ reference }}. After checking, the guarantee does not apply:
+
+  {{ motif }}
+
+You disagree? Write to us and we will look at it again. Kwa-Ba support: {{ assistance }}
+
+Your return: {{ url }}
+
+The Kwa-Ba team
+{% endautoescape %}

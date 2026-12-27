@@ -14,7 +14,7 @@ from .services import DocumentErreur, pieces_confirmation, regulariser
 
 __all__ = ['Document', 'Produit', 'date', 'enregistrer', 'fcfa', 'nom', 'paragraphe', 'pieces_confirmation', 'societe',
            'societe_immatriculee', 'stockage_prive', 'condition_societe_immatriculee', 'regulariser_avoirs',
-           'DocumentErreur', 'ajouter_justificatifs', 'nb_justificatifs', 'emettre_document_caution', 'piece_caution']
+           'DocumentErreur', 'ajouter_justificatifs', 'copier_justificatifs', 'justificatifs', 'nb_justificatifs', 'emettre_document_caution', 'piece_caution']
 
 logger = logging.getLogger('apps.documents')
 
@@ -59,6 +59,16 @@ def condition_societe_immatriculee() -> Exists:
 def ajouter_justificatifs(objet_type: str, objet_id, fichiers, par=None) -> int:
     """Evidence of a withholding, kept in private storage and quoted in the RET notice. Raises DocumentErreur."""
     return len(services.ajouter_justificatifs(objet_type, objet_id, fichiers, par=par))
+
+
+def copier_justificatifs(source: tuple[str, object], cible: tuple[str, object], par=None) -> int:
+    """The evidence of `source` (type, id) also attached to `cible`; returns how many."""
+    return services.copier_justificatifs(source, cible, par=par)
+
+
+def justificatifs(objet_type: str, objet_id) -> list[dict]:
+    return [{'id': str(j.pk), 'nom': j.nom} for j in
+            JustificatifCautionModel.objects.filter(objet_type=objet_type, objet_id=objet_id)]
 
 
 def nb_justificatifs(objet_type: str, objet_id) -> int:

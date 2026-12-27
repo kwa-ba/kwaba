@@ -1,0 +1,11 @@
+{% autoescape off %}URGENT : un voyageur attend son retour et aucun chauffeur n'est venu.
+
+  Référence : {{ reference }}
+  {{ trajet }}
+  Destination : {{ destination }}
+  Téléphone du voyageur : {{ telephone_voyageur }}
+  Chauffeur : {{ chauffeur }}
+
+Appelez-les, puis répondez à la demande : {{ url_admin }}
+Si vous l'acceptez, le retour est remboursé en entier et le chauffeur n'est pas payé.
+{% endautoescape %}

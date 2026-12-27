@@ -34,7 +34,8 @@ def test_the_offer_says_where_when_and_how_many(event):
     assert offer == {
         'offered': True, 'place': 'Palais des Congrès, Lomé', 'places_left': 2, 'lead_hours': 24, 'waiting_minutes': 30,
         'first_departure': f'{START:%Y-%m-%dT%H:%M}', 'last_departure': f'{END + 3 * H:%Y-%m-%dT%H:%M}',
-        'too_late': False, 'options': []}
+        'too_late': False, 'options': [],
+        'guarantee': {'late_minutes': 45, 'taxi_cap': 10_000}}
 
 
 def test_the_quote_includes_the_night_bonus(event):

@@ -11,7 +11,7 @@ from django.utils import timezone
 from apps.billetterie import api as billetterie
 from shared.language.api import t
 
-from . import event_return_places as places, event_return_rides, night, services, tarifs, trips
+from . import event_return_places as places, event_return_rides, night, return_guarantee, services, tarifs, trips
 from .event_return_places import places_left
 from .models import AeroportModel, EventReturnOfferModel, TransfertModel, TripType
 
@@ -65,7 +65,8 @@ def offer(event_id: uuid.UUID) -> dict | None:
     first, last = _departures(event, lead)
     return {'place': event['place'], 'places_left': places_left(event_id), 'first_departure': first,
             'last_departure': last, 'lead_hours': lead, 'waiting_minutes': trips.return_waiting_minutes(),
-            'too_late': first > last}
+            'too_late': first > last,
+            'guarantee': {'late_minutes': return_guarantee.late_minutes(), 'taxi_cap': return_guarantee.taxi_cap()}}
 
 
 def quote(departure: datetime, passengers: int) -> list[dict]:

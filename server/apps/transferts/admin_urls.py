@@ -7,8 +7,13 @@ from .admin_views import (
     TransfertsView, PrixVehiculeView, TransfertLogementView, ZoneView, ZonesView,
 )
 from .event_return_admin_views import EventReturnOfferView
+from .return_guarantee_admin_views import GuaranteeClaimsView, GuaranteeDecisionView, TaxiRefundView
 
 urlpatterns = [
+    path('transferts/return-guarantees/', GuaranteeClaimsView.as_view(), name='admin-return-guarantees'),
+    path('transferts/return-guarantees/<uuid:pk>/decision/', GuaranteeDecisionView.as_view(),
+         name='admin-return-guarantee-decision'),
+    path('transferts/return-guarantees/<uuid:pk>/taxi/', TaxiRefundView.as_view(), name='admin-return-guarantee-taxi'),
     path('transferts/event-returns/<uuid:event_id>/', EventReturnOfferView.as_view(), name='admin-event-returns'),
     path('transferts/aeroports/', AeroportsView.as_view(), name='admin-aeroports'),
     path('transferts/aeroports/<str:pk>/', AeroportView.as_view(), name='admin-aeroport'),

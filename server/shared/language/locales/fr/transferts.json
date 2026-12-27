@@ -47,5 +47,11 @@
   "return_email_driver_assigned": "Votre chauffeur pour le retour",
   "return_email_driver_review": "Votre retour : votre avis sur le chauffeur",
   "return_push_driver_assigned_body": "{name} vous ramènera après l'événement.",
-  "return_reminder_what": "votre retour d'événement ({date})"
+  "return_reminder_what": "votre retour d'événement ({date})",
+  "guarantee_too_early": "Vous pouvez signaler l'absence du chauffeur {minutes} minutes après l'heure prévue. En attendant, appelez-le ou contactez l'assistance.",
+  "guarantee_no_receipt_expected": "Aucun reçu de taxi n'est attendu pour ce retour.",
+  "guarantee_receipt_count": "Joignez le reçu du taxi ({count} fichiers au plus).",
+  "guarantee_receipt_invalid": "Envoyez une photo ou un PDF de 10 Mo au plus.",
+  "guarantee_email_accepted": "Votre retour vous est remboursé",
+  "guarantee_email_refused": "Votre demande de garantie"
 }

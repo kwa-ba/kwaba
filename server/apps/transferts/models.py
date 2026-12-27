@@ -463,3 +463,4 @@ class ZoneTransfertModel(models.Model):
 
 
 from .event_return_models import EventReturnOfferModel  # noqa: E402, F401  (its own file, registered with the others)
+from .return_guarantee_models import ReturnGuaranteeClaimModel  # noqa: E402, F401  (same)
