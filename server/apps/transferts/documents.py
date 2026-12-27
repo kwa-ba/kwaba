@@ -6,7 +6,7 @@ from django.utils import timezone
 from apps.documents.api import Document, Produit, date, fcfa, nom as _nom
 from apps.paiements import api as paiements
 
-from . import tarifs
+from . import tarifs, trips
 from .models import TransfertModel
 
 
@@ -31,8 +31,7 @@ def bon(t) -> bytes:
 
 
 def lignes_facture(t) -> list[dict]:
-    return [{'libelle': f"Transfert aéroport {t.aeroport.ville}, {tarifs.nom(t.categorie)}{' (nuit)' if t.majoration_nuit else ''}, "
-                        f"vol {t.numero_vol}", 'quantite': 1, 'prix_unitaire': t.prix}]
+    return [{'libelle': trips.invoice_label(t), 'quantite': 1, 'prix_unitaire': t.prix}]
 
 
 PRODUIT = Produit(

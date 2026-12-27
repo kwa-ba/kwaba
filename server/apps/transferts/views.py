@@ -62,6 +62,7 @@ class TransfertSerializer(serializers.ModelSerializer):
         model = TransfertModel
         fields = [
             'id', 'reference', 'aeroport', 'aeroport_detail', 'arrivee', 'arrivee_locale', 'numero_vol', 'passagers',
+            'trip_type', 'pickup_address',
             'bagages', 'categorie', 'vehicule', 'destination', 'zone', 'logement_repas', 'logement_fixe',
             'telephone', 'message', 'reservation', 'prix',
             'majoration_nuit', 'moyen', 'statut', 'expire_le', 'annule_par', 'chauffeur', 'avis_chauffeur', 'paiement',

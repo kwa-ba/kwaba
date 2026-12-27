@@ -14,7 +14,7 @@ from apps.mobilite import api as mobilite
 from apps.paiements.api import operateurs_du_pays
 from shared.activity import api as activity
 
-from . import tarifs
+from . import trips
 from .models import AeroportModel, ChauffeurModel, TransfertModel, VersementChauffeurModel
 
 # What the driver fills in and changes themselves; the level, the photo check, the founders dates and the
@@ -86,7 +86,7 @@ def _missions(c: ChauffeurModel) -> list[dict]:
     transferts = [{'produit': 'transfert', 'id': str(t.id), 'reference': t.reference, 'debut': t.arrivee,
                    # F-12: the driver enters the code the traveller gives them at the end of the ride
                    'a_terminer': t.statut == 'chauffeur_assigne' and t.arrivee <= timezone.now(),
-                   'lieu': f'Aéroport de {t.aeroport.ville}', 'quoi': f'{tarifs.nom(t.categorie)} · vol {t.numero_vol}',
+                   'lieu': trips.pickup(t), 'quoi': trips.mission(t),
                    'statut': mobilite.LIBELLES_CYCLE[mobilite.statut_unifie(t.statut, t.arrivee)],
                    'montant': t.montant_chauffeur}
                   for t in TransfertModel.objects.filter(chauffeur=c).select_related('aeroport').order_by('-arrivee')[:50]]
