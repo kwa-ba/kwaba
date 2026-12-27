@@ -18,12 +18,17 @@ STATUSES = (PENDING, PAID, RELEASED, REFUND_DUE)
 NAME_MAX, EMAIL_MAX = 80, 254
 # Reference of an order with nothing to pay
 FREE = 'free'
+# The tickets are not sent twice to one address in a row
+SEND_AGAIN = timedelta(minutes=10)
+# Later, only the team changes the address: an old link must not divert the tickets
+CORRECTED = timedelta(hours=24)
 # After as many failed e-mails, the team calls the buyer
 FAILURES_MAX = 10
 
 # Reasons of a refusal, translated by the site
-CLOSED, SOLD_OUT, TOO_MANY, EXPIRED, ALREADY_PAID, WRONG_DETAILS, NO_REFUND, USED = (
-    'closed', 'sold_out', 'too_many', 'expired', 'already_paid', 'wrong_details', 'no_refund', 'used')
+CLOSED, SOLD_OUT, TOO_MANY, EXPIRED, ALREADY_PAID, WRONG_DETAILS, NO_REFUND, USED, JUST_SENT, ASK_TEAM = (
+    'closed', 'sold_out', 'too_many', 'expired', 'already_paid', 'wrong_details', 'no_refund', 'used',
+    'just_sent', 'ask_team')
 
 
 @dataclass
@@ -47,6 +52,10 @@ class Order:
     # Last e-mail about a new date, a new place or a cancellation
     warned_at: datetime | None = None
     warning_failures: int = 0
+    # Last e-mail with the tickets, and last time they were asked again
+    sent_at: datetime | None = None
+    send_asked_at: datetime | None = None
+    sending_failures: int = 0
     # The buyer cannot come on the new day
     refund_asked_at: datetime | None = None
     id: uuid.UUID | None = None
@@ -104,16 +113,21 @@ def _phone(value: str) -> str:
     return digits if re.fullmatch(r'\+[1-9]\d{7,14}', digits) else ''
 
 
+def _email(value: str) -> str:
+    value = value.strip().lower()
+    return value if len(value) <= EMAIL_MAX and re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', value) else ''
+
+
 def set_details(order: Order, name: str, phone: str, email: str, now: datetime) -> None:
     """Who buys: never extends the hold."""
     if order.status == PAID:
         raise OrderRefused(ALREADY_PAID)
     if not order.holds(now):
         raise OrderRefused(EXPIRED)
-    name, phone, email = ' '.join(name.split()), _phone(phone), email.strip().lower()
+    name, phone, email = ' '.join(name.split()), _phone(phone), _email(email)
     wrong = [field for field, ok in (
         ('name', 2 <= len(name) <= NAME_MAX), ('phone', bool(phone)),
-        ('email', len(email) <= EMAIL_MAX and re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', email))) if not ok]
+        ('email', bool(email))) if not ok]
     if wrong:
         raise OrderRefused(WRONG_DETAILS, fields=wrong)
     order.name, order.phone, order.email = name, phone, email
@@ -142,6 +156,33 @@ def passes(order: Order, event: Event) -> list[Pass]:
     moment, category = find_category(event, order.category_id)
     return [Pass(event_id=event.id, moment_id=moment.id, order_id=order.id, label=category.name, holder=order.name,
                  places=category.places) for _ in range(order.quantity)]
+
+
+def must_send(order: Order, event: Event, now: datetime) -> bool:
+    """The worker sends the tickets at its next pass. Same rule as OrderRepository.to_send."""
+    found = find_category(event, order.category_id)
+    return bool(order.status == PAID and order.email and found and _on_sale(event, found[0], now) and order.sending_failures < FAILURES_MAX
+                and (order.sent_at is None or order.send_asked_at and order.sent_at < order.send_asked_at))
+
+
+def ask_tickets(order: Order, event: Event, now: datetime, email: str = '', *, team: bool = False) -> None:
+    """The tickets again by e-mail, to a corrected address if one is given."""
+    found = find_category(event, order.category_id)
+    if order.status != PAID or not found or not _on_sale(event, found[0], now):
+        raise OrderRefused(CLOSED)
+    wanted = _email(email) if email.strip() else order.email
+    if not wanted:
+        raise OrderRefused(WRONG_DETAILS, fields=['email'])
+    if wanted != order.email:
+        if not team and now > order.paid_at + CORRECTED:
+            raise OrderRefused(ASK_TEAM)
+        # The warnings go to the new address too
+        order.email, order.warning_failures = wanted, 0
+    elif must_send(order, event, now):
+        return
+    elif not team and order.sent_at and now < order.sent_at + SEND_AGAIN:
+        raise OrderRefused(JUST_SENT)
+    order.send_asked_at, order.sending_failures = now, 0
 
 
 def order_news(order: Order, event: Event, changes: list[Change], since: datetime) -> News | None:

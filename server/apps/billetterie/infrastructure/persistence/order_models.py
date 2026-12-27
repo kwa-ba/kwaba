@@ -27,13 +27,17 @@ class OrderModel(models.Model):
     language = models.CharField(max_length=5, default='fr')
     warned_at = models.DateTimeField(null=True, blank=True)
     warning_failures = models.PositiveSmallIntegerField(default=0)
+    sent_at = models.DateTimeField(null=True, blank=True)
+    send_asked_at = models.DateTimeField(null=True, blank=True)
+    sending_failures = models.PositiveSmallIntegerField(default=0)
     refund_asked_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         app_label = 'billetterie'
         ordering = ['-created_at']
-        indexes = [models.Index(fields=['category', 'status', 'expires_at'], name='billetterie_order_taken')]
+        indexes = [models.Index(fields=['category', 'status', 'expires_at'], name='billetterie_order_taken'),
+                   models.Index(fields=['email'], name='billetterie_order_email')]
 
     def __str__(self):
         return str(self.pk)

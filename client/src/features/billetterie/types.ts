@@ -47,6 +47,8 @@ export interface Order {
   refund_asked: boolean;
   /** Once paid, or at once when free. */
   tickets: { token: string; number: string }[];
+  /** The e-mail with the tickets, its address partly hidden; null until paid. */
+  sending: { state: "waiting" | "sent" | "failed" | "none"; email: string; correctable: boolean } | null;
   category: { name: string; places: number };
   event: { id: string; title: string; starts_at: string; place: string };
 }
@@ -68,7 +70,7 @@ export interface BuyerDetails {
 
 /** Answer 409 of the orders. */
 export interface OrderRefusal {
-  code: "closed" | "sold_out" | "too_many" | "expired" | "already_paid" | "wrong_details" | "no_refund" | "used";
+  code: "closed" | "sold_out" | "too_many" | "expired" | "already_paid" | "wrong_details" | "no_refund" | "used" | "just_sent" | "ask_team";
   available?: number;
   fields?: (keyof BuyerDetails)[];
 }

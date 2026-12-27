@@ -89,7 +89,27 @@ class OrderRepository(ABC):
         """Buyers perhaps not told yet of the last change of their event, those never tried first."""
 
     @abstractmethod
-    def note_warning(self, order: Order) -> None: ...
+    def note_warning(self, order: Order, at: datetime | None, failures: int) -> None:
+        """`at`: None when the e-mail did not leave."""
+
+    @abstractmethod
+    def to_send(self, now: datetime) -> list[Order]:
+        """Buyers whose tickets have to be sent (orders.must_send), those never tried first."""
+
+    @abstractmethod
+    def note_sending(self, order: Order, at: datetime | None, failures: int) -> None: ...
+
+    @abstractmethod
+    def tokens_of(self, email: str, now: datetime) -> list[str]:
+        """Orders of this address with tickets still useful, the latest first."""
+
+    @abstractmethod
+    def search(self, event_id: uuid.UUID, text: str, *, failed: bool) -> tuple[int, list[Order]]:
+        """Paid orders by name, e-mail, phone or ticket number: how many, and the latest ones."""
+
+    @abstractmethod
+    def count_failed(self, event_id: uuid.UUID) -> int:
+        """Orders whose tickets do not arrive by e-mail."""
 
     @abstractmethod
     def cancel_of_event(self, event_id: uuid.UUID, action: Callable[[Order], None]) -> None: ...
@@ -112,6 +132,9 @@ class EntryRepository(ABC):
 
     @abstractmethod
     def add_passes(self, passes: Iterable[Pass]) -> None: ...
+
+    @abstractmethod
+    def numbers_of_orders(self, order_ids: list[uuid.UUID]) -> dict[uuid.UUID, list[str]]: ...
 
     @abstractmethod
     def passes_of_order(self, order_id: uuid.UUID) -> list[Pass]: ...

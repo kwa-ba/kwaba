@@ -2,5 +2,10 @@
   "email_cancelled": "Cancelled: {event}",
   "email_date": "New date: {event}",
   "email_date_and_place": "New date and new place: {event}",
-  "email_place": "New place: {event}"
+  "email_place": "New place: {event}",
+  "email_tickets": "Your tickets: {event}",
+  "pdf_name": "ticket",
+  "pdf_once": "Show this QR code at the entrance, on your phone or printed. Each place works only once: do not publish this ticket. Ticket forgotten? Give your name.",
+  "pdf_one_person": "Valid for 1 person",
+  "pdf_people": "Valid for {count} people"
 }

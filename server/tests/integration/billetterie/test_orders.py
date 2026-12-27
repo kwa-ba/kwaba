@@ -111,7 +111,7 @@ def test_the_old_unpaid_orders_are_erased(category):
     OrderModel.objects.filter(token__in=[paid, old]).update(expires_at=timezone.now() - timedelta(days=3))
 
     assert api.passe() == {'commandes_billetterie_effacees': 1, 'foyers_billetterie_effaces': 0,
-                           'acheteurs_billetterie_prevenus': 0}
+                           'billets_envoyes': 0, 'acheteurs_billetterie_prevenus': 0}
     assert set(OrderModel.objects.values_list('token', flat=True)) == {paid, recent}
 
 

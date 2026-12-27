@@ -59,7 +59,11 @@
       },
       "evenements": {
         "titre": "Événements au Togo : concerts, soirées et festivals",
-        "description": "Les prochains concerts, soirées, festivals et conférences au Togo, avec leurs billets, sur Kwa-Ba."
+        "description": "Les prochains concerts, soirées, festivals et conférences au Togo, avec leurs billets, sur Kwa-Ba.",
+        "perdus": {
+          "titre": "Retrouver mes billets",
+          "description": "Recevez de nouveau vos billets Kwa-Ba par e-mail."
+        }
       }
     },
     "titreAccueil": "Kwa-Ba · Logements vérifiés à Lomé et partout au Togo"
@@ -3877,6 +3881,34 @@
       "used": "Un de ces billets a déjà servi à l'entrée : il ne peut plus être remboursé.",
       "no_refund": "Le remboursement n'est plus possible pour cette commande.",
       "erreur": "La demande n'est pas partie. Vérifiez votre connexion, puis réessayez."
+    },
+    "envoi": {
+      "titre": "Vos billets par e-mail",
+      "waiting": "Vos billets partent à {email} dans les minutes qui suivent, avec un PDF à imprimer si vous voulez.",
+      "sent": "Vos billets sont partis à {email}. Vous ne les voyez pas ? Regardez aussi dans les indésirables.",
+      "failed": "Nous n'arrivons pas à écrire à {email}. Vos billets restent valables sur cette page.",
+      "renvoyer": "Renvoyer",
+      "corriger": "Corriger l'adresse",
+      "envoyer": "Envoyer mes billets",
+      "refus": {
+        "just_sent": "Vos billets viennent de partir. Attendez quelques minutes, puis réessayez.",
+        "ask_team": "L'adresse ne change plus ici après 24 heures. Écrivez-nous et nous la corrigerons.",
+        "wrong_details": "Indiquez une adresse e-mail valable.",
+        "closed": "L'événement est terminé ou annulé.",
+        "erreur": "Un problème est survenu. Vérifiez votre connexion, puis réessayez."
+      }
+    },
+    "perdus": {
+      "titre": "Retrouver mes billets",
+      "lien": "Billet perdu ? Retrouver mes billets",
+      "intro": "Indiquez l'adresse e-mail donnée à l'achat. Nous vous renvoyons vos billets.",
+      "envoyer": "Recevoir mes billets",
+      "fait": "Si des billets ont été pris avec cette adresse, ils arrivent dans les minutes qui suivent.",
+      "rien": "Rien reçu ? Regardez dans les indésirables. L'adresse donnée à l'achat était peut-être différente.",
+      "autre": "Essayer une autre adresse",
+      "erreur": "Un problème est survenu. Attendez un peu, puis réessayez.",
+      "nom": "Vous êtes déjà à l'entrée ? Donnez votre nom à l'accueil : il suffit pour vous retrouver.",
+      "evenements": "Voir les événements"
     }
   },
   "invitation": {

@@ -9,6 +9,7 @@
 {% else %}  Lieu : {{ new_place }}
 {% endif %}
 Vos billets restent valables, avec les mêmes QR codes. Vous n'avez rien à faire.
+Si vous avez imprimé un billet, le PDF à jour est en pièce jointe.
 Si vous avez donné un billet à quelqu'un, prévenez cette personne.
 
 Voir vos billets : {{ url }}

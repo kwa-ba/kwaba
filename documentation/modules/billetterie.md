@@ -1,6 +1,6 @@
 # Module billetterie
 
-Événements publics et privés (ADR-068, trajets : ADR-069, pages publiques : ADR-070, commandes : ADR-071, back-office : ADR-072, billets et entrée : ADR-073, entrée sans réseau : ADR-077, couleurs et QR code : ADR-074, invités et carte : ADR-075, tables, honneur et hôte : ADR-076, changement de date ou de lieu : ADR-078). État : événements, catégories, trajets, pages publiques, commandes, entrée et invitations privées ; pas encore de paiement.
+Événements publics et privés (ADR-068, trajets : ADR-069, pages publiques : ADR-070, commandes : ADR-071, back-office : ADR-072, billets et entrée : ADR-073, entrée sans réseau : ADR-077, couleurs et QR code : ADR-074, invités et carte : ADR-075, tables, honneur et hôte : ADR-076, changement de date ou de lieu : ADR-078, billets par e-mail : ADR-079). État : événements, catégories, trajets, pages publiques, commandes, entrée et invitations privées ; pas encore de paiement.
 Masqué par `MODULE_BILLETTERIE` (voir [réglages du site](reglages-site.md)).
 
 ## API back-office (section `billetterie`)
@@ -12,6 +12,8 @@ Masqué par `MODULE_BILLETTERIE` (voir [réglages du site](reglages-site.md)).
 | POST | `events/<id>/publication/` | Publie : au moins un moment, tous à venir |
 | POST | `events/<id>/cancellation/` | Annule, avec un `motif` et `force_majeure` (oui ou non) ; règle les trajets |
 | POST | `events/<id>/move/` | Change la date ou le lieu d'un événement publié |
+| GET | `events/<id>/buyers/` | Acheteurs (`?q=`, `?failed=1`), les 100 plus récents |
+| POST | `events/<id>/buyers/<commande>/sending/` | `{email}` facultatif : renvoie les billets |
 | PUT, DELETE | `events/<id>/poster/` | Affiche (`image`, multipart), même une fois publié |
 | PUT | `events/<id>/style/` | Couleurs, salle, QR code et tenue ; `{}` les retire |
 | GET | `events/<id>/entrance/` | Lien de l'accueil, code du responsable, téléphones, entrées |
@@ -37,11 +39,13 @@ au moins une catégorie.
 | POST | `orders/` | `{category_id, quantity}` : garde les places 15 minutes |
 | GET, PATCH, DELETE | `orders/<jeton>/` | Commande ; `{name, phone, email}` ; rend les places |
 | POST | `orders/<jeton>/refund/` | Rend les billets après un changement de jour |
+| POST | `orders/<jeton>/sending/` | `{email}` facultatif : renvoie les billets, à une adresse corrigée si elle est donnée |
+| POST | `lost-tickets/` | `{email}` : renvoie les billets de cette adresse ; répond toujours 202 |
 | GET | `tickets/<jeton>/` | Billet, avec le contenu de son QR code |
 | … | `entry/…` | Accueil (ci-dessous) |
 
 Les commandes répondent 404 sans `MODULE_BILLETTERIE_VENTE`. Refus : 409 avec un `code` (`sold_out`, `too_many`, `closed`, `expired`,
-`already_paid`, `wrong_details`), traduit par le site. `max_per_order` tient compte des places prises : 0 veut dire complet.
+`already_paid`, `wrong_details`, `just_sent`, `ask_team`), traduit par le site. `max_per_order` tient compte des places prises : 0 veut dire complet.
 
 Un brouillon, un événement annulé ou privé répond 404. La capacité, la réserve et le nombre de billets ne sont pas montrés.
 
@@ -115,6 +119,11 @@ Back-office :
 Un foyer a `honour`, `title` et `table`. À l'entrée, une lecture ou une recherche ajoute `table` et `escort` (« À accompagner »), et `honour` comme résultat sur un téléphone de l'accueil. `GET entry/<jeton>/honour/` : invités d'honneur, téléphone du protocole seulement.
 
 Page de l'hôte, `/mon-evenement/<lien>` : `GET host/<lien>/` et `PATCH host/<lien>/phones/<id>/` `{accepted}`.
+
+## Billets par e-mail (ADR-079)
+
+`send_tickets`, passe de la tâche de fond, envoie les liens et un PDF par billet (`infrastructure/ticket_pdf.py`) pour chaque commande confirmée. `domain/orders.py` : `must_send` (à envoyer) et `ask_tickets` (renvoi ou correction).
+Pas deux fois à la même adresse en dix minutes, sauf par l'équipe. Après dix échecs ou une adresse refusée, la commande est dans « E-mail non reçu », onglet « Acheteurs ».
 
 ## Changement de date ou de lieu (ADR-078)
 

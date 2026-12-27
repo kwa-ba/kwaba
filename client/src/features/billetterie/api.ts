@@ -28,6 +28,11 @@ export async function releaseOrder(token: string) {
 
 export const askRefund = async (token: string) => (await api.post<Order>(`${orderUrl(token)}refund/`)).data;
 
+/** Without an address: the one of the order. */
+export const askTickets = async (token: string, email = "") => (await api.post<Order>(`${orderUrl(token)}sending/`, { email })).data;
+
+export const findTickets = async (email: string) => { await api.post("/v1/billetterie/lost-tickets/", { email }); };
+
 export function orderRefusal(error: unknown): OrderRefusal | null {
   return estErreurApi(error) && error.response?.status === 409 ? (error.response.data as OrderRefusal) : null;
 }
