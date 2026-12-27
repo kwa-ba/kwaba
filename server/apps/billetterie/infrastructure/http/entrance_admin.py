@@ -1,9 +1,9 @@
 """Entrance of an event in the back-office: link and code for the reception, phones, people in."""
-from rest_framework import serializers
+from rest_framework import serializers, status
 from rest_framework.response import Response
 
 from apps.billetterie.domain import entry
-from apps.billetterie.domain.exceptions import EventRefused
+from apps.billetterie.domain.exceptions import EntryRefused, EventRefused
 from apps.billetterie.domain.guests import phone
 from apps.billetterie.infrastructure.container import entry_service
 from apps.billetterie.infrastructure.persistence.models import EventModel
@@ -16,6 +16,10 @@ from .admin_views import EventView
 class DeviceInput(serializers.Serializer):
     status = serializers.ChoiceField([entry.AUTHORIZED, entry.REVOKED])
     role = serializers.ChoiceField([entry.RECEPTION, entry.PROTOCOL], required=False)
+
+
+class MainInput(serializers.Serializer):
+    stopped = serializers.BooleanField(default=False)
 
 
 class ProtocolInput(serializers.Serializer):
@@ -32,9 +36,13 @@ def _entrance(event: EventModel) -> dict:
     return {
         'link': event.entry_link, 'manager_code': event.manager_code, 'moments': moments,
         'by_hand': service.by_hand(event.pk),
+        # More people in than places, after a cut
+        'over': [{'id': p.id, 'name': p.holder, 'places': p.places, 'entered': p.entered}
+                 for p in service.over_full(event.pk)],
         'protocol_name': event.protocol_name, 'protocol_phone': event.protocol_phone,
         'devices': [{'id': d.id, 'label': d.label, 'person': d.person, 'number': d.number, 'status': d.status,
-                     'role': d.role}
+                     'role': d.role, 'is_main': d.is_main, 'seen_at': d.seen_at, 'list_at': d.list_at,
+                     'list_count': d.list_count}
                     for d in service.devices(event.pk)],
     }
 
@@ -70,4 +78,21 @@ class EntranceDeviceView(EventView):
             return introuvable('Téléphone')
         activity.record('billetterie_entry_device', request, actor=request.user, id=str(event_id), libelle=event.title,
                         statut=data.validated_data['status'])
+        return Response(_entrance(event))
+
+
+class EntranceMainView(EventView):
+    """POST {stopped}: chooses the only phone that goes on without network (R29)."""
+
+    def post(self, request, event_id, device_id):
+        data = MainInput(data=request.data)
+        data.is_valid(raise_exception=True)
+        event = EventModel.objects.filter(pk=event_id).first()
+        try:
+            if event is None or not entry_service().set_main(event_id, device_id, data.validated_data['stopped']):
+                return introuvable('Téléphone')
+        except EntryRefused as refused:
+            return Response({'code': refused.code, **refused.details}, status=status.HTTP_409_CONFLICT)
+        activity.record('billetterie_entry_device', request, actor=request.user, id=str(event_id), libelle=event.title,
+                        statut='main')
         return Response(_entrance(event))

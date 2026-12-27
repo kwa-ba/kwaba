@@ -46,6 +46,25 @@ class ExceptionInput(serializers.Serializer):
     attempt = serializers.UUIDField()
 
 
+class MainInput(serializers.Serializer):
+    # Said by the manager when the current main phone is silent
+    stopped = serializers.BooleanField(default=False)
+
+
+class OfflineEntryInput(serializers.Serializer):
+    attempt = serializers.UUIDField()
+    pass_id = serializers.UUIDField()
+    count = serializers.IntegerField(min_value=1, max_value=1000)
+    how = serializers.ChoiceField([entry.BY_CODE, entry.BY_NAME])
+    at = serializers.DateTimeField()
+
+
+class SyncInput(serializers.Serializer):
+    # Clock of the phone when it sends
+    sent_at = serializers.DateTimeField()
+    entries = OfflineEntryInput(many=True, max_length=entry.SYNC_MAX)
+
+
 def _pass_json(found: Pass) -> dict:
     return {'id': found.id, 'number': found.number, 'holder': found.holder, 'label': found.label,
             'places': found.places, 'entered': found.entered, 'left': found.left, 'table': found.table, 'escort': found.escort, 'phone_end': found.phone_end,
@@ -124,12 +143,17 @@ class SessionView(EntryView):
         if session is None:
             return introuvable('Téléphone')
         device, event = session
+        entry_service().seen(device)
+        main = entry_service().main_of(event.id)
         shown = {'status': device.status, 'number': device.number, 'label': device.label, 'person': device.person,
                  'role': device.role, 'event': event.title,
                  'invited': event.kind == PRIVATE}
         if device.status == entry.AUTHORIZED:
             shown['moments'] = [{'id': m.id, 'name': m.name, 'starts_at': m.starts_at, 'ends_at': m.ends_at,
                                  **_counts(m.id)} for m in event.moments if m.entry_control]
+            shown['is_main'] = device.is_main
+            # Where to send the guests when this phone stops
+            shown['main'] = {'label': main.label, 'person': main.person} if main else None
             shown['protocol'] = {'name': event.protocol_name, 'phone': event.protocol_phone}
         return Response(shown)
 
@@ -145,6 +169,42 @@ class AuthorizationView(EntryView):
         role = entry.PROTOCOL if request.data.get('role') == entry.PROTOCOL else entry.RECEPTION
         entry_service().set_status(device.event_id, device.id, entry.AUTHORIZED, role)
         return Response({'status': entry.AUTHORIZED})
+
+
+class MainView(EntryView):
+    """POST {manager_code, stopped}: this phone becomes the one that goes on without network."""
+
+    def post(self, request, token):
+        data = self.entry(MainInput)
+        self.check_manager(token)
+        device, _ = entry_service().session(token)
+        entry_service().set_main(device.event_id, device.id, data['stopped'])
+        return Response({'is_main': True})
+
+
+class OfflineView(EntryView):
+    """GET: the list kept by the main phone. POST {sent_at, entries}: what it recorded without network."""
+
+    def get(self, request, token):
+        found, retired = entry_service().offline_list(token)
+        return Response({
+            'passes': [self._kept(p) for p in found],
+            'retired': [{'key': entry.code_key(code), 'pass_id': pass_id} for code, pass_id in retired],
+        })
+
+    @staticmethod
+    def _kept(found: Pass) -> dict:
+        shown = {'id': found.id, 'key': entry.code_key(found.code), 'moment_id': found.moment_id}
+        if found.honour:
+            # Neither its name nor its places: the reception calls the protocol (R26)
+            return {**shown, 'honour': True, 'cancelled': found.cancelled}
+        return {**_pass_json(found), **shown, 'cancelled': found.cancelled}
+
+    def post(self, request, token):
+        data = self.entry(SyncInput)
+        answer = entry_service().sync(token, data['sent_at'], data['entries'])
+        return Response({'done': answer.done,
+                         'over': [{'holder': p.holder, 'number': p.number, 'count': n} for p, n in answer.over]})
 
 
 class ReadingsView(EntryView):

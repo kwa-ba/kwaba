@@ -1,31 +1,24 @@
 "use client";
 
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { authorize, readSession } from "./api";
+import { useMutation } from "@tanstack/react-query";
+import { authorize } from "./api";
 import ProtocolPost from "./ProtocolPost";
 import Reception from "./Reception";
 import type { EntranceSession } from "./types";
 import { field, primary, Problem, problemText, Screen, secondary } from "./ui";
-
-const WAITING_MS = 4000;
-const COUNTS_MS = 20_000;
+import { usePost } from "./usePost";
 
 export default function EntrancePost({ token }: { token: string }) {
-  const { data, isPending, isError, refetch } = useQuery({
-    queryKey: ["entree", token], queryFn: () => readSession(token),
-    // Waiting: the answer of the manager. Then: the entries of the other phones, and an access taken away
-    refetchInterval: (query) => (query.state.data?.status === "waiting" ? WAITING_MS : COUNTS_MS),
-  });
-  if (isPending) return <Screen title="Entrée"><p role="status">Chargement…</p></Screen>;
-  // A failed refresh keeps the last answer: the reception goes on
-  if (isError && !data) return <Screen title="Entrée"><Problem>Pas de réponse. Vérifiez le réseau.</Problem><button type="button" onClick={() => refetch()} className={secondary}>Réessayer</button></Screen>;
-  if (!data) return <Screen title="Entrée"><Problem>Ce téléphone n&apos;est pas connu. Ouvrez de nouveau le lien de l&apos;équipe.</Problem></Screen>;
-  if (data.status === "revoked") return <Screen title={data.event}><Problem>L&apos;accès de ce téléphone a été retiré.</Problem></Screen>;
-  if (data.status === "waiting") return <Waiting token={token} session={data} onAccepted={() => refetch()} />;
-  if (!data.moments?.length) return <Screen title={data.event}><p>Cet événement n&apos;a pas de contrôle à l&apos;entrée.</p></Screen>;
-  if (data.role === "protocol") return <ProtocolPost token={token} session={data} moments={data.moments} />;
-  return <Reception token={token} session={data} moments={data.moments} />;
+  const { post, session, loading } = usePost(token);
+  if (loading) return <Screen title="Entrée"><p role="status">Chargement…</p></Screen>;
+  if (session === undefined) return <Screen title="Entrée"><Problem>Pas de réponse. Vérifiez le réseau.</Problem><button type="button" onClick={post.retry} className={secondary}>Réessayer</button></Screen>;
+  if (!session) return <Screen title="Entrée"><Problem>Ce téléphone n&apos;est pas connu. Ouvrez de nouveau le lien de l&apos;équipe.</Problem></Screen>;
+  if (session.status === "revoked") return <Screen title={session.event}><Problem>L&apos;accès de ce téléphone a été retiré.</Problem>{post.waiting > 0 && <Problem>{post.waiting} {post.waiting > 1 ? "entrées faites" : "entrée faite"} sans réseau {post.waiting > 1 ? "restent" : "reste"} sur ce téléphone. Prévenez l&apos;équipe avant de le ranger.</Problem>}</Screen>;
+  if (session.status === "waiting") return <Waiting token={token} session={session} onAccepted={post.retry} />;
+  if (!session.moments?.length) return <Screen title={session.event}><p>Cet événement n&apos;a pas de contrôle à l&apos;entrée.</p></Screen>;
+  if (session.role === "protocol") return <ProtocolPost post={post} session={session} moments={session.moments} />;
+  return <Reception post={post} session={session} moments={session.moments} />;
 }
 
 function Waiting({ token, session, onAccepted }: { token: string; session: EntranceSession; onAccepted: () => void }) {

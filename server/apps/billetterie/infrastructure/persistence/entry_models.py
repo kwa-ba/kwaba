@@ -46,11 +46,17 @@ class EntryDeviceModel(models.Model):
         (entry.WAITING, 'En attente'), (entry.AUTHORIZED, 'Autorisé'), (entry.REVOKED, 'Retiré')])
     role = models.CharField(max_length=10, default=entry.RECEPTION, choices=[
         (entry.RECEPTION, 'Accueil'), (entry.PROTOCOL, 'Protocole')])
+    is_main = models.BooleanField(default=False)
+    seen_at = models.DateTimeField(null=True, blank=True)
+    list_at = models.DateTimeField(null=True, blank=True)
+    list_count = models.PositiveIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         app_label = 'billetterie'
         ordering = ['created_at']
+        constraints = [models.UniqueConstraint(fields=['event'], condition=models.Q(is_main=True),
+                                               name='billetterie_one_main_phone')]
 
     def __str__(self):
         return self.label
@@ -72,6 +78,8 @@ class EntryModel(models.Model):
     reason = models.CharField(max_length=200, blank=True, default='')
     at = models.DateTimeField()
     undone_at = models.DateTimeField(null=True, blank=True)
+    # Recorded by the main phone without network
+    offline = models.BooleanField(default=False)
 
     class Meta:
         app_label = 'billetterie'

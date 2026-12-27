@@ -1,6 +1,7 @@
 """Entrance of an event: the phones of the reception, then the people."""
 import uuid
 from dataclasses import dataclass, field
+from datetime import datetime
 
 from apps.billetterie.application.ports import Clock, EntryRepository
 from apps.billetterie.domain import entry, seating
@@ -16,6 +17,14 @@ class Reading:
     entry: Entry | None = None
     # Earlier entries of the same pass, with the name of the phone
     before: list[tuple[Entry, str]] = field(default_factory=list)
+
+
+@dataclass
+class Sync:
+    """Entries made without network: all are kept, since the people are in."""
+    done: list[uuid.UUID] = field(default_factory=list)
+    # Pass, people beyond its places: let in elsewhere just before the cut
+    over: list[tuple[Pass, int]] = field(default_factory=list)
 
 
 class EntryService:
@@ -36,7 +45,36 @@ class EntryService:
             return self.entries.add_device(Device(event_id=event.id, person=person, label=label))
 
     def set_status(self, event_id: uuid.UUID, device_id: uuid.UUID, status: str, role: str | None = None) -> bool:
-        return self.entries.set_device_status(event_id, device_id, status, role)
+        with self.entries.atomic():
+            self.entries.event(event_id, lock=True)
+            if not self.entries.set_device_status(event_id, device_id, status, role):
+                return False
+            devices = self.entries.devices(event_id)
+            device = next(d for d in devices if d.id == device_id)
+            helps = device.status == entry.AUTHORIZED and device.role == entry.RECEPTION
+            if device.is_main and not helps:
+                self.entries.set_main(event_id, None)
+            # The first phone of the reception is the main one until the manager chooses another
+            elif helps and not any(d.is_main for d in devices):
+                self.entries.set_main(event_id, device_id)
+            return True
+
+    def set_main(self, event_id: uuid.UUID, device_id: uuid.UUID, stopped: bool = False) -> bool:
+        with self.entries.atomic():
+            self.entries.event(event_id, lock=True)
+            devices = self.entries.devices(event_id)
+            device = next((d for d in devices if d.id == device_id), None)
+            if device is None:
+                return False
+            entry.check_new_main(device, next((d for d in devices if d.is_main), None), self.clock.now(), stopped)
+            self.entries.set_main(event_id, device_id)
+            return True
+
+    def main_of(self, event_id: uuid.UUID) -> Device | None:
+        return next((d for d in self.entries.devices(event_id) if d.is_main), None)
+
+    def seen(self, device: Device) -> None:
+        self.entries.touch(device.id, self.clock.now())
 
     def session(self, token: str) -> tuple[Device, Event] | None:
         device = self.entries.device(token)
@@ -51,6 +89,51 @@ class EntryService:
         entry.check_device(device)
         entry.check_open(event, self.clock.now())
         return device, event
+
+    # Without network
+
+    def offline_list(self, token: str) -> tuple[list[Pass], list[tuple[str, uuid.UUID]]]:
+        """Every ticket of the event, and the codes replaced since, for the main phone only."""
+        device, event = self._reception(token)
+        if not device.is_main:
+            raise EntryRefused(entry.NOT_MAIN)
+        controlled = [m.id for m in event.moments if m.entry_control]
+        found = self.entries.all_passes(controlled)
+        for p in found:
+            self._place(event, p)
+        self.entries.list_kept(device.id, self.clock.now(), sum(1 for p in found if not p.cancelled))
+        return found, self.entries.retired_codes(controlled)
+
+    def sync(self, token: str, sent_at: datetime, sent: list[dict]) -> Sync:
+        """Entries of the main phone, in the order of the door. Accepted after another main phone was chosen: the
+        people are in. Never from a phone whose access was taken away."""
+        found = self.session(token)
+        if found is None:
+            raise EntryRefused(entry.NOT_AUTHORIZED)
+        device, event = found
+        entry.check_device(device)
+        if device.list_at is None:
+            raise EntryRefused(entry.NOT_MAIN)
+        answer = Sync()
+        for one in sent:
+            with self.entries.atomic():
+                ticket = self.entries.pass_to_enter(pass_id=one['pass_id'])
+                known = ticket is not None and ticket.event_id == event.id
+                # Already received, by the network or by an earlier sending
+                if known and self.entries.entry_of_attempt(one['attempt']) is None:
+                    count = min(one['count'], ticket.places)
+                    beyond = max(0, count - ticket.left)
+                    self.entries.add_entry(Entry(
+                        event_id=event.id, moment_id=ticket.moment_id, device_id=device.id, count=count,
+                        how=one['how'], at=entry.offline_time(event, one['at'], sent_at, self.clock.now()),
+                        attempt=one['attempt'], pass_id=ticket.id, offline=True))
+                    if beyond:
+                        answer.over.append((ticket, beyond))
+                answer.done.append(one['attempt'])
+        return answer
+
+    def over_full(self, event_id: uuid.UUID) -> list[Pass]:
+        return self.entries.over_full(event_id)
 
     # People
 

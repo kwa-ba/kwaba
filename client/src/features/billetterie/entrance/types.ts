@@ -18,7 +18,8 @@ export interface Counts { entered: number; expected: number }
 export interface Reading {
   result: ReadingResult;
   pass: PassView | null;
-  entry: { id: string; count: number; at: string } | null;
+  /** `offline`: recorded by this phone, not sent yet. */
+  entry: { id: string; count: number; at: string; offline?: true } | null;
   /** Earlier entries of the same ticket. */
   before: { id: string; count: number; at: string; device: string }[];
   counts: Counts;
@@ -36,11 +37,17 @@ export interface EntranceSession {
   /** Private event: names of a list, not tickets sold. */
   invited: boolean;
   role: "reception" | "protocol";
+  /** The only phone that goes on without network (R29). */
+  is_main?: boolean;
+  main?: { label: string; person: string } | null;
   protocol?: { name: string; phone: string };
   moments?: EntranceMoment[];
 }
 
-export interface EntryRefusal { code: "closed" | "not_authorized" | "wrong_code" | "no_reserve" | "wrong_count" | "not_found"; left?: number }
+export interface EntryRefusal { code: "closed" | "not_authorized" | "wrong_code" | "no_reserve" | "wrong_count" | "not_found" | "not_main" | "main_silent"; left?: number; label?: string; person?: string }
+
+/** Entered twice during a cut: people beyond the places. */
+export interface OverFull { holder: string; number: string; count: number }
 
 export interface Ticket {
   number: string; holder: string; label: string; places: number; entered: number; cancelled: boolean;

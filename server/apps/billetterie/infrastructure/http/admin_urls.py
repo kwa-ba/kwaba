@@ -10,7 +10,7 @@ from .admin_views import (
     EventStyleView,
     EventVoiceView,
 )
-from .entrance_admin import EntranceDeviceView, EntranceView
+from .entrance_admin import EntranceDeviceView, EntranceMainView, EntranceView
 from .guest_views import (
     AnswerView,
     GuestFileView,
@@ -37,6 +37,8 @@ urlpatterns = [
     path('events/<uuid:event_id>/card/', EventCardView.as_view(), name='admin-billetterie-event-card'),
     path('events/<uuid:event_id>/voices/<str:language>/', EventVoiceView.as_view(), name='admin-billetterie-event-voice'),
     path('events/<uuid:event_id>/entrance/', EntranceView.as_view(), name='admin-billetterie-entrance'),
+    path('events/<uuid:event_id>/entrance/<uuid:device_id>/main/', EntranceMainView.as_view(),
+         name='admin-billetterie-entrance-main'),
     path('events/<uuid:event_id>/entrance/<uuid:device_id>/', EntranceDeviceView.as_view(),
          name='admin-billetterie-entrance-device'),
     path('events/<uuid:event_id>/guests/', GuestsView.as_view(), name='admin-billetterie-guests'),

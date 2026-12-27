@@ -1,3 +1,4 @@
+import { estErreurApi } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import type { EntryRefusal } from "./types";
 import { entryRefusal } from "./api";
@@ -29,10 +30,13 @@ const REFUSALS: Record<EntryRefusal["code"], string> = {
   no_reserve: "Il ne reste pas assez de places en réserve.",
   wrong_count: "Il ne reste pas autant de places sur ce billet.",
   not_found: "Vérifiez le nom et la raison.",
+  not_main: "Ce téléphone n'est plus le principal.",
+  main_silent: "Le téléphone principal ne répond plus.",
 };
 
 export function problemText(error: unknown): string {
   const refusal = entryRefusal(error);
+  if (estErreurApi(error) && error.response?.status === 429) return "Trop de demandes à la suite. Attendez quelques minutes.";
   if (!refusal) return "Pas de réponse. Vérifiez le réseau, puis réessayez.";
   return refusal.left ? `${REFUSALS[refusal.code]} Reste : ${refusal.left}.` : REFUSALS[refusal.code];
 }

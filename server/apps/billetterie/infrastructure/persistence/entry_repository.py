@@ -3,7 +3,8 @@ from dataclasses import replace
 from collections.abc import Iterable
 
 from django.db import transaction
-from django.db.models import Q, Sum
+from django.db.models import F, Q, Sum
+from django.db.models.functions import Coalesce
 
 from apps.billetterie.application.ports import EntryRepository
 from apps.billetterie.domain import entry
@@ -17,8 +18,9 @@ from .repositories import to_event
 
 PASS_FIELDS = ('event_id', 'moment_id', 'order_id', 'household_id', 'code', 'token', 'number', 'label', 'holder', 'places',
                'cancelled')
-DEVICE_FIELDS = ('event_id', 'token', 'number', 'person', 'label', 'status', 'role')
-ENTRY_FIELDS = ('event_id', 'moment_id', 'device_id', 'attempt', 'count', 'how', 'name', 'reason', 'at', 'undone_at')
+DEVICE_FIELDS = ('event_id', 'token', 'number', 'person', 'label', 'status', 'role', 'is_main', 'seen_at', 'list_at',
+                 'list_count')
+ENTRY_FIELDS = ('event_id', 'moment_id', 'device_id', 'attempt', 'count', 'how', 'name', 'reason', 'at', 'undone_at', 'offline')
 SEARCH_MAX = 20
 
 
@@ -26,11 +28,17 @@ def _people(entries) -> int:
     return entries.filter(undone_at=None).aggregate(n=Sum('count'))['n'] or 0
 
 
+def _with_people(passes):
+    """People in, counted in one query for a whole list."""
+    return passes.annotate(people=Coalesce(Sum('entries__count', filter=Q(entries__undone_at=None)), 0))
+
+
 def to_pass(model: PassModel) -> Pass:
     home = model.household
     seen = {'table': home.table.number if home.table else None, 'escort': home.no_smartphone, 'honour': home.honour,
             'title': home.title, 'phone_end': (home.phone or home.helper_phone)[-entry.PHONE_END:]} if home else {}
-    return Pass(id=model.pk, entered=_people(model.entries), **seen, **{name: getattr(model, name) for name in PASS_FIELDS})
+    entered = model.people if hasattr(model, 'people') else _people(model.entries)
+    return Pass(id=model.pk, entered=entered, **seen, **{name: getattr(model, name) for name in PASS_FIELDS})
 
 
 def _to_device(model: EntryDeviceModel) -> Device:
@@ -99,6 +107,29 @@ class DjangoEntryRepository(EntryRepository):
         values = {'status': status, **({'role': role} if role else {})}
         return bool(EntryDeviceModel.objects.filter(event_id=event_id, pk=device_id).update(**values))
 
+    def set_main(self, event_id: uuid.UUID, device_id: uuid.UUID | None) -> None:
+        devices = EntryDeviceModel.objects.filter(event_id=event_id)
+        devices.filter(is_main=True).exclude(pk=device_id).update(is_main=False)
+        if device_id:
+            devices.filter(pk=device_id).update(is_main=True)
+
+    def touch(self, device_id: uuid.UUID, at) -> None:
+        EntryDeviceModel.objects.filter(pk=device_id).update(seen_at=at)
+
+    def list_kept(self, device_id: uuid.UUID, at, count: int) -> None:
+        EntryDeviceModel.objects.filter(pk=device_id).update(seen_at=at, list_at=at, list_count=count)
+
+    def all_passes(self, moment_ids: list[uuid.UUID]) -> list[Pass]:
+        found = PassModel.objects.filter(moment_id__in=moment_ids).select_related('household__table')
+        return [to_pass(m) for m in _with_people(found).order_by('holder', 'number')]
+
+    def retired_codes(self, moment_ids: list[uuid.UUID]) -> list[tuple[str, uuid.UUID]]:
+        return list(RetiredCodeModel.objects.filter(ticket__moment_id__in=moment_ids).values_list('code', 'ticket_id'))
+
+    def over_full(self, event_id: uuid.UUID) -> list[Pass]:
+        found = PassModel.objects.filter(event_id=event_id).select_related('household__table')
+        return [to_pass(m) for m in _with_people(found).filter(people__gt=F('places')).order_by('holder')]
+
     def entry_of_attempt(self, attempt: uuid.UUID) -> Entry | None:
         model = EntryModel.objects.filter(attempt=attempt).first()
         return _to_entry(model) if model else None
@@ -125,5 +156,6 @@ class DjangoEntryRepository(EntryRepository):
 
     def counts(self, moment_id: uuid.UUID) -> tuple[int, int]:
         entered = _people(EntryModel.objects.filter(moment_id=moment_id))
-        places = PassModel.objects.filter(moment_id=moment_id, cancelled=False).aggregate(n=Sum('places'))['n'] or 0
-        return entered, max(0, places - (entered - self.exceptions(moment_id)))
+        # Ticket by ticket: people beyond the places of one, after a cut, do not take the place of another
+        waiting = _with_people(PassModel.objects.filter(moment_id=moment_id, cancelled=False)).filter(people__lt=F('places'))
+        return entered, sum(places - people for places, people in waiting.values_list('places', 'people'))

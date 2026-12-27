@@ -120,6 +120,27 @@ class EntryRepository(ABC):
     def set_device_status(self, event_id: uuid.UUID, device_id: uuid.UUID, status: str, role: str | None = None) -> bool: ...
 
     @abstractmethod
+    def set_main(self, event_id: uuid.UUID, device_id: uuid.UUID | None) -> None:
+        """One main phone by event, or none."""
+
+    @abstractmethod
+    def touch(self, device_id: uuid.UUID, at: datetime) -> None: ...
+
+    @abstractmethod
+    def list_kept(self, device_id: uuid.UUID, at: datetime, count: int) -> None: ...
+
+    @abstractmethod
+    def all_passes(self, moment_ids: list[uuid.UUID]) -> list[Pass]: ...
+
+    @abstractmethod
+    def retired_codes(self, moment_ids: list[uuid.UUID]) -> list[tuple[str, uuid.UUID]]:
+        """Replaced codes, with their pass."""
+
+    @abstractmethod
+    def over_full(self, event_id: uuid.UUID) -> list[Pass]:
+        """More people in than places: only possible without network."""
+
+    @abstractmethod
     def by_hand(self, event_id: uuid.UUID, limit: int) -> list[dict]:
         """Entries by name and by exception, the latest first."""
 

@@ -1,21 +1,23 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { Check } from "lucide-react";
-import { letIn, readCode } from "./api";
 import { codeFrom, SAME_CODE_MS } from "./code";
 import CallProtocol from "./CallProtocol";
 import ExceptionForm from "./ExceptionForm";
+import { AloneNotice, MainPhone } from "./MainPhone";
 import { currentMoment } from "./moments";
 import NameSearch from "./NameSearch";
+import type { Request } from "./offline";
+import Paused from "./Paused";
 import ReadingResult from "./ReadingResult";
 import type { EntranceMoment, EntranceSession, PassView, Reading } from "./types";
 import { type CameraState, useScanner } from "./useScanner";
 import { field, primary, Problem, problemText, Screen, secondary } from "./ui";
+import type { Post } from "./usePost";
 
 type Mode = "scan" | "name" | "exception";
-type Request = { kind: "code"; code: string; attempt: string } | { kind: "enter"; pass: PassView; count: number; how: "code" | "name"; attempt: string };
 
 const CAMERA: Partial<Record<CameraState, string>> = {
   starting: "Ouverture de la caméra…",
@@ -23,8 +25,8 @@ const CAMERA: Partial<Record<CameraState, string>> = {
   missing: "Aucune caméra disponible. Cherchez par nom.",
 };
 
-export default function Reception({ token, session, moments }: { token: string; session: EntranceSession; moments: EntranceMoment[] }) {
-  const queryClient = useQueryClient();
+export default function Reception({ post, session, moments }: { post: Post; session: EntranceSession; moments: EntranceMoment[] }) {
+  const { token } = post;
   const [momentId, setMomentId] = useState(() => currentMoment(moments).id);
   const [mode, setMode] = useState<Mode>("scan");
   const [reading, setReading] = useState<Reading | null>(null);
@@ -35,12 +37,11 @@ export default function Reception({ token, session, moments }: { token: string; 
   const counts = reading?.counts ?? moment;
 
   const send = useMutation({
-    mutationFn: (request: Request) => (request.kind === "code" ? readCode(token, moment.id, request.code, request.attempt)
-      : letIn(token, { moment_id: moment.id, pass_id: request.pass.id, count: request.count, how: request.how, attempt: request.attempt })),
+    // Tried even when the browser says there is no network: the main phone has its list
+    networkMode: "always", mutationFn: (request: Request) => post.send(moment.id, request),
     onSuccess: (answer) => {
       setReading(answer);
       navigator.vibrate?.(answer.result === "entered" || answer.result === "choose" ? 80 : [120, 80, 120]);
-      queryClient.invalidateQueries({ queryKey: ["entree", token], exact: true });
     },
   });
 
@@ -61,22 +62,25 @@ export default function Reception({ token, session, moments }: { token: string; 
   const undone = () => {
     next();
     setUndoneOnce(true);
-    queryClient.invalidateQueries({ queryKey: ["entree", token], exact: true });
+    post.retry();
   };
   const choose = (found: PassView) => {
     if (found.places === 1 || found.left === 0) send.mutate({ kind: "enter", pass: found, count: 1, how: "name", attempt: crypto.randomUUID() });
     else setReading({ result: "choose", pass: found, entry: null, before: [], counts: moment });
   };
   const answered = !!reading || send.isError || !!exception;
+  const paused = post.offline && !post.alone;
 
   return (
     <Screen title={session.event} subtitle={`${session.label}, ${session.person}`}>
-      {moments.length > 1 && (
+      <AloneNotice post={post} />
+      {paused && <Paused session={session} onRetry={post.retry} />}
+      {moments.length > 1 && !paused && (
         <select aria-label="Moment" value={moment.id} onChange={(e) => { setMomentId(e.target.value); next(); }} className={field}>
           {moments.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
         </select>
       )}
-      {mode === "scan" && <Camera active={!answered && !send.isPending} hidden={answered} onCode={onCode} />}
+      {mode === "scan" && <Camera active={!answered && !send.isPending && !paused} hidden={answered || paused} onCode={onCode} />}
       {reading?.result === "honour" && <CallProtocol protocol={session.protocol} />}
       {reading && reading.result !== "honour" && <ReadingResult key={`${reading.pass?.id}-${reading.result}`} token={token} invited={session.invited} reading={reading} sending={send.isPending} onUndone={undone}
         onEnter={(count) => reading.pass && send.mutate({ kind: "enter", pass: reading.pass, count, how: mode === "name" ? "name" : "code", attempt: crypto.randomUUID() })} />}
@@ -89,10 +93,10 @@ export default function Reception({ token, session, moments }: { token: string; 
           <button type="button" onClick={() => send.variables && send.mutate(send.variables)} className={secondary}>Réessayer</button>
         </>
       )}
-      {!answered && mode === "name" && <NameSearch token={token} momentId={moment.id} invited={session.invited} onChoose={choose} onHonour={() => setReading({ result: "honour", pass: null, entry: null, before: [], counts: moment })} />}
-      {!answered && mode === "exception" && <ExceptionForm token={token} momentId={moment.id} onDone={(name) => { setException(name); queryClient.invalidateQueries({ queryKey: ["entree", token], exact: true }); }} />}
+      {!answered && !paused && mode === "name" && <NameSearch post={post} momentId={moment.id} invited={session.invited} onChoose={choose} onHonour={() => setReading({ result: "honour", pass: null, entry: null, before: [], counts: moment })} />}
+      {!answered && !paused && mode === "exception" && (post.alone ? <Problem>Une exception demande le réseau. Notez-la sur la liste papier avec le responsable.</Problem> : <ExceptionForm token={token} momentId={moment.id} onDone={(name) => { setException(name); post.retry(); }} />)}
 
-      {answered ? <button type="button" onClick={next} className={reading?.result === "choose" ? secondary : primary}>{reading?.result === "choose" ? "Annuler" : "Suivant"}</button> : (
+      {answered ? <button type="button" onClick={next} className={reading?.result === "choose" ? secondary : primary}>{reading?.result === "choose" ? "Annuler" : "Suivant"}</button> : !paused && (
         <div className="space-y-2.5">
           {mode === "scan" ? <button type="button" onClick={() => setMode("name")} className={secondary}>Chercher un nom</button> : <button type="button" onClick={next} className={secondary}>Revenir au scan</button>}
           {mode !== "exception" && <button type="button" onClick={() => setMode("exception")} className="w-full min-h-[48px] font-semibold text-dark underline underline-offset-4">Faire une exception</button>}
@@ -102,6 +106,7 @@ export default function Reception({ token, session, moments }: { token: string; 
         <div className="rounded-2xl bg-surface border border-gray-200 p-3"><dt className="text-muted">Entrés</dt><dd className="font-heading font-bold text-3xl text-brand tabular-nums">{counts.entered}</dd></div>
         <div className="rounded-2xl bg-surface border border-gray-200 p-3"><dt className="text-muted">Attendus</dt><dd className="font-heading font-bold text-3xl text-brand tabular-nums">{counts.expected}</dd></div>
       </dl>
+      {!answered && mode === "scan" && <MainPhone session={session} post={post} />}
     </Screen>
   );
 }
