@@ -81,8 +81,9 @@ def apple_pass(ticket: Pass, event: Event, moment: Moment) -> bytes:
     files = {path.name: path.read_bytes() for path in sorted(IMAGES.glob('*.png'))}
     files['pass.json'] = json.dumps(_apple_content(ticket, event, moment), ensure_ascii=False).encode()
     # SHA-1 is imposed by the format; the signature covers this list
-    files['manifest.json'] = json.dumps({name: hashlib.sha1(content, usedforsecurity=False).hexdigest()
-                                         for name, content in files.items()}).encode()
+    digests = {name: hashlib.sha1(content, usedforsecurity=False).hexdigest()  # nosemgrep
+               for name, content in files.items()}
+    files['manifest.json'] = json.dumps(digests).encode()
     files['signature'] = (
         PKCS7SignatureBuilder().set_data(files['manifest.json'])
         .add_signer(x509.load_pem_x509_certificate(_file('APPLE_CERTIFICATE')),
