@@ -21,10 +21,9 @@ Nous retenons l'option 3.
 - **Invités** : la carte affiche le changement. L'équipe a la liste des foyers à prévenir, avec un message WhatsApp prêt ; un foyer qui ouvre sa carte est noté prévenu. Une nouvelle date garde ou rouvre la date limite de réponse.
 - **Voix enregistrées** : celles d'avant le changement ne sont plus jouées, car elles disent l'ancienne date. L'équipe voit lesquelles refaire.
 - **Acheteurs** : e-mail en français ou en anglais, envoyé par la tâche de fond. Après dix échecs ou une adresse refusée, la commande passe dans la liste des personnes à appeler.
-- **Remboursement** : si le **jour** change, l'acheteur d'un billet payant a 30 jours pour rendre ses billets. Une nouvelle heure ou un nouveau lieu, le même jour, n'ouvre pas ce droit.
+- **Remboursement** : si le **jour** change, l'acheteur d'un billet payant a 30 jours pour rendre ses billets. Une nouvelle heure ou un nouveau lieu, le même jour, n'ouvre pas ce droit (confirmé par Fadel le 27 décembre 2026).
 - **Annulation** : les mêmes personnes sont prévenues par les mêmes moyens.
 
 # Conséquences
 - Une demande de remboursement est enregistrée, pas payée : le paiement n'est pas branché.
 - Aucun WhatsApp ni SMS ne part tout seul : l'équipe envoie chaque message aux invités.
-- Le droit au remboursement pour un changement de lieu seul reste à confirmer avec la DAF.
