@@ -362,7 +362,7 @@ def _transfert(t: TransfertModel) -> dict:
                         'prix_vehicule': t.prix_vehicule, 'jours_mission': t.jours_mission, 'nuitees': t.nuitees}
         if c else None, 'transfrontalier': services.transfrontalier(t),
         # Route and board and lodging abroad (F-04, F-08)
-        'zone': t.zone, 'logement_repas': t.logement_repas, 'logement_fixe': t.logement_fixe, 'nuitees': t.nuitees,
+        'night_bonus': t.night_bonus, 'zone': t.zone, 'logement_repas': t.logement_repas, 'logement_fixe': t.logement_fixe, 'nuitees': t.nuitees,
         # End of the mission (F-12)
         'termine_le': t.termine_le, 'cloture': t.cloture, 'cloture_libelle': t.get_cloture_display() if t.cloture else '',
         'fin_a_confirmer': t.fin_a_confirmer, 'fin_litige': t.fin_litige, 'fin_confirmee_le': t.fin_confirmee_le,

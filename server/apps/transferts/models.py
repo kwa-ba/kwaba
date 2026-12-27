@@ -189,6 +189,8 @@ class TransfertModel(models.Model):
     prix = models.PositiveIntegerField()
     commission = models.PositiveIntegerField()
     majoration_nuit = models.BooleanField(default=False)
+    # Included in `prix`, frozen at the booking and paid in full to the driver (ADR-083, returns from an event only)
+    night_bonus = models.PositiveIntegerField(default=0, db_default=0, help_text='Prime de nuit du chauffeur, en FCFA')
     moyen = models.CharField(max_length=20, choices=MOYENS, default='mobile_money')
 
     statut = models.CharField(max_length=20, choices=STATUTS, default='en_attente_paiement')
@@ -241,6 +243,10 @@ class TransfertModel(models.Model):
                 condition=(models.Q(trip_type=TripType.AIRPORT_ARRIVAL, pickup_address='')
                            | models.Q(trip_type=TripType.EVENT_RETURN, numero_vol='') & ~models.Q(pickup_address='')),
                 name='transfer_pickup_matches_trip_type'),
+            models.CheckConstraint(
+                condition=models.Q(night_bonus=0) | models.Q(trip_type=TripType.EVENT_RETURN,
+                                                             night_bonus__lte=models.F('prix')),
+                name='transfer_night_bonus_on_returns_only'),
         ]
 
     def __str__(self):

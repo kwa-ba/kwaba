@@ -38,6 +38,8 @@ Voyageur ──paie 10 000 FCFA──▶ Kwa-Ba
 | `event_return` | `pickup_address` | heure de départ | aucun |
 
 Un retour d'événement garde un aéroport de rattachement : il donne la grille de prix, le fuseau, le pays et les chauffeurs. Une contrainte en base refuse un lieu ou un vol qui ne correspond pas au type. `trips.py` choisit les mots affichés selon le type.
+**Prime de nuit** (`night.py`) : un retour qui part entre 22 h et 6 h, heure locale, coûte 2 000 FCFA de plus, versés en entier au chauffeur. Kwa-Ba et le propriétaire du véhicule reçoivent la même part que de jour. Le montant est figé sur la course (`night_bonus`, compris dans `prix`). Réglages, dans Finance → Paramètres : `transfert_nuit_prime`, `transfert_nuit_debut_heure`, `transfert_nuit_fin_heure`.
+
 **On ne peut pas encore réserver un retour** : ni route, ni emails, ni bon.
 
 ## Règles (`tarifs.py`)
@@ -45,7 +47,7 @@ Un retour d'événement garde un aéroport de rattachement : il donne la grille 
 | Règle | Valeur |
 |---|---|
 | Véhicules | Berline (3 passagers, 3 bagages), SUV confort (4, 4), Minibus (7, 8) |
-| Majoration de nuit | aucune depuis le 23 octobre 2026 |
+| Majoration de nuit | aucune depuis le 23 octobre 2026 pour une arrivée ; prime de nuit pour un retour d'événement |
 | Commission Kwa-Ba | 15 % du prix de la course (Back-office → Tarifs) |
 | Délai minimum de réservation | 6 h avant l'atterrissage |
 | Annulation gratuite | jusqu'à 24 h avant l'arrivée ; ensuite rien n'est remboursé (le chauffeur reste payé) |

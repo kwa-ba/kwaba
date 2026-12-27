@@ -3,7 +3,7 @@
 The ranges are those of the mobility referential offered in transfer (T-H1: one word for a range, transfer and rental
 alike); base prices per airport and per range are in TarifTransfertModel. This module applies the shared rules.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from math import ceil
 from datetime import timedelta
 from decimal import ROUND_HALF_UP, Decimal
@@ -78,7 +78,7 @@ PART_JOUR, PART_JOUR_EXCELLENCE, PRIME_HORS_PAYS = 6000, 6500, 2000  # chauffeur
 MARGE_PROPRIO = Decimal('20')  # transfert_marge_proprio, in % (decision 5 of 26 November 2026)
 
 
-def _parametre(cle: str, defaut):
+def parametre(cle: str, defaut):
     from apps.finance import api as finance  # local import: finance is read at the call only
 
     try:
@@ -92,7 +92,7 @@ def _arrondi(montant) -> int:
 
 
 def marge_proprio() -> Decimal:
-    return _parametre('transfert_marge_proprio', MARGE_PROPRIO)
+    return parametre('transfert_marge_proprio', MARGE_PROPRIO)
 
 
 def fourchette(bareme: int) -> tuple[int, int]:
@@ -131,7 +131,7 @@ def part_chauffeur_zone(zone: str) -> int | None:
     if z is None:
         return None
     if zone == GREATER_LOME:
-        return _parametre('transfert_part_chauffeur', PART_CHAUFFEUR_GRAND_LOME)
+        return parametre('transfert_part_chauffeur', PART_CHAUFFEUR_GRAND_LOME)
     return z.part_chauffeur
 
 
@@ -151,7 +151,7 @@ def prix_minimum(aeroport, zone: str) -> int:
     """Smallest reference price of a route (F-07 safeguard): it covers Kwa-Ba's commission plus the driver's part (one
     day at the day rate plus the allowance abroad, R7), so the owner's part is never negative."""
     if (aeroport.pays or 'TG').upper() != 'TG':
-        part = _parametre('chauffeur_part_jour', PART_JOUR) + _parametre('chauffeur_prime_hors_pays', PRIME_HORS_PAYS)
+        part = parametre('chauffeur_part_jour', PART_JOUR) + parametre('chauffeur_prime_hors_pays', PRIME_HORS_PAYS)
     else:
         part = part_chauffeur_zone(zone) or 0
     return int(ceil(Decimal(part) / (1 - commission_chauffeur())))
@@ -167,20 +167,25 @@ def part_chauffeur(*, transfrontalier: bool, excellence: bool, jours: int = 1, n
         if part is None:
             raise RepartitionImpossible("La part du chauffeur n'est pas fixée pour cette zone (Mobilité → Lieux).")
         return part
-    jour = (_parametre('chauffeur_part_excellence', PART_JOUR_EXCELLENCE) if excellence
-            else _parametre('chauffeur_part_jour', PART_JOUR))
-    prime = _parametre('chauffeur_prime_hors_pays', PRIME_HORS_PAYS)
+    jour = (parametre('chauffeur_part_excellence', PART_JOUR_EXCELLENCE) if excellence
+            else parametre('chauffeur_part_jour', PART_JOUR))
+    prime = parametre('chauffeur_prime_hors_pays', PRIME_HORS_PAYS)
     return (jour + prime) * max(1, jours) + max(0, int(logement_repas))
 
 
 def repartir(prix_paye: int, *, prix_vehicule: int | None = None, vehicule_lie: bool, transfrontalier: bool = False,
              excellence: bool = False, jours: int = 1, nuitees: int = 0, zone: str = GREATER_LOME,
-             logement_repas: int = 0) -> Repartition:
+             logement_repas: int = 0, night_bonus: int = 0) -> Repartition:
     """Kwa-Ba keeps its rate of the price of the ride (R6: 15 %, never on the board and lodging); the partners share
     the rest (T-H14). With a vehicle record, the driver gets their part and the owner the rest of 85 % of their own
     price (T-H25: the fare by default) — when the owner drove, the two lines are theirs and make 85 %. Without a
-    vehicle record (drivers registered before), the driver gets the whole 85 %. The board and lodging go to the driver
-    in full. Refused when the partners' parts exceed the price paid."""
+    vehicle record (drivers registered before), the driver gets the whole 85 %. The board and lodging and the night
+    bonus go to the driver in full. Refused when the partners' parts exceed the price paid."""
+    if night_bonus:
+        r = repartir(prix_paye - night_bonus, prix_vehicule=prix_vehicule, vehicule_lie=vehicule_lie,
+                     transfrontalier=transfrontalier, excellence=excellence, jours=jours, nuitees=nuitees, zone=zone,
+                     logement_repas=logement_repas)
+        return replace(r, part_chauffeur=r.part_chauffeur + night_bonus)
     logement_repas = max(0, int(logement_repas))
     trajet = prix_paye - logement_repas
     base = calculer(trajet)
