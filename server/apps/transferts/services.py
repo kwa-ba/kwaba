@@ -173,7 +173,7 @@ def transfrontalier(transfert: TransfertModel) -> bool:
     return bool(pays) and pays.upper() != PAYS_KWABA
 
 
-def prix_vehicule(vehicule_id, aeroport, zone: str = tarifs.GREATER_LOME) -> int | None:
+def prix_vehicule(vehicule_id, aeroport, zone: str) -> int | None:
     """The owner's price of this vehicle for this route (T-H25, F-06), or None: the fare of the booked range."""
     if not vehicule_id:
         return None
@@ -214,7 +214,7 @@ def assigner_chauffeur(transfert: TransfertModel, chauffeur: ChauffeurModel, *, 
         transfert.chauffeur, transfert.statut = chauffeur, 'chauffeur_assigne'
         transfert.vehicule_id = chauffeur.vehicule_id
         transfert.proprietaire_id = vehicule['proprietaire_id'] if vehicule else None
-        transfert.prix_vehicule = prix_vehicule(chauffeur.vehicule_id, transfert.aeroport)
+        transfert.prix_vehicule = prix_vehicule(chauffeur.vehicule_id, transfert.aeroport, transfert.zone)
         transfert.commission, transfert.part_chauffeur = r.commission, r.part_chauffeur
         transfert.part_proprietaire, transfert.jours_mission, transfert.nuitees = r.part_proprietaire, jours, nuitees
         if changement:
