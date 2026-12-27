@@ -135,7 +135,7 @@ def test_versement_signale_en_echec_par_fedapay_puis_webhook(faux, make_user, ma
     hote = make_user(role='hote')
     resa = _reservation_payee(_client(make_user()), make_hebergement(host=hote))
     v = VersementModel.objects.get(reservation_id=resa.id)
-    VersementModel.objects.filter(pk=v.pk).update(statut='en_cours', payout_id='P7', tentatives=1)
+    VersementModel.objects.filter(pk=v.pk).update(statut='en_cours', payout_id='P7', provider='fedapay', tentatives=1)
     faux.payout_statut = 'failed'
     handle_event({'name': 'payout.failed', 'entity': {'id': 'P7'}})
     v.refresh_from_db()

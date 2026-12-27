@@ -32,6 +32,8 @@ La logique ne nomme aucun prestataire : import-linter interdit à `application/`
 4. L'enregistrer dans `apps.py`. Un moyen de paiement n'a qu'un prestataire, et un seul prestataire porte `default_payouts`.
 5. Lui donner son compte d'argent au grand livre (`grand_livre.COMPTES`) et son rapprochement : celui de FedaPay lui est propre.
 
+Chaque versement et chaque remboursement garde le nom du prestataire qui l'a envoyé (`provider`). Il est relu chez lui, même si `default_payouts` a changé entre-temps ; un versement refusé repart par le prestataire par défaut du moment. Vide : rien n'est parti, ou l'équipe a remboursé à la main.
+
 Les tests utilisent un faux prestataire, `server/tests/fake_provider.py`.
 
 ## Principe
