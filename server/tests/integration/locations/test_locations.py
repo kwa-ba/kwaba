@@ -18,6 +18,7 @@ from apps.locations.models import (
 )
 from apps.paiements import fedapay
 from apps.paiements import services as paiements
+from apps.paiements.application import refunds
 from apps.paiements.models import PaiementModel, RemboursementModel
 from apps.transferts.api import fiche_chauffeur
 from apps.transferts.models import ChauffeurModel
@@ -384,7 +385,7 @@ def test_free_cancellation_then_refund_to_the_given_number(client_for, make_user
     assert VersementChauffeurLocationModel.objects.get(location=loc).statut == 'annule'
     url = f'{LOCATIONS}{loc.id}/compte-remboursement/'
     assert client.put(url, {'pays': 'TG', 'operateur': 'moov_tg', 'numero': '96000001'}, format='json').status_code == 200
-    paiements.envoyer_remboursements()
+    refunds.envoyer_remboursements()
     assert faux.payouts[-1]['client']['phone_number'] == {'number': '96000001', 'country': 'tg'}
 
 

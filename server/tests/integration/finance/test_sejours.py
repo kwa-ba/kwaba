@@ -10,7 +10,7 @@ from django.utils import timezone
 from apps.finance import api as finance
 from apps.finance.models import MouvementModel
 from apps.paiements import api as paiements_api, fedapay, services, tarifs
-from apps.paiements.application import payout_sending
+from apps.paiements.application import payout_sending, refunds
 from apps.paiements.models import (ConditionsHoteModel, PaiementModel, ProfilVersementModel, ReglagesTarifsModel,
                                    RemboursementModel, VersementModel)
 from apps.reservations import api as reservations_api
@@ -177,9 +177,9 @@ def test_a_free_cancellation_gives_everything_back_and_leaves_no_revenue(sejour)
     remboursement = RemboursementModel.objects.get(reservation_id=r.id)
     assert remboursement.statut == 'a_envoyer'
 
-    services.envoyer_remboursements()
+    refunds.envoyer_remboursements()
     sejour.faux.statut_payout = 'sent'
-    services.synchroniser_remboursement(RemboursementModel.objects.get(pk=remboursement.pk))
+    refunds.synchroniser_remboursement(RemboursementModel.objects.get(pk=remboursement.pk))
 
     assert lignes(r)[('T05', 'sortie')] == paiement.montant
     assert finance.soldes_comptes_argent() == {'FEDAPAY': 0}

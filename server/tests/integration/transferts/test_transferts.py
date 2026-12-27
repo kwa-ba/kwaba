@@ -8,6 +8,7 @@ from django.utils import timezone
 
 from apps.paiements import fedapay
 from apps.paiements import services as paiements
+from apps.paiements.application import refunds
 from apps.paiements.models import PaiementModel, RemboursementModel
 from apps.transferts import services
 from apps.transferts.models import AeroportModel, ChauffeurModel, TransfertModel, VersementChauffeurModel
@@ -185,7 +186,7 @@ def test_annulation_gratuite_plus_de_24h(client_for, make_user, faux, chauffeur)
 
     url = f'{TRANSFERTS}{t.id}/compte-remboursement/'
     assert client.put(url, {'pays': 'TG', 'operateur': 'moov_tg', 'numero': '96000001'}, format='json').status_code == 200
-    paiements.envoyer_remboursements()
+    refunds.envoyer_remboursements()
     assert faux.payouts[-1]['client']['phone_number'] == {'number': '96000001', 'country': 'tg'}
 
 

@@ -9,7 +9,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.paiements import fedapay, paypal, services
-from apps.paiements.application import payment_methods, payout_sending
+from apps.paiements.application import payment_methods, payout_sending, refunds
 from apps.paiements.models import PaiementModel, ProfilVersementModel, RemboursementModel, VersementModel
 from apps.reservations.models import ReservationModel
 from apps.reservations import paiement as reservations_paiement
@@ -146,7 +146,7 @@ def test_remboursement_paypal_en_attente_puis_confirme(faux, make_user, make_heb
     resa = _reservation_payee(voyageur, make_hebergement(), moyen='paypal')
     assert resa.status == 'confirmed'
     voyageur.delete(f'/api/v1/reservations/{resa.id}/')
-    services.envoyer_remboursements()
+    refunds.envoyer_remboursements()
     rb = RemboursementModel.objects.get(reservation_id=resa.id)
     assert (rb.statut, rb.payout_id) == ('en_cours', 'REF9')
     faux.remboursement = 'COMPLETED'
@@ -163,12 +163,12 @@ def test_remboursement_paypal_refuse_et_sans_capture(faux, make_user, make_heber
     rb = RemboursementModel.objects.get(reservation_id=resa.id)
     RemboursementModel.objects.filter(pk=rb.pk).update(statut='en_cours', payout_id='REF9')
     faux.remboursement = 'FAILED'
-    services.synchroniser_remboursement(RemboursementModel.objects.get(pk=rb.pk))
+    refunds.synchroniser_remboursement(RemboursementModel.objects.get(pk=rb.pk))
     assert RemboursementModel.objects.get(pk=rb.pk).statut == 'a_traiter'
 
     PaiementModel.objects.filter(pk=rb.paiement_id).update(capture_id='')
     RemboursementModel.objects.filter(pk=rb.pk).update(statut='a_envoyer')
-    services.envoyer_remboursements()
+    refunds.envoyer_remboursements()
     assert RemboursementModel.objects.get(pk=rb.pk).statut == 'a_traiter'
 
 
@@ -177,7 +177,7 @@ def test_remboursement_mobile_money_suivi_par_fedapay(faux, make_user, make_hebe
     resa = _reservation_payee(voyageur, make_hebergement())
     assert PaiementModel.objects.get(reservation_id=resa.id).telephone == '90000009'
     voyageur.delete(f'/api/v1/reservations/{resa.id}/')
-    services.envoyer_remboursements()
+    refunds.envoyer_remboursements()
     rb = RemboursementModel.objects.get(reservation_id=resa.id)
     assert rb.statut == 'en_cours'
     faux.payout_statut = 'failed'

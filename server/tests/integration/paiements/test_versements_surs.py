@@ -11,7 +11,7 @@ from django.contrib.auth import get_user_model
 from django.utils import timezone
 
 from apps.paiements import fedapay, payout_changes, services
-from apps.paiements.application import payout_sending
+from apps.paiements.application import payout_sending, refunds
 from apps.paiements.models import (
     PaiementModel, PayoutAccountChangeModel, ProfilVersementModel, RemboursementModel, VersementModel,
 )
@@ -137,9 +137,9 @@ def test_remboursement_reponse_perdue_ne_rembourse_pas_deux_fois(fedapay_etat, m
     remboursement = RemboursementModel.objects.create(reservation_id=resa.id, paiement=paiement, montant=63600,
                                                       motif='Annulation', pays='TG', operateur='togocel', numero='90000009')
     fedapay_etat.lancement_perdu = 1
-    services.envoyer_remboursements()
+    refunds.envoyer_remboursements()
     _attendre(remboursement)
-    services.envoyer_remboursements()
+    refunds.envoyer_remboursements()
 
     assert fedapay_etat.lances() == ['P1']
     remboursement.refresh_from_db()

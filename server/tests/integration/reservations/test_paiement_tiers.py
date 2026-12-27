@@ -9,7 +9,8 @@ from django.contrib.auth import get_user_model
 from django.core import mail
 from django.utils import timezone
 
-from apps.paiements import fedapay, notifications, services
+from apps.paiements import fedapay, notifications
+from apps.paiements.application import refunds
 from apps.paiements.models import PaiementModel, RemboursementModel
 from apps.reservations import paiement as reservations_paiement
 from apps.reservations.models import DemandePaiementModel, ReservationModel
@@ -120,7 +121,7 @@ def test_le_remboursement_revient_au_payeur(client_for, sejour, faux):
 
     remboursement = RemboursementModel.objects.get()
     assert remboursement.payeur.pk == sejour['payeur'].pk
-    services.envoyer_remboursements()
+    refunds.envoyer_remboursements()
     assert faux.payouts[0]['client']['phone_number']['number'] == '90000009'  # the number charged
     assert faux.payouts[0]['client']['email'] == sejour['payeur'].email
 

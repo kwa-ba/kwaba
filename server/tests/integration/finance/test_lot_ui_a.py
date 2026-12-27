@@ -99,7 +99,7 @@ def test_the_back_office_lists_and_settles_invoices_left_without_credit_note(sej
     # As before credit notes existed (F-2026-00006): a refund without its credit note
     paiement = PaiementModel.objects.get(reservation_id=r.id, statut='reussi')
     with transaction.atomic():
-        # Written as the old code did: without going through services.rembourser, hence without credit note
+        # Written as the old code did: without going through refunds.rembourser, hence without credit note
         RemboursementModel.objects.create(reservation_id=r.id, paiement=paiement, montant=facture.total_ttc,
                                           motif='Annulation ancienne', statut='envoye')
     admin = client_for(make_user(role='admin', admin_sections=['documents']))

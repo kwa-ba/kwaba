@@ -13,7 +13,7 @@ from django.db import connection
 from django.utils import timezone
 
 from apps.paiements import fedapay, registre, services, versements
-from apps.paiements.application import payout_sending
+from apps.paiements.application import payout_sending, refunds
 from apps.paiements.models import (
     PaiementModel, ProfilVersementModel, RecuperationModel, RemboursementModel, VersementModel,
 )
@@ -237,7 +237,7 @@ def test_two_workers_send_a_refund_once(provider, due_refund, monkeypatch):
     wait, reserve = _meeting_point(), payout_sending.reserver
     monkeypatch.setattr(payout_sending, 'reserver', lambda *args: (wait(), reserve(*args))[1])
 
-    _run_together(services.envoyer_remboursements, services.envoyer_remboursements)
+    _run_together(refunds.envoyer_remboursements, refunds.envoyer_remboursements)
 
     assert provider.started == [('P1', 63_600)]
 
@@ -248,7 +248,7 @@ def test_a_late_answer_never_erases_the_next_refund(provider, due_refund):
     provider.payout_status = 'failed'
     provider.on_read = lambda: RemboursementModel.objects.filter(pk=due_refund.pk).update(payout_id='P9', tentatives=2)
 
-    services.synchroniser_remboursement(late)
+    refunds.synchroniser_remboursement(late)
 
     due_refund.refresh_from_db()
     assert (due_refund.statut, due_refund.payout_id) == ('en_cours', 'P9')
