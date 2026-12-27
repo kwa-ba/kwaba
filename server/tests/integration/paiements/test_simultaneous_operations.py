@@ -13,6 +13,7 @@ from django.db import connection
 from django.utils import timezone
 
 from apps.paiements import fedapay, registre, services, versements
+from apps.paiements.application import payout_sending
 from apps.paiements.models import (
     PaiementModel, ProfilVersementModel, RecuperationModel, RemboursementModel, VersementModel,
 )
@@ -129,8 +130,8 @@ def test_two_confirmations_of_one_payment_are_handled_once(provider, monkeypatch
 # --- Payouts --------------------------------------------------------------------------------------------------------
 
 def test_two_workers_send_a_due_payout_once(provider, host_payout, monkeypatch):
-    wait, reserve = _meeting_point(), services._reserver
-    monkeypatch.setattr(services, '_reserver', lambda *args: (wait(), reserve(*args))[1])
+    wait, reserve = _meeting_point(), payout_sending.reserver
+    monkeypatch.setattr(payout_sending, 'reserver', lambda *args: (wait(), reserve(*args))[1])
 
     _run_together(services.envoyer_versements_dus, services.envoyer_versements_dus)
 
@@ -203,7 +204,7 @@ def test_a_failed_payout_of_a_cancelled_stay_is_reduced_even_when_read_twice(pro
     provider.payout_status = 'failed'
     provider.on_read = _meeting_point()
 
-    _run_together(*[lambda: services.synchroniser_payout(VersementModel.objects.get(pk=host_payout.pk))] * 2)
+    _run_together(*[lambda: payout_sending.synchroniser_payout(VersementModel.objects.get(pk=host_payout.pk))] * 2)
 
     host_payout.refresh_from_db()
     assert (host_payout.statut, host_payout.montant) == ('planifie', KEPT_AMOUNT)
@@ -216,7 +217,7 @@ def test_a_late_answer_never_erases_the_next_payout(provider, host_payout):
     provider.payout_status = 'failed'
     provider.on_read = lambda: VersementModel.objects.filter(pk=host_payout.pk).update(payout_id='P9', tentatives=2)
 
-    services.synchroniser_payout(late)
+    payout_sending.synchroniser_payout(late)
 
     host_payout.refresh_from_db()
     assert (host_payout.statut, host_payout.payout_id) == ('en_cours', 'P9')
@@ -233,8 +234,8 @@ def due_refund(make_hebergement, make_reservation):
 
 
 def test_two_workers_send_a_refund_once(provider, due_refund, monkeypatch):
-    wait, reserve = _meeting_point(), services._reserver
-    monkeypatch.setattr(services, '_reserver', lambda *args: (wait(), reserve(*args))[1])
+    wait, reserve = _meeting_point(), payout_sending.reserver
+    monkeypatch.setattr(payout_sending, 'reserver', lambda *args: (wait(), reserve(*args))[1])
 
     _run_together(services.envoyer_remboursements, services.envoyer_remboursements)
 

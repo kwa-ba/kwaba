@@ -8,7 +8,7 @@ from django.db import transaction
 from apps.users import api as users
 
 from . import grand_livre, services
-from .application import payment_methods
+from .application import payment_methods, payout_sending
 from .models import DamagePayoutModel, PaiementModel, ProfilVersementModel
 
 logger = logging.getLogger('apps.paiements')
@@ -38,7 +38,7 @@ def send_due() -> int:
                 payout.save(update_fields=['derniere_erreur', 'mis_a_jour_le'])
             continue
         profil = ProfilVersementModel.objects.get(hote_id=payout.hote_id)
-        sent += services.envoyer_payout(payout, mode=profil.operateur, numero=profil.numero, pays=profil.pays,
+        sent += payout_sending.envoyer_payout(payout, mode=profil.operateur, numero=profil.numero, pays=profil.pays,
                                         email=payout.hote.email,
                                         titulaire=profil.titulaire or payout.hote.get_full_name())
     return sent
@@ -55,7 +55,7 @@ def _blocking_reason(payout: DamagePayoutModel) -> str:
 def synchronise(payout: DamagePayoutModel) -> None:
     """Reads the payout's status again from FedaPay; once sent, T09 in the ledger."""
     with transaction.atomic():
-        services.synchroniser_payout(payout)
+        payout_sending.synchroniser_payout(payout)
         if payout.statut != 'envoye':
             return
         paiement = (PaiementModel.objects.filter(reservation_id=payout.reservation_id, statut='reussi')

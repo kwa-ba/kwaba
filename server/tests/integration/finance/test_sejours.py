@@ -10,6 +10,7 @@ from django.utils import timezone
 from apps.finance import api as finance
 from apps.finance.models import MouvementModel
 from apps.paiements import api as paiements_api, fedapay, services, tarifs
+from apps.paiements.application import payout_sending
 from apps.paiements.models import (ConditionsHoteModel, PaiementModel, ProfilVersementModel, ReglagesTarifsModel,
                                    RemboursementModel, VersementModel)
 from apps.reservations import api as reservations_api
@@ -242,7 +243,7 @@ def test_the_payout_to_the_host_settles_what_is_owed(sejour):
     services.envoyer_versements_dus()
     sejour.faux.statut_payout = 'sent'
     versement = VersementModel.objects.get(reservation_id=r.id)
-    services.synchroniser_payout(versement)
+    payout_sending.synchroniser_payout(versement)
 
     assert VersementModel.objects.get(pk=versement.pk).statut == 'envoye'
     assert lignes(r)[('T09', 'sortie')] == r.montant_hote

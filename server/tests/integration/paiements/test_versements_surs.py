@@ -11,6 +11,7 @@ from django.contrib.auth import get_user_model
 from django.utils import timezone
 
 from apps.paiements import fedapay, payout_changes, services
+from apps.paiements.application import payout_sending
 from apps.paiements.models import (
     PaiementModel, PayoutAccountChangeModel, ProfilVersementModel, RemboursementModel, VersementModel,
 )
@@ -110,7 +111,7 @@ def test_lancement_refuse_relance_le_meme_payout(fedapay_etat, versement_du):
 def test_payout_echoue_chez_fedapay_repart_sur_un_nouveau(fedapay_etat, versement_du):
     services.envoyer_versements_dus()
     fedapay_etat.payouts['P1']['status'] = 'failed'
-    services.synchroniser_payout(VersementModel.objects.get(pk=versement_du.pk))
+    payout_sending.synchroniser_payout(VersementModel.objects.get(pk=versement_du.pk))
     _attendre(versement_du)
     services.envoyer_versements_dus()
 
@@ -153,13 +154,13 @@ def test_profil_enregistre_ne_relance_pas_un_versement_echoue(
         fedapay_etat, versement_du, client_for, password, compte, attendu):
     # A failed payout is in the hands of the administrators: they may have paid it by hand
     VersementModel.objects.filter(pk=versement_du.pk).update(
-        statut='echoue', tentatives=services.MAX_TENTATIVES, derniere_erreur='Numéro invalide', notifie=True)
+        statut='echoue', tentatives=payout_sending.MAX_TENTATIVES, derniere_erreur='Numéro invalide', notifie=True)
     reponse = _hote(client_for, versement_du).put(PROFIL, {**compte, 'password': password}, format='json')
     assert reponse.status_code == attendu
     _changement_echu()
 
     versement_du.refresh_from_db()
-    assert (versement_du.statut, versement_du.tentatives) == ('echoue', services.MAX_TENTATIVES)
+    assert (versement_du.statut, versement_du.tentatives) == ('echoue', payout_sending.MAX_TENTATIVES)
     services.envoyer_versements_dus()
     assert fedapay_etat.payouts == {}
 

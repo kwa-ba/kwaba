@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from shared.activity.models import ActivityEntryModel
 from apps.paiements import services, versements
+from apps.paiements.application import payout_sending
 from apps.paiements.models import RetenueVersementModel, VersementModel
 from apps.paiements.registre import PRODUITS, ProduitPaye
 
@@ -97,7 +98,7 @@ def test_a_payout_that_fails_after_the_cancellation_paid_nothing(fedapay_etat, v
     r = versements.ouvrir_recuperation(versement_du, 0, motif='Annulation pendant le versement')
     fedapay_etat.payouts['P9'] = {'status': 'failed', 'montant': 55_200}
 
-    services.synchroniser_payout(versement_du)
+    payout_sending.synchroniser_payout(versement_du)
 
     versement_du.refresh_from_db()
     r.refresh_from_db()
