@@ -1,32 +1,40 @@
 """Transfer emails, sent by the worker (same principle as apps.paiements.notifications)."""
 import logging
 from datetime import timedelta
-from zoneinfo import ZoneInfo
 
 from django.conf import settings
 from django.utils import timezone
 
 from apps.paiements import api as paiements
 from apps.users import api as users
-from shared.language.api import day_and_time, in_language, t
+from shared.language.api import in_language, t
 from shared.notifications.api import push
 
-from . import tarifs
+from . import tarifs, trips
 from .models import TransfertModel, VersementChauffeurModel
 
 logger = logging.getLogger('apps.transferts.notifications')
 
 
-def _heure(transfert: TransfertModel) -> str:
-    return day_and_time(transfert.arrivee.astimezone(ZoneInfo(transfert.aeroport.fuseau)))
+def _template(transfert: TransfertModel, name: str) -> str:
+    """The email of this step of the ride: a return from an event has its own words (ADR-083)."""
+    folder = 'transferts/event_return' if trips.is_event_return(transfert) else 'transferts'
+    return f'emails/{folder}/{name}.txt'
+
+
+def _subject(transfert: TransfertModel, key: str) -> str:
+    if trips.is_event_return(transfert):
+        return t(f'transferts.return_{key}', date=trips.local_time(transfert))
+    return t(f'transferts.{key}', city=transfert.aeroport.ville)
 
 
 def _course(transfert: TransfertModel) -> dict:
     return {
         'reference': transfert.reference, 'aeroport': f"{transfert.aeroport.nom} ({transfert.aeroport.code})",
-        'arrivee': _heure(transfert), 'vol': transfert.numero_vol, 'destination': transfert.destination,
+        'arrivee': trips.local_time(transfert), 'vol': transfert.numero_vol, 'destination': transfert.destination,
         'passagers': transfert.passagers, 'bagages': transfert.bagages,
-        'vehicule': tarifs.vehicle(transfert.categorie)['nom'], 'attente': tarifs.ATTENTE_INCLUSE_MINUTES,
+        'vehicule': tarifs.vehicle(transfert.categorie)['nom'], 'attente': trips.waiting_minutes(transfert),
+        'lieu': trips.pickup(transfert), 'trajet': trips.summary(transfert),
         'voyageur': f"{transfert.voyageur.first_name} {transfert.voyageur.last_name}".strip(),
         'telephone_voyageur': transfert.telephone,
         'url': f"{settings.FRONTEND_URL}/transfert/{transfert.id}",
@@ -36,7 +44,7 @@ def _course(transfert: TransfertModel) -> dict:
 def confirme(transfert: TransfertModel):
     with in_language(transfert.voyageur.language):
         paiements.envoyer_email(
-            'emails/transferts/transfert_confirme.txt', t('transferts.email_confirmed', city=transfert.aeroport.ville),
+            _template(transfert, 'transfert_confirme'), _subject(transfert, 'email_confirmed'),
             [transfert.voyageur.email], {**_course(transfert), 'prenom': transfert.voyageur.first_name,
                                          'montant': paiements.fcfa(transfert.prix)},
             pieces_jointes=paiements.documents_joints(transfert))
@@ -68,10 +76,10 @@ def fin_a_confirmer(t: TransfertModel):
 
 
 def chauffeur_au_voyageur(transfert: TransfertModel):
-    c, city = transfert.chauffeur, transfert.aeroport.ville
+    c = transfert.chauffeur
     with in_language(transfert.voyageur.language):
         paiements.envoyer_email(
-            'emails/transferts/chauffeur_assigne.txt', t('transferts.email_driver_assigned', city=city),
+            _template(transfert, 'chauffeur_assigne'), _subject(transfert, 'email_driver_assigned'),
             [transfert.voyageur.email], {
                 **_course(transfert), 'prenom': transfert.voyageur.first_name, 'chauffeur': f"{c.prenom} {c.nom}",
                 'telephone_chauffeur': c.telephone, 'vehicule': c.vehicule, 'immatriculation': c.immatriculation,
@@ -79,7 +87,8 @@ def chauffeur_au_voyageur(transfert: TransfertModel):
                 'photo': bool(c.photo_validee),
             })
         push(transfert.voyageur_id, category='bookings_payments', title=t('transferts.push_driver_assigned'),
-             body=t('transferts.push_driver_assigned_body', name=c.prenom, city=city),
+             body=t('transferts.return_push_driver_assigned_body' if trips.is_event_return(transfert)
+                    else 'transferts.push_driver_assigned_body', name=c.prenom, city=transfert.aeroport.ville),
              data={'screen': 'transfer', 'id': str(transfert.id)})
 
 
@@ -87,7 +96,7 @@ def avis_au_voyageur(transfert: TransfertModel):
     """The ride is done: the traveller is asked once how their driver was (seen by the team only)."""
     with in_language(transfert.voyageur.language):
         paiements.envoyer_email(
-            'emails/transferts/avis_chauffeur.txt', t('transferts.email_driver_review', city=transfert.aeroport.ville),
+            _template(transfert, 'avis_chauffeur'), _subject(transfert, 'email_driver_review'),
             [transfert.voyageur.email], {**_course(transfert), 'prenom': transfert.voyageur.first_name,
                                          'chauffeur': transfert.chauffeur.prenom})
 
@@ -96,7 +105,7 @@ def course_au_chauffeur(t: TransfertModel):
     c = t.chauffeur
     if not c.email:
         return  # driver told by phone by the team
-    paiements.envoyer_email('emails/transferts/course_chauffeur.txt', f"Nouvelle course Kwa-Ba : {_heure(t)}", [c.email], {
+    paiements.envoyer_email(_template(t, 'course_chauffeur'), f"Nouvelle course Kwa-Ba : {trips.local_time(t)}", [c.email], {
         **_course(t), 'prenom': c.prenom, 'message': t.message, 'montant': paiements.fcfa(t.montant_chauffeur),
     })
 
@@ -106,7 +115,7 @@ def versement_au_chauffeur(v: VersementChauffeurModel):
     if not c.email:
         return
     paiements.envoyer_email('emails/transferts/versement_chauffeur.txt', f"Versement de {paiements.fcfa(v.montant)} envoyé", [c.email], {
-        'prenom': c.prenom, 'reference': t.reference, 'aeroport': t.aeroport.ville, 'arrivee': _heure(t),
+        'prenom': c.prenom, 'reference': t.reference, 'lieu': trips.pickup(t), 'arrivee': trips.local_time(t),
         'montant': paiements.fcfa(v.montant), 'montant_brut': paiements.fcfa(v.montant_brut), 'commission': paiements.fcfa(v.commission),
     })
 
@@ -148,7 +157,7 @@ def envoyer_notifications() -> int:
         versements.filter(statut='echoue', notifie=False),
         lambda v: paiements.alerte_admin(
             'Versement à un chauffeur', v, f"{v.chauffeur} ({v.mode} {v.numero})",
-            reference=v.transfert.reference, libelle=f"Transfert {v.transfert.aeroport.ville}", section='transferts',
+            reference=v.transfert.reference, libelle=trips.payment_label(v.transfert), section='transferts',
         ),
         'notifie',
     )

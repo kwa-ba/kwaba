@@ -1,6 +1,7 @@
 from django.urls import path
 
 from .espace import EspaceChauffeurView, EspaceTerminerMissionView, EspacePrixVehiculeView
+from .event_return_views import EventReturnView
 from .views import (
     AeroportsView, AvisChauffeurTransfertView, CompteRemboursementTransfertView, DevisView, PayerTransfertView,
     TransfertsView, TransfertView,
@@ -14,6 +15,8 @@ urlpatterns = [
          name='transferts-espace-terminer-mission'),
     path('espace-proprietaire/vehicules/<int:vehicule_id>/prix/', EspacePrixVehiculeView.as_view(),
          name='transferts-espace-prix-vehicule'),
+    # Guaranteed return after an event (ADR-083)
+    path('event-returns/<uuid:event_id>/', EventReturnView.as_view(), name='event-returns'),
     path('devis/', DevisView.as_view(), name='transferts-devis'),
     path('', TransfertsView.as_view(), name='transferts'),
     path('<uuid:pk>/', TransfertView.as_view(), name='transfert'),

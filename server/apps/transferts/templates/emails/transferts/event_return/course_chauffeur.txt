@@ -1,0 +1,16 @@
+{% autoescape off %}Bonjour {{ prenom }},
+
+Kwa-Ba vous confie un retour après un événement.
+
+  Prise en charge : {{ lieu }}, le {{ arrivee }}
+  Voyageur : {{ voyageur }}, {{ telephone_voyageur }}
+  Passagers : {{ passagers }}
+  Destination : {{ destination }}
+{% if message %}  Message du voyageur : « {{ message }} »
+{% endif %}  Référence : {{ reference }}
+
+Soyez sur place à l'heure prévue et appelez le voyageur en arrivant. {{ attente }} minutes d'attente sont incluses.
+Vous recevrez {{ montant }} sur votre Mobile Money 24 heures après la course.
+
+L'équipe Kwa-Ba
+{% endautoescape %}

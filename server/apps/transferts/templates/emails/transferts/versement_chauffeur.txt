@@ -1,6 +1,6 @@
 {% autoescape off %}Bonjour {{ prenom }},
 
-Nous venons de vous verser {{ montant }} pour la course {{ reference }} (aéroport {{ aeroport }}, {{ arrivee }}).
+Nous venons de vous verser {{ montant }} pour la course {{ reference }} ({{ lieu }}, {{ arrivee }}).
 
   Prix de la course : {{ montant_brut }}
   Commission Kwa-Ba : {{ commission }}

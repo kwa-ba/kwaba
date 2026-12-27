@@ -1,0 +1,18 @@
+{% autoescape off %}Hello {{ prenom }},
+
+Your return after the event is paid ({{ montant }}).
+
+  Departure: {{ arrivee }}, {{ lieu }}
+  Destination: {{ destination }}
+  Vehicle: {{ vehicule }} · {{ passagers }} passenger{{ passagers|pluralize }}
+  Reference: {{ reference }}
+
+We send you your driver's name, number and vehicle before the departure.
+They will wait for you there; {{ attente }} minutes of waiting are included after the planned time.
+
+Free cancellation up to 24 hours before the departure.
+Follow your return: {{ url }}
+
+Have a good evening,
+The Kwa-Ba team
+{% endautoescape %}

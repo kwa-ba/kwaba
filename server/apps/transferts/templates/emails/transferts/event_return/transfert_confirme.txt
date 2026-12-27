@@ -1,0 +1,18 @@
+{% autoescape off %}Bonjour {{ prenom }},
+
+Votre retour après l'événement est payé ({{ montant }}).
+
+  Départ : {{ arrivee }}, {{ lieu }}
+  Destination : {{ destination }}
+  Véhicule : {{ vehicule }} · {{ passagers }} passager{{ passagers|pluralize }}
+  Référence : {{ reference }}
+
+Nous vous envoyons le nom, le numéro et le véhicule de votre chauffeur avant le départ.
+Il vous attendra sur place ; {{ attente }} minutes d'attente sont incluses après l'heure prévue.
+
+Annulation gratuite jusqu'à 24 heures avant le départ.
+Suivre votre retour : {{ url }}
+
+Bonne soirée,
+L'équipe Kwa-Ba
+{% endautoescape %}

@@ -1,0 +1,17 @@
+{% autoescape off %}Bonjour {{ prenom }},
+
+Votre chauffeur pour le retour du {{ arrivee }} est attribué :
+
+  {{ chauffeur }}, chauffeur {{ niveau }}
+  Téléphone / WhatsApp : {{ telephone_chauffeur }}
+  Véhicule : {{ vehicule }}, immatriculation {{ immatriculation }}
+
+Il vous attendra ici : {{ lieu }}. {{ attente }} minutes d'attente sont incluses. Si vous sortez plus tard, prévenez-le par WhatsApp.
+
+Un souci au départ ? Assistance Kwa-Ba : {{ assistance }}
+
+Votre retour{% if photo %}, avec la photo de votre chauffeur pour le reconnaître{% endif %} : {{ url }}
+
+Bonne soirée,
+L'équipe Kwa-Ba
+{% endautoescape %}
