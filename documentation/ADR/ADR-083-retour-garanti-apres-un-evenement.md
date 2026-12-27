@@ -17,7 +17,7 @@ Option 3 : Un nouveau type de trajet dans `transferts`, qui a déjà tout cela.
 # Décision
 Nous retenons l'option 3.
 
-- **Trajet** : du lieu de l'événement à une adresse. L'aéroport et le numéro de vol ne sont obligatoires que pour une arrivée à l'aéroport.
+- **Trajet** : du lieu de l'événement à une adresse, sans numéro de vol. Le trajet garde un aéroport de rattachement (Lomé) : c'est lui qui donne la grille de prix, le fuseau, le pays et les chauffeurs proposés.
 - **Prix** : par voiture, selon la zone et la gamme, sur la grille des transferts. À partir de 22 h, une prime de 2 000 FCFA s'ajoute, versée en entier au chauffeur. Kwa-Ba garde sa commission (15 %) sur le prix hors prime.
 - **Places limitées** : l'équipe ouvre, pour chaque événement, autant de retours que de chauffeurs confirmés moins un, gardé en réserve. Sans chauffeur confirmé, le retour n'est pas proposé.
 - **Réservation** : jusqu'à 24 h avant, avec une heure de départ choisie et 30 minutes d'attente incluses. Il faut un compte Kwa-Ba. Le retour est payé à part du billet.
