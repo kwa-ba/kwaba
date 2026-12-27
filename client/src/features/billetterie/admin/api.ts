@@ -1,4 +1,5 @@
 import api from "@/lib/api";
+import type { CardText } from "../invitation/types";
 import type { EventStyle } from "../style/types";
 import type { toPayload } from "./form";
 import type { AdminEvent, Entrance } from "./types";
@@ -26,3 +27,10 @@ export const setDevice = async (id: string, deviceId: string, status: "authorize
   (await api.patch<Entrance>(`${url(id)}entrance/${deviceId}/`, { status })).data;
 
 export const saveStyle = async (id: string, style: EventStyle) => (await api.put<AdminEvent>(`${url(id)}style/`, style)).data;
+export const saveCard = async (id: string, card: CardText) => (await api.put<AdminEvent>(`${url(id)}card/`, card)).data;
+export async function sendVoice(id: string, language: string, file: File) {
+  const body = new FormData();
+  body.append("file", file);
+  return (await api.put<AdminEvent>(`${url(id)}voices/${language}/`, body)).data;
+}
+export const removeVoice = async (id: string, language: string) => (await api.delete<AdminEvent>(`${url(id)}voices/${language}/`)).data;

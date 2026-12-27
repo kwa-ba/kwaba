@@ -346,6 +346,9 @@ ACTIONS: dict[str, ActionSpec] = {
     'billetterie_event_published': ActionSpec('Événement publié', OBJECTS, IMPORTANT, (('id', 'object', 'libelle'),)),
     'billetterie_event_cancelled': ActionSpec('Événement annulé', OBJECTS, SENSITIVE,
                                               (('id', 'object', 'libelle'),), _reason),
+    # The title of the event only: the names of the guests are erased after it, the journal is not
+    'billetterie_guests_saved': ActionSpec("Liste d'invités modifiée", OBJECTS, ROUTINE, (('id', 'object', 'libelle'),),
+                                           lambda d, t: _join(t, d.get('etat', ''))),
     'billetterie_entry_exception': ActionSpec("Entrée par exception à un événement", OBJECTS, IMPORTANT,
                                               (('id', 'object', 'libelle'),), _reason),
     'billetterie_entry_device': ActionSpec("Téléphone de l'accueil autorisé ou retiré", OBJECTS, IMPORTANT,

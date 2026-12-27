@@ -11,6 +11,7 @@ from .entry_views import (
     TicketView,
     UndoView,
 )
+from .invitation_views import InvitationAccessView, InvitationAnswerView, InvitationCallView, InvitationView
 from .order_views import OrdersView, OrderView
 from .public_views import PublicEventsView, PublicEventView
 
@@ -20,6 +21,10 @@ urlpatterns = [
     path('orders/', OrdersView.as_view(), name='billetterie-orders'),
     path('orders/<str:token>/', OrderView.as_view(), name='billetterie-order'),
     path('tickets/<str:token>/', TicketView.as_view(), name='billetterie-ticket'),
+    path('invitations/<str:token>/', InvitationView.as_view(), name='billetterie-invitation'),
+    path('invitations/<str:token>/answer/', InvitationAnswerView.as_view(), name='billetterie-invitation-answer'),
+    path('invitations/<str:token>/access/', InvitationAccessView.as_view(), name='billetterie-invitation-access'),
+    path('invitations/<str:token>/call/', InvitationCallView.as_view(), name='billetterie-invitation-call'),
     path('entry/links/<str:link>/', JoinView.as_view(), name='billetterie-entry-join'),
     path('entry/<str:token>/', SessionView.as_view(), name='billetterie-entry'),
     path('entry/<str:token>/authorization/', AuthorizationView.as_view(), name='billetterie-entry-authorization'),

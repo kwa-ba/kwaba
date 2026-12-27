@@ -1,6 +1,6 @@
 # Module billetterie
 
-Événements publics et privés (ADR-068, trajets : ADR-069, pages publiques : ADR-070, commandes : ADR-071, back-office : ADR-072, billets et entrée : ADR-073, couleurs et QR code : ADR-074). État : événements, catégories, trajets, pages publiques et commandes ; pas encore de paiement.
+Événements publics et privés (ADR-068, trajets : ADR-069, pages publiques : ADR-070, commandes : ADR-071, back-office : ADR-072, billets et entrée : ADR-073, couleurs et QR code : ADR-074, invités et carte : ADR-075). État : événements, catégories, trajets, pages publiques, commandes, entrée et invitations privées ; pas encore de paiement.
 Masqué par `MODULE_BILLETTERIE` (voir [réglages du site](reglages-site.md)).
 
 ## API back-office (section `billetterie`)
@@ -69,6 +69,21 @@ la renvoyer après une coupure ne compte pas deux entrées. L'entrée ouvre 24 h
 Page « Carte et couleurs » (`/backoffice/billetterie/<id>/couleurs`, `features/billetterie/style/` et `admin/style/`).
 Quatre couleurs au maximum, plus le blanc ; chaque partie de la salle et du QR code garde le rang de sa couleur et une nuance (-80 à 80).
 Le QR code est refusé sous 4,5 de contraste, ou s'il est clair sur foncé. Le billet prend le style de l'événement.
+
+## Invités et carte (événements privés)
+
+Back-office, page « Invités » : `guests/` (liste, ajout, date limite), `guests/file/` (modèle Excel, lecture puis import), `guests/<id>/` (modifier, retirer), `guests/<id>/answer/`, `guests/<id>/sent/`, `guests/<id>/renewal/` (nouveau lien et nouveau code), `phones/<id>/` (accepter ou refuser un autre téléphone). Page « Carte et couleurs » : `card/` (texte) et `voices/<langue>/` (enregistrement de 4 Mo au maximum).
+
+Carte de l'invité, page `/invitation/<jeton>` (`?ecouter=1` : carte facile). Toujours en POST ou PUT, avec la clé du téléphone dans `phone` :
+
+| Route | Rôle |
+|---|---|
+| `POST invitations/<jeton>/` | Ouvre la carte : `open`, `other_phone` ou `cancelled` |
+| `PUT invitations/<jeton>/answer/` | Réponse `{coming, people, children}` |
+| `POST invitations/<jeton>/access/` | Un autre téléphone demande l'accès `{person}` |
+| `POST invitations/<jeton>/call/` | L'invité préfère être appelé |
+
+Refus en 409 avec un `code` : `other_phone`, `too_many`, `closed`, `full`, `wrong`. Réponses par défaut jusqu'à 21 jours avant. La liste, les réponses et les voix sont effacées 30 jours après l'événement par `traiter_paiements`.
 
 ## Trajets
 

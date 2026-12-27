@@ -166,7 +166,8 @@ class ExceptionsView(EntryView):
         data = self.entry(ExceptionInput)
         self.check_manager(token)
         done = entry_service().exception(token, **data)
-        activity.record('billetterie_entry_exception', request, id=str(done.event_id), libelle=done.name,
+        # Never the name of the guest: the journal is kept longer than the list
+        activity.record('billetterie_entry_exception', request, id=str(done.event_id), libelle='Entrée par exception',
                         motif=done.reason, count=done.count)
         return Response({'entry': _entry_json(done), 'counts': _counts(data['moment_id'])})
 

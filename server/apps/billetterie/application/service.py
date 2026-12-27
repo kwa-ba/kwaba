@@ -1,9 +1,16 @@
 """Use cases of the team: creates, corrects, publishes and cancels an event."""
 import uuid
 
-from apps.billetterie.application.ports import Clock, EntryRepository, EventRepository, OrderRepository, RideRepository
-from apps.billetterie.domain import orders, rides, rules, style
-from apps.billetterie.domain.entities import DRAFT, Event
+from apps.billetterie.application.ports import (
+    Clock,
+    EntryRepository,
+    EventRepository,
+    GuestRepository,
+    OrderRepository,
+    RideRepository,
+)
+from apps.billetterie.domain import guests, orders, rides, rules, style
+from apps.billetterie.domain.entities import DRAFT, PRIVATE, Event
 from apps.billetterie.domain.exceptions import TransitionRefused
 
 EDITABLE = ('kind', 'title', 'description', 'moments')
@@ -11,11 +18,12 @@ EDITABLE = ('kind', 'title', 'description', 'moments')
 
 class EventService:
     def __init__(self, events: EventRepository, rides: RideRepository, orders: OrderRepository, entries: EntryRepository,
-                 clock: Clock):
+                 guest_list: GuestRepository, clock: Clock):
         self.events = events
         self.orders = orders
         self.entries = entries
         self.rides = rides
+        self.guest_list = guest_list
         self.clock = clock
 
     def get(self, event_id: uuid.UUID) -> Event | None:
@@ -38,6 +46,8 @@ class EventService:
                 if name in data:
                     setattr(event, name, data[name])
             rules.check(event)
+            if event.kind != PRIVATE and self.guest_list.of_event(event_id):
+                raise TransitionRefused('Cet événement a des invités : il reste privé.')
 
         return self.events.change(event_id, change)
 
@@ -51,7 +61,12 @@ class EventService:
         return self.events.change(event_id, lambda event: setattr(event, 'style', checked))
 
     def publish(self, event_id: uuid.UUID) -> Event | None:
-        return self.events.change(event_id, lambda event: rules.publish(event, self.clock.now()))
+        def change(event: Event) -> None:
+            rules.publish(event, self.clock.now())
+            if event.kind == PRIVATE:
+                guests.check_publication(event, self.guest_list.of_event(event_id))
+
+        return self.events.change(event_id, change)
 
     def cancel(self, event_id: uuid.UUID, reason: str, by: uuid.UUID, force_majeure: bool = False) -> Event | None:
         now = self.clock.now()

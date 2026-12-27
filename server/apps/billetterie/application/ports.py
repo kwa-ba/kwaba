@@ -6,6 +6,8 @@ from datetime import datetime
 
 from apps.billetterie.domain.entities import Event
 from apps.billetterie.domain.entry import Device, Entry, Pass
+from apps.billetterie.domain.guests import Household
+from apps.billetterie.domain.invitation import GuestPhone
 from apps.billetterie.domain.orders import Order
 from apps.billetterie.domain.rides import Ride
 
@@ -132,6 +134,60 @@ class EntryRepository(ABC):
     @abstractmethod
     def counts(self, moment_id: uuid.UUID) -> tuple[int, int]:
         """People in, people expected."""
+
+
+class GuestRepository(ABC):
+    """Households of the private events."""
+
+    @abstractmethod
+    def of_event(self, event_id: uuid.UUID) -> list[Household]: ...
+
+    @abstractmethod
+    def of_link(self, token: str) -> Household | None: ...
+
+    @abstractmethod
+    def add(self, households: Iterable[Household]) -> None: ...
+
+    @abstractmethod
+    def save(self, household: Household) -> None: ...
+
+    @abstractmethod
+    def remove(self, household_id: uuid.UUID) -> None:
+        """With its passes; one already read is only cancelled."""
+
+    @abstractmethod
+    def passes(self, household_id: uuid.UUID) -> list[Pass]:
+        """Locked until the end of the transaction."""
+
+    @abstractmethod
+    def save_passes(self, passes: Iterable[Pass]) -> None: ...
+
+    @abstractmethod
+    def erase(self, before: datetime) -> int:
+        """Households of the events over before this date, and the names kept by their entrance."""
+
+
+class InvitationRepository(ABC):
+    """Phones that show a card, and its QR codes."""
+
+    @abstractmethod
+    def phones(self, household_id: uuid.UUID) -> list[GuestPhone]: ...
+
+    @abstractmethod
+    def add_phone(self, phone: GuestPhone) -> None: ...
+
+    @abstractmethod
+    def requests(self, event_id: uuid.UUID) -> list[GuestPhone]: ...
+
+    @abstractmethod
+    def set_status(self, event_id: uuid.UUID, phone_id: uuid.UUID, status: str) -> bool: ...
+
+    @abstractmethod
+    def passes(self, household_id: uuid.UUID) -> list[Pass]: ...
+
+    @abstractmethod
+    def renew(self, household_id: uuid.UUID) -> None:
+        """Forgets the phones and changes the QR codes."""
 
 
 class Clock(ABC):

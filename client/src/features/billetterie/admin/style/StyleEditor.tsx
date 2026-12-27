@@ -68,7 +68,7 @@ export default function StyleEditor({ event, onChange }: { event: AdminEvent; on
         </div>
       </div>
       {save.isError && <p role="alert" className="rounded-2xl bg-red-50 text-red-700 p-4 text-sm font-semibold">{errorLines(save.error).join(" ")}</p>}
-      <div className="grid xl:grid-cols-[1fr_400px] gap-5 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_400px] gap-5 items-start">
         <section aria-labelledby="salle" className="bg-surface rounded-2xl border border-gray-100 p-5 space-y-4 xl:sticky xl:top-5">
           <h2 id="salle" className="font-heading font-bold text-dark">Aperçu de la salle</h2>
           <HallPicture style={style} className="w-full h-auto rounded-2xl" />

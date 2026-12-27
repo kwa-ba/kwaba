@@ -9,7 +9,7 @@ from apps.billetterie.domain.entities import PUBLIC, PUBLISHED, Category, Event,
 from .models import EventModel, EventMomentModel, TicketCategoryModel
 
 EVENT_FIELDS = ('kind', 'title', 'description', 'status', 'cancelled_at', 'cancellation_reason', 'force_majeure', 'style',
-                'created_by_id')
+                'card', 'answers_until', 'created_by_id')
 MOMENT_FIELDS = ('name', 'starts_at', 'ends_at', 'place', 'capacity', 'reserve', 'entry_control')
 CATEGORY_FIELDS = ('name', 'price', 'quantity', 'places', 'max_per_order', 'perks')
 WITH_ALL = 'moments__categories'

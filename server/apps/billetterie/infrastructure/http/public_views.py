@@ -6,8 +6,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.billetterie.domain.entities import Event
+from apps.billetterie.domain.invitation import LANGUAGES
 from apps.billetterie.domain.orders import remaining
 from apps.billetterie.infrastructure.container import event_service, order_service
+from apps.billetterie.infrastructure.persistence.invitation_models import VoiceModel
 from apps.billetterie.infrastructure.persistence.repositories import public_events, to_event
 from config.site import exiger_module
 from shared.backoffice_kit.views import introuvable, paginer
@@ -15,6 +17,11 @@ from shared.backoffice_kit.views import introuvable, paginer
 
 def poster_address(request, event: Event) -> str | None:
     return request.build_absolute_uri(event.poster_url) if event.poster_url else None
+
+
+def voices_json(request, event_id) -> list[dict]:
+    return [{'language': v.language, 'name': LANGUAGES[v.language], 'url': request.build_absolute_uri(v.file.url)}
+            for v in VoiceModel.objects.filter(event_id=event_id)]
 
 
 def public_json(request, event: Event, taken: dict) -> dict:

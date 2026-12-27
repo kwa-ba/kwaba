@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
+import type { AdminEvent } from "./types";
 
 /** Pages of an event in the back-office. */
-export default function EventTabs({ id }: { id: string }) {
+export default function EventTabs({ event }: { event: AdminEvent }) {
   const pathname = usePathname();
-  const base = `/backoffice/billetterie/${id}`;
-  const tabs = [{ href: base, label: "Événement" }, { href: `${base}/couleurs`, label: "Carte et couleurs" }];
+  const base = `/backoffice/billetterie/${event.id}`;
+  const tabs = [{ href: base, label: "Événement" }, ...(event.kind === "private" ? [{ href: `${base}/invites`, label: "Invités" }] : []), { href: `${base}/couleurs`, label: event.kind === "private" ? "Carte et couleurs" : "Couleurs" }];
   return (
     <nav aria-label="Pages de l'événement" className="flex gap-1 overflow-x-auto border-b border-gray-200">
       {tabs.map(({ href, label }) => (

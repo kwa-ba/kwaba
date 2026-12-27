@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -14,8 +14,10 @@ import EventSummary from "./EventSummary";
 import EventTabs from "./EventTabs";
 import { emptyEvent, emptyMoment, errorLines, type EventForm, fromEvent, toPayload } from "./form";
 import { StatusPill } from "./labels";
+import GuestsAdmin from "./guests/GuestsAdmin";
 import MomentFields, { addButton } from "./MomentFields";
 import PosterField, { NewPosterField } from "./PosterField";
+import CardEditor from "./style/CardEditor";
 import StyleEditor from "./style/StyleEditor";
 import type { AdminEvent, EventKind } from "./types";
 
@@ -27,7 +29,7 @@ function BackLink() {
 }
 
 /** `id`: an event, or null for a new one. */
-export default function EventAdmin({ id, page = "event" }: { id: string | null; page?: "event" | "colours" }) {
+export default function EventAdmin({ id, page = "event" }: { id: string | null; page?: "event" | "guests" | "colours" }) {
   const queryClient = useQueryClient();
   const key = ["admin", "billetterie", "event", id];
   const { data: event, isError, refetch } = useQuery({ queryKey: key, queryFn: () => readEvent(id!), enabled: !!id });
@@ -43,8 +45,8 @@ export default function EventAdmin({ id, page = "event" }: { id: string | null; 
     <div className="space-y-5">
       <BackLink />
       <EventHeader event={event} onChange={changed} />
-      <EventTabs id={event.id} />
-      {page === "colours" ? <StyleEditor key={event.id} event={event} onChange={changed} /> : event.status === "draft" ? <EventEditor key={event.id} event={event} onChange={changed} /> : (
+      <EventTabs event={event} />
+      {page === "guests" ? <GuestsAdmin event={event} /> : page === "colours" ? <Fragment key={event.id}>{event.kind === "private" && <CardEditor event={event} onChange={changed} />}<StyleEditor event={event} onChange={changed} /></Fragment> : event.status === "draft" ? <EventEditor key={event.id} event={event} onChange={changed} /> : (
         <div className="grid xl:grid-cols-[1fr_340px] gap-5 items-start">
           <EventSummary event={event} />
           <div className="space-y-5">

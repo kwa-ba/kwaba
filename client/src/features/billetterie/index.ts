@@ -3,3 +3,4 @@ export { default as EventsPage } from "./EventsPage";
 export { default as OrderPage } from "./OrderPage";
 export { default as TicketPage } from "./TicketPage";
 export type { PublicEvent } from "./types";
+export { default as InvitationPage } from "./invitation/InvitationPage";

@@ -9,11 +9,13 @@ from .order_models import OrderModel
 
 
 class PassModel(models.Model):
-    """A ticket (later, an invitation): the right to enter one moment."""
+    """A ticket or an invitation: the right to enter one moment."""
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     event = models.ForeignKey(EventModel, on_delete=models.PROTECT, related_name='passes')
     moment = models.ForeignKey(EventMomentModel, on_delete=models.PROTECT, related_name='passes')
     order = models.ForeignKey(OrderModel, on_delete=models.PROTECT, null=True, blank=True, related_name='passes')
+    household = models.ForeignKey('billetterie.HouseholdModel', on_delete=models.SET_NULL, null=True, blank=True,
+                                  related_name='passes')
     code = models.CharField(max_length=64, unique=True)
     token = models.CharField(max_length=64, unique=True)
     number = models.CharField(max_length=12, unique=True)
@@ -26,6 +28,7 @@ class PassModel(models.Model):
     class Meta:
         app_label = 'billetterie'
         ordering = ['created_at', 'number']
+        constraints = [models.UniqueConstraint(fields=['household', 'moment'], name='billetterie_one_pass_by_household')]
 
     def __str__(self):
         return self.number
