@@ -9,6 +9,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.paiements import fedapay, paypal, services
+from apps.paiements.application import payment_methods
 from apps.paiements.models import PaiementModel, ProfilVersementModel, RemboursementModel, VersementModel
 from apps.reservations.models import ReservationModel
 from apps.reservations import paiement as reservations_paiement
@@ -188,7 +189,7 @@ def test_annulation_par_l_hote_rembourse_tout(faux, make_user, make_hebergement)
     resa = _reservation_payee(_client(make_user()), make_hebergement(), dans=3)
     assert reservations_paiement.annuler(resa, par='hote') == resa.total_price
     assert VersementModel.objects.get(reservation_id=resa.id).statut == 'annule'
-    with pytest.raises(services.PaiementErreur):
+    with pytest.raises(payment_methods.PaiementErreur):
         reservations_paiement.annuler(resa, par='plateforme')
 
 

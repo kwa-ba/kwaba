@@ -14,7 +14,6 @@ transaction is always read again from FedaPay before acting.
 import logging
 from datetime import timedelta
 
-from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
@@ -22,6 +21,9 @@ from apps.users import api as users
 from config import prelancement
 
 from . import fedapay, grand_livre, host_payout_profile, payout_changes, paypal, tarifs, versements
+from .application.payment_methods import (  # noqa: F401
+    PaiementErreur, INDISPONIBLE, MOYENS, delai_paiement, fedapay_actif, paypal_actif, moyens_actifs, paiement_actif, reservation_possible,
+)
 from .models import PaiementModel, ProfilVersementModel, RemboursementModel, VersementModel
 from .registre import PRODUITS
 from shared.language.api import t
@@ -38,50 +40,6 @@ def _peut_reessayer(ligne) -> bool:
         return True
     attente = DELAI_NOUVEL_ESSAI * (2 ** (ligne.tentatives - 1))
     return timezone.now() - ligne.mis_a_jour_le >= attente
-
-
-class PaiementErreur(Exception):
-    """Error whose message can be shown as is to the user."""
-
-
-INDISPONIBLE = "Le paiement en ligne est momentanément indisponible : la réservation n'est pas possible pour l'instant. Réessayez un peu plus tard."
-
-
-# Method chosen by the traveller → provider that collects
-MOYENS = {
-    'mobile_money': 'fedapay',
-    'carte': 'fedapay',
-    'paypal': 'paypal',
-}
-
-
-def delai_paiement() -> timedelta:
-    """Time given to pay a booking, a transfer or a rental: their dates are held meanwhile."""
-    return timedelta(minutes=settings.FEDAPAY['EXPIRATION_MINUTES'])
-
-
-def fedapay_actif() -> bool:
-    return bool(settings.FEDAPAY['SECRET_KEY'])
-
-
-def paypal_actif() -> bool:
-    # PayPal is not open at launch: offered only with the switch of the not-yet-open methods
-    return bool(settings.PAYPAL['CLIENT_ID'] and settings.PAYPAL['CLIENT_SECRET']
-                and settings.MODULES['paiements_non_ouverts'])
-
-
-def moyens_actifs() -> list[str]:
-    actifs = {'fedapay': fedapay_actif(), 'paypal': paypal_actif()}
-    return [moyen for moyen, prestataire in MOYENS.items() if actifs[prestataire]]
-
-
-def paiement_actif() -> bool:
-    return fedapay_actif() or paypal_actif()
-
-
-def reservation_possible() -> bool:
-    """A booking is paid online; without a configured provider, only in development (PAIEMENT_HORS_LIGNE)."""
-    return paiement_actif() or settings.PAIEMENT_HORS_LIGNE
 
 
 # --- Encaissement ------------------------------------------------------------------------

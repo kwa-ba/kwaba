@@ -15,6 +15,7 @@ from shared.activity import api as activity
 from apps.users import api as users
 
 from . import deposit, fedapay, host_payout_profile, payout_changes, paypal, services, tarifs
+from .application import payment_methods
 from .models import ProfilVersementModel, VersementModel
 from .operateurs import PAYS, operateurs_ouverts, pays_ouverts
 from .payout_confirmation import refused_confirmation
@@ -31,9 +32,9 @@ class ConfigView(APIView):
     def get(self, request):
         taux = tarifs.reglages()
         return Response({
-            'actif': services.paiement_actif(),
+            'actif': payment_methods.paiement_actif(),
             # Methods offered to the traveller: mobile_money and carte (FedaPay), paypal (in euros)
-            'moyens': services.moyens_actifs(),
+            'moyens': payment_methods.moyens_actifs(),
             'fcfa_par_euro': float(paypal.FCFA_PAR_EURO),
             'environnement': settings.FEDAPAY['ENV'],
             # Rates set by the team in the back-office: every page that shows a rate reads it here

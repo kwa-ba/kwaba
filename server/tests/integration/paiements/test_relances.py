@@ -5,7 +5,8 @@ import pytest
 from django.core import mail
 from django.utils import timezone
 
-from apps.paiements import relances, services
+from apps.paiements import relances
+from apps.paiements.application import payment_methods
 from apps.reservations.models import ReservationModel
 from apps.reservations import paiement as reservations_paiement
 
@@ -62,9 +63,9 @@ class TestPaiementObligatoire:
         settings.FEDAPAY = {**FEDAPAY_ACTIF, 'SECRET_KEY': ''}
         settings.PAYPAL = {'CLIENT_ID': '', 'CLIENT_SECRET': '', 'ENV': 'sandbox'}
         settings.PAIEMENT_HORS_LIGNE = False
-        assert services.reservation_possible() is False
+        assert payment_methods.reservation_possible() is False
         settings.PAIEMENT_HORS_LIGNE = True
-        assert services.reservation_possible() is True
+        assert payment_methods.reservation_possible() is True
 
 
 class TestRelances:

@@ -8,6 +8,7 @@ from django.db import transaction
 from apps.users import api as users
 
 from . import grand_livre, services
+from .application import payment_methods
 from .models import DamagePayoutModel, PaiementModel, ProfilVersementModel
 
 logger = logging.getLogger('apps.paiements')
@@ -25,7 +26,7 @@ def schedule(reservation, *, amount: int, reason: str) -> DamagePayoutModel:
 
 def send_due() -> int:
     """Sends the scheduled compensations; an inactive host or one without a payout profile waits."""
-    if not services.fedapay_actif():
+    if not payment_methods.fedapay_actif():
         return 0
     sent = 0
     due = users.attacher(DamagePayoutModel.objects.filter(statut='planifie')[:50], 'hote')
