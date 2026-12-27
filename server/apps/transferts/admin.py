@@ -27,11 +27,11 @@ class ChauffeurAdmin(admin.ModelAdmin):
 class TransfertAdmin(admin.ModelAdmin):
     """To assign a driver: open the transfer, choose the driver, save."""
     list_display = ['reference', 'aeroport', 'arrivee', 'numero_vol', 'categorie', 'prix', 'statut', 'chauffeur']
-    list_filter = ['statut', 'aeroport', 'categorie']
+    list_filter = ['statut', 'trip_type', 'aeroport', 'categorie']
     search_fields = ['numero_vol', 'voyageur_id', 'telephone']
     ordering = ['arrivee']
     readonly_fields = [
-        'voyageur_id', 'reservation_id', 'aeroport', 'arrivee', 'numero_vol', 'passagers', 'bagages', 'categorie',
+        'trip_type', 'pickup_address', 'voyageur_id', 'reservation_id', 'aeroport', 'arrivee', 'numero_vol', 'passagers', 'bagages', 'categorie',
         'destination', 'telephone', 'message', 'prix', 'commission', 'majoration_nuit', 'moyen', 'statut',
         'expire_le', 'annule_par', 'annule_le', 'cree_le',
         # Split of the price by role, computed at the assignment (T-H14)

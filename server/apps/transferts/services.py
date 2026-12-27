@@ -21,7 +21,7 @@ from apps.legal import api as legal
 from apps.mobilite import api as mobilite
 from apps.paiements import api as paiements
 
-from . import tarifs
+from . import tarifs, trips
 from .models import (
     AeroportModel, ChauffeurModel, PrixVehiculeTransfertModel, TarifTransfertModel, TransfertModel,
     VersementChauffeurModel, VersementProprietaireTransfertModel,
@@ -128,7 +128,7 @@ def demarrer_paiement(transfert: TransfertModel, moyen: str, *, to_app: bool = F
         transfert.save(update_fields=['moyen'])
     return paiements.creer_paiement(
         type_objet='transfert', objet_id=transfert.id, montant=transfert.prix, moyen=moyen, voyageur=transfert.voyageur,
-        description=f"Kwa-Ba {transfert.reference}, transfert aéroport {transfert.aeroport.ville}",
+        description=f"Kwa-Ba {transfert.reference}, {trips.checkout_label(transfert)}",
         url_retour=paiements.return_address(f"/transfert/{transfert.id}", to_app=to_app),
     )
 

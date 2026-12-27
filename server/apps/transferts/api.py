@@ -4,7 +4,7 @@ from decimal import Decimal
 from django.db.models import Q
 from django.utils import timezone
 
-from . import services, tarifs
+from . import services, tarifs, trips
 from .models import AeroportModel, ChauffeurModel, TransfertModel
 
 
@@ -141,7 +141,7 @@ def reservations_mobilite(*, q: str = '', limite: int = 200) -> list[dict]:
         c = t.chauffeur
         lignes.append({
             'produit': 'transfert', 'id': str(t.id), 'reference': t.reference, 'statut_stocke': t.statut,
-            'debut': t.arrivee, 'fin': None, 'lieu': f'Aéroport de {t.aeroport.ville}', 'quoi': tarifs.nom(t.categorie),
+            'debut': t.arrivee, 'fin': None, 'lieu': trips.pickup(t), 'quoi': tarifs.nom(t.categorie),
             'voyageur': t.voyageur.get_full_name() if t.voyageur else '', 'montant': t.prix,
             'chauffeur': f'{c.prenom} {c.nom}' if c else '', 'proprietaire_id': t.proprietaire_id,
         })
@@ -176,7 +176,7 @@ def marge_proprio() -> float:
 def fins_a_confirmer() -> list[dict]:
     """F-12: rides closed without their mission end code, payouts blocked until an agent confirms (« À traiter »)."""
     return [{'produit': 'transfert', 'id': str(t.id), 'reference': t.reference, 'fin_prevue': t.arrivee,
-             'termine_le': t.termine_le, 'quoi': f'Aéroport de {t.aeroport.ville} → {t.destination[:60]}',
+             'termine_le': t.termine_le, 'quoi': f'{trips.pickup(t)} → {t.destination[:60]}',
              'partenaire': f'{t.chauffeur.prenom} {t.chauffeur.nom} ({t.chauffeur.telephone})' if t.chauffeur else '',
              'telephone_voyageur': t.telephone, 'montant': t.prix, 'litige': t.fin_litige}
             for t in TransfertModel.objects.filter(fin_a_confirmer=True).select_related('aeroport', 'chauffeur')

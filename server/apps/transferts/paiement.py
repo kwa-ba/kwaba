@@ -8,7 +8,7 @@ from django.db.models import Q
 
 from apps.paiements.api import ProduitPaye, Relance, VersementErreur, ligne_a_verser, remettre_en_route
 
-from . import services
+from . import services, trips
 from .models import TransfertModel, VersementChauffeurModel, VersementProprietaireTransfertModel
 from shared.language.api import t
 
@@ -26,7 +26,7 @@ def _decrire_paiement(transfert_id) -> dict | None:
     t = TransfertModel.objects.filter(pk=transfert_id).select_related('aeroport').first()
     if not t:
         return None
-    return {'payeur': t.voyageur, 'reference': t.reference, 'libelle': f"Transfert depuis l'aéroport {t.aeroport.ville}",
+    return {'payeur': t.voyageur, 'reference': t.reference, 'libelle': trips.payment_label(t),
             'moyen': t.moyen}
 
 

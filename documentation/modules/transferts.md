@@ -28,6 +28,18 @@ Voyageur ──paie 10 000 FCFA──▶ Kwa-Ba
 - L'admin ne propose que les chauffeurs actifs de cet aéroport dont le véhicule est assez grand.
 - Pas de chauffeur disponible : action « Annuler et rembourser intégralement » dans la liste des transferts.
 
+## Types de trajet
+
+`TransfertModel.trip_type` ([ADR-083](../ADR/ADR-083-retour-garanti-apres-un-evenement.md)) :
+
+| Type | Prise en charge | `arrivee` | Vol |
+|---|---|---|---|
+| `airport_arrival` (par défaut) | aéroport | heure d'atterrissage | obligatoire |
+| `event_return` | `pickup_address` | heure de départ | aucun |
+
+Un retour d'événement garde un aéroport de rattachement : il donne la grille de prix, le fuseau, le pays et les chauffeurs. Une contrainte en base refuse un lieu ou un vol qui ne correspond pas au type. `trips.py` choisit les mots affichés selon le type.
+**On ne peut pas encore réserver un retour** : ni route, ni emails, ni bon.
+
 ## Règles (`tarifs.py`)
 
 | Règle | Valeur |
