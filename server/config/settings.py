@@ -322,6 +322,17 @@ PAYPAL = {
 
 # Frontend URL, used in the email links
 FRONTEND_URL = os.getenv('FRONTEND_URL', 'http://localhost:3000')
+# Tickets in Apple Wallet and Google Wallet (ADR-081). Without its keys, a wallet is not offered. Files in base64:
+# certificate, key and Apple's intermediate certificate (WWDR) in PEM, JSON key of the Google service account.
+WALLET = {
+    'APPLE_PASS_TYPE': os.getenv('APPLE_WALLET_PASS_TYPE', ''),
+    'APPLE_TEAM': os.getenv('APPLE_WALLET_TEAM', ''),
+    'APPLE_CERTIFICATE': os.getenv('APPLE_WALLET_CERTIFICATE', ''),
+    'APPLE_KEY': os.getenv('APPLE_WALLET_KEY', ''),
+    'APPLE_WWDR': os.getenv('APPLE_WALLET_WWDR', ''),
+    'GOOGLE_ISSUER': os.getenv('GOOGLE_WALLET_ISSUER', ''),
+    'GOOGLE_ACCOUNT': os.getenv('GOOGLE_WALLET_ACCOUNT', ''),
+}
 # Scheme of the mobile app the payment pages send back to (ADR-041): kwaba, or kwaba-preprod on the preprod
 MOBILE_APP_SCHEME = os.getenv('MOBILE_APP_SCHEME', 'kwaba')
 # Expo push service (ADR-042): only needed once "enhanced push security" is on in the Expo project

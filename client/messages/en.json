@@ -3860,7 +3860,10 @@
       "quand": "{date}, {heure}",
       "envoyer": "Send this ticket",
       "copie": "Link copied",
-      "sansTelephone": "No phone on the day? Give your name at the entrance."
+      "sansTelephone": "No phone on the day? Give your name at the entrance.",
+      "appleWallet": "Add to Apple Wallet",
+      "googleWallet": "Add to Google Wallet",
+      "walletAncien": "Already added to your phone? Add it again: the former one does not update by itself."
     },
     "code": {
       "titre": "Kwa-Ba entry code",

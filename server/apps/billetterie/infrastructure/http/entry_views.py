@@ -1,6 +1,7 @@
 """Entrance, on the phones of the reception, without an account: their secret link gives access once accepted."""
 import secrets
 
+from django.utils import timezone
 from rest_framework import serializers, status
 from rest_framework.response import Response
 
@@ -9,6 +10,7 @@ from apps.billetterie.domain import entry, orders
 from apps.billetterie.domain.entities import PRIVATE
 from apps.billetterie.domain.entry import Entry, Pass
 from apps.billetterie.domain.exceptions import EntryRefused
+from apps.billetterie.infrastructure import wallets
 from apps.billetterie.infrastructure.container import entry_service, event_service, order_service
 from apps.billetterie.infrastructure.persistence.models import EventModel
 from shared.activity import api as activity
@@ -281,7 +283,8 @@ class TicketView(EntryView):
             'number': ticket.number, 'holder': ticket.holder, 'label': ticket.label, 'places': ticket.places,
             'entered': ticket.entered, 'cancelled': ticket.cancelled, 'code': None if ticket.cancelled else ticket.code,
             # Rank of the category, which gives its colour
-            'rank': category, 'change': changed and news_json(changed), 'style': event.style or None,
+            'rank': category, 'change': changed and news_json(changed),
+            'wallets': wallets.offered() if wallets.can_hold(ticket, event, moment, timezone.now()) else [], 'style': event.style or None,
             'event': {'id': event.id, 'title': event.title, 'poster': poster_address(request, event),
                       'moment': moment.name, 'starts_at': moment.starts_at, 'place': moment.place},
         })

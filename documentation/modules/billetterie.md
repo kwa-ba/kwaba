@@ -1,6 +1,6 @@
 # Module billetterie
 
-Événements publics et privés (ADR-068, trajets : ADR-069, pages publiques : ADR-070, commandes : ADR-071, back-office : ADR-072, billets et entrée : ADR-073, entrée sans réseau : ADR-077, couleurs et QR code : ADR-074, invités et carte : ADR-075, tables, honneur et hôte : ADR-076, changement de date ou de lieu : ADR-078, billets par e-mail : ADR-079, couronne et partenaires : ADR-080). État : événements, catégories, trajets, pages publiques, commandes, entrée et invitations privées ; pas encore de paiement.
+Événements publics et privés (ADR-068, trajets : ADR-069, pages publiques : ADR-070, commandes : ADR-071, back-office : ADR-072, billets et entrée : ADR-073, entrée sans réseau : ADR-077, couleurs et QR code : ADR-074, invités et carte : ADR-075, tables, honneur et hôte : ADR-076, changement de date ou de lieu : ADR-078, billets par e-mail : ADR-079, couronne et partenaires : ADR-080, Apple et Google Wallet : ADR-081). État : événements, catégories, trajets, pages publiques, commandes, entrée et invitations privées ; pas encore de paiement.
 Masqué par `MODULE_BILLETTERIE` (voir [réglages du site](reglages-site.md)).
 
 ## API back-office (section `billetterie`)
@@ -120,6 +120,22 @@ Back-office :
 Un foyer a `honour`, `title` et `table`. À l'entrée, une lecture ou une recherche ajoute `table` et `escort` (« À accompagner »), et `honour` comme résultat sur un téléphone de l'accueil. `GET entry/<jeton>/honour/` : invités d'honneur, téléphone du protocole seulement.
 
 Page de l'hôte, `/mon-evenement/<lien>` : `GET host/<lien>/` et `PATCH host/<lien>/phones/<id>/` `{accepted}`.
+
+## Apple Wallet et Google Wallet (ADR-081)
+
+`GET tickets/<jeton>/wallet/<apple|google>/?lang=` : fichier `.pkpass`, ou redirection vers Google. `wallets`, dans la réponse du billet, liste ce qui est proposé : rien sans les clés, ni pour un billet annulé, passé ou privé.
+
+Pour allumer un portefeuille, renseigner toutes ses variables, puis redémarrer l'API. Les fichiers sont en base64 (`base64 -w0 fichier`).
+
+| Variable | Contenu |
+|---|---|
+| `APPLE_WALLET_PASS_TYPE`, `APPLE_WALLET_TEAM` | Identifiant du type de carte (`pass.…`), identifiant de l'équipe |
+| `APPLE_WALLET_CERTIFICATE`, `APPLE_WALLET_KEY` | Certificat de ce type et sa clé privée sans mot de passe, en PEM |
+| `APPLE_WALLET_WWDR` | Certificat intermédiaire d'Apple (WWDR), en PEM |
+| `GOOGLE_WALLET_ISSUER` | Numéro d'émetteur Google Wallet |
+| `GOOGLE_WALLET_ACCOUNT` | Clé JSON du compte de service, autorisé dans la console Google Wallet |
+
+Badge d'Apple : il se télécharge après acceptation de ses conditions, sur la page « Add to Apple Wallet guidelines ». Le déposer dans `client/public/brand/wallet/apple-fr.svg` et `apple-en.svg` avant d'allumer Apple. Les boutons de Google y sont déjà.
 
 ## Billets par e-mail (ADR-079)
 

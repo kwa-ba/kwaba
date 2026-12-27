@@ -18,6 +18,7 @@ from .host_views import HostPhoneView, HostView
 from .invitation_views import InvitationAccessView, InvitationAnswerView, InvitationCallView, InvitationView
 from .order_views import LostTicketsView, OrderRefundView, OrderSendingView, OrdersView, OrderView
 from .public_views import PublicEventsView, PublicEventView
+from .wallet_views import TicketWalletView
 
 urlpatterns = [
     path('events/', PublicEventsView.as_view(), name='billetterie-events'),
@@ -28,6 +29,7 @@ urlpatterns = [
     path('orders/<str:token>/sending/', OrderSendingView.as_view(), name='billetterie-order-sending'),
     path('lost-tickets/', LostTicketsView.as_view(), name='billetterie-lost-tickets'),
     path('tickets/<str:token>/', TicketView.as_view(), name='billetterie-ticket'),
+    path('tickets/<str:token>/wallet/<str:wallet>/', TicketWalletView.as_view(), name='billetterie-ticket-wallet'),
     path('invitations/<str:token>/', InvitationView.as_view(), name='billetterie-invitation'),
     path('invitations/<str:token>/answer/', InvitationAnswerView.as_view(), name='billetterie-invitation-answer'),
     path('invitations/<str:token>/access/', InvitationAccessView.as_view(), name='billetterie-invitation-access'),
