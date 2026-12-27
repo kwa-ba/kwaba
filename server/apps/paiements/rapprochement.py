@@ -27,7 +27,8 @@ from django.utils.dateparse import parse_datetime
 
 from apps.finance import api as finance
 
-from . import demo, fedapay, grand_livre
+from . import demo, grand_livre
+from apps.paiements.infrastructure.providers.fedapay import http_client as fedapay
 from .models import PaiementModel, RemboursementModel, VersementModel
 
 logger = logging.getLogger('apps.paiements.rapprochement')

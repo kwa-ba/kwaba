@@ -16,7 +16,7 @@ from apps.locations.models import (
     CategorieVehiculeModel, LieuRemiseModel, LocationModel, ParametresLocationModel, PartenaireLocationModel,
     VersementChauffeurLocationModel, VersementPartenaireModel,
 )
-from apps.paiements import fedapay
+from apps.paiements.infrastructure.providers.fedapay import http_client as fedapay
 from apps.paiements.application import refunds, worker
 from apps.paiements.models import PaiementModel, RemboursementModel
 from apps.transferts.api import fiche_chauffeur

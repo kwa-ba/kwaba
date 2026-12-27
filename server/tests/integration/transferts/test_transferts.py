@@ -6,7 +6,7 @@ import pytest
 from django.core import mail
 from django.utils import timezone
 
-from apps.paiements import fedapay
+from apps.paiements.infrastructure.providers.fedapay import http_client as fedapay
 from apps.paiements.application import refunds, webhook, worker
 from apps.paiements.models import PaiementModel, RemboursementModel
 from apps.transferts import services

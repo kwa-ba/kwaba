@@ -12,7 +12,8 @@ from django.contrib.auth import get_user_model
 from django.db import connection
 from django.utils import timezone
 
-from apps.paiements import fedapay, registre, versements
+from apps.paiements import registre, versements
+from apps.paiements.infrastructure.providers.fedapay import http_client as fedapay
 from apps.paiements.application import collection, host_payouts, payout_sending, refunds
 from apps.paiements.models import (
     PaiementModel, ProfilVersementModel, RecuperationModel, RemboursementModel, VersementModel,

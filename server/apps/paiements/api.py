@@ -7,7 +7,7 @@ from . import damage_payouts, deposit, grand_livre, notifications, tarifs
 from .documents import recu_paiement
 from .models import ConditionsHoteModel, PaiementModel, ProfilVersementModel, RemboursementModel
 from .operateurs import OPERATEUR_CHOICES, PAYS_CHOICES, operateurs_du_pays
-from .paypal import FCFA_PAR_EURO
+from .infrastructure.providers.paypal.http_client import FCFA_PAR_EURO
 from .registre import ProduitPaye, Relance, enregistrer as enregistrer_produit
 from .application.cancellation import annuler_paiement_reservation
 from .application.collection import creer_paiement, synchroniser_paiement

@@ -5,7 +5,8 @@ from types import SimpleNamespace
 import pytest
 from django.utils import timezone
 
-from apps.paiements import paypal, tarifs
+from apps.paiements import tarifs
+from apps.paiements.infrastructure.providers.paypal import http_client as paypal
 
 
 def test_montants_grille_particulier():

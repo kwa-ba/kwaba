@@ -4,7 +4,8 @@ from decimal import Decimal, InvalidOperation
 
 from django.db import transaction
 
-from apps.paiements import fedapay, paypal
+from apps.paiements.infrastructure.providers.fedapay import http_client as fedapay
+from apps.paiements.infrastructure.providers.paypal import http_client as paypal
 from apps.paiements.application.payment_methods import MOYENS, PaiementErreur, moyens_actifs
 from apps.paiements.models import PaiementModel
 from apps.paiements.registre import PRODUITS

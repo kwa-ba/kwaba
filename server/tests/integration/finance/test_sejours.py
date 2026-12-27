@@ -9,7 +9,8 @@ from django.utils import timezone
 
 from apps.finance import api as finance
 from apps.finance.models import MouvementModel
-from apps.paiements import api as paiements_api, fedapay, tarifs
+from apps.paiements import api as paiements_api, tarifs
+from apps.paiements.infrastructure.providers.fedapay import http_client as fedapay
 from apps.paiements.application import collection, host_payouts, payout_sending, refunds
 from apps.paiements.models import (ConditionsHoteModel, PaiementModel, ProfilVersementModel, ReglagesTarifsModel,
                                    RemboursementModel, VersementModel)

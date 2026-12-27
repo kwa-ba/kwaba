@@ -5,7 +5,8 @@ from django.utils import timezone
 from django.utils.dateparse import parse_date
 
 from apps.finance import api as finance
-from apps.paiements import fedapay, rapprochement
+from apps.paiements import rapprochement
+from apps.paiements.infrastructure.providers.fedapay import http_client as fedapay
 
 
 class Command(BaseCommand):

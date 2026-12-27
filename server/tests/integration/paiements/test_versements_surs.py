@@ -10,7 +10,8 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 
-from apps.paiements import fedapay, payout_changes
+from apps.paiements import payout_changes
+from apps.paiements.infrastructure.providers.fedapay import http_client as fedapay
 from apps.paiements.application import host_payouts, payout_sending, refunds
 from apps.paiements.models import (
     PaiementModel, PayoutAccountChangeModel, ProfilVersementModel, RemboursementModel, VersementModel,

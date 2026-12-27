@@ -1,7 +1,7 @@
 """Minimal client of the FedaPay API (https://docs.fedapay.com).
 
-Only this module talks to FedaPay: changing provider (Ghana, English-speaking countries…) means
-writing another client exposing the same methods.
+Only this folder talks to FedaPay: changing provider (Ghana, English-speaking countries…) means
+adding the folder of another one (ADR-075).
 """
 import hashlib
 import hmac

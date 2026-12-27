@@ -4,7 +4,9 @@ import logging
 from django.db import transaction
 from django.utils import timezone
 
-from apps.paiements import fedapay, grand_livre, paypal
+from apps.paiements import grand_livre
+from apps.paiements.infrastructure.providers.fedapay import http_client as fedapay
+from apps.paiements.infrastructure.providers.paypal import http_client as paypal
 from apps.paiements.application.payment_methods import fedapay_actif, paypal_actif
 from apps.paiements.application.payout_sending import (
     MAX_TENTATIVES, lancer_payout, peut_reessayer, reserver, still_in_progress,
