@@ -1,16 +1,18 @@
 """Guest list of a private event, in the back-office (ADR-075)."""
+import secrets
+
 from django.http import HttpResponse
 from rest_framework import serializers, status
 from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 
 from apps.billetterie.application.guest_service import Row
-from apps.billetterie.domain import guests
+from apps.billetterie.domain import guests, seating
 from apps.billetterie.domain.entities import Event
 from apps.billetterie.domain.exceptions import EventRefused
 from apps.billetterie.domain.guests import Household
 from apps.billetterie.infrastructure import guest_file
-from apps.billetterie.infrastructure.container import guest_service, invitation_service
+from apps.billetterie.infrastructure.container import event_service, guest_service, invitation_service
 from shared.activity import api as activity
 from shared.backoffice_kit.views import introuvable
 
@@ -28,6 +30,8 @@ class HouseholdInput(serializers.Serializer):
     helper_name = serializers.CharField(max_length=200, required=False, allow_blank=True)
     helper_phone = serializers.CharField(max_length=40, required=False, allow_blank=True)
     note = serializers.CharField(max_length=500, required=False, allow_blank=True)
+    honour = serializers.BooleanField(required=False)
+    title = serializers.CharField(max_length=200, required=False, allow_blank=True)
 
 
 class AnswerInput(serializers.Serializer):
@@ -46,7 +50,7 @@ def household_json(h: Household) -> dict:
             'no_smartphone': h.no_smartphone, 'helper_name': h.helper_name, 'helper_phone': h.helper_phone,
             'note': h.note, 'link': h.token, 'sent_at': h.sent_at, 'reminded_at': h.reminded_at, 'coming': h.coming,
             'people': h.people, 'children': h.children, 'answered_at': h.answered_at, 'answered_how': h.answered_how,
-            'call_asked_at': h.call_asked_at}
+            'call_asked_at': h.call_asked_at, 'honour': h.honour, 'title': h.title, 'table': h.table_id}
 
 
 def counts_json(event: Event, households: list[Household]) -> list[dict]:
@@ -62,6 +66,12 @@ def requests_json(event_id, households: list[Household]) -> list[dict]:
             for p in invitation_service().requests(event_id) if p.household_id in names]
 
 
+def plan_json(event: Event) -> dict:
+    moment = seating.seated_moment(event)
+    return {'seated_moment': moment and moment.id, 'zones': event.zones,
+            'tables': [vars(t) for t in guest_service().tables(event.id)]}
+
+
 class GuestView(EventView):
     def list(self, event_id, code=status.HTTP_200_OK) -> Response:
         found = guest_service().read(event_id)
@@ -71,7 +81,7 @@ class GuestView(EventView):
         guests.check_private(event)
         return Response({'answers_until': guests.answers_until(event), 'moments': counts_json(event, households),
                          'households': [household_json(h) for h in households],
-                         'requests': requests_json(event_id, households)}, status=code)
+                         'requests': requests_json(event_id, households), **plan_json(event)}, status=code)
 
     def saved(self, event_id, done: bool, what: str, code=status.HTTP_200_OK) -> Response:
         """Never the name of a guest: the journal is kept longer than the list."""
@@ -182,3 +192,75 @@ class GuestFileView(GuestView):
         if save:
             return self.saved(event_id, True, 'liste importée')
         return Response({'rows': [_row_json(row) for row in rows]})
+
+
+class TableInput(serializers.Serializer):
+    id = serializers.UUIDField(required=False, allow_null=True)
+    number = serializers.IntegerField()
+    seats = serializers.IntegerField()
+    x = serializers.FloatField(min_value=0, max_value=100)
+    y = serializers.FloatField(min_value=0, max_value=100)
+
+
+class ZoneInput(serializers.Serializer):
+    name = serializers.CharField(max_length=60)
+    x = serializers.FloatField(min_value=0, max_value=100)
+    y = serializers.FloatField(min_value=0, max_value=100)
+
+
+class PlanInput(serializers.Serializer):
+    tables = TableInput(many=True, max_length=seating.TABLES_MAX)
+    zones = ZoneInput(many=True, max_length=seating.ZONES_MAX)
+
+
+class SeatInput(serializers.Serializer):
+    households = serializers.ListField(child=serializers.UUIDField(), max_length=guests.HOUSEHOLDS_MAX)
+    table = serializers.UUIDField(allow_null=True)
+
+
+class PlanView(GuestView):
+    """PUT {tables, zones}: the whole plan. PATCH {households, table}: places them, `table` null takes them out.
+    POST: places those who confirmed, `placed` lists them."""
+
+    def put(self, request, event_id):
+        data = self.entry(PlanInput)
+        tables = [seating.Table(**t) for t in data['tables']]
+        return self.saved(event_id, guest_service().set_plan(event_id, tables, data['zones']), 'plan de table')
+
+    def patch(self, request, event_id):
+        data = self.entry(SeatInput)
+        return self.saved(event_id, guest_service().seat(event_id, data['households'], data['table']), 'table choisie')
+
+    def post(self, request, event_id):
+        placed = guest_service().propose_seats(event_id)
+        response = self.saved(event_id, placed is not None, 'tables proposées')
+        if placed is not None:
+            response.data['placed'] = placed
+        return response
+
+
+class PrintView(GuestView):
+    """GET: QR codes in use, for the paper cards and the list of the entrance."""
+
+    def get(self, request, event_id):
+        if guest_service().read(event_id) is None:
+            return introuvable('Événement')
+        return Response({'codes': [{'household': p.household_id, 'moment': p.moment_id, 'number': p.number, 'code': p.code,
+                                    'places': p.places} for p in guest_service().codes(event_id)]})
+
+
+class HostLinkView(EventView):
+    """POST: opens the page of the host, or changes its address. DELETE: closes it."""
+
+    def post(self, request, event_id):
+        return self._set(request, event_id, secrets.token_urlsafe(32))
+
+    def delete(self, request, event_id):
+        return self._set(request, event_id, None)
+
+    def _set(self, request, event_id, link):
+        def change(event: Event) -> None:
+            guests.check_private(event)
+            event.host_link = link
+
+        return self.answer(request, event_service().events.change(event_id, change), 'billetterie_event_saved')

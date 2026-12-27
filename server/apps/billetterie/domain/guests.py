@@ -10,7 +10,7 @@ from .entities import CANCELLED, PRIVATE, PUBLISHED, Event, Moment
 from .entry import Pass
 from .exceptions import EventRefused, TransitionRefused
 
-NAME_MAX, NOTE_MAX, PLACES_MAX, HOUSEHOLDS_MAX = 80, 200, 20, 1000
+NAME_MAX, NOTE_MAX, TITLE_MAX, PLACES_MAX, HOUSEHOLDS_MAX = 80, 200, 60, 20, 1000
 LABEL = 'Invitation'
 # The list is erased after the event
 KEPT = timedelta(days=30)
@@ -34,6 +34,10 @@ class Household:
     helper_name: str = ''
     helper_phone: str = ''
     note: str = ''
+    # Received by the protocol, without a QR code nor an answer (R26); its places include its delegation
+    honour: bool = False
+    title: str = ''
+    table_id: uuid.UUID | None = None
     token: str = field(default_factory=lambda: secrets.token_urlsafe(32))
     sent_at: datetime | None = None
     reminded_at: datetime | None = None
@@ -46,6 +50,17 @@ class Household:
     # Prefers to be called
     call_asked_at: datetime | None = None
     id: uuid.UUID | None = None
+
+    @property
+    def attends(self) -> list[uuid.UUID]:
+        """Moments where it is expected. A guest of honour is, even without an answer."""
+        if self.coming is None:
+            return self.moment_ids if self.honour else []
+        return self.coming
+
+    @property
+    def expected(self) -> int:
+        return self.places if self.coming is None else self.people
 
     def held(self, moment_id: uuid.UUID) -> int:
         """Places nobody else can have. Without an answer, all of them are kept."""
@@ -107,8 +122,10 @@ def check_private(event: Event) -> None:
 
 
 def check(household: Household, event: Event) -> None:
-    household.name, household.helper_name, household.note = (
-        ' '.join(v.split()) for v in (household.name, household.helper_name, household.note))
+    for name in ('name', 'helper_name', 'note', 'title'):
+        setattr(household, name, ' '.join(getattr(household, name).split()))
+    if not household.honour:
+        household.title = ''
     errors: dict[str, list[str]] = {}
     if not 2 <= len(household.name) <= NAME_MAX:
         errors['name'] = [f'Donnez un nom de 2 à {NAME_MAX} caractères.']
@@ -127,6 +144,8 @@ def check(household: Household, event: Event) -> None:
         errors['helper_name'] = [f'{NAME_MAX} caractères au maximum.']
     if len(household.note) > NOTE_MAX:
         errors['note'] = [f'{NOTE_MAX} caractères au maximum.']
+    if len(household.title) > TITLE_MAX:
+        errors['title'] = [f'{TITLE_MAX} caractères au maximum.']
     known = {m.id for m in event.moments}
     if not household.moment_ids or not set(household.moment_ids) <= known:
         errors['moments'] = ['Choisissez à quoi ce foyer est invité.']
@@ -187,7 +206,9 @@ def answer(household: Household, event: Event, coming: list[uuid.UUID] | None, p
 
 def controlled(household: Household, event: Event) -> list[Moment]:
     """Moments whose entrance is checked and where this household comes."""
-    return [m for m in event.moments if m.entry_control and m.id in (household.coming or [])]
+    if event.status != PUBLISHED:
+        return []
+    return [m for m in event.moments if m.entry_control and m.id in household.attends]
 
 
 def update_passes(household: Household, event: Event, passes: list[Pass]) -> list[Pass]:
@@ -196,14 +217,14 @@ def update_passes(household: Household, event: Event, passes: list[Pass]) -> lis
     known = {p.moment_id: p for p in passes}
     comes = {m.id for m in controlled(household, event)}
     for moment_id, found in known.items():
-        places = household.people if moment_id in comes else 0
+        places = household.expected if moment_id in comes else 0
         if places < found.entered:
             raise TransitionRefused(f'{found.entered} personnes de ce foyer sont déjà entrées.')
         found.holder, found.cancelled = household.name, moment_id not in comes
         if places:
             found.places = places
     created = [Pass(event_id=event.id, moment_id=moment_id, household_id=household.id, label=LABEL,
-                    holder=household.name, places=household.people) for moment_id in comes - known.keys()]
+                    holder=household.name, places=household.expected) for moment_id in comes - known.keys()]
     return [*known.values(), *created]
 
 
@@ -224,7 +245,7 @@ def count(moment: Moment, households: list[Household]) -> Count:
             continue
         held = h.held(moment.id)
         total.given += held
-        if h.coming is None:
+        if h.coming is None and not h.honour:
             total.waiting += held
             total.waiting_households += 1
         else:

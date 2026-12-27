@@ -3,7 +3,7 @@ import uuid
 from dataclasses import dataclass, field
 
 from apps.billetterie.application.ports import Clock, EntryRepository
-from apps.billetterie.domain import entry
+from apps.billetterie.domain import entry, seating
 from apps.billetterie.domain.entities import Event
 from apps.billetterie.domain.entry import Device, Entry, Pass
 from apps.billetterie.domain.exceptions import EntryRefused
@@ -35,8 +35,8 @@ class EntryService:
             label = f'Accueil {len(self.entries.devices(event.id)) + 1}'
             return self.entries.add_device(Device(event_id=event.id, person=person, label=label))
 
-    def set_status(self, event_id: uuid.UUID, device_id: uuid.UUID, status: str) -> bool:
-        return self.entries.set_device_status(event_id, device_id, status)
+    def set_status(self, event_id: uuid.UUID, device_id: uuid.UUID, status: str, role: str | None = None) -> bool:
+        return self.entries.set_device_status(event_id, device_id, status, role)
 
     def session(self, token: str) -> tuple[Device, Event] | None:
         device = self.entries.device(token)
@@ -66,6 +66,9 @@ class EntryService:
             result = entry.read(found, event.id, moment_id)
             if result == entry.UNKNOWN:
                 return Reading(result)
+            if self._hidden(device, found):
+                return Reading(entry.HONOUR)
+            self._place(event, found)
             before = self.entries.last_entries(found.id)
             if result == entry.ENTERED:
                 return Reading(result, found, self._enter(device, found, 1, entry.BY_CODE, attempt), before)
@@ -81,6 +84,10 @@ class EntryService:
             if again:
                 return again
             result = entry.read(found, event.id, moment_id)
+            if result != entry.UNKNOWN:
+                if self._hidden(device, found):
+                    return Reading(entry.HONOUR)
+                self._place(event, found)
             if result not in (entry.ENTERED, entry.CHOOSE):
                 return Reading(result, None if result == entry.UNKNOWN else found,
                                before=[] if result == entry.UNKNOWN else self.entries.last_entries(found.id))
@@ -103,8 +110,34 @@ class EntryService:
         return done
 
     def search(self, token: str, moment_id: uuid.UUID, text: str) -> list[Pass]:
-        _, event = self._reception(token)
-        return self.entries.search(entry.find_moment(event, moment_id).id, text)
+        """A guest of honour found by the reception keeps only `honour`: the caller shows nothing else."""
+        device, event = self._reception(token)
+        found = [p for p in self.entries.search(entry.find_moment(event, moment_id).id, text)
+                 if device.role == entry.PROTOCOL or entry.for_reception(p, text)]
+        for p in found:
+            self._place(event, p)
+        return found
+
+    def honour(self, token: str, moment_id: uuid.UUID) -> list[Pass]:
+        """Guests of honour, for the protocol only."""
+        device, event = self._reception(token)
+        if device.role != entry.PROTOCOL:
+            raise EntryRefused(entry.NOT_AUTHORIZED)
+        found = self.entries.honour(entry.find_moment(event, moment_id).id)
+        for p in found:
+            self._place(event, p)
+        return found
+
+    @staticmethod
+    def _hidden(device: Device, found: Pass) -> bool:
+        return found.honour and device.role != entry.PROTOCOL
+
+    @staticmethod
+    def _place(event: Event, found: Pass) -> None:
+        """The table is the one of the reception: not told at the other moments."""
+        moment = seating.seated_moment(event)
+        if moment is None or moment.id != found.moment_id:
+            found.table = None
 
     def exception(self, token: str, moment_id: uuid.UUID, name: str, count: int, reason: str,
                   attempt: uuid.UUID) -> Entry:

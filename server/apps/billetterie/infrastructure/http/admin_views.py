@@ -77,7 +77,7 @@ def event_json(request, event: Event, taken: dict) -> dict:
         'id': event.id, 'kind': event.kind, 'title': event.title, 'description': event.description,
         'status': event.status, 'cancelled_at': event.cancelled_at, 'cancellation_reason': event.cancellation_reason,
         'force_majeure': event.force_majeure, 'poster': poster_address(request, event),
-        'style': event.style or None, 'card': event.card or None, 'voices': voices_json(request, event.id),
+        'style': event.style or None, 'card': event.card or None, 'host_link': event.host_link, 'voices': voices_json(request, event.id),
         'created_at': event.created_at, 'updated_at': event.updated_at,
         'moments': [{'id': m.id, 'name': m.name, 'starts_at': m.starts_at, 'ends_at': m.ends_at, 'place': m.place,
                      'capacity': m.capacity, 'reserve': m.reserve, 'available': m.available,

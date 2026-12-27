@@ -16,7 +16,7 @@ from .repositories import to_event
 
 PASS_FIELDS = ('event_id', 'moment_id', 'order_id', 'household_id', 'code', 'token', 'number', 'label', 'holder', 'places',
                'cancelled')
-DEVICE_FIELDS = ('event_id', 'token', 'number', 'person', 'label', 'status')
+DEVICE_FIELDS = ('event_id', 'token', 'number', 'person', 'label', 'status', 'role')
 ENTRY_FIELDS = ('event_id', 'moment_id', 'device_id', 'attempt', 'count', 'how', 'name', 'reason', 'at', 'undone_at')
 SEARCH_MAX = 20
 
@@ -26,7 +26,10 @@ def _people(entries) -> int:
 
 
 def to_pass(model: PassModel) -> Pass:
-    return Pass(id=model.pk, entered=_people(model.entries), **{name: getattr(model, name) for name in PASS_FIELDS})
+    home = model.household
+    seen = {'table': home.table.number if home.table else None, 'escort': home.no_smartphone, 'honour': home.honour,
+            'title': home.title} if home else {}
+    return Pass(id=model.pk, entered=_people(model.entries), **seen, **{name: getattr(model, name) for name in PASS_FIELDS})
 
 
 def _to_device(model: EntryDeviceModel) -> Device:
@@ -72,7 +75,11 @@ class DjangoEntryRepository(EntryRepository):
         found = PassModel.objects.filter(moment_id=moment_id, cancelled=False)
         for word in text.split():
             found = found.filter(Q(holder__icontains=word) | Q(number__icontains=word))
-        return [to_pass(m) for m in found.order_by('holder', 'number')[:SEARCH_MAX]]
+        return [to_pass(m) for m in found.select_related('household__table').order_by('holder', 'number')[:SEARCH_MAX]]
+
+    def honour(self, moment_id: uuid.UUID) -> list[Pass]:
+        return [to_pass(m) for m in PassModel.objects.filter(moment_id=moment_id, cancelled=False, household__honour=True)
+                .select_related('household__table').order_by('holder')]
 
     def cancel_passes(self, event_id: uuid.UUID) -> None:
         PassModel.objects.filter(event_id=event_id).update(cancelled=True)
@@ -87,8 +94,9 @@ class DjangoEntryRepository(EntryRepository):
     def add_device(self, device: Device) -> Device:
         return _to_device(EntryDeviceModel.objects.create(**{name: getattr(device, name) for name in DEVICE_FIELDS}))
 
-    def set_device_status(self, event_id: uuid.UUID, device_id: uuid.UUID, status: str) -> bool:
-        return bool(EntryDeviceModel.objects.filter(event_id=event_id, pk=device_id).update(status=status))
+    def set_device_status(self, event_id: uuid.UUID, device_id: uuid.UUID, status: str, role: str | None = None) -> bool:
+        values = {'status': status, **({'role': role} if role else {})}
+        return bool(EntryDeviceModel.objects.filter(event_id=event_id, pk=device_id).update(**values))
 
     def entry_of_attempt(self, attempt: uuid.UUID) -> Entry | None:
         model = EntryModel.objects.filter(attempt=attempt).first()

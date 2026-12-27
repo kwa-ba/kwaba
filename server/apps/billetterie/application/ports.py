@@ -7,6 +7,7 @@ from datetime import datetime
 from apps.billetterie.domain.entities import Event
 from apps.billetterie.domain.entry import Device, Entry, Pass
 from apps.billetterie.domain.guests import Household
+from apps.billetterie.domain.seating import Table
 from apps.billetterie.domain.invitation import GuestPhone
 from apps.billetterie.domain.orders import Order
 from apps.billetterie.domain.rides import Ride
@@ -15,6 +16,9 @@ from apps.billetterie.domain.rides import Ride
 class EventRepository(ABC):
     @abstractmethod
     def get(self, event_id: uuid.UUID) -> Event | None: ...
+
+    @abstractmethod
+    def of_host_link(self, link: str) -> Event | None: ...
 
     @abstractmethod
     def get_public(self, event_id: uuid.UUID) -> Event | None:
@@ -113,7 +117,11 @@ class EntryRepository(ABC):
     def add_device(self, device: Device) -> Device: ...
 
     @abstractmethod
-    def set_device_status(self, event_id: uuid.UUID, device_id: uuid.UUID, status: str) -> bool: ...
+    def set_device_status(self, event_id: uuid.UUID, device_id: uuid.UUID, status: str, role: str | None = None) -> bool: ...
+
+    @abstractmethod
+    def honour(self, moment_id: uuid.UUID) -> list[Pass]:
+        """Guests of honour expected at this moment."""
 
     @abstractmethod
     def entry_of_attempt(self, attempt: uuid.UUID) -> Entry | None: ...
@@ -150,6 +158,20 @@ class GuestRepository(ABC):
 
     @abstractmethod
     def save(self, household: Household) -> None: ...
+
+    @abstractmethod
+    def tables(self, event_id: uuid.UUID) -> list[Table]: ...
+
+    @abstractmethod
+    def save_tables(self, event_id: uuid.UUID, tables: list[Table]) -> None:
+        """The whole plan. The households of a table taken out are no longer placed."""
+
+    @abstractmethod
+    def seat(self, event_id: uuid.UUID, places: dict[uuid.UUID, uuid.UUID | None]) -> None: ...
+
+    @abstractmethod
+    def codes(self, event_id: uuid.UUID) -> list[Pass]:
+        """QR codes in use, to print the paper cards."""
 
     @abstractmethod
     def remove(self, household_id: uuid.UUID) -> None:

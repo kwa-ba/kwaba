@@ -15,8 +15,11 @@ from .guest_views import (
     AnswerView,
     GuestFileView,
     GuestsView,
+    HostLinkView,
     HouseholdView,
     PhoneRequestView,
+    PlanView,
+    PrintView,
     RenewalView,
     SentView,
 )
@@ -47,6 +50,9 @@ urlpatterns = [
          name='admin-billetterie-household-renewal'),
     path('events/<uuid:event_id>/phones/<uuid:phone_id>/', PhoneRequestView.as_view(),
          name='admin-billetterie-phone-request'),
+    path('events/<uuid:event_id>/plan/', PlanView.as_view(), name='admin-billetterie-plan'),
+    path('events/<uuid:event_id>/prints/', PrintView.as_view(), name='admin-billetterie-prints'),
+    path('events/<uuid:event_id>/host/', HostLinkView.as_view(), name='admin-billetterie-host'),
     path('events/<uuid:event_id>/rides/', EventRidesView.as_view(), name='admin-billetterie-event-rides'),
     path('rides/<uuid:ride_id>/report/', RideReportView.as_view(), name='admin-billetterie-ride-report'),
 ]

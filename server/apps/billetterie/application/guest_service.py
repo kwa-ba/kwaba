@@ -4,12 +4,14 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from apps.billetterie.application.ports import Clock, EntryRepository, EventRepository, GuestRepository
-from apps.billetterie.domain import guests
+from apps.billetterie.domain import guests, seating
 from apps.billetterie.domain.entities import Event
 from apps.billetterie.domain.exceptions import EventRefused, TransitionRefused
+from apps.billetterie.domain.entry import Pass
 from apps.billetterie.domain.guests import Household
+from apps.billetterie.domain.seating import Table
 
-EDITABLE = ('name', 'places', 'moment_ids', 'phone', 'no_smartphone', 'helper_name', 'helper_phone', 'note')
+EDITABLE = ('name', 'places', 'moment_ids', 'phone', 'no_smartphone', 'helper_name', 'helper_phone', 'note', 'honour', 'title')
 
 
 @dataclass
@@ -110,6 +112,45 @@ class GuestService:
                 self._add(event, others, correct)
             return True
 
+    # Tables
+
+    def tables(self, event_id: uuid.UUID) -> list[Table]:
+        return self.guests.tables(event_id)
+
+    def set_plan(self, event_id: uuid.UUID, tables: list[Table], zones: list[dict]) -> bool:
+        with self.entries.atomic():
+            if self._locked(event_id) is None:
+                return False
+            kept = seating.check_plan(tables, zones)
+            self.guests.save_tables(event_id, tables)
+            self.events.change(event_id, lambda event: setattr(event, 'zones', kept))
+            return True
+
+    def seat(self, event_id: uuid.UUID, household_ids: list[uuid.UUID], table_id: uuid.UUID | None) -> bool:
+        """`table_id` None: no longer placed."""
+        with self.entries.atomic():
+            found = self._locked(event_id)
+            if found is None or not set(household_ids) <= {h.id for h in found[1]}:
+                return False
+            if table_id and table_id not in {t.id for t in self.guests.tables(event_id)}:
+                return False
+            self.guests.seat(event_id, dict.fromkeys(household_ids, table_id))
+            return True
+
+    def propose_seats(self, event_id: uuid.UUID) -> list[uuid.UUID] | None:
+        """Places the households that confirmed; returns the ones placed, so that it can be undone."""
+        with self.entries.atomic():
+            found = self._locked(event_id)
+            if found is None:
+                return None
+            moment = seating.seated_moment(found[0])
+            chosen = seating.propose(self.guests.tables(event_id), found[1], moment) if moment else {}
+            self.guests.seat(event_id, chosen)
+            return list(chosen)
+
+    def codes(self, event_id: uuid.UUID) -> list[Pass]:
+        return self.guests.codes(event_id)
+
     def erase_old(self) -> int:
         return self.guests.erase(self.clock.now() - guests.KEPT)
 
@@ -125,6 +166,9 @@ class GuestService:
             raise EventRefused({'guests': [f'{guests.HOUSEHOLDS_MAX} foyers au maximum.']})
         guests.check_capacity(event, others + added)
         self.guests.add(added)
+        for household in added:
+            if household.honour:
+                self.guests.save_passes(guests.update_passes(household, event, []))
 
     def apply(self, event_id: uuid.UUID, household_id: uuid.UUID,
               action: Callable[[Household, Event], None]) -> bool:
