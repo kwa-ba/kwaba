@@ -160,3 +160,17 @@ def test_the_prints_give_the_codes_to_the_team_only(admin, event):  # noqa: F811
     [code] = admin.get(f'{ADMIN}{event.pk}/prints/').data['codes']
     assert (code['code'], code['places']) == (PassModel.objects.get().code, 2)
     assert APIClient().get(f'{ADMIN}{event.pk}/prints/').status_code in (401, 403)
+
+
+def test_the_manager_sees_the_entries_without_a_code_and_the_end_of_the_number(admin, event):  # noqa: F811
+    invite(admin, event, phone='90 12 34 56')
+    note(admin, event, HouseholdModel.objects.get(), 4)
+    token = phone(event)
+    [found] = search(token, event, 'mensah')
+    assert found['phone_end'] == '456'
+    call(token, 'entries', event, pass_id=str(found['id']), count=2, how='name')
+    call(token, 'exceptions', event, name='Yao', count=1, reason='Oublié dans la liste', manager_code=event.manager_code)
+    call(token, 'entries', event, pass_id=str(found['id']), count=1, how='code')
+    seen = admin.get(f'{ADMIN}{event.pk}/entrance/').data['by_hand']
+    assert [(e['name'], e['how'], e['count']) for e in seen] == [('Yao', 'exception', 1), ('Famille Mensah', 'name', 2)]
+    assert seen[0]['person'] == 'Efua' and seen[0]['reason']

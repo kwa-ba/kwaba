@@ -21,6 +21,7 @@ Nous retenons l'option 2.
 - **Invité d'honneur** : ses places comprennent sa délégation, comptent dans la capacité et sont attendues sans réponse.
 - **Le protocole a son propre rôle de téléphone**, donné par l'équipe au back-office. Sur un téléphone de l'accueil, le code ou le nom complet d'un invité d'honneur affiche seulement « Appeler le protocole » ; quelques lettres ne donnent rien (R26). Le serveur n'envoie pas le nom.
 - **Page de l'hôte** `/mon-evenement/<lien>` : comptes, réponses, arrivées, demandes d'accès, aperçu de la carte. Ni numéro, ni lien, ni QR code d'un invité. L'équipe peut changer le lien ou fermer la page ; il est effacé avec la liste.
+- **Entrée sans QR code** : l'accueil vérifie la fin du numéro de téléphone, et l'équipe voit au back-office la liste de ces entrées. Une erreur s'annule avec le code du responsable.
 - **Impressions** : liste de l'entrée (sans les invités d'honneur), plan de table, feuille du protocole, cartes papier avec leur QR code.
 
 # Conséquences

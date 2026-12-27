@@ -56,4 +56,6 @@ export interface Entrance {
   protocol_phone: string;
   moments: { id: string; name: string; entered: number; expected: number }[];
   devices: EntranceDevice[];
+  /** Entries by name and by exception, the latest first. */
+  by_hand: { id: string; at: string; how: "name" | "exception"; count: number; name: string; reason: string; device: string; person: string }[];
 }

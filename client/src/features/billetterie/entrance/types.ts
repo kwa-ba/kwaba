@@ -7,6 +7,8 @@ export interface PassView { id: string; number: string; holder: string; label: s
   table: number | null;
   /** Came without a smartphone: to be taken to its table. */
   escort: boolean;
+  /** Last digits of the phone of the household, empty without one. */
+  phone_end: string;
 }
 /** Found by the reception: it only learns that the protocol must be called. */
 export interface HiddenGuest { id: string; honour: true }

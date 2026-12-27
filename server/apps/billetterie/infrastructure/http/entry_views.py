@@ -48,7 +48,7 @@ class ExceptionInput(serializers.Serializer):
 
 def _pass_json(found: Pass) -> dict:
     return {'id': found.id, 'number': found.number, 'holder': found.holder, 'label': found.label,
-            'places': found.places, 'entered': found.entered, 'left': found.left, 'table': found.table, 'escort': found.escort,
+            'places': found.places, 'entered': found.entered, 'left': found.left, 'table': found.table, 'escort': found.escort, 'phone_end': found.phone_end,
             'honour': False}
 
 

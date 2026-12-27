@@ -16,6 +16,7 @@ OPENS_BEFORE, CLOSES_AFTER = timedelta(hours=24), timedelta(hours=12)
 
 WAITING, AUTHORIZED, REVOKED = 'waiting', 'authorized', 'revoked'
 BY_CODE, BY_NAME, EXCEPTION = 'code', 'name', 'exception'
+PHONE_END = 3
 # The protocol receives the guests of honour; the reception never sees their names (R26)
 RECEPTION, PROTOCOL = 'reception', 'protocol'
 
@@ -58,6 +59,8 @@ class Pass:
     escort: bool = False
     honour: bool = False
     title: str = ''
+    # Last digits of its phone, asked before an entry by name
+    phone_end: str = ''
     id: uuid.UUID | None = None
 
     @property

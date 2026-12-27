@@ -120,6 +120,10 @@ class EntryRepository(ABC):
     def set_device_status(self, event_id: uuid.UUID, device_id: uuid.UUID, status: str, role: str | None = None) -> bool: ...
 
     @abstractmethod
+    def by_hand(self, event_id: uuid.UUID, limit: int) -> list[dict]:
+        """Entries by name and by exception, the latest first."""
+
+    @abstractmethod
     def honour(self, moment_id: uuid.UUID) -> list[Pass]:
         """Guests of honour expected at this moment."""
 

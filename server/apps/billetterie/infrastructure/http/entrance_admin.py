@@ -31,6 +31,7 @@ def _entrance(event: EventModel) -> dict:
         moments.append({'id': moment.pk, 'name': moment.name, 'entered': entered, 'expected': expected})
     return {
         'link': event.entry_link, 'manager_code': event.manager_code, 'moments': moments,
+        'by_hand': service.by_hand(event.pk),
         'protocol_name': event.protocol_name, 'protocol_phone': event.protocol_phone,
         'devices': [{'id': d.id, 'label': d.label, 'person': d.person, 'number': d.number, 'status': d.status,
                      'role': d.role}

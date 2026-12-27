@@ -32,6 +32,9 @@ export const letIn = (token: string, body: { moment_id: string; pass_id: string;
 export const letInByException = (token: string, body: { moment_id: string; name: string; count: number; reason: string; manager_code: string; attempt: string }) =>
   post(token, "exceptions", body);
 
+/** An entry recorded by mistake: it frees the places and stays in the history. */
+export const undoEntry = (token: string, entry_id: string, manager_code: string) => post(token, "undo", { entry_id, manager_code });
+
 export async function searchPasses(token: string, moment: string, q: string) {
   return (await api.get<{ results: (PassView | HiddenGuest)[] }>(`${BASE}entry/${encodeURIComponent(token)}/search/`, { params: { moment, q } })).data.results;
 }

@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy } from "lucide-react";
 import { toast } from "sonner";
 import { ActionButton, Pill } from "@/components/backoffice/AdminTable";
+import { people, time } from "../entrance/ui";
 import { readEntrance, setDevice } from "./api";
 import { errorLines } from "./form";
 import ProtocolContact from "./ProtocolContact";
@@ -54,6 +55,14 @@ export default function EntrancePanel({ eventId, invited }: { eventId: string; i
             </li>
           ))}
         </ul>
+      )}
+      {data.by_hand.length > 0 && (
+        <details className="border-t border-gray-100 pt-4 text-sm">
+          <summary className="cursor-pointer font-semibold text-dark min-h-[40px]">{data.by_hand.length} entrée{data.by_hand.length > 1 ? "s" : ""} sans QR code</summary>
+          <ul className="divide-y divide-gray-100 max-h-80 overflow-y-auto">
+            {data.by_hand.map((e) => <li key={e.id} className="py-2.5 text-dark"><strong>{e.name}</strong>, {people(e.count)}<span className="block text-xs text-muted">{time(e.at)}, {e.device}, {e.person}. {e.how === "exception" ? `Exception : ${e.reason}` : "Par le nom"}</span></li>)}
+          </ul>
+        </details>
       )}
       {invited && <ProtocolContact eventId={eventId} name={data.protocol_name} phone={data.protocol_phone} onSaved={(next) => queryClient.setQueryData(key, next)} />}
     </section>

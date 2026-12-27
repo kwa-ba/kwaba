@@ -62,7 +62,9 @@ API publique `entry/links/<lien>/`, puis `entry/<jeton>/` : `authorization/`, `r
 Résultats d'une lecture : `entered`, `choose`, `used`, `cancelled`, `unknown`, `other_moment`. `attempt` est l'identifiant de la demande :
 la renvoyer après une coupure ne compte pas deux entrées. L'entrée ouvre 24 h avant le premier moment et ferme 12 h après le dernier.
 
-**Pas encore fait** : scan sans réseau, écran pour annuler une entrée (l'API existe).
+Recherche par nom : `phone_end` donne les trois derniers chiffres du téléphone, pour vérifier la personne sans montrer son numéro. Une entrée faite par erreur s'annule avec le code du responsable, et ses places redeviennent libres. `events/<id>/entrance/` liste dans `by_hand` les entrées faites sans QR code (par le nom ou par exception), avec l'heure et le téléphone.
+
+**Pas encore fait** : scan sans réseau.
 
 ## Couleurs et QR code
 

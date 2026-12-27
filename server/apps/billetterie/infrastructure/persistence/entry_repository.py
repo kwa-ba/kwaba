@@ -6,6 +6,7 @@ from django.db import transaction
 from django.db.models import Q, Sum
 
 from apps.billetterie.application.ports import EntryRepository
+from apps.billetterie.domain import entry
 from apps.billetterie.domain.entities import Event
 from apps.billetterie.domain.entry import EXCEPTION, Device, Entry, Pass
 
@@ -28,7 +29,7 @@ def _people(entries) -> int:
 def to_pass(model: PassModel) -> Pass:
     home = model.household
     seen = {'table': home.table.number if home.table else None, 'escort': home.no_smartphone, 'honour': home.honour,
-            'title': home.title} if home else {}
+            'title': home.title, 'phone_end': (home.phone or home.helper_phone)[-entry.PHONE_END:]} if home else {}
     return Pass(id=model.pk, entered=_people(model.entries), **seen, **{name: getattr(model, name) for name in PASS_FIELDS})
 
 
@@ -115,6 +116,12 @@ class DjangoEntryRepository(EntryRepository):
 
     def exceptions(self, moment_id: uuid.UUID) -> int:
         return _people(EntryModel.objects.filter(moment_id=moment_id, how=EXCEPTION))
+
+    def by_hand(self, event_id: uuid.UUID, limit: int) -> list[dict]:
+        found = EntryModel.objects.filter(event_id=event_id, undone_at=None).exclude(how=entry.BY_CODE)
+        return [{'id': m.pk, 'at': m.at, 'how': m.how, 'count': m.count, 'name': m.ticket.holder if m.ticket else m.name,
+                 'reason': m.reason, 'device': m.device.label, 'person': m.device.person}
+                for m in found.select_related('ticket', 'device').order_by('-at')[:limit]]
 
     def counts(self, moment_id: uuid.UUID) -> tuple[int, int]:
         entered = _people(EntryModel.objects.filter(moment_id=moment_id))

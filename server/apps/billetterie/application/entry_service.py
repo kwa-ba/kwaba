@@ -159,6 +159,9 @@ class EntryService:
         device, event = self._reception(token)
         return self.entries.undo(event.id, entry_id, self.clock.now())
 
+    def by_hand(self, event_id: uuid.UUID, limit: int = 50) -> list[dict]:
+        return self.entries.by_hand(event_id, limit)
+
     def counts(self, moment_id: uuid.UUID) -> tuple[int, int]:
         return self.entries.counts(moment_id)
 

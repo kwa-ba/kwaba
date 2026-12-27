@@ -29,6 +29,7 @@ export default function Reception({ token, session, moments }: { token: string; 
   const [mode, setMode] = useState<Mode>("scan");
   const [reading, setReading] = useState<Reading | null>(null);
   const [exception, setException] = useState("");
+  const [undoneOnce, setUndoneOnce] = useState(false);
   const last = useRef({ code: "", at: 0 });
   const moment = moments.find((m) => m.id === momentId) ?? moments[0];
   const counts = reading?.counts ?? moment;
@@ -49,12 +50,18 @@ export default function Reception({ token, session, moments }: { token: string; 
     send.mutate({ kind: "code", code, attempt: crypto.randomUUID() });
   };
   const next = () => {
+    setUndoneOnce(false);
     // Counted from now: the ticket just read is often still in front of the camera
     if (send.variables?.kind === "code") last.current = { code: send.variables.code, at: Date.now() };
     setReading(null);
     setException("");
     send.reset();
     setMode("scan");
+  };
+  const undone = () => {
+    next();
+    setUndoneOnce(true);
+    queryClient.invalidateQueries({ queryKey: ["entree", token], exact: true });
   };
   const choose = (found: PassView) => {
     if (found.places === 1 || found.left === 0) send.mutate({ kind: "enter", pass: found, count: 1, how: "name", attempt: crypto.randomUUID() });
@@ -71,8 +78,9 @@ export default function Reception({ token, session, moments }: { token: string; 
       )}
       {mode === "scan" && <Camera active={!answered && !send.isPending} hidden={answered} onCode={onCode} />}
       {reading?.result === "honour" && <CallProtocol protocol={session.protocol} />}
-      {reading && reading.result !== "honour" && <ReadingResult key={`${reading.pass?.id}-${reading.result}`} reading={reading} sending={send.isPending}
+      {reading && reading.result !== "honour" && <ReadingResult key={`${reading.pass?.id}-${reading.result}`} token={token} invited={session.invited} reading={reading} sending={send.isPending} onUndone={undone}
         onEnter={(count) => reading.pass && send.mutate({ kind: "enter", pass: reading.pass, count, how: mode === "name" ? "name" : "code", attempt: crypto.randomUUID() })} />}
+      {undoneOnce && !answered && <p role="status" className="rounded-2xl bg-surface border border-gray-200 p-4 font-semibold text-dark">Entrée annulée. Les places sont de nouveau libres.</p>}
       {exception && <p role="status" className="rounded-3xl p-5 bg-green-100 text-green-900 font-heading font-bold text-2xl flex items-center gap-2.5"><Check aria-hidden />Entrée acceptée : {exception}</p>}
       {send.isError && (
         <>
