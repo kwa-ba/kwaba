@@ -3,7 +3,7 @@ import { emptyEvent, errorLines, fromEvent, placesOnSale, toPayload } from "./fo
 import type { AdminEvent } from "./types";
 
 const event: AdminEvent = {
-  id: "e", kind: "public", title: "Soirée", description: "", poster: null, style: null, status: "draft", cancellation_reason: "",
+  id: "e", kind: "public", title: "Soirée", description: "", poster: null, style: null, card: null, voices: [], status: "draft", cancellation_reason: "",
   moments: [{
     id: "m", name: "Soirée", starts_at: "2027-06-12T20:00:00Z", ends_at: "2027-06-13T02:00:00Z", place: "Lomé", capacity: 300, reserve: 15,
     entry_control: true, categories: [{ id: "c", name: "Salon", price: 150000, quantity: 5, places: 8, max_per_order: 1, perks: ["Vue", "Hôte"], taken: 0 }],

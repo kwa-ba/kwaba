@@ -9,8 +9,8 @@ export type Filter = (typeof FILTERS)[number]["value"];
 const TESTS: Record<Filter, (h: Household) => boolean> = {
   all: () => true,
   waiting: (h) => h.coming === null,
-  // Nothing can be sent to them: the team calls
-  call: (h) => h.coming === null && h.no_smartphone && !h.helper_phone,
+  // Asked to be called, or nothing can be sent to them
+  call: (h) => h.coming === null && (h.call_asked_at !== null || (h.no_smartphone && !h.helper_phone)),
   phone: (h) => h.no_smartphone,
   out: (h) => h.coming !== null && h.coming.length === 0,
 };
@@ -41,18 +41,24 @@ export function followUp(h: Household): string {
     case "host": return "Notée par l'hôte";
     case "team": return "Notée par l'équipe";
   }
+  if (h.call_asked_at) return "Demande à être appelé";
   if (h.reminded_at) return `Relance le ${shortDay(h.reminded_at)}`;
   if (h.sent_at) return `Envoyée le ${shortDay(h.sent_at)}`;
   return h.no_smartphone && !h.helper_phone ? "À appeler" : "Pas encore envoyée";
 }
 
-/** Message ready in WhatsApp, sent by the person who opens it. Without a number, WhatsApp asks for whom. */
-export function whatsappAddress(h: Household, event: string, until: string | null, origin: string): string {
-  const card = `${origin}/invitation/${h.link}`;
+/**
+ * Message ready in WhatsApp, sent by the person who opens it. Without a number, WhatsApp asks for whom.
+ * `spoken`: the card opens on the voice and the big buttons, for a guest who does not read.
+ */
+export function whatsappAddress(h: Household, event: string, until: string | null, origin: string, spoken = false): string {
+  const card = `${origin}/invitation/${h.link}${spoken ? "?ecouter=1" : ""}`;
   const helped = h.helper_phone !== "";
   const places = h.places > 1 ? `${h.places} places, enfants compris` : "1 place";
   const day = until ? ` avant le ${shortDay(until)}` : "";
-  const lines = h.coming !== null
+  const lines = spoken
+    ? [`Bonjour ${helped ? h.helper_name : h.name},`, `Touchez le lien pour écouter ${helped ? `l'invitation de ${h.name}` : "votre invitation"}.`]
+    : h.coming !== null
     ? [`Bonjour ${helped ? h.helper_name : h.name},`, `Voici de nouveau la carte${helped ? ` de ${h.name}` : ""} pour « ${event} ».`]
     : [
       `Bonjour ${helped ? h.helper_name : h.name},`,

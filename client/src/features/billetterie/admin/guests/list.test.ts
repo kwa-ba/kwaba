@@ -4,7 +4,7 @@ import type { Household } from "./types";
 
 const household = (values: Partial<Household> = {}): Household => ({
   id: "1", name: "Famille Mensah", places: 4, moments: ["r"], phone: "+22890123456", no_smartphone: false, helper_name: "", helper_phone: "",
-  note: "", link: "abc", sent_at: null, reminded_at: null, coming: null, people: 0, children: 0, answered_at: null, answered_how: "", ...values,
+  note: "", link: "abc", sent_at: null, reminded_at: null, coming: null, people: 0, children: 0, answered_at: null, answered_how: "", call_asked_at: null, ...values,
 });
 
 describe("guest list", () => {
@@ -15,6 +15,7 @@ describe("guest list", () => {
     expect(shownHouseholds(list, "out", "").map((h) => h.name)).toEqual(["Yao"]);
     expect(toCall(list)).toBe(1);
     expect(toCall([household({ no_smartphone: true, helper_phone: "+22890000000" })])).toBe(0);
+    expect(toCall([household({ call_asked_at: "2027-05-03T10:00:00Z" })])).toBe(1);
   });
 
   it("tells the answer and where it comes from", () => {
@@ -35,6 +36,7 @@ describe("guest list", () => {
     const helped = new URL(whatsappAddress(household({ helper_name: "Efua", helper_phone: "+33612345678" }), "Mariage", null, "https://kwa-ba.com"));
     expect(helped.pathname).toBe("/33612345678");
     expect(helped.searchParams.get("text")).toContain("Bonjour Efua");
+    expect(new URL(whatsappAddress(household(), "Mariage", null, "https://kwa-ba.com", true)).searchParams.get("text")).toContain("/invitation/abc?ecouter=1");
     expect(whatsappAddress(household({ phone: "" }), "Mariage", null, "https://kwa-ba.com")).toMatch(/^https:\/\/wa\.me\/\?text=/);
   });
 });

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
+import { RefreshCw, Trash2 } from "lucide-react";
 import Panneau, { Champ, erreursApi, Interrupteur, LIBELLE_ADMIN, Saisie } from "@/components/backoffice/Panneau";
 import PhoneInput from "@/components/ui/PhoneInput";
 import type { AdminMoment } from "../types";
@@ -13,8 +13,8 @@ export const PLACES_MAX = 20;
 const checkbox = "flex items-center gap-3 rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-dark cursor-pointer";
 
 /** `household`: the one to change, or null for a new one. */
-export default function HouseholdPanel({ eventId, moments, household, onRemove, onClose, onSaved }: {
-  eventId: string; moments: AdminMoment[]; household: Household | null; onRemove: (household: Household) => void; onClose: () => void; onSaved: (list: GuestList) => void;
+export default function HouseholdPanel({ eventId, moments, household, onRemove, onRenew, onClose, onSaved }: {
+  eventId: string; moments: AdminMoment[]; household: Household | null; onRemove: (household: Household) => void; onRenew?: (household: Household) => void; onClose: () => void; onSaved: (list: GuestList) => void;
 }) {
   const [form, setForm] = useState<HouseholdForm>(() => household ?? {
     name: "", places: 2, moments: moments.map((m) => m.id), phone: "", no_smartphone: false, helper_name: "", helper_phone: "", note: "",
@@ -70,6 +70,7 @@ export default function HouseholdPanel({ eventId, moments, household, onRemove, 
         </div>
       )}
       <Champ label="Note" aide="Pour l'équipe seulement, par exemple « à asseoir sans escaliers »" erreur={errors.note}><Saisie maxLength={200} value={form.note} onChange={(e) => set({ note: e.target.value })} /></Champ>
+      {household && onRenew && <button type="button" onClick={() => onRenew(household)} className="flex items-center gap-2 text-sm font-semibold text-brand hover:underline"><RefreshCw size={16} aria-hidden /> Refaire le lien (perdu, ou tombé dans d&apos;autres mains)</button>}
       {household && <button type="button" onClick={() => onRemove(household)} className="inline-flex items-center gap-2 text-sm font-semibold text-red-700 hover:underline"><Trash2 size={16} aria-hidden /> Retirer ce foyer de la liste</button>}
       {errors.detail && <p role="alert" className="text-sm text-red-600">{errors.detail}</p>}
     </Panneau>

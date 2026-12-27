@@ -10,9 +10,10 @@ import { cn } from "@/lib/utils";
 import { errorLines } from "../form";
 import type { AdminEvent } from "../types";
 import AnswerPanel from "./AnswerPanel";
-import { markSent, readGuests, removeHousehold, setDeadline } from "./api";
+import { markSent, readGuests, removeHousehold, renewLink, setDeadline } from "./api";
 import HouseholdPanel from "./HouseholdPanel";
 import ImportPanel from "./ImportPanel";
+import PhoneRequests from "./PhoneRequests";
 import { answerLabel, type Filter, FILTERS, followUp, shortDay, shownHouseholds, toCall, whatsappAddress } from "./list";
 import type { GuestList, Household, MomentCount } from "./types";
 
@@ -57,6 +58,21 @@ export default function GuestsAdmin({ event }: { event: AdminEvent }) {
     },
   });
 
+  const renew = (h: Household) => setConfirmation({
+    titre: `Refaire le lien de ${h.name} ?`, libelle: "Refaire le lien",
+    message: "L'ancien lien et l'ancien QR code ne marcheront plus, même sur le bon téléphone. La réponse est gardée. Envoyez ensuite le nouveau lien.",
+    action: async () => {
+      try {
+        update(await renewLink(event.id, h.id));
+        setPanel(null);
+        toast.success("Lien refait. Envoyez-le maintenant.");
+      } catch (error) {
+        toast.error(errorLines(error).join(" "));
+        throw error;
+      }
+    },
+  });
+
   if (!event.moments.length) return <p className="bg-surface rounded-2xl border border-gray-100 p-8 text-center text-dark">Ajoutez d&apos;abord un moment à l&apos;événement, avec sa date et son nombre de places.</p>;
   return (
     <div className="space-y-5">
@@ -69,6 +85,8 @@ export default function GuestsAdmin({ event }: { event: AdminEvent }) {
           </div>
         )}
       </div>
+
+      {open && <PhoneRequests eventId={event.id} requests={data.requests} onDecided={update} />}
 
       {data.moments.length > 1 && (
         <div role="group" aria-label="Moment" className="flex flex-wrap gap-2">
@@ -111,10 +129,10 @@ export default function GuestsAdmin({ event }: { event: AdminEvent }) {
                         <td className="col-span-2 lg:px-4 lg:py-3 text-muted"><span className="lg:hidden">{h.places} place{h.places > 1 ? "s" : ""}. </span>{followUp(h)}</td>
                         <td className="col-span-2 lg:px-4 lg:py-3">
                           {open && (
-                            <div className="flex gap-5 lg:justify-end">
-                              {event.status === "published" && (!h.no_smartphone || h.helper_phone) && (
-                                <a href={whatsappAddress(h, event.title, data.answers_until, window.location.origin)} target="_blank" rel="noreferrer" onClick={() => sent.mutate(h.id)} className={cn(action, "inline-flex items-center")} aria-label={`WhatsApp, ${h.name}`}>WhatsApp</a>
-                              )}
+                            <div className="flex flex-wrap gap-x-5 lg:justify-end">
+                              {event.status === "published" && (!h.no_smartphone || h.helper_phone) && [false, true].map((spoken) => (
+                                <a key={String(spoken)} href={whatsappAddress(h, event.title, data.answers_until, window.location.origin, spoken)} target="_blank" rel="noreferrer" onClick={() => sent.mutate(h.id)} title={spoken ? "Carte à écouter, avec de gros boutons" : undefined} className={cn(action, "inline-flex items-center")} aria-label={`${spoken ? "Carte à écouter" : "WhatsApp"}, ${h.name}`}>{spoken ? "À écouter" : "WhatsApp"}</a>
+                              ))}
                               {event.status === "published" && <button type="button" onClick={() => setPanel({ kind: "answer", household: h })} className={action} aria-label={`Noter la réponse, ${h.name}`}>Noter</button>}
                               <button type="button" onClick={() => setPanel({ kind: "change", household: h })} className={action} aria-label={`Modifier ${h.name}`}>Modifier</button>
                             </div>
@@ -131,10 +149,10 @@ export default function GuestsAdmin({ event }: { event: AdminEvent }) {
       {event.status === "draft" && data.households.length > 0 && <p className="rounded-2xl bg-amber-50 text-amber-900 p-4 text-sm">Publiez l&apos;événement pour envoyer les invitations et noter les réponses. Il reste invisible sur le site.</p>}
       {calls > 0 && event.status === "published" && (
         <p className="rounded-2xl bg-gray-50 border border-gray-200 p-4 text-sm text-dark flex items-center gap-3"><Phone size={20} className="text-brand shrink-0" aria-hidden />
-          <span><strong>{calls} foyer{calls > 1 ? "s" : ""} à appeler.</strong> Sans smartphone : notez leur réponse, ils entreront avec leur nom.</span></p>
+          <span><strong>{calls} foyer{calls > 1 ? "s" : ""} à appeler.</strong> Ils l&apos;ont demandé, ou n&apos;ont pas de smartphone : notez leur réponse, ils entreront avec leur nom.</span></p>
       )}
 
-      {(panel?.kind === "add" || panel?.kind === "change") && <HouseholdPanel eventId={event.id} moments={event.moments} household={panel.kind === "change" ? panel.household : null} onRemove={remove} onClose={() => setPanel(null)} onSaved={saved} />}
+      {(panel?.kind === "add" || panel?.kind === "change") && <HouseholdPanel eventId={event.id} moments={event.moments} household={panel.kind === "change" ? panel.household : null} onRemove={remove} onRenew={event.status === "published" ? renew : undefined} onClose={() => setPanel(null)} onSaved={saved} />}
       {panel?.kind === "answer" && <AnswerPanel eventId={event.id} moments={event.moments} household={panel.household} onClose={() => setPanel(null)} onSaved={saved} />}
       {panel?.kind === "import" && <ImportPanel eventId={event.id} onClose={() => setPanel(null)} onSaved={saved} />}
       <ConfirmDialog confirmation={confirmation} onClose={() => setConfirmation(null)} />

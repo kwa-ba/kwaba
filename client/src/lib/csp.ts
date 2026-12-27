@@ -41,6 +41,8 @@ export function politiqueCsp(nonce?: string): string {
     // seeded experiences). Same hosts as IMAGES_HOTES_AUTORISES on the API. Never "https:": a script could send data to
     // any site through the address of an image.
     `img-src 'self' data: blob: ${apiOrigin()} https://*.googleusercontent.com https://images.unsplash.com ${GOOGLE_ANALYTICS_IMAGES}${isDev ? " http: https:" : ""}`,
+    // Recorded voices of the invitations
+    `media-src 'self' ${apiOrigin()}${isDev ? " http: https:" : ""}`,
     "font-src 'self' data:",
     // The browser only calls the site (the API is reached through the Next.js server, app/api/proxy), the map tiles and
     // the audience measurement

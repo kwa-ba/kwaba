@@ -1,3 +1,4 @@
+import type { CardText, Voice } from "../invitation/types";
 import type { EventStyle } from "../style/types";
 import type { EventMoment, TicketCategory } from "../types";
 
@@ -25,6 +26,9 @@ export interface AdminEvent {
   poster: string | null;
   /** null until chosen. */
   style: EventStyle | null;
+  /** Text of the invitation, null until written. */
+  card: CardText | null;
+  voices: Voice[];
   status: EventStatus;
   cancellation_reason: string;
   moments: AdminMoment[];

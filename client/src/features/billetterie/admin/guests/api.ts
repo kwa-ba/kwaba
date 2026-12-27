@@ -20,3 +20,7 @@ function fileBody(file: File, save: boolean) {
 }
 export const checkFile = async (event: string, file: File) => (await api.post<{ rows: ImportedRow[] }>(url(event, "file/"), fileBody(file, false))).data.rows;
 export const importFile = async (event: string, file: File) => (await api.post<GuestList>(url(event, "file/"), fileBody(file, true))).data;
+
+export const renewLink = async (event: string, id: string) => (await api.post<GuestList>(url(event, `${id}/renewal/`))).data;
+export const decidePhone = async (event: string, id: string, accepted: boolean) =>
+  (await api.patch<GuestList>(`/v1/admin/billetterie/events/${event}/phones/${id}/`, { accepted })).data;

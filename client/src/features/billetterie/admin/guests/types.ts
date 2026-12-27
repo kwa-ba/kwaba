@@ -22,6 +22,8 @@ export interface Household {
   children: number;
   answered_at: string | null;
   answered_how: AnswerSource | "";
+  /** The guest prefers to answer by phone. */
+  call_asked_at: string | null;
 }
 
 export interface MomentCount {
@@ -38,10 +40,14 @@ export interface MomentCount {
   freed: number;
 }
 
+/** Another phone that asks to show the card of a household. */
+export interface PhoneRequest { id: string; person: string; household: string; places: number; at: string }
+
 export interface GuestList {
   answers_until: string | null;
   moments: MomentCount[];
   households: Household[];
+  requests: PhoneRequest[];
 }
 
 export interface ImportedRow {
