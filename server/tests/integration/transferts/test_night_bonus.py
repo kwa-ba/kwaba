@@ -1,6 +1,7 @@
 """ADR-083: the night bonus of a return from an event goes in full to the driver; Kwa-Ba and the owner of the vehicle
 receive what they receive by day."""
 from datetime import datetime, timedelta, timezone as dt_timezone
+from uuid import uuid4
 
 import pytest
 from django.db import IntegrityError, transaction
@@ -27,7 +28,8 @@ def make_return(make_user):
             'voyageur_id': make_user().pk, 'aeroport_id': 'LFW', 'arrivee': timezone.now() + timedelta(days=3),
             'passagers': 2, 'bagages': 0, 'categorie': 'berline', 'destination': 'Agoè', 'telephone': '+22890000001',
             'prix': prix, 'night_bonus': night_bonus, 'commission': 1_500, 'statut': 'confirme',
-            'trip_type': TripType.EVENT_RETURN, 'pickup_address': 'Palais des Congrès', **fields})
+            'trip_type': TripType.EVENT_RETURN, 'pickup_address': 'Palais des Congrès',
+            'event_id': uuid4(), **fields})
 
     return _make
 
@@ -88,7 +90,8 @@ def test_the_bonus_goes_in_full_to_the_driver(make_return, make_driver, with_veh
 
 
 @pytest.mark.parametrize('fields', [
-    {'trip_type': TripType.AIRPORT_ARRIVAL, 'pickup_address': '', 'numero_vol': 'AF1'}, {'night_bonus': 12_001},
+    {'trip_type': TripType.AIRPORT_ARRIVAL, 'pickup_address': '', 'numero_vol': 'AF1',
+     'event_id': None}, {'night_bonus': 12_001},
 ], ids=['arrival at the airport', 'more than the price'])
 def test_the_database_refuses_a_bonus_out_of_place(make_return, fields):
     with pytest.raises(IntegrityError, match='transfer_night_bonus_on_returns_only'), transaction.atomic():

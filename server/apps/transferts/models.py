@@ -171,6 +171,8 @@ class TransfertModel(models.Model):
     numero_vol = models.CharField(max_length=10, blank=True, help_text="Vide pour un retour d'événement")
     pickup_address = models.CharField(max_length=255, blank=True, default='', db_default='',
                                       help_text="Lieu de prise en charge d'un retour d'événement")
+    # Event of the ticketing module (ADR-019: no foreign key), for a return only
+    event_id = models.UUIDField(null=True, blank=True, db_index=True)
     passagers = models.PositiveSmallIntegerField()
     bagages = models.PositiveSmallIntegerField()
     categorie = models.CharField(max_length=20, help_text='Gamme du référentiel mobilité (code)')
@@ -247,6 +249,10 @@ class TransfertModel(models.Model):
                 condition=models.Q(night_bonus=0) | models.Q(trip_type=TripType.EVENT_RETURN,
                                                              night_bonus__lte=models.F('prix')),
                 name='transfer_night_bonus_on_returns_only'),
+            models.CheckConstraint(
+                condition=(models.Q(trip_type=TripType.AIRPORT_ARRIVAL, event_id__isnull=True)
+                           | models.Q(trip_type=TripType.EVENT_RETURN, event_id__isnull=False)),
+                name='transfer_event_on_returns_only'),
         ]
 
     def __str__(self):
@@ -454,3 +460,6 @@ class ZoneTransfertModel(models.Model):
 
     def __str__(self):
         return NOMS_ZONES.get(self.code, self.code)
+
+
+from .event_return_models import EventReturnOfferModel  # noqa: E402, F401  (its own file, registered with the others)

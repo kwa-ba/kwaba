@@ -33,5 +33,10 @@
   "zone_closed": "This route is not offered yet: choose another arrival zone or write to us.",
   "lodging_to_set": "The team first sets the driver's board and lodging for this trip abroad: you will receive the amount to pay.",
   "end_code_wrong": "Wrong mission end code: ask the traveller for it.",
-  "not_in_progress": "This ride is not in progress: it cannot be finished."
+  "not_in_progress": "This ride is not in progress: it cannot be finished.",
+  "return_not_offered": "No return is offered for this event.",
+  "return_full": "All the returns of this event are booked.",
+  "return_already_booked": "You have already booked a return for this event.",
+  "return_too_late": "Book a return at least {hours} hours before it leaves.",
+  "return_outside_event": "Choose a departure during the event, or at the latest {hours} hours after it ends."
 }
