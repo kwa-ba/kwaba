@@ -6,6 +6,7 @@ import { Check, Clock, MessageCircle, Search, X } from "lucide-react";
 import api, { estErreurApi } from "@/lib/api";
 import { useReglagesSite } from "@/lib/site";
 import { cn } from "@/lib/utils";
+import { GroupBar } from "../admin/guests/Groups";
 import { plainText, shortDay } from "../admin/guests/list";
 import { eventDates } from "../display";
 import { Problem, Screen, secondary } from "../entrance/ui";
@@ -58,7 +59,8 @@ function Host({ link, view }: { link: string; view: HostView }) {
       )}
       {moment && <Counts moment={moment} />}
       {view.answers_until && view.status === "published" && <p className="text-dark">Réponses possibles jusqu&apos;au <strong>{shortDay(view.answers_until)}</strong>.</p>}
-      {moment && <Guests households={view.households.filter((h) => h.moments.includes(moment.id))} moment={moment} />}
+      {view.groups.length > 0 && <Quotas view={view} />}
+      {moment && <Guests groups={view.groups} households={view.households.filter((h) => h.moments.includes(moment.id))} moment={moment} />}
       <section className="space-y-4">
         <button type="button" aria-expanded={showCard} onClick={() => setShowCard(!showCard)} className={secondary}>{showCard ? "Cacher la carte" : "Voir la carte de vos invités"}</button>
         {showCard && <div className="rounded-3xl border border-gray-200 overflow-hidden"><Front preview onAnswer={() => undefined} card={{
@@ -121,7 +123,18 @@ function Counts({ moment: m }: { moment: HostMoment }) {
   );
 }
 
-function Guests({ households, moment }: { households: HostHousehold[]; moment: HostMoment }) {
+function Quotas({ view }: { view: HostView }) {
+  return (
+    <section aria-labelledby="groupes" className="space-y-3">
+      <h2 id="groupes" className="font-heading font-bold text-xl text-dark">Les places de chaque groupe</h2>
+      <ul className="bg-surface rounded-2xl border border-gray-200 divide-y divide-gray-100">
+        {view.groups.map((g) => <li key={g.id} className="p-4"><GroupBar group={g} /></li>)}
+      </ul>
+    </section>
+  );
+}
+
+function Guests({ households, moment, groups }: { groups: HostView["groups"]; households: HostHousehold[]; moment: HostMoment }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [search, setSearch] = useState("");
   const shown = households.filter((h) => (filter === "all" || answerOf(h) === filter) && plainText(h.name).includes(plainText(search.trim())));
@@ -136,14 +149,14 @@ function Guests({ households, moment }: { households: HostHousehold[]; moment: H
       <div role="group" aria-label="Filtrer" className="flex flex-wrap gap-2">{FILTERS.map(([value, label]) => <Chip key={value} chosen={filter === value} onClick={() => setFilter(value)}>{label}</Chip>)}</div>
       {shown.length === 0 ? <p role="status" className="bg-surface rounded-2xl border border-gray-200 p-6 text-center text-dark">{households.length ? "Aucun invité ne correspond." : "La liste est encore vide."}</p> : (
         <ul className="bg-surface rounded-2xl border border-gray-200 divide-y divide-gray-100">
-          {shown.map((h) => <Guest key={h.id} household={h} here={h.coming?.includes(moment.id) ?? false} />)}
+          {shown.map((h) => <Guest key={h.id} household={h} group={groups.find((g) => g.id === h.group)?.name} here={h.coming?.includes(moment.id) ?? false} />)}
         </ul>
       )}
     </section>
   );
 }
 
-function Guest({ household: h, here }: { household: HostHousehold; here: boolean }) {
+function Guest({ household: h, here, group }: { group?: string; household: HostHousehold; here: boolean }) {
   const answer = answerOf(h);
   const text = h.arrived ? `${plural(h.arrived, "arrivé")} sur ${h.coming === null ? h.places : h.people}`
     : answer === "waiting" ? "Pas encore répondu" : answer === "no" ? "Ne vient pas"
@@ -153,7 +166,7 @@ function Guest({ household: h, here }: { household: HostHousehold; here: boolean
   return (
     <li className="px-4 py-3 flex items-center gap-3">
       <Icon size={20} aria-hidden className={cn("shrink-0", answer === "waiting" ? "text-amber-700" : good ? "text-green-700" : "text-red-700")} />
-      <span className="flex-1 min-w-0"><strong className="text-dark">{h.name}</strong>{h.honour && <span className="text-sm text-muted"> Invité d&apos;honneur</span>}<span className="block text-dark">{text}</span></span>
+      <span className="flex-1 min-w-0"><strong className="text-dark">{h.name}</strong>{h.honour && <span className="text-sm text-muted"> Invité d&apos;honneur</span>}<span className="block text-dark">{text}</span>{group && <span className="block text-sm text-muted">{group}</span>}</span>
       <span className="text-sm text-muted whitespace-nowrap">{plural(h.places, "place")}</span>
     </li>
   );

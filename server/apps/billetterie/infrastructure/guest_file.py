@@ -2,6 +2,7 @@
 import csv
 import io
 import unicodedata
+import uuid
 import zipfile
 from collections.abc import Iterable
 
@@ -10,6 +11,7 @@ from openpyxl.styles import Font
 
 from apps.billetterie.application.guest_service import Row
 from apps.billetterie.domain.entities import Event
+from apps.billetterie.domain.groups import Group
 
 HEADERS = ('Nom', 'Places', 'Téléphone', 'Sans smartphone', 'Personne de confiance', 'Téléphone de confiance', 'Invité à',
            'Note')
@@ -26,6 +28,7 @@ KNOWN = {
     'helper_name': ('personne de confiance',),
     'helper_phone': ('telephone de confiance', 'telephone de la personne de confiance'),
     'moments': ('invite a', 'moments', 'moment'),
+    'group': ('groupe', 'cote'),
     'note': ('note', 'notes', 'remarque', 'remarques'),
 }
 
@@ -86,7 +89,21 @@ def _yes(text: str, errors: list[str], label: str) -> bool:
     return answer in YES
 
 
-def _row(line: int, cells: dict[str, str], event: Event) -> Row:
+def _group(text: str, groups: list[Group], default: uuid.UUID | None, errors: list[str]) -> uuid.UUID | None:
+    """Group written on the line, else the one chosen for the whole file."""
+    if not groups:
+        return None
+    if not text:
+        if default is None:
+            errors.append('Groupe : à choisir pour ce foyer.')
+        return default
+    found = next((g.id for g in groups if _plain(g.name) == _plain(text)), None)
+    if found is None:
+        errors.append(f'Groupe : « {text} » n’existe pas pour cet événement.')
+    return found
+
+
+def _row(line: int, cells: dict[str, str], event: Event, groups: list[Group], default: uuid.UUID | None) -> Row:
     errors: list[str] = []
     try:
         places = int(cells.get('places') or 1)
@@ -104,11 +121,11 @@ def _row(line: int, cells: dict[str, str], event: Event) -> Row:
     values = {'name': cells.get('name', ''), 'places': places, 'moment_ids': moments, 'phone': cells.get('phone', ''),
               'no_smartphone': _yes(cells.get('no_smartphone', ''), errors, 'Sans smartphone'),
               'helper_name': cells.get('helper_name', ''), 'helper_phone': cells.get('helper_phone', ''),
-              'note': cells.get('note', '')}
+              'note': cells.get('note', ''), 'group_id': _group(cells.get('group', ''), groups, default, errors)}
     return Row(line=line, values=values, errors=errors)
 
 
-def read(content: bytes, event: Event) -> list[Row]:
+def read(content: bytes, event: Event, groups: list[Group], default: uuid.UUID | None = None) -> list[Row]:
     if len(content) > SIZE_MAX:
         raise UnreadableFile('Ce fichier dépasse 2 Mo.')
     # An .xlsx is a zip archive, whatever its name; the old .xls is not read
@@ -124,7 +141,7 @@ def read(content: bytes, event: Event) -> list[Row]:
             if 'name' not in columns.values():
                 raise UnreadableFile('La première ligne doit contenir les titres des colonnes, dont « Nom ».')
             continue
-        rows.append(_row(number, {name: cells[i] for i, name in columns.items() if i < len(cells)}, event))
+        rows.append(_row(number, {name: cells[i] for i, name in columns.items() if i < len(cells)}, event, groups, default))
         if len(rows) > ROWS_MAX:
             raise UnreadableFile(f'{ROWS_MAX} foyers au maximum par fichier.')
     if not rows:
@@ -132,14 +149,14 @@ def read(content: bytes, event: Event) -> list[Row]:
     return rows
 
 
-def template(event: Event) -> bytes:
+def template(event: Event, groups: list[Group]) -> bytes:
     book = Workbook()
     sheet = book.active
     sheet.title = 'Invités'
-    sheet.append(HEADERS)
+    sheet.append([*HEADERS, 'Groupe'] if groups else HEADERS)
     for cell in sheet[1]:
         cell.font = Font(bold=True)
-    for letter, width in zip('ABCDEFGH', (28, 9, 20, 17, 24, 24, 30, 30), strict=True):
+    for letter, width in zip('ABCDEFGHI', (28, 9, 20, 17, 24, 24, 30, 30, 30), strict=True):
         sheet.column_dimensions[letter].width = width
     # As text: Excel would drop the + of a phone number
     for row in range(2, ROWS_MAX + 2):
@@ -151,7 +168,8 @@ def template(event: Event) -> bytes:
             ['Places', 'Enfants compris. Vide : 1 place'],
             ['Téléphone', 'Huit chiffres pour le Togo, sinon avec l’indicatif, par exemple +33'],
             ['Sans smartphone', 'oui : l’équipe appelle cette personne'],
-            ['Invité à', f'Vide : tout. Sinon, au choix : {", ".join(m.name for m in event.moments)}']):
+            ['Invité à', f'Vide : tout. Sinon, au choix : {", ".join(m.name for m in event.moments)}'],
+            *([['Groupe', f'Au choix : {", ".join(g.name for g in groups)}. Vide : le groupe choisi au moment de l’import']] if groups else [])):
         help_sheet.append(line)
     help_sheet.column_dimensions['A'].width, help_sheet.column_dimensions['B'].width = 24, 80
     buffer = io.BytesIO()

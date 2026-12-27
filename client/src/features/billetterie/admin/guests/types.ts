@@ -29,9 +29,15 @@ export interface Household {
   title: string;
   /** Identifier of its table. */
   table: string | null;
+  /** Identifier of its group, null without one. */
+  group: string | null;
   /** Still believes the former date or place, or that the event takes place. */
   to_warn: boolean;
 }
+
+/** Family or circle of friends with its own number of places. */
+export interface GuestGroup { id: string; name: string; quota: number; households: number; given: number; confirmed: number; waiting: number }
+export interface GroupForm { id?: string; name: string; quota: number }
 
 /** x, y: centre on the plan, in percent. */
 export interface Table { id?: string; number: number; seats: number; x: number; y: number }
@@ -60,6 +66,8 @@ export interface GuestList {
   moments: MomentCount[];
   households: Household[];
   requests: PhoneRequest[];
+  /** Empty: no quota, only the capacity counts. */
+  groups: GuestGroup[];
   /** Moment whose guests sit at the tables. */
   seated_moment: string | null;
   tables: (Table & { id: string })[];
@@ -74,5 +82,5 @@ export interface ImportedRow {
   duplicate: boolean;
 }
 
-export type HouseholdForm = Pick<Household, "name" | "places" | "moments" | "phone" | "no_smartphone" | "helper_name" | "helper_phone" | "note" | "honour" | "title">;
+export type HouseholdForm = Pick<Household, "name" | "places" | "moments" | "phone" | "no_smartphone" | "helper_name" | "helper_phone" | "note" | "honour" | "title" | "group">;
 export interface Answer { coming: string[] | null; people: number; children: number; how: "team" | "host" }

@@ -7,6 +7,7 @@ from datetime import datetime
 from apps.billetterie.domain.changes import Change
 from apps.billetterie.domain.entities import Event
 from apps.billetterie.domain.entry import Device, Entry, Pass
+from apps.billetterie.domain.groups import Group
 from apps.billetterie.domain.guests import Household
 from apps.billetterie.domain.seating import Table
 from apps.billetterie.domain.invitation import GuestPhone
@@ -241,6 +242,16 @@ class GuestRepository(ABC):
     @abstractmethod
     def save_tables(self, event_id: uuid.UUID, tables: list[Table]) -> None:
         """The whole plan. The households of a table taken out are no longer placed."""
+
+    @abstractmethod
+    def groups(self, event_id: uuid.UUID) -> list[Group]: ...
+
+    @abstractmethod
+    def save_groups(self, event_id: uuid.UUID, groups: list[Group]) -> None:
+        """All the groups, in this order. The households of a group taken out stay, without a group."""
+
+    @abstractmethod
+    def set_group(self, event_id: uuid.UUID, household_ids: list[uuid.UUID], group_id: uuid.UUID) -> None: ...
 
     @abstractmethod
     def seat(self, event_id: uuid.UUID, places: dict[uuid.UUID, uuid.UUID | None]) -> None: ...

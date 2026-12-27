@@ -1,4 +1,4 @@
-import type { MomentCount, PhoneRequest } from "../admin/guests/types";
+import type { GuestGroup, MomentCount, PhoneRequest } from "../admin/guests/types";
 import type { CardText, Voice } from "../invitation/types";
 import type { EventStyle } from "../style/types";
 
@@ -20,6 +20,7 @@ export interface HostHousehold {
   people: number;
   children: number;
   honour: boolean;
+  group: string | null;
   arrived: number;
 }
 
@@ -32,6 +33,8 @@ export interface HostView {
   answers_until: string | null;
   moments: HostMoment[];
   households: HostHousehold[];
+  /** Quotas by family or circle of friends, empty without them. */
+  groups: GuestGroup[];
   requests: PhoneRequest[];
   /** Households that do not know the new date, the new place or the cancellation yet. */
   to_warn: number;

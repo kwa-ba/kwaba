@@ -1,6 +1,6 @@
 # Module billetterie
 
-Événements publics et privés (ADR-068, trajets : ADR-069, pages publiques : ADR-070, commandes : ADR-071, back-office : ADR-072, billets et entrée : ADR-073, entrée sans réseau : ADR-077, couleurs et QR code : ADR-074, invités et carte : ADR-075, tables, honneur et hôte : ADR-076, changement de date ou de lieu : ADR-078, billets par e-mail : ADR-079, couronne et partenaires : ADR-080, Apple et Google Wallet : ADR-081). État : événements, catégories, trajets, pages publiques, commandes, entrée et invitations privées ; pas encore de paiement.
+Événements publics et privés (ADR-068, trajets : ADR-069, pages publiques : ADR-070, commandes : ADR-071, back-office : ADR-072, billets et entrée : ADR-073, entrée sans réseau : ADR-077, couleurs et QR code : ADR-074, invités et carte : ADR-075, tables, honneur et hôte : ADR-076, changement de date ou de lieu : ADR-078, billets par e-mail : ADR-079, couronne et partenaires : ADR-080, Apple et Google Wallet : ADR-081, quotas par groupe : ADR-082). État : événements, catégories, trajets, pages publiques, commandes, entrée et invitations privées ; pas encore de paiement.
 Masqué par `MODULE_BILLETTERIE` (voir [réglages du site](reglages-site.md)).
 
 ## API back-office (section `billetterie`)
@@ -100,6 +100,15 @@ Carte de l'invité, page `/invitation/<jeton>` (`?ecouter=1` : carte facile). To
 | `PUT invitations/<jeton>/answer/` | Réponse `{coming, people, children}` |
 | `POST invitations/<jeton>/access/` | Un autre téléphone demande l'accès `{person}` |
 | `POST invitations/<jeton>/call/` | L'invité préfère être appelé |
+
+Quotas par groupe d'invités (ADR-082), facultatifs :
+
+| Route sous `events/<id>/` | Rôle |
+|---|---|
+| `PUT groups/` | Tous les groupes `{groups: [{id, name, quota}]}`, huit au plus ; ceux d'un groupe absent restent, sans groupe |
+| `PATCH groups/` | `{households, group}` : range ces foyers dans un groupe, tous ou aucun |
+
+Un foyer a `group`, obligatoire à l'ajout dès qu'il existe un groupe. La liste et la page de l'hôte donnent `groups` avec `quota`, `given`, `confirmed` et `waiting`. `POST guests/file/` accepte `group`, pour les lignes qui n'en nomment pas, et répond `refusal` si la liste ne tient pas.
 
 Refus en 409 avec un `code` : `other_phone`, `too_many`, `closed`, `full`, `wrong`. Réponses par défaut jusqu'à 21 jours avant. La liste, les réponses et les voix sont effacées 30 jours après l'événement par `traiter_paiements`.
 

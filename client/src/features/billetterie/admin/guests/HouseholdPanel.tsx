@@ -3,29 +3,30 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { RefreshCw, Trash2 } from "lucide-react";
-import Panneau, { Champ, erreursApi, Interrupteur, LIBELLE_ADMIN, Saisie } from "@/components/backoffice/Panneau";
+import Panneau, { Champ, erreursApi, Interrupteur, LIBELLE_ADMIN, Liste, Saisie } from "@/components/backoffice/Panneau";
 import PhoneInput from "@/components/ui/PhoneInput";
 import type { AdminMoment } from "../types";
+import { groupOptions } from "./Groups";
 import { addHousehold, changeHousehold } from "./api";
-import type { GuestList, Household, HouseholdForm } from "./types";
+import type { GuestGroup, GuestList, Household, HouseholdForm } from "./types";
 
 export const PLACES_MAX = 20;
 const checkbox = "flex items-center gap-3 rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-dark cursor-pointer";
 
 /** `household`: the one to change, or null for a new one. */
-export default function HouseholdPanel({ eventId, moments, household, onRemove, onRenew, onClose, onSaved }: {
-  eventId: string; moments: AdminMoment[]; household: Household | null; onRemove: (household: Household) => void; onRenew?: (household: Household) => void; onClose: () => void; onSaved: (list: GuestList) => void;
+export default function HouseholdPanel({ eventId, moments, groups, group, household, onRemove, onRenew, onClose, onSaved }: {
+  eventId: string; moments: AdminMoment[]; groups: GuestGroup[]; /** The one shown when a new household is added. */ group: string | null; household: Household | null; onRemove: (household: Household) => void; onRenew?: (household: Household) => void; onClose: () => void; onSaved: (list: GuestList) => void;
 }) {
   const [form, setForm] = useState<HouseholdForm>(() => household ?? {
-    name: "", places: 2, moments: moments.map((m) => m.id), phone: "", no_smartphone: false, helper_name: "", helper_phone: "", note: "", honour: false, title: "",
+    name: "", places: 2, moments: moments.map((m) => m.id), phone: "", no_smartphone: false, helper_name: "", helper_phone: "", note: "", honour: false, title: "", group,
   });
   const [helped, setHelped] = useState(form.helper_name !== "");
   const [sameName, setSameName] = useState(false);
   const set = (values: Partial<HouseholdForm>) => setForm((before) => ({ ...before, ...values }));
   const save = useMutation({
     mutationFn: () => {
-      const { name, places, moments: invited, phone, no_smartphone, note, honour, title } = form;
-      const values: HouseholdForm = { name, places, moments: invited, phone, no_smartphone, note, honour, title: honour ? title : "", helper_name: helped ? form.helper_name : "", helper_phone: helped ? form.helper_phone : "" };
+      const { name, places, moments: invited, phone, no_smartphone, note, honour, title, group: chosen } = form;
+      const values: HouseholdForm = { name, places, moments: invited, phone, no_smartphone, note, group: chosen, honour, title: honour ? title : "", helper_name: helped ? form.helper_name : "", helper_phone: helped ? form.helper_phone : "" };
       return household ? changeHousehold(eventId, household.id, values) : addHousehold(eventId, { ...values, same_name: sameName });
     },
     onSuccess: onSaved,
@@ -45,6 +46,11 @@ export default function HouseholdPanel({ eventId, moments, household, onRemove, 
       <Champ label={form.honour ? "Places, délégation comprise" : "Places, enfants compris"} aide={form.honour ? "Avec le chauffeur, la sécurité et les proches qui entrent" : undefined} erreur={errors.places}>
         <Saisie type="number" inputMode="numeric" required min={1} max={PLACES_MAX} value={form.places || ""} onChange={(e) => set({ places: Number(e.target.value) })} />
       </Champ>
+      {groups.length > 0 && (
+        <Champ label="Groupe" aide="Ses places sont prises sur celles de ce groupe" erreur={errors.group}>
+          <Liste required={!household || household.group !== null} value={form.group ?? ""} onChange={(e) => set({ group: e.target.value || null })} options={groupOptions(groups, "Choisir un groupe")} />
+        </Champ>
+      )}
       {moments.length > 1 && (
         <fieldset>
           <legend className={LIBELLE_ADMIN}>Invité à</legend>

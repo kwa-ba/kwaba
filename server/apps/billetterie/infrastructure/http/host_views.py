@@ -11,13 +11,14 @@ from apps.billetterie.infrastructure.container import entry_service, event_servi
 from shared.backoffice_kit.views import introuvable
 from shared.securite.limites import limite_ip
 
-from .guest_views import counts_json, requests_json
+from .guest_views import counts_json, groups_json, requests_json
 from .public_views import PublicView, voices_json
 
 
 def _household_json(h: Household, arrived: dict) -> dict:
     return {'id': h.id, 'name': h.name, 'places': h.places, 'moments': h.moment_ids, 'coming': h.coming, 'people': h.people,
-            'children': h.children, 'honour': h.honour, 'arrived': arrived.get(h.id, 0)}
+            'children': h.children, 'honour': h.honour, 'arrived': arrived.get(h.id, 0),
+            'group': h.group_id}
 
 
 def host_json(request, event: Event) -> dict:
@@ -32,6 +33,7 @@ def host_json(request, event: Event) -> dict:
         'moments': [{**counts[m.id], 'starts_at': m.starts_at, 'ends_at': m.ends_at, 'place': m.place,
                      'entered': entry_service().counts(m.id)[0] if m.entry_control else None} for m in event.moments],
         'households': [_household_json(h, arrived) for h in households],
+        'groups': groups_json(event.id, households),
         'requests': requests_json(event.id, households),
         # Households that still believe the former date or place, or that it takes place
         'to_warn': len(guest_service().to_warn(event, households)),
