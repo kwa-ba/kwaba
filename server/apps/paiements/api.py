@@ -13,7 +13,8 @@ from .application.cancellation import annuler_paiement_reservation
 from .application.collection import creer_paiement, synchroniser_paiement
 from .application.host_payouts import planifier_versement_hote
 from .application.payment_methods import (
-    INDISPONIBLE, PaiementErreur, delai_paiement, fedapay_actif, moyens_actifs, paiement_actif, reservation_possible,
+    INDISPONIBLE, PaiementErreur, delai_paiement, moyens_actifs, paiement_actif,
+    payouts_active as fedapay_actif, reservation_possible,
 )
 from .application.payout_sending import envoyer_payout, synchroniser_payout
 from .application.refunds import indiquer_numero_remboursement, rembourser

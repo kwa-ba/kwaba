@@ -16,8 +16,9 @@ from apps.users import api as users
 
 from . import deposit, host_payout_profile, payout_changes, tarifs
 from apps.paiements.infrastructure.providers.fedapay import http_client as fedapay
+from apps.paiements.infrastructure.providers.fedapay.webhook import handle_event
 from apps.paiements.infrastructure.providers.paypal import http_client as paypal
-from .application import payment_methods, webhook
+from .application import payment_methods
 from .models import ProfilVersementModel, VersementModel
 from .operateurs import PAYS, operateurs_ouverts, pays_ouverts
 from .payout_confirmation import refused_confirmation
@@ -83,7 +84,7 @@ class WebhookFedaPayView(APIView):
         except ValueError:
             return Response({'detail': 'Corps invalide.'}, status=status.HTTP_400_BAD_REQUEST)
         try:
-            webhook.traiter_evenement(evenement)
+            handle_event(evenement)
         except Exception:
             # 500: FedaPay will send the event again later
             logger.exception("Erreur pendant le traitement du webhook %s", evenement.get('name'))

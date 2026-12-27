@@ -18,8 +18,10 @@ from apps.reservations import paiement as reservations_paiement
 
 from apps.paiements import tarifs
 from apps.paiements.infrastructure.providers.fedapay import http_client as fedapay
+from apps.paiements.infrastructure.providers.fedapay.webhook import handle_event
+from apps.paiements.application.ports import CollectionState, CollectionStatus
 from apps.paiements.infrastructure.providers.paypal import http_client as paypal
-from apps.paiements.application import collection, host_payouts, refunds, webhook, worker
+from apps.paiements.application import collection, host_payouts, refunds, worker
 from apps.paiements.models import PaiementModel, RemboursementModel, VersementModel
 
 FEDAPAY_TEST = {'SECRET_KEY': 'sk_sandbox_test', 'ENV': 'sandbox', 'WEBHOOK_SECRET': 'whsec_test', 'EXPIRATION_MINUTES': 30}
@@ -131,8 +133,8 @@ class CycleTests(TestCase):
         resa = self.reserver()
         self.payer(resa)
         paiement = PaiementModel.objects.get(reservation_id=resa.id)
-        webhook.traiter_evenement({'name': 'transaction.approved', 'entity': {'id': paiement.transaction_id}})
-        collection._paiement_reussi(paiement.pk, {})
+        handle_event({'name': 'transaction.approved', 'entity': {'id': paiement.transaction_id}})
+        collection._paiement_reussi(paiement.pk, CollectionState(CollectionStatus.PAID))
         self.assertEqual(VersementModel.objects.count(), 1)
         self.assertFalse(RemboursementModel.objects.exists())
 

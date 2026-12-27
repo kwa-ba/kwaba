@@ -1,6 +1,6 @@
 """Payout to the host of the part of a stay's escrowed deposit withheld for a damage (ADR-038). Scheduled when the
 deposit is settled (T10 owed to the host), sent by the worker on the host's payout profile like the stay's payout,
-and written as T09 once FedaPay confirms it."""
+and written as T09 once the provider confirms it."""
 import logging
 
 from django.db import transaction
@@ -26,7 +26,7 @@ def schedule(reservation, *, amount: int, reason: str) -> DamagePayoutModel:
 
 def send_due() -> int:
     """Sends the scheduled compensations; an inactive host or one without a payout profile waits."""
-    if not payment_methods.fedapay_actif():
+    if not payment_methods.payouts_active():
         return 0
     sent = 0
     due = users.attacher(DamagePayoutModel.objects.filter(statut='planifie')[:50], 'hote')
@@ -53,7 +53,7 @@ def _blocking_reason(payout: DamagePayoutModel) -> str:
 
 
 def synchronise(payout: DamagePayoutModel) -> None:
-    """Reads the payout's status again from FedaPay; once sent, T09 in the ledger."""
+    """Reads the payout's status again at the provider; once sent, T09 in the ledger."""
     with transaction.atomic():
         payout_sending.synchroniser_payout(payout)
         if payout.statut != 'envoye':
