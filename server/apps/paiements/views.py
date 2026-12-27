@@ -14,7 +14,9 @@ from rest_framework.views import APIView
 from shared.activity import api as activity
 from apps.users import api as users
 
-from . import deposit, fedapay, host_payout_profile, payout_changes, paypal, tarifs
+from . import deposit, host_payout_profile, payout_changes, tarifs
+from apps.paiements.infrastructure.providers.fedapay import http_client as fedapay
+from apps.paiements.infrastructure.providers.paypal import http_client as paypal
 from .application import payment_methods, webhook
 from .models import ProfilVersementModel, VersementModel
 from .operateurs import PAYS, operateurs_ouverts, pays_ouverts

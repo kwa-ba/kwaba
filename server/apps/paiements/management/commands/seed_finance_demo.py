@@ -32,7 +32,8 @@ from rest_framework.test import APIClient
 from apps.documents import api as documents
 from apps.finance import api as finance
 from apps.hebergements import api as hebergements
-from apps.paiements import demo, fedapay, rapprochement
+from apps.paiements import demo, rapprochement
+from apps.paiements.infrastructure.providers.fedapay import http_client as fedapay
 from apps.paiements.application import worker
 from apps.paiements.models import PaiementModel, ProfilVersementModel, RemboursementModel, VersementModel
 from apps.users import api as users

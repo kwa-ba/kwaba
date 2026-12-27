@@ -13,7 +13,8 @@ from rest_framework.test import APIClient
 
 from apps.give import services
 from apps.give.models import DonModel, OrganisationModel, ProjetModel, ReversementModel
-from apps.paiements import fedapay, paypal
+from apps.paiements.infrastructure.providers.fedapay import http_client as fedapay
+from apps.paiements.infrastructure.providers.paypal import http_client as paypal
 from apps.paiements.application import collection
 from apps.paiements.models import PaiementModel
 from tests.integration.sessions import session_token

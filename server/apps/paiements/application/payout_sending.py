@@ -7,7 +7,8 @@ from datetime import timedelta
 from django.db import transaction
 from django.utils import timezone
 
-from apps.paiements import fedapay, grand_livre, versements
+from apps.paiements import grand_livre, versements
+from apps.paiements.infrastructure.providers.fedapay import http_client as fedapay
 from apps.paiements.models import PaiementModel, VersementModel
 
 logger = logging.getLogger('apps.paiements')

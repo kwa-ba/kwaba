@@ -8,7 +8,8 @@ from unittest import mock
 import pytest
 import requests
 
-from apps.paiements import fedapay, paypal
+from apps.paiements.infrastructure.providers.fedapay import http_client as fedapay
+from apps.paiements.infrastructure.providers.paypal import http_client as paypal
 
 
 def _reponse(status=200, corps=None, texte=''):

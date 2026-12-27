@@ -16,7 +16,9 @@ from apps.hebergements.models import HebergementModel
 from apps.reservations.models import ReservationModel
 from apps.reservations import paiement as reservations_paiement
 
-from apps.paiements import fedapay, paypal, tarifs
+from apps.paiements import tarifs
+from apps.paiements.infrastructure.providers.fedapay import http_client as fedapay
+from apps.paiements.infrastructure.providers.paypal import http_client as paypal
 from apps.paiements.application import collection, host_payouts, refunds, webhook, worker
 from apps.paiements.models import PaiementModel, RemboursementModel, VersementModel
 

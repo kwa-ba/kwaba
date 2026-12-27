@@ -5,7 +5,8 @@ from unittest import mock
 from django.core import mail
 from django.utils import timezone
 
-from apps.paiements import fedapay, paypal
+from apps.paiements.infrastructure.providers.fedapay import http_client as fedapay
+from apps.paiements.infrastructure.providers.paypal import http_client as paypal
 from apps.paiements.application import worker
 from tests.integration.paiements.test_paiements import FEDAPAY_TEST, PAYPAL_TEST, FauxFedaPay, FauxPayPal
 

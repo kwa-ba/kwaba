@@ -12,7 +12,8 @@ from shared.activity.models import ActivityEntryModel
 from apps.documents.models import JustificatifCautionModel
 from apps.finance import api as finance
 from apps.finance.models import MouvementModel, RapprochementLigneModel, RegularisationModel, ValidationModel
-from apps.paiements import fedapay, rapprochement
+from apps.paiements import rapprochement
+from apps.paiements.infrastructure.providers.fedapay import http_client as fedapay
 from apps.paiements.application import refunds
 from apps.paiements.models import PaiementModel, RemboursementModel
 from apps.reservations import api as reservations_api

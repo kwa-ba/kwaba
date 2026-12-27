@@ -9,7 +9,8 @@ from django.contrib.auth import get_user_model
 from django.core import mail
 from django.utils import timezone
 
-from apps.paiements import fedapay, notifications
+from apps.paiements import notifications
+from apps.paiements.infrastructure.providers.fedapay import http_client as fedapay
 from apps.paiements.application import refunds
 from apps.paiements.models import PaiementModel, RemboursementModel
 from apps.reservations import paiement as reservations_paiement
