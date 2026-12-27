@@ -16,9 +16,8 @@ from datetime import timedelta
 
 from django.utils import timezone
 
-from apps.users import api as users
 
-from . import host_payout_profile, payout_changes, tarifs, versements
+from . import payout_changes, versements
 from .application.payment_methods import (  # noqa: F401
     PaiementErreur, INDISPONIBLE, MOYENS, delai_paiement, fedapay_actif, paypal_actif, moyens_actifs, paiement_actif, reservation_possible,
 )
@@ -34,7 +33,10 @@ from .application.collection import (  # noqa: F401
 from .application.cancellation import (  # noqa: F401
     annuler_paiement_reservation,
 )
-from .models import PaiementModel, ProfilVersementModel, RemboursementModel, VersementModel
+from .application.host_payouts import (  # noqa: F401
+    COMPTE_DESACTIVE, EN_ATTENTE_VALIDATION, REFUSE_EN_VALIDATION, planifier_versement_hote, _versement_autorise, autoriser_versement, envoyer_versements_dus, synchroniser_versement,
+)
+from .models import PaiementModel, RemboursementModel, VersementModel
 from .registre import PRODUITS
 
 logger = logging.getLogger('apps.paiements')
@@ -43,105 +45,10 @@ logger = logging.getLogger('apps.paiements')
 # --- Encaissement ------------------------------------------------------------------------
 
 
-def planifier_versement_hote(reservation):
-    """Payout to the host of a paid stay (arrival + 24 h), from the booking's frozen amounts."""
-    montants = tarifs.montants_de(reservation)
-    VersementModel.objects.update_or_create(
-        reservation_id=reservation.id,
-        defaults={
-            'hote_id': tarifs._annonce(reservation)['host_id'],
-            'montant_brut': montants.prix_nuits + montants.frais_menage,
-            'commission': montants.commission_hote,
-            'montant': montants.montant_hote,
-            'date_prevue': tarifs.date_versement(reservation),
-            'statut': 'planifie',
-        },
-    )
-
-
 # --- Annulation --------------------------------------------------------------------------
 
 
 # --- Payouts and refunds (worker) -----------------------------------------------
-
-
-COMPTE_DESACTIVE = "Compte de l'hôte désactivé : versement suspendu tant que le compte n'est pas réactivé."
-
-
-EN_ATTENTE_VALIDATION = "En attente de la double validation : deux personnes doivent l'accepter (Finance → Validations)."
-REFUSE_EN_VALIDATION = "Refusé en double validation : à reprendre avec l'équipe finance."
-
-
-def _versement_autorise(versement) -> bool:
-    """A payout from the threshold leaves only once two people have approved it (GL-10); the worker asks for it once
-    and waits. Below the threshold, or without a threshold decided, it leaves as before."""
-    from apps.finance import api as finance  # local import: finance is read at the worker's pass only
-
-    if not finance.validation_requise(versement.montant):
-        return True
-    statut = finance.statut_validation('versement_hote', 'versement', versement.pk)
-    if statut == 'executee':
-        return True
-    if statut is None:
-        nom = versement.hote.get_full_name() if versement.hote else ''
-        finance.demander_validation('versement_hote', objet_type='versement', objet_id=versement.pk,
-                                    montant=versement.montant, motif=f"Versement automatique à l'hôte {nom}".strip(),
-                                    donnees={'versement_id': str(versement.pk), 'beneficiaire': nom,
-                                             'reservation_id': str(versement.reservation_id)})
-    erreur = REFUSE_EN_VALIDATION if statut in ('refusee', 'echouee') else EN_ATTENTE_VALIDATION
-    if versement.derniere_erreur != erreur:
-        versement.derniere_erreur = erreur
-        versement.save(update_fields=['derniere_erreur', 'mis_a_jour_le'])
-    return False
-
-
-def autoriser_versement(donnees: dict) -> str:
-    """Approval of a payout by two people: it leaves at the worker's next pass."""
-    versement = VersementModel.objects.get(pk=donnees['versement_id'])
-    if versement.statut not in ('planifie', 'echoue'):
-        raise PaiementErreur(f"Ce versement n'est plus à envoyer ({versement.get_statut_display()}).")
-    versement.derniere_erreur = ''
-    versement.save(update_fields=['derniere_erreur', 'mis_a_jour_le'])
-    return f"Versement de {versement.montant} F CFA autorisé : il part au prochain passage du worker des paiements."
-
-
-def envoyer_versements_dus() -> int:
-    if not fedapay_actif():
-        return 0  # payouts to hosts go through FedaPay
-    envoyes = 0
-    from apps.reservations import api as reservations  # local import: reservations depends on paiements
-
-    dus = users.attacher(VersementModel.objects.filter(statut='planifie', date_prevue__lte=timezone.now()), 'hote')
-    confirmees = reservations.ids_confirmees(v.reservation_id for v in dus)
-    for versement in [v for v in dus if v.reservation_id in confirmees][:50]:
-        if not (versement.hote and versement.hote.is_active):
-            # Account closed or banned: the payout waits, and leaves by itself if an administrator reactivates the account
-            if versement.derniere_erreur != COMPTE_DESACTIVE:
-                versement.derniere_erreur = COMPTE_DESACTIVE
-                versement.save(update_fields=['derniere_erreur', 'mis_a_jour_le'])
-            continue
-        if not _versement_autorise(versement):
-            continue
-        profil = ProfilVersementModel.objects.filter(hote_id=versement.hote_id).first()
-        if not profil:
-            if not versement.derniere_erreur:
-                versement.derniere_erreur = "L'hôte n'a pas encore indiqué où recevoir son argent."
-                versement.save(update_fields=['derniere_erreur', 'mis_a_jour_le'])
-            continue
-        if payout_changes.holds_payout(versement, host_payout_profile.HOST, versement.hote_id):
-            continue
-        # What the host still owes on a stay cancelled after its payout is withheld first (GL-23)
-        if not versements.retenir(versement):
-            continue
-        envoyes += envoyer_payout(
-            versement, mode=profil.operateur, numero=profil.numero, pays=profil.pays,
-            email=versement.hote.email, titulaire=profil.titulaire or versement.hote.get_full_name(),
-        )
-    return envoyes
-
-
-def synchroniser_versement(versement: VersementModel):
-    synchroniser_payout(versement)
 
 
 def passe() -> dict:

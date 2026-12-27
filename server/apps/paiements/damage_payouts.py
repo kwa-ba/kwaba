@@ -7,8 +7,8 @@ from django.db import transaction
 
 from apps.users import api as users
 
-from . import grand_livre, services
-from .application import payment_methods, payout_sending
+from . import grand_livre
+from .application import host_payouts, payment_methods, payout_sending
 from .models import DamagePayoutModel, PaiementModel, ProfilVersementModel
 
 logger = logging.getLogger('apps.paiements')
@@ -46,7 +46,7 @@ def send_due() -> int:
 
 def _blocking_reason(payout: DamagePayoutModel) -> str:
     if not (payout.hote and payout.hote.is_active):
-        return services.COMPTE_DESACTIVE
+        return host_payouts.COMPTE_DESACTIVE
     if not ProfilVersementModel.objects.filter(hote_id=payout.hote_id).exists():
         return NO_PROFILE
     return ''

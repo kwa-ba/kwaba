@@ -9,7 +9,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.paiements import fedapay, paypal, services
-from apps.paiements.application import collection, payment_methods, payout_sending, refunds
+from apps.paiements.application import collection, host_payouts, payment_methods, payout_sending, refunds
 from apps.paiements.models import PaiementModel, ProfilVersementModel, RemboursementModel, VersementModel
 from apps.reservations.models import ReservationModel
 from apps.reservations import paiement as reservations_paiement
@@ -121,7 +121,7 @@ def test_versement_refuse_puis_echoue_et_alerte(faux, make_user, make_hebergemen
                                                   mis_a_jour_le=timezone.now() - timedelta(days=1))
 
     faux.payout_erreur = 'Opération non autorisée'
-    services.envoyer_versements_dus()
+    host_payouts.envoyer_versements_dus()
     v.refresh_from_db()
     assert (v.statut, v.derniere_erreur) == ('echoue', 'Opération non autorisée')
     from apps.paiements import notifications

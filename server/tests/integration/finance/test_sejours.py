@@ -9,8 +9,8 @@ from django.utils import timezone
 
 from apps.finance import api as finance
 from apps.finance.models import MouvementModel
-from apps.paiements import api as paiements_api, fedapay, services, tarifs
-from apps.paiements.application import collection, payout_sending, refunds
+from apps.paiements import api as paiements_api, fedapay, tarifs
+from apps.paiements.application import collection, host_payouts, payout_sending, refunds
 from apps.paiements.models import (ConditionsHoteModel, PaiementModel, ProfilVersementModel, ReglagesTarifsModel,
                                    RemboursementModel, VersementModel)
 from apps.reservations import api as reservations_api
@@ -240,7 +240,7 @@ def test_the_payout_to_the_host_settles_what_is_owed(sejour):
     arrivee_passee(r)
     VersementModel.objects.filter(reservation_id=r.id).update(date_prevue=timezone.now() - timedelta(minutes=1))
 
-    services.envoyer_versements_dus()
+    host_payouts.envoyer_versements_dus()
     sejour.faux.statut_payout = 'sent'
     versement = VersementModel.objects.get(reservation_id=r.id)
     payout_sending.synchroniser_payout(versement)

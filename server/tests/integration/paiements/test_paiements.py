@@ -17,7 +17,7 @@ from apps.reservations.models import ReservationModel
 from apps.reservations import paiement as reservations_paiement
 
 from apps.paiements import fedapay, paypal, services, tarifs
-from apps.paiements.application import collection, refunds
+from apps.paiements.application import collection, host_payouts, refunds
 from apps.paiements.models import PaiementModel, RemboursementModel, VersementModel
 
 FEDAPAY_TEST = {'SECRET_KEY': 'sk_sandbox_test', 'ENV': 'sandbox', 'WEBHOOK_SECRET': 'whsec_test', 'EXPIRATION_MINUTES': 30}
@@ -177,7 +177,7 @@ class CycleTests(TestCase):
         self.payer(resa)
         VersementModel.objects.filter(reservation_id=resa.id).update(date_prevue=timezone.now() - timedelta(minutes=1))
 
-        services.envoyer_versements_dus()
+        host_payouts.envoyer_versements_dus()
         v = VersementModel.objects.get(reservation_id=resa.id)
         self.assertEqual(v.statut, 'planifie')
         self.assertIn("où recevoir", v.derniere_erreur)
@@ -190,7 +190,7 @@ class CycleTests(TestCase):
         self.assertEqual(r.status_code, 200, r.content)
         self.assertEqual(r.data['numero'], '90000002')
 
-        self.assertEqual(services.envoyer_versements_dus(), 1)
+        self.assertEqual(host_payouts.envoyer_versements_dus(), 1)
         self.assertEqual(self.faux.payouts[0]['montant'], 54000)
         self.assertEqual(self.faux.payouts[0]['mode'], 'moov_tg')
         self.faux.statut_payout = 'sent'
