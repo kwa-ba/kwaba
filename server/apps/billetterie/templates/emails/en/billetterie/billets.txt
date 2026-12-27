@@ -1,0 +1,24 @@
+{% autoescape off %}Hello,
+
+{% if tickets|length > 1 %}Here are your {{ tickets|length }} tickets for “{{ event }}”.{% else %}Here is your ticket for “{{ event }}”.{% endif %}
+
+  Date: {{ date }}
+  Place: {{ place }}
+  Ticket: {{ category }}{% if people > 1 %}, {{ people }} people per ticket{% endif %}
+
+{% if tickets|length > 1 %}See all your tickets: {{ url }}
+
+Send each person the link of their ticket:
+{% for ticket in tickets %}
+Ticket {{ forloop.counter }}, {{ ticket.number }}: {{ ticket.url }}
+{% endfor %}{% else %}See your ticket: {{ tickets.0.url }}
+
+  Reference: {{ tickets.0.number }}
+{% endif %}
+{% if tickets|length > 1 %}Each ticket is also attached as a PDF.{% else %}Your ticket is also attached as a PDF.{% endif %} At the entrance, show the QR code, on your phone or printed.
+No ticket with you that day? Give your name.
+
+Do not publish these links or PDFs: whoever has them can enter in your place.
+
+The Kwa-Ba team
+{% endautoescape %}

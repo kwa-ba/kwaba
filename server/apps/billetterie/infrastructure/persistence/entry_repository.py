@@ -64,6 +64,12 @@ class DjangoEntryRepository(EntryRepository):
     def add_passes(self, passes: Iterable[Pass]) -> None:
         PassModel.objects.bulk_create(PassModel(**{name: getattr(p, name) for name in PASS_FIELDS}) for p in passes)
 
+    def numbers_of_orders(self, order_ids: list[uuid.UUID]) -> dict[uuid.UUID, list[str]]:
+        found: dict[uuid.UUID, list[str]] = {}
+        for order_id, number in PassModel.objects.filter(order_id__in=order_ids).values_list('order_id', 'number'):
+            found.setdefault(order_id, []).append(number)
+        return found
+
     def passes_of_order(self, order_id: uuid.UUID) -> list[Pass]:
         return [to_pass(m) for m in PassModel.objects.filter(order_id=order_id)]
 

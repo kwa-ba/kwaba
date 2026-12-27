@@ -1,10 +1,12 @@
 """Orders of the buyers: places held, details, release, payment confirmed."""
 import uuid
+from contextlib import suppress
 from datetime import datetime
 
 from apps.billetterie.application.ports import Clock, EntryRepository, EventRepository, OrderRepository
 from apps.billetterie.domain import changes, orders
 from apps.billetterie.domain.entities import Event
+from apps.billetterie.domain.exceptions import OrderRefused
 from apps.billetterie.domain.orders import Order
 
 
@@ -47,6 +49,17 @@ class OrderService:
             self.entries.cancel_passes_of_order(order.id)
 
         return self.orders.change(token, now, change)
+
+    def ask_tickets(self, token: str, email: str = '', *, team: bool = False) -> Order | None:
+        now = self.clock.now()
+        return self.orders.change(token, now,
+                                  lambda order, event, taken: orders.ask_tickets(order, event, now, email, team=team))
+
+    def find_tickets(self, email: str) -> None:
+        """Sends its tickets to an address. The caller never learns whether there are any."""
+        for token in self.orders.tokens_of(email.strip().lower(), self.clock.now()):
+            with suppress(OrderRefused):
+                self.ask_tickets(token)
 
     def must_warn(self, order: Order, event: Event, made: list[changes.Change]) -> bool:
         found = orders.find_category(event, order.category_id)

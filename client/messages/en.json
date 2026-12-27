@@ -59,7 +59,11 @@
       },
       "evenements": {
         "titre": "Events in Togo: concerts, parties and festivals",
-        "description": "The next concerts, parties, festivals and conferences in Togo, with their tickets, on Kwa-Ba."
+        "description": "The next concerts, parties, festivals and conferences in Togo, with their tickets, on Kwa-Ba.",
+        "perdus": {
+          "titre": "Find my tickets",
+          "description": "Receive your Kwa-Ba tickets by e-mail again."
+        }
       }
     },
     "titreAccueil": "Kwa-Ba · Verified places to stay in Lomé and across Togo"
@@ -3877,6 +3881,34 @@
       "used": "One of these tickets was already used at the entrance: it can no longer be refunded.",
       "no_refund": "A refund is no longer possible for this order.",
       "erreur": "The request was not sent. Check your connection, then try again."
+    },
+    "envoi": {
+      "titre": "Your tickets by e-mail",
+      "waiting": "Your tickets are leaving for {email} in the next few minutes, with a PDF you can print.",
+      "sent": "Your tickets were sent to {email}. Cannot see them? Check your spam folder too.",
+      "failed": "We cannot write to {email}. Your tickets remain valid on this page.",
+      "renvoyer": "Send again",
+      "corriger": "Correct the address",
+      "envoyer": "Send my tickets",
+      "refus": {
+        "just_sent": "Your tickets have just been sent. Wait a few minutes, then try again.",
+        "ask_team": "The address can no longer be changed here after 24 hours. Write to us and we will correct it.",
+        "wrong_details": "Enter a valid e-mail address.",
+        "closed": "The event is over or cancelled.",
+        "erreur": "Something went wrong. Check your connection, then try again."
+      }
+    },
+    "perdus": {
+      "titre": "Find my tickets",
+      "lien": "Lost your ticket? Find my tickets",
+      "intro": "Enter the e-mail address given when you bought them. We will send your tickets again.",
+      "envoyer": "Receive my tickets",
+      "fait": "If tickets were bought with this address, they will arrive in the next few minutes.",
+      "rien": "Nothing received? Check your spam folder. The address given may have been a different one.",
+      "autre": "Try another address",
+      "erreur": "Something went wrong. Wait a moment, then try again.",
+      "nom": "Already at the entrance? Give your name at the reception: it is enough to find you.",
+      "evenements": "See the events"
     }
   },
   "invitation": {

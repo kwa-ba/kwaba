@@ -10,6 +10,7 @@ import { useFormat } from "@/lib/format";
 import { normaliserTelephone } from "@/lib/telephone/telephone";
 import { ChangeNotice, RefundRequest } from "./ChangeNotice";
 import DisplayText from "./DisplayText";
+import SendingNotice from "./SendingNotice";
 import Stage from "./Stage";
 import { orderRefusal, readOrder, releaseOrder, saveDetails } from "./api";
 import { clock, useSecondsLeft } from "./countdown";
@@ -27,6 +28,8 @@ const FIELDS: { name: Fields; type: string; autoComplete: string }[] = [
 ];
 /** Below this, the time left is written in the alert colour. */
 const SOON_S = 120;
+/** The tickets are about to leave by e-mail. */
+const SENDING_MS = 60_000;
 
 const withDeadline = (order: Order | null): Read => ({ order, deadline: Date.now() + (order?.seconds_left ?? 0) * 1000 });
 
@@ -39,6 +42,7 @@ export default function OrderPage({ token }: { token: string }) {
     queryFn: async () => withDeadline(await readOrder(token)),
     // The phone may have slept: the server says what is left of the hold
     refetchOnWindowFocus: "always",
+    refetchInterval: ({ state }) => (state.data?.order?.sending?.state === "waiting" ? SENDING_MS : false),
   });
 
   if (isPending) return <Stage><p role="status" className="flex items-center gap-3 text-lg"><Loader2 className="animate-spin" aria-hidden />{t("chargement")}</p></Stage>;
@@ -95,6 +99,7 @@ function OrderContent({ order, deadline, onChange }: { order: Order; deadline: n
             </li>
           ))}
         </ul>
+        <SendingNotice order={order} onChange={onChange} />
         <p className={`${styles.soft} mt-5 max-w-xl`}>{t("gardezLien")}</p>
       </>
     );

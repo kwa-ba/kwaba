@@ -11,6 +11,7 @@ from .admin_views import (
     EventStyleView,
     EventVoiceView,
 )
+from .buyer_views import BuyerSendingView, BuyersView
 from .entrance_admin import EntranceDeviceView, EntranceMainView, EntranceView
 from .guest_views import (
     AnswerView,
@@ -44,6 +45,9 @@ urlpatterns = [
          name='admin-billetterie-entrance-main'),
     path('events/<uuid:event_id>/entrance/<uuid:device_id>/', EntranceDeviceView.as_view(),
          name='admin-billetterie-entrance-device'),
+    path('events/<uuid:event_id>/buyers/', BuyersView.as_view(), name='admin-billetterie-buyers'),
+    path('events/<uuid:event_id>/buyers/<uuid:order_id>/sending/', BuyerSendingView.as_view(),
+         name='admin-billetterie-buyer-sending'),
     path('events/<uuid:event_id>/guests/', GuestsView.as_view(), name='admin-billetterie-guests'),
     path('events/<uuid:event_id>/guests/file/', GuestFileView.as_view(), name='admin-billetterie-guest-file'),
     path('events/<uuid:event_id>/guests/<uuid:household_id>/', HouseholdView.as_view(), name='admin-billetterie-household'),

@@ -1,3 +1,4 @@
+import re
 import uuid
 from collections.abc import Callable
 from datetime import datetime
@@ -7,15 +8,21 @@ from django.db.models import F, Max, Q, Sum
 from django.db.models.functions import Greatest
 
 from apps.billetterie.application.ports import OrderRepository
-from apps.billetterie.domain.entities import Event
+from apps.billetterie.domain.entities import PUBLISHED, Event
 from apps.billetterie.domain.orders import FAILURES_MAX, HOLD, PAID, PENDING, RELEASED, Order
 
+from .entry_models import PassModel
 from .models import EventModel, TicketCategoryModel
 from .order_models import OrderModel
 from .repositories import to_event
 
 FIELDS = ('event_id', 'category_id', 'token', 'quantity', 'unit_price', 'status', 'expires_at', 'name', 'phone', 'email',
-          'payment_reference', 'paid_at', 'language', 'warned_at', 'warning_failures', 'refund_asked_at')
+          'payment_reference', 'paid_at', 'language', 'warned_at', 'warning_failures', 'sent_at', 'send_asked_at',
+          'sending_failures', 'refund_asked_at')
+# Shown at once to the team, which searches for the others
+SHOWN_MAX = 100
+# Sent at once for one address
+TOKENS_MAX = 10
 
 
 def to_order(model: OrderModel) -> Order:
@@ -82,8 +89,39 @@ class DjangoOrderRepository(OrderRepository):
                  .filter(Q(warned_at__isnull=True) | Q(warned_at__lt=F('last')), last__gt=F('expires_at') - HOLD))
         return [to_order(m) for m in found.order_by('warning_failures', 'created_at')]
 
-    def note_warning(self, order: Order) -> None:
-        OrderModel.objects.filter(pk=order.id).update(warned_at=order.warned_at, warning_failures=order.warning_failures)
+    def note_warning(self, order: Order, at: datetime | None, failures: int) -> None:
+        OrderModel.objects.filter(pk=order.id).update(warned_at=at or order.warned_at, warning_failures=failures)
+
+    def _useful(self, now: datetime):
+        return OrderModel.objects.filter(status=PAID, event__status=PUBLISHED, category__moment__ends_at__gt=now)
+
+    def to_send(self, now: datetime) -> list[Order]:
+        found = self._useful(now).filter(Q(sent_at__isnull=True) | Q(sent_at__lt=F('send_asked_at')),
+                                         sending_failures__lt=FAILURES_MAX).exclude(email='')
+        return [to_order(m) for m in found.order_by('sending_failures', 'paid_at')]
+
+    def note_sending(self, order: Order, at: datetime | None, failures: int) -> None:
+        # The address may have been corrected meanwhile: its own e-mail is not done
+        OrderModel.objects.filter(pk=order.id, email=order.email).update(sent_at=at or order.sent_at, sending_failures=failures)
+
+    def tokens_of(self, email: str, now: datetime) -> list[str]:
+        return list(self._useful(now).filter(email=email).order_by('-paid_at').values_list('token', flat=True)[:TOKENS_MAX])
+
+    def search(self, event_id: uuid.UUID, text: str, *, failed: bool) -> tuple[int, list[Order]]:
+        found = OrderModel.objects.filter(event_id=event_id, paid_at__isnull=False)
+        if failed:
+            found = found.filter(status=PAID, sending_failures__gte=FAILURES_MAX)
+        if text:
+            numbers = PassModel.objects.filter(event_id=event_id, order_id__isnull=False, number__icontains=text)
+            match = Q(name__icontains=text) | Q(email__icontains=text) | Q(pk__in=numbers.values('order_id'))
+            digits = re.sub(r'\D', '', text)
+            if len(digits) >= 3 and re.fullmatch(r'[\d\s.+()-]+', text):
+                match |= Q(phone__contains=digits)
+            found = found.filter(match)
+        return found.count(), [to_order(m) for m in found.order_by('-paid_at')[:SHOWN_MAX]]
+
+    def count_failed(self, event_id: uuid.UUID) -> int:
+        return OrderModel.objects.filter(event_id=event_id, status=PAID, sending_failures__gte=FAILURES_MAX).count()
 
     def cancel_of_event(self, event_id: uuid.UUID, action: Callable[[Order], None]) -> None:
         """Called with the event already locked."""

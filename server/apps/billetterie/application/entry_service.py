@@ -254,6 +254,9 @@ class EntryService:
         found = self.entries.pass_of_link(token)
         return (found, self.entries.event(found.event_id)) if found else None
 
+    def numbers_of(self, order_ids: list[uuid.UUID]) -> dict[uuid.UUID, list[str]]:
+        return self.entries.numbers_of_orders(order_ids)
+
     def tickets_of(self, order_id: uuid.UUID) -> list[Pass]:
         return self.entries.passes_of_order(order_id)
 

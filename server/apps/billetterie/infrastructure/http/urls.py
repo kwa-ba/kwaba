@@ -16,7 +16,7 @@ from .entry_views import (
 )
 from .host_views import HostPhoneView, HostView
 from .invitation_views import InvitationAccessView, InvitationAnswerView, InvitationCallView, InvitationView
-from .order_views import OrderRefundView, OrdersView, OrderView
+from .order_views import LostTicketsView, OrderRefundView, OrderSendingView, OrdersView, OrderView
 from .public_views import PublicEventsView, PublicEventView
 
 urlpatterns = [
@@ -25,6 +25,8 @@ urlpatterns = [
     path('orders/', OrdersView.as_view(), name='billetterie-orders'),
     path('orders/<str:token>/', OrderView.as_view(), name='billetterie-order'),
     path('orders/<str:token>/refund/', OrderRefundView.as_view(), name='billetterie-order-refund'),
+    path('orders/<str:token>/sending/', OrderSendingView.as_view(), name='billetterie-order-sending'),
+    path('lost-tickets/', LostTicketsView.as_view(), name='billetterie-lost-tickets'),
     path('tickets/<str:token>/', TicketView.as_view(), name='billetterie-ticket'),
     path('invitations/<str:token>/', InvitationView.as_view(), name='billetterie-invitation'),
     path('invitations/<str:token>/answer/', InvitationAnswerView.as_view(), name='billetterie-invitation-answer'),

@@ -10,7 +10,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.billetterie import api
-from apps.billetterie.infrastructure import warnings
+from apps.billetterie.infrastructure import mailing
 from apps.billetterie.infrastructure.container import order_service
 from apps.billetterie.models import EventModel, HouseholdModel, OrderModel, PassModel, RideModel, VoiceModel
 from tests.integration.billetterie.test_entrance import call, phone
@@ -45,7 +45,13 @@ def buy(category, price=15000, **details):
     assert APIClient().patch(url, {**DETAILS, **details}, format='json').status_code == 200
     if price:
         order_service().confirm(token, 'pay-1')
+    # The tickets have already left: see test_ticket_emails.py
+    OrderModel.objects.filter(token=token).update(sent_at=timezone.now())
     return url
+
+
+def pdfs(message) -> list:
+    return [a for a in message.attachments if a[2] == 'application/pdf']
 
 
 def card(household, key=KEY):
@@ -204,6 +210,8 @@ def test_the_buyers_get_one_email_in_their_language(admin, db):
     french, english = sorted(mail.outbox, key=lambda m: m.to)
     assert french.subject == 'Nouvelle date et nouveau lieu : Soirée' and 'restent valables' in french.body
     assert 'Kpalimé' in french.body and 'remboursement' in french.body
+    # The PDF of the ticket says the new date
+    assert [name for name, *_ in pdfs(french)] == [f'billet-{PassModel.objects.get(order__email="ama@exemple.com").number}.pdf']
     assert english.subject.startswith('New date and new place') and '/en/evenements/commande/' in english.body
     assert api.passe()['acheteurs_billetterie_prevenus'] == 0
     assert admin.get(f'{ADMIN}{event.pk}/').data['warnings']['buyers'] == 0
@@ -232,7 +240,7 @@ def test_an_email_that_does_not_arrive_is_given_to_the_team(admin, db, monkeypat
     def fail(**values):
         raise next(answers)
 
-    monkeypatch.setattr(warnings, 'send_mail', fail)
+    monkeypatch.setattr(mailing, 'send_mail', fail)
     url = f'{ADMIN}{category.moment.event_id}/'
     assert api.passe()['acheteurs_billetterie_prevenus'] == 0
     assert admin.get(url).data['warnings']['to_call'] == []

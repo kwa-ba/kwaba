@@ -1,4 +1,6 @@
 import { useTranslations } from "next-intl";
+import { Ticket } from "lucide-react";
+import { Link } from "@/i18n/navigation";
 import DisplayText from "./DisplayText";
 import EventCard from "./EventCard";
 import Stage from "./Stage";
@@ -16,6 +18,7 @@ export default function EventsPage({ events }: { events: PublicEvent[] }) {
           {events.map((event) => <li key={event.id} className="grid"><EventCard event={event} /></li>)}
         </ul>
       ) : <p className={`${styles.glass} p-6 text-lg`}>{t("aucun")}</p>}
+      <Link href="/evenements/mes-billets" className="inline-flex items-center gap-2 min-h-[44px] mt-8 font-semibold underline underline-offset-4"><Ticket size={19} aria-hidden />{t("perdus.lien")}</Link>
     </Stage>
   );
 }
