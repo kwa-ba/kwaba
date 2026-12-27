@@ -6,7 +6,7 @@ from rest_framework.test import APIClient
 
 from apps.concierge import services as concierge
 from apps.documents.models import ParametresSocieteModel
-from apps.paiements import services as paiements
+from apps.paiements.infrastructure.providers.paypal.adapter import PAYPAL
 
 SITE = '/api/v1/site/'
 
@@ -119,7 +119,7 @@ def test_moyens_de_paiement_non_ouverts_masques(lancement, make_user):
     lancement.PAYPAL = {'CLIENT_ID': 'id', 'CLIENT_SECRET': 'secret', 'ENV': 'sandbox'}
     config = APIClient().get('/api/v1/paiements/config/').json()
     # Open: Moov Money (Flooz), Mixx by Yas (T-Money) and the card (Visa, Mastercard); not PayPal
-    assert config['moyens'] == ['mobile_money', 'carte'] and not paiements.paypal_actif()
+    assert config['moyens'] == ['mobile_money', 'carte'] and not PAYPAL.collection.is_active()
     assert config['pays'] == [{'code': 'TG', 'nom': 'Togo', 'indicatif': '228', 'chiffres': 8, 'operateurs': [
         {'code': 'moov_tg', 'nom': 'Moov Money (Flooz)'}, {'code': 'togocel', 'nom': 'Mixx by Yas (T-Money)'}]}]
 

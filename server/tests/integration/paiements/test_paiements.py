@@ -16,7 +16,12 @@ from apps.hebergements.models import HebergementModel
 from apps.reservations.models import ReservationModel
 from apps.reservations import paiement as reservations_paiement
 
-from apps.paiements import fedapay, paypal, services, tarifs
+from apps.paiements import tarifs
+from apps.paiements.infrastructure.providers.fedapay import http_client as fedapay
+from apps.paiements.infrastructure.providers.fedapay.webhook import handle_event
+from apps.paiements.application.ports import CollectionState, CollectionStatus
+from apps.paiements.infrastructure.providers.paypal import http_client as paypal
+from apps.paiements.application import collection, host_payouts, refunds, worker
 from apps.paiements.models import PaiementModel, RemboursementModel, VersementModel
 
 FEDAPAY_TEST = {'SECRET_KEY': 'sk_sandbox_test', 'ENV': 'sandbox', 'WEBHOOK_SECRET': 'whsec_test', 'EXPIRATION_MINUTES': 30}
@@ -128,8 +133,8 @@ class CycleTests(TestCase):
         resa = self.reserver()
         self.payer(resa)
         paiement = PaiementModel.objects.get(reservation_id=resa.id)
-        services.traiter_evenement({'name': 'transaction.approved', 'entity': {'id': paiement.transaction_id}})
-        services._paiement_reussi(paiement.pk, {})
+        handle_event({'name': 'transaction.approved', 'entity': {'id': paiement.transaction_id}})
+        collection._paiement_reussi(paiement.pk, CollectionState(CollectionStatus.PAID))
         self.assertEqual(VersementModel.objects.count(), 1)
         self.assertFalse(RemboursementModel.objects.exists())
 
@@ -151,7 +156,7 @@ class CycleTests(TestCase):
         self.assertNotEqual(autre.pk, resa.pk)
 
         self.faux.statut_transaction = 'approved'
-        services.synchroniser_paiement(PaiementModel.objects.get(reservation_id=resa.id))
+        collection.synchroniser_paiement(PaiementModel.objects.get(reservation_id=resa.id))
         resa.refresh_from_db()
         self.assertEqual(resa.status, 'cancelled')
         self.assertEqual(RemboursementModel.objects.get(reservation_id=resa.id).montant, 63600)
@@ -176,7 +181,7 @@ class CycleTests(TestCase):
         self.payer(resa)
         VersementModel.objects.filter(reservation_id=resa.id).update(date_prevue=timezone.now() - timedelta(minutes=1))
 
-        services.envoyer_versements_dus()
+        host_payouts.envoyer_versements_dus()
         v = VersementModel.objects.get(reservation_id=resa.id)
         self.assertEqual(v.statut, 'planifie')
         self.assertIn("où recevoir", v.derniere_erreur)
@@ -189,11 +194,11 @@ class CycleTests(TestCase):
         self.assertEqual(r.status_code, 200, r.content)
         self.assertEqual(r.data['numero'], '90000002')
 
-        self.assertEqual(services.envoyer_versements_dus(), 1)
+        self.assertEqual(host_payouts.envoyer_versements_dus(), 1)
         self.assertEqual(self.faux.payouts[0]['montant'], 54000)
         self.assertEqual(self.faux.payouts[0]['mode'], 'moov_tg')
         self.faux.statut_payout = 'sent'
-        services.passe()
+        worker.passe()
         v.refresh_from_db()
         self.assertEqual(v.statut, 'envoye')
 
@@ -219,7 +224,7 @@ class CycleTests(TestCase):
         resa = self.reserver(dans_jours=10)
         self.payer(resa)
         self.api.delete(f'/api/v1/reservations/{resa.id}/')
-        self.assertEqual(services.envoyer_remboursements(), 1)
+        self.assertEqual(refunds.envoyer_remboursements(), 1)
         self.assertEqual(self.faux.payouts[0]['client']['phone_number'], {'number': '90000001', 'country': 'tg'})
 
     def test_webhook_signature(self):
@@ -251,7 +256,7 @@ class CycleTests(TestCase):
         self.assertEqual(VersementModel.objects.get(reservation_id=resa.id).montant, 54000)  # the host is paid in FCFA like the others
 
         self.api.delete(f'/api/v1/reservations/{resa.id}/')
-        services.envoyer_remboursements()
+        refunds.envoyer_remboursements()
         self.assertEqual(self.faux_paypal.remboursements, [('CAP1', paypal.en_euros(63600))])
         self.assertEqual(RemboursementModel.objects.get(reservation_id=resa.id).statut, 'envoye')
 
@@ -259,11 +264,11 @@ class CycleTests(TestCase):
         resa = self.reserver(dans_jours=10)
         self.api.post(f'/api/v1/paiements/reservations/{resa.id}/payer/', {'moyen': 'carte'}, format='json')
         self.faux.lire_transaction = lambda i: {'id': i, 'status': 'approved', 'mode': 'card'}
-        services.synchroniser_paiement(PaiementModel.objects.get(reservation_id=resa.id))
+        collection.synchroniser_paiement(PaiementModel.objects.get(reservation_id=resa.id))
         resa.refresh_from_db()
         self.assertEqual((resa.status, resa.payment_method), ('confirmed', 'carte'))
         self.api.delete(f'/api/v1/reservations/{resa.id}/')
-        services.envoyer_remboursements()
+        refunds.envoyer_remboursements()
         self.assertEqual(RemboursementModel.objects.get(reservation_id=resa.id).statut, 'a_traiter')
         self.assertEqual(self.faux.payouts, [])
 
@@ -271,18 +276,18 @@ class CycleTests(TestCase):
         resa = self.reserver(dans_jours=10)
         self.api.post(f'/api/v1/paiements/reservations/{resa.id}/payer/')
         self.faux.lire_transaction = lambda i: {'id': i, 'status': 'approved', 'mode': 'momo_test'}  # without a number, like FedaPay
-        services.synchroniser_paiement(PaiementModel.objects.get(reservation_id=resa.id))
+        collection.synchroniser_paiement(PaiementModel.objects.get(reservation_id=resa.id))
 
         r = self.api.delete(f'/api/v1/reservations/{resa.id}/')
         self.assertTrue(r.data['numero_requis'])
         self.assertEqual(self.api.get(f'/api/v1/reservations/{resa.id}/').data['remboursement']['statut'], 'attente_numero')
-        self.assertEqual(services.envoyer_remboursements(), 0)  # nothing goes out without a number
+        self.assertEqual(refunds.envoyer_remboursements(), 0)  # nothing goes out without a number
 
         url = f'/api/v1/paiements/reservations/{resa.id}/compte-remboursement/'
         self.assertEqual(self.api.put(url, {'pays': 'TG', 'operateur': 'mtn_open', 'numero': '90000003'}, format='json').status_code, 400)
         r = self.api.put(url, {'pays': 'TG', 'operateur': 'togocel', 'numero': '90 00 00 03'}, format='json')
         self.assertEqual(r.status_code, 200, r.content)
-        self.assertEqual(services.envoyer_remboursements(), 1)
+        self.assertEqual(refunds.envoyer_remboursements(), 1)
         envoi = self.faux.payouts[-1]
         self.assertEqual((envoi['montant'], envoi['mode']), (63600, 'togocel'))
         self.assertEqual(envoi['client']['phone_number'], {'number': '90000003', 'country': 'tg'})
@@ -297,14 +302,14 @@ class CycleTests(TestCase):
         def refus(**kwargs):
             raise fedapay.FedaPayErreur('Opération non autorisée')
         self.faux.creer_payout = refus
-        services.envoyer_remboursements()
+        refunds.envoyer_remboursements()
         remboursement.refresh_from_db()
         self.assertEqual((remboursement.statut, remboursement.tentatives), ('a_envoyer', 1))
-        services.envoyer_remboursements()  # too early: no new try
+        refunds.envoyer_remboursements()  # too early: no new try
         remboursement.refresh_from_db()
         self.assertEqual(remboursement.tentatives, 1)
         RemboursementModel.objects.filter(pk=remboursement.pk).update(mis_a_jour_le=timezone.now() - timedelta(minutes=16))
-        services.envoyer_remboursements()
+        refunds.envoyer_remboursements()
         remboursement.refresh_from_db()
         self.assertEqual(remboursement.tentatives, 2)
 
@@ -313,16 +318,16 @@ class CycleTests(TestCase):
         get_user_model().objects.create_user('admin@test.tg', 'x', first_name='Ad', last_name='Min', role='admin')
         resa = self.reserver(dans_jours=10)
         self.payer(resa)
-        services.passe()
+        worker.passe()
         sujets = sorted(m.subject for m in mail.outbox)
         self.assertEqual(sujets, ['Nouvelle réservation payée : Villa test', 'Séjour confirmé : Villa test'])
         self.assertIn('63 600 FCFA', [m for m in mail.outbox if m.to == ['voy@test.tg']][0].body)
         self.assertIn("pas encore indiqué où recevoir", [m for m in mail.outbox if m.to == ['hote@test.tg']][0].body)
-        services.passe()
+        worker.passe()
         self.assertEqual(len(mail.outbox), 2)  # no duplicate
 
         VersementModel.objects.filter(reservation_id=resa.id).update(statut='echoue', derniere_erreur='Numéro invalide')
-        services.passe()
+        worker.passe()
         self.assertEqual(mail.outbox[-1].to, ['admin@test.tg'])
         self.assertIn('Numéro invalide', mail.outbox[-1].body)
 

@@ -9,7 +9,8 @@ from django.core.cache import cache
 from django.utils import timezone
 
 from shared.activity.models import ActivityEntryModel
-from apps.paiements import services, versements
+from apps.paiements import versements
+from apps.paiements.application import host_payouts, payout_sending
 from apps.paiements.models import RetenueVersementModel, VersementModel
 from apps.paiements.registre import PRODUITS, ProduitPaye
 
@@ -47,7 +48,7 @@ def test_a_cancelled_stay_already_paid_is_withheld_on_the_next_payout(fedapay_et
     r = versements.ouvrir_recuperation(deja_paye, 5_000, motif='Annulation par le voyageur après le versement')
     assert r.montant == 25_000
 
-    services.envoyer_versements_dus()
+    host_payouts.envoyer_versements_dus()
 
     versement_du.refresh_from_db()
     assert (versement_du.retenue, versement_du.montant, versement_du.statut) == (25_000, 30_200, 'en_cours')
@@ -64,7 +65,7 @@ def test_a_payout_smaller_than_the_debt_is_fully_withheld(fedapay_etat, versemen
     deja_paye.refresh_from_db()
     r = versements.ouvrir_recuperation(deja_paye, 0, motif="Annulation par l'hôte après le versement")
 
-    services.envoyer_versements_dus()
+    host_payouts.envoyer_versements_dus()
 
     versement_du.refresh_from_db()
     # Nothing leaves: the whole payout pays back part of the debt, and no « payout of 0 F » email is sent
@@ -97,7 +98,7 @@ def test_a_payout_that_fails_after_the_cancellation_paid_nothing(fedapay_etat, v
     r = versements.ouvrir_recuperation(versement_du, 0, motif='Annulation pendant le versement')
     fedapay_etat.payouts['P9'] = {'status': 'failed', 'montant': 55_200}
 
-    services.synchroniser_payout(versement_du)
+    payout_sending.synchroniser_payout(versement_du)
 
     versement_du.refresh_from_db()
     r.refresh_from_db()

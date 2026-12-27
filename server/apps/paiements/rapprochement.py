@@ -27,12 +27,15 @@ from django.utils.dateparse import parse_datetime
 
 from apps.finance import api as finance
 
-from . import demo, fedapay, grand_livre
+from . import demo, grand_livre
+from apps.paiements.infrastructure.providers.fedapay import http_client as fedapay
 from .models import PaiementModel, RemboursementModel, VersementModel
 
 logger = logging.getLogger('apps.paiements.rapprochement')
 
 COMPTE = 'FEDAPAY'
+# Payouts and refunds that left through FedaPay; empty: recorded by hand, or before the provider was kept
+SENT_BY_FEDAPAY = ('', 'fedapay')
 # Window around the day in which Kwa-Ba's records are read: a payment created two days earlier may be approved on
 # the day, a refund marked sent the next morning may have left on the day
 FENETRE_AVANT, FENETRE_APRES = timedelta(days=3), timedelta(days=2)
@@ -145,7 +148,8 @@ def _sorties(jour: date, client) -> list[finance.OperationExterne]:
     debut, fin = _bornes(jour)
     fenetre = {'envoye_le__gte': debut - FENETRE_AVANT, 'envoye_le__lt': fin + FENETRE_APRES}
     operations = []
-    remboursements = (RemboursementModel.objects.filter(statut='envoye', paiement__prestataire='fedapay', **fenetre)
+    remboursements = (RemboursementModel.objects.filter(statut='envoye', paiement__prestataire='fedapay',
+                                                        provider__in=SENT_BY_FEDAPAY, **fenetre)
                       .exclude(payout_id='').select_related('paiement'))
     for r in remboursements:
         p = r.paiement
@@ -154,7 +158,7 @@ def _sorties(jour: date, client) -> list[finance.OperationExterne]:
                      offre=grand_livre.offre_de(p.type_objet, p.objet_id))
         if op:
             operations.append(op)
-    for v in VersementModel.objects.filter(statut='envoye', **fenetre).exclude(payout_id=''):
+    for v in VersementModel.objects.filter(statut='envoye', provider__in=SENT_BY_FEDAPAY, **fenetre).exclude(payout_id=''):
         paiement = (PaiementModel.objects.filter(reservation_id=v.reservation_id, statut='reussi')
                     .order_by('cree_le').first())
         dans_livre = grand_livre.dans_le_grand_livre('reservation', v.reservation_id)

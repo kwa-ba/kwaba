@@ -6,7 +6,8 @@ from datetime import timedelta
 import pytest
 from django.utils import timezone
 
-from apps.paiements import services, tarifs
+from apps.paiements import tarifs
+from apps.paiements.application import host_payouts
 from apps.paiements.models import FraisMenageModel, VersementModel
 from apps.reservations.documents import lignes_facture
 from apps.reservations.models import ReservationModel
@@ -64,7 +65,7 @@ def test_booking_freezes_the_fee_and_the_host_gets_all_of_it(client_for, make_us
     montants = client_for(resa.guest).get(f'/api/v1/reservations/{resa.id}/').data['montants']
     assert (montants['frais_menage'], montants['total'], montants['montant_hote']) == (15000, 68000, 60000)
 
-    services.planifier_versement_hote(resa)
+    host_payouts.planifier_versement_hote(resa)
     versement = VersementModel.objects.get(reservation_id=resa.id)
     assert (versement.montant_brut, versement.commission, versement.montant) == (65000, 5000, 60000)
 

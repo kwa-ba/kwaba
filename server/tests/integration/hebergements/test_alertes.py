@@ -8,7 +8,7 @@ from rest_framework.test import APIClient
 
 from apps.hebergements import alertes
 from apps.hebergements.models import AlerteDisponibiliteModel, BlocageModel
-from apps.paiements import services as paiements
+from apps.paiements.application import worker
 from apps.reservations.models import ReservationModel
 from apps.reservations import paiement as reservations_paiement
 
@@ -213,7 +213,7 @@ class TestTriggers:
         h, reservation, alerte = active
         ReservationModel.objects.filter(pk=reservation.pk).update(status='pending', expire_le=timezone.now() - timedelta(minutes=1))
         with django_capture_on_commit_callbacks(execute=True):
-            stats = paiements.passe()
+            stats = worker.passe()
         assert stats['reservations_expirees'] == 1
         # In the test transaction the flag is set when the block ends; the worker, in autocommit, sees it at once
         assert _passe()['alertes_envoyees'] == 1

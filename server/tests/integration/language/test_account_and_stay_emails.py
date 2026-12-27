@@ -5,7 +5,9 @@ from unittest import mock
 from django.core import mail
 from django.utils import timezone
 
-from apps.paiements import fedapay, paypal, services
+from apps.paiements.infrastructure.providers.fedapay import http_client as fedapay
+from apps.paiements.infrastructure.providers.paypal import http_client as paypal
+from apps.paiements.application import worker
 from tests.integration.paiements.test_paiements import FEDAPAY_TEST, PAYPAL_TEST, FauxFedaPay, FauxPayPal
 
 EN = {'HTTP_ACCEPT_LANGUAGE': 'en'}
@@ -35,7 +37,7 @@ def test_the_guest_reads_english_and_the_host_french(settings, monkeypatch, make
     fake.statut_transaction = 'approved'
     client.get(f"/api/v1/paiements/reservations/{booking['id']}/statut/")
 
-    services.passe()
+    worker.passe()
 
     emails = {m.to[0]: m for m in mail.outbox}
     assert emails['guest@test.kwaba'].subject == 'Stay confirmed: Villa test'

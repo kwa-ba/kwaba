@@ -1,0 +1,43 @@
+"""Payment providers available. Each one registers at start-up (AppConfig.ready), so that the use cases never import
+nor name one (ADR-075)."""
+from dataclasses import dataclass
+
+from apps.paiements.application.ports import CollectionProvider, PayoutProvider, RefundProvider
+
+
+@dataclass(frozen=True)
+class Provider:
+    name: str  # stored with the payments (PaiementModel.prestataire)
+    label: str  # shown to the team
+    methods: tuple[str, ...]  # payment methods it collects
+    collection: CollectionProvider
+    payouts: PayoutProvider | None = None
+    refunds: RefundProvider | None = None  # None: its refunds leave as payouts
+    default_payouts: bool = False  # sends the new payouts
+    unavailable_message: str = 'paiements.provider_unavailable'  # translation key
+
+
+PROVIDERS: dict[str, Provider] = {}
+
+
+def register(provider: Provider) -> None:
+    PROVIDERS[provider.name] = provider
+
+
+def provider(name: str) -> Provider:
+    return PROVIDERS[name]
+
+
+def collector(method: str) -> Provider:
+    """The provider that collects this payment method."""
+    return next(p for p in PROVIDERS.values() if method in p.methods)
+
+
+def payout_provider() -> Provider:
+    """The provider that sends the new payouts."""
+    return next(p for p in PROVIDERS.values() if p.default_payouts)
+
+
+def sender(line) -> Provider:
+    """The provider that sent this payout or refund, even if new ones leave through another today."""
+    return PROVIDERS[line.provider] if line.provider else payout_provider()

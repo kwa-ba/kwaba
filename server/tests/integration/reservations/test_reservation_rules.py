@@ -5,7 +5,7 @@ import pytest
 from django.utils import timezone
 
 from apps.hebergements.disponibilites import est_disponible
-from apps.paiements import services as paiements
+from apps.paiements.application import payment_methods
 from apps.reservations.models import ReservationModel
 from apps.reservations import paiement as reservations_paiement
 
@@ -38,7 +38,7 @@ class TestPendingWithoutDeadline:
 
     def test_old_one_frees_its_dates_and_expires(self, make_user, make_hebergement):
         hebergement = make_hebergement()
-        r = self._pending(make_user, hebergement, paiements.delai_paiement() + timedelta(minutes=1))
+        r = self._pending(make_user, hebergement, payment_methods.delai_paiement() + timedelta(minutes=1))
         assert est_disponible(hebergement.id, r.check_in, r.check_out)
 
         assert reservations_paiement.expirer() == 1

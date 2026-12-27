@@ -4,7 +4,7 @@ import time
 from django.core.management.base import BaseCommand
 from django.db import close_old_connections
 
-from apps.paiements import services
+from apps.paiements.application import payment_methods, worker
 
 logger = logging.getLogger('apps.paiements.worker')
 
@@ -21,9 +21,9 @@ class Command(BaseCommand):
         logger.info("Worker des paiements démarré (intervalle %ss)", options['interval'])
         while True:
             close_old_connections()
-            if services.paiement_actif():
+            if payment_methods.paiement_actif():
                 try:
-                    stats = services.passe()
+                    stats = worker.passe()
                     if stats:
                         logger.info("Passe : %s", stats)
                 except Exception:

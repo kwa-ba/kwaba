@@ -2,7 +2,7 @@
 
 The places where dates can become free (cancellation, expired payment, closure reopened, more units, new or
 reactivated type) call signaler_liberation(). It only sets a flag once the transaction is committed: the worker
-(apps.paiements.services.passe) checks the flagged alerts and sends the emails, never during a web request.
+(apps.paiements.application.worker.passe) checks the flagged alerts and sends the emails, never during a web request.
 """
 import logging
 from datetime import timedelta
