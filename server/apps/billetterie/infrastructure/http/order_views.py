@@ -4,14 +4,16 @@ from rest_framework import serializers, status
 from rest_framework.response import Response
 
 from apps.billetterie.domain import orders
+from apps.billetterie.domain.entities import CANCELLED
 from apps.billetterie.domain.exceptions import OrderRefused
 from apps.billetterie.domain.orders import Order
 from apps.billetterie.infrastructure.container import entry_service, event_service, order_service
 from config.site import exiger_module
+from shared.language.api import current_language
 from shared.backoffice_kit.views import introuvable
 from shared.securite.limites import limite_ip
 
-from .public_views import PublicView
+from .public_views import PublicView, news_json
 
 
 class OrderInput(serializers.Serializer):
@@ -31,11 +33,15 @@ def order_json(order: Order) -> dict:
     event = event_service().get(order.event_id)
     moment, category = orders.find_category(event, order.category_id)
     state = 'expired' if order.status == orders.PENDING and not order.holds(now) else order.status
+    made = event_service().changes(event.id)
+    changed, until = orders.order_news(order, event, made, order.opened_at), orders.refund_until(order, event, made)
     return {
         'token': order.token, 'status': state, 'expires_at': order.expires_at,
         # The clock of the phone may be wrong: the countdown starts from here
         'seconds_left': max(0, int((order.expires_at - now).total_seconds())) if state == orders.PENDING else 0,
         'quantity': order.quantity, 'unit_price': order.unit_price, 'total': order.total,
+        'change': changed and {**news_json(changed), 'refund_until': until if until and until > now else None},
+        'cancelled': event.status == CANCELLED, 'refund_asked': order.refund_asked_at is not None,
         'tickets': [{'token': p.token, 'number': p.number} for p in entry_service().tickets_of(order.id)]
         if order.status == orders.PAID else [],
         'has_details': order.has_details, 'category': {'name': category.name, 'places': category.places},
@@ -82,7 +88,15 @@ class OrderView(OrderBase):
     def patch(self, request, token):
         entry = DetailsInput(data=request.data)
         entry.is_valid(raise_exception=True)
-        return self.answer(order_service().set_details(token, **entry.validated_data))
+        return self.answer(order_service().set_details(token, **entry.validated_data, language=current_language()))
 
     def delete(self, request, token):
         return self.answer(order_service().release(token))
+
+
+class OrderRefundView(OrderBase):
+    """POST: the buyer cannot come on the new day. The tickets stop working at once."""
+    throttle_classes = [limite_ip('billetterie_lien', 1200, 3600)]
+
+    def post(self, request, token):
+        return self.answer(order_service().ask_refund(token))

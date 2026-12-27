@@ -1,0 +1,6 @@
+{
+  "email_cancelled": "Annulé : {event}",
+  "email_date": "Nouvelle date : {event}",
+  "email_date_and_place": "Nouvelle date et nouveau lieu : {event}",
+  "email_place": "Nouveau lieu : {event}"
+}

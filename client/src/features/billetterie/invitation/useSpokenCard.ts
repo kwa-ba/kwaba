@@ -1,5 +1,6 @@
 import { useLocale, useTranslations } from "next-intl";
 import { eventDates } from "../display";
+import { newsKind } from "./News";
 import type { OpenCard } from "./types";
 import { useVoice } from "./useVoice";
 
@@ -10,6 +11,7 @@ export function useSpokenCard(card: OpenCard) {
   const { event, household, moments } = card;
   const text = [
     t("lu.bonjour", { nom: household.name }),
+    ...(card.news.length ? [`${t(`change.${newsKind(card.news)}`)}.`] : []),
     `${event.card?.hosts || event.title}. ${event.card?.text || t(event.card?.hosts ? "texte" : "texteSeul")}.`,
     ...moments.map((m) => {
       const dates = eventDates(m.starts_at, locale);

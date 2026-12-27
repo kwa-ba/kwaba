@@ -1,13 +1,17 @@
 """Events in the back-office (ADR-068). Every route answers 404 while MODULE_BILLETTERIE is off."""
+from datetime import timedelta
+
 from rest_framework import serializers, status
 from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 
-from apps.billetterie.domain.entities import KINDS, STATUSES, Category, Event, Moment
+from apps.billetterie.domain.changes import Wanted, news
+from apps.billetterie.domain.entities import CANCELLED, KINDS, PUBLIC, STATUSES, Category, Event, Moment
 from apps.billetterie.domain.exceptions import EventRefused, TransitionRefused
+from apps.billetterie.domain.orders import FAILURES_MAX
 from apps.billetterie.domain.guests import check_private
 from apps.billetterie.domain.invitation import LANGUAGES, VOICE_SIZE_MAX, voice_kind
-from apps.billetterie.infrastructure.container import event_service, invitation_service, order_service
+from apps.billetterie.infrastructure.container import event_service, guest_service, invitation_service, order_service, ride_service
 from apps.billetterie.infrastructure.persistence.invitation_repository import set_voice
 from apps.billetterie.infrastructure.persistence.models import EventModel
 from apps.billetterie.infrastructure.persistence.repositories import WITH_ALL, to_event
@@ -16,7 +20,7 @@ from shared.activity import api as activity
 from shared.backoffice_kit.views import VueAdmin, introuvable, motif, paginer
 from shared.media.photos import InvalidPhoto, normalize_photo
 
-from .public_views import poster_address, voices_json
+from .public_views import news_json, poster_address, voices_json
 
 
 class CategoryInput(serializers.Serializer):
@@ -77,12 +81,35 @@ def event_json(request, event: Event, taken: dict) -> dict:
         'id': event.id, 'kind': event.kind, 'title': event.title, 'description': event.description,
         'status': event.status, 'cancelled_at': event.cancelled_at, 'cancellation_reason': event.cancellation_reason,
         'force_majeure': event.force_majeure, 'poster': poster_address(request, event),
-        'style': event.style or None, 'card': event.card or None, 'host_link': event.host_link, 'voices': voices_json(request, event.id),
+        'style': event.style or None, 'card': event.card or None, 'host_link': event.host_link, 'voices': voices_json(request, event, outdated=True),
         'created_at': event.created_at, 'updated_at': event.updated_at,
         'moments': [{'id': m.id, 'name': m.name, 'starts_at': m.starts_at, 'ends_at': m.ends_at, 'place': m.place,
                      'capacity': m.capacity, 'reserve': m.reserve, 'available': m.available,
                      'entry_control': m.entry_control,
                      'categories': [category_json(c, taken) for c in m.categories]} for m in event.moments],
+    }
+
+
+def warnings_json(event: Event) -> dict | None:
+    """Who still has to be told of the last change or of the cancellation; None if nothing changed."""
+    made = event_service().changes(event.id)
+    if not made and event.status != CANCELLED:
+        return None
+    service = order_service()
+    waiting = ([o for o in service.orders.bought(event.id) if service.must_warn(o, event, made)]
+               if event.kind == PUBLIC else [])
+    before = made[-1].made_at - timedelta(microseconds=1) if made else None
+    return {
+        'at': event.cancelled_at or made[-1].made_at,
+        # What the last change replaced
+        'moments': [news_json(n) for n in news(event, made, before)],
+        'households': len(guest_service().to_warn(event, guest_service().read(event.id)[1])) if event.kind != PUBLIC else 0,
+        'buyers': len(waiting),
+        # Their e-mail does not arrive: the team calls them
+        'to_call': [{'name': o.name, 'phone': o.phone, 'email': o.email} for o in waiting
+                    if o.warning_failures >= FAILURES_MAX],
+        # Booked for the former hour
+        'rides': sum(not r.is_settled for r in ride_service().of_event(event.id)),
     }
 
 
@@ -105,7 +132,7 @@ class EventView(VueAdmin):
         return Response(self.shown(event))
 
     def shown(self, event: Event) -> dict:
-        return event_json(self.request, event, _taken([event]))
+        return {**event_json(self.request, event, _taken([event])), 'warnings': warnings_json(event)}
 
 
 class EventsAdminView(EventView):
@@ -148,6 +175,23 @@ class EventAdminView(EventView):
 class EventPublicationView(EventView):
     def post(self, request, event_id):
         return self.answer(request, event_service().publish(event_id), 'billetterie_event_published')
+
+
+class MoveInput(serializers.Serializer):
+    id = serializers.UUIDField()
+    starts_at = serializers.DateTimeField()
+    ends_at = serializers.DateTimeField()
+    place = serializers.CharField()
+
+
+class EventMoveView(EventView):
+    """POST {moments: [{id, starts_at, ends_at, place}]}: new date or place of a published event (ADR-078)."""
+
+    def post(self, request, event_id):
+        entry = MoveInput(data=request.data.get('moments'), many=True, allow_empty=False, max_length=10)
+        entry.is_valid(raise_exception=True)
+        wanted = [Wanted(**m) for m in entry.validated_data]
+        return self.answer(request, event_service().move(event_id, wanted, request.user.pk), 'billetterie_event_moved')
 
 
 class EventCancellationView(EventView):

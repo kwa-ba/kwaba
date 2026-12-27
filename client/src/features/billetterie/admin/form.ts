@@ -18,8 +18,8 @@ export const emptyMoment = (): MomentForm => ({
 export const emptyEvent = (): EventForm => ({ kind: "public", title: "", description: "", moments: [{ ...emptyMoment(), categories: [emptyCategory()] }] });
 
 /** Hour of Lomé, which is on UTC all year, whatever the clock of the computer. */
-const toInput = (iso: string) => new Date(iso).toISOString().slice(0, 16);
-const fromInput = (local: string) => `${local}:00Z`;
+export const toInput = (iso: string) => new Date(iso).toISOString().slice(0, 16);
+export const fromInput = (local: string) => `${local}:00Z`;
 
 export function fromEvent(event: AdminEvent): EventForm {
   return {

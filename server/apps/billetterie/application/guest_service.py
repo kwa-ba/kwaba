@@ -4,7 +4,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from apps.billetterie.application.ports import Clock, EntryRepository, EventRepository, GuestRepository
-from apps.billetterie.domain import guests, seating
+from apps.billetterie.domain import changes, guests, seating
 from apps.billetterie.domain.entities import Event
 from apps.billetterie.domain.exceptions import EventRefused, TransitionRefused
 from apps.billetterie.domain.entry import Pass
@@ -71,6 +71,18 @@ class GuestService:
     def mark_sent(self, event_id: uuid.UUID, household_id: uuid.UUID) -> bool:
         return self.apply(event_id, household_id,
                             lambda household, event: guests.mark_sent(household, event, self.clock.now()))
+
+    def to_warn(self, event: Event, households: list[Household]) -> set[uuid.UUID]:
+        """Households that still believe the former date or place, or that the event takes place."""
+        made = self.events.changes(event.id)
+        return {h.id for h in households if changes.must_tell(event, made, h.last_told, h.moment_ids)}
+
+    def mark_warned(self, event_id: uuid.UUID, household_id: uuid.UUID) -> bool:
+        """Also once cancelled: this is when they must be told."""
+        found = self.read(event_id)
+        if found is None or not any(h.id == household_id for h in found[1]):
+            return False
+        return self.guests.set_warned(household_id, self.clock.now())
 
     def remove(self, event_id: uuid.UUID, household_id: uuid.UUID) -> bool:
         with self.entries.atomic():

@@ -49,6 +49,8 @@ class HouseholdModel(models.Model):
         (guests.ONLINE, 'En ligne'), (guests.HELPER, 'Personne de confiance'), (guests.HOST, 'Hôte'),
         (guests.TEAM, 'Équipe')])
     call_asked_at = models.DateTimeField(null=True, blank=True)
+    # Told about a new date, a new place or a cancellation
+    warned_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

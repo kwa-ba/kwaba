@@ -2,14 +2,15 @@
 import uuid
 from datetime import datetime
 
-from apps.billetterie.application.ports import Clock, EntryRepository, OrderRepository
-from apps.billetterie.domain import orders
+from apps.billetterie.application.ports import Clock, EntryRepository, EventRepository, OrderRepository
+from apps.billetterie.domain import changes, orders
 from apps.billetterie.domain.entities import Event
 from apps.billetterie.domain.orders import Order
 
 
 class OrderService:
-    def __init__(self, orders: OrderRepository, entries: EntryRepository, clock: Clock):
+    def __init__(self, events: EventRepository, orders: OrderRepository, entries: EntryRepository, clock: Clock):
+        self.events = events
         self.orders = orders
         self.entries = entries
         self.clock = clock
@@ -22,11 +23,12 @@ class OrderService:
     def get(self, token: str) -> Order | None:
         return self.orders.get(token)
 
-    def set_details(self, token: str, name: str, phone: str, email: str) -> Order | None:
+    def set_details(self, token: str, name: str, phone: str, email: str, language: str = 'fr') -> Order | None:
         now = self.clock.now()
 
         def change(order: Order, event: Event, taken: int) -> None:
             orders.set_details(order, name, phone, email, now)
+            order.language = language
             if order.total == 0:
                 self._confirm(order, event, taken, orders.FREE, now)
 
@@ -34,6 +36,22 @@ class OrderService:
 
     def release(self, token: str) -> Order | None:
         return self.orders.change(token, self.clock.now(), lambda order, event, taken: orders.release(order))
+
+    def ask_refund(self, token: str) -> Order | None:
+        """The day changed: the tickets stop working and their places go back on sale."""
+        now = self.clock.now()
+
+        def change(order: Order, event: Event, taken: int) -> None:
+            entered = any(p.entered for p in self.entries.passes_of_order(order.id))
+            orders.ask_refund(order, event, self.events.changes(event.id), entered, now)
+            self.entries.cancel_passes_of_order(order.id)
+
+        return self.orders.change(token, now, change)
+
+    def must_warn(self, order: Order, event: Event, made: list[changes.Change]) -> bool:
+        found = orders.find_category(event, order.category_id)
+        return bool(found and order.paid_at and not order.refund_asked_at
+                    and changes.must_tell(event, made, order.last_told, [found[0].id]))
 
     def confirm(self, token: str, reference: str) -> Order | None:
         now = self.clock.now()

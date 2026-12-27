@@ -26,6 +26,8 @@ export async function releaseOrder(token: string) {
   return (await api.delete<Order>(orderUrl(token))).data;
 }
 
+export const askRefund = async (token: string) => (await api.post<Order>(`${orderUrl(token)}refund/`)).data;
+
 export function orderRefusal(error: unknown): OrderRefusal | null {
   return estErreurApi(error) && error.response?.status === 409 ? (error.response.data as OrderRefusal) : null;
 }

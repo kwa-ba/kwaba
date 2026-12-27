@@ -9,7 +9,8 @@ from apps.billetterie.application.ports import (
     OrderRepository,
     RideRepository,
 )
-from apps.billetterie.domain import guests, orders, rides, rules, style
+from apps.billetterie.domain import changes, guests, orders, rides, rules, style
+from apps.billetterie.domain.changes import Change, Wanted
 from apps.billetterie.domain.entities import DRAFT, PRIVATE, Event
 from apps.billetterie.domain.exceptions import TransitionRefused
 
@@ -39,7 +40,7 @@ class EventService:
 
     def update(self, event_id: uuid.UUID, data: dict) -> Event | None:
         def change(event: Event) -> None:
-            # Once published, a change must warn the buyers or guests (R11): not possible before they exist
+            # Once published, only the date and the place change, and people are told (R11): see `move`
             if event.status != DRAFT:
                 raise TransitionRefused('Seul un brouillon peut être modifié.')
             for name in EDITABLE:
@@ -72,6 +73,24 @@ class EventService:
                         self.guest_list.save_passes(guests.update_passes(h, event, self.guest_list.passes(h.id)))
 
         return self.events.change(event_id, change)
+
+    def move(self, event_id: uuid.UUID, wanted: list[Wanted], by: uuid.UUID) -> Event | None:
+        """New date or new place of a published event."""
+        now = self.clock.now()
+
+        def change(event: Event) -> None:
+            before = {m.id: m.starts_at for m in event.moments}
+            made = changes.move(event, wanted, now, by)
+            if any(p.entered for p in self.entries.all_passes([f.moment_id for f in made.former])):
+                raise TransitionRefused('Des personnes sont déjà entrées : la date et le lieu ne changent plus.')
+            if event.kind == PRIVATE and any(m.starts_at != before[m.id] for m in event.moments):
+                guests.reopen_answers(event, now)
+            self.events.add_change(made)
+
+        return self.events.change(event_id, change)
+
+    def changes(self, event_id: uuid.UUID) -> list[Change]:
+        return self.events.changes(event_id)
 
     def cancel(self, event_id: uuid.UUID, reason: str, by: uuid.UUID, force_majeure: bool = False) -> Event | None:
         now = self.clock.now()

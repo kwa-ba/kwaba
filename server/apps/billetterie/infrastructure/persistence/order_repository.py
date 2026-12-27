@@ -3,18 +3,19 @@ from collections.abc import Callable
 from datetime import datetime
 
 from django.db import transaction
-from django.db.models import Q, Sum
+from django.db.models import F, Max, Q, Sum
+from django.db.models.functions import Greatest
 
 from apps.billetterie.application.ports import OrderRepository
 from apps.billetterie.domain.entities import Event
-from apps.billetterie.domain.orders import PAID, PENDING, RELEASED, Order
+from apps.billetterie.domain.orders import FAILURES_MAX, HOLD, PAID, PENDING, RELEASED, Order
 
 from .models import EventModel, TicketCategoryModel
 from .order_models import OrderModel
 from .repositories import to_event
 
 FIELDS = ('event_id', 'category_id', 'token', 'quantity', 'unit_price', 'status', 'expires_at', 'name', 'phone', 'email',
-          'payment_reference', 'paid_at')
+          'payment_reference', 'paid_at', 'language', 'warned_at', 'warning_failures', 'refund_asked_at')
 
 
 def to_order(model: OrderModel) -> Order:
@@ -65,6 +66,24 @@ class DjangoOrderRepository(OrderRepository):
             setattr(model, name, getattr(order, name))
         model.save()
         return order
+
+    def of_id(self, order_id: uuid.UUID) -> Order | None:
+        model = OrderModel.objects.filter(pk=order_id).first()
+        return to_order(model) if model else None
+
+    def bought(self, event_id: uuid.UUID) -> list[Order]:
+        return [to_order(m) for m in OrderModel.objects.filter(event_id=event_id, paid_at__isnull=False).order_by('name')]
+
+    def to_warn(self) -> list[Order]:
+        # On PostgreSQL, Greatest leaves the empty dates out
+        found = (OrderModel.objects.filter(paid_at__isnull=False, refund_asked_at__isnull=True,
+                                           warning_failures__lt=FAILURES_MAX)
+                 .annotate(last=Greatest(Max('event__changes__made_at'), F('event__cancelled_at')))
+                 .filter(Q(warned_at__isnull=True) | Q(warned_at__lt=F('last')), last__gt=F('expires_at') - HOLD))
+        return [to_order(m) for m in found.order_by('warning_failures', 'created_at')]
+
+    def note_warning(self, order: Order) -> None:
+        OrderModel.objects.filter(pk=order.id).update(warned_at=order.warned_at, warning_failures=order.warning_failures)
 
     def cancel_of_event(self, event_id: uuid.UUID, action: Callable[[Order], None]) -> None:
         """Called with the event already locked."""

@@ -29,6 +29,8 @@ export interface Household {
   title: string;
   /** Identifier of its table. */
   table: string | null;
+  /** Still believes the former date or place, or that the event takes place. */
+  to_warn: boolean;
 }
 
 /** x, y: centre on the plan, in percent. */

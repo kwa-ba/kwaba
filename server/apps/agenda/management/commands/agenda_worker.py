@@ -31,7 +31,7 @@ class Command(BaseCommand):
                 # Here and not in the payments worker, which stops when no payment provider is set
                 billetterie.passe()
             except Exception:
-                logger.exception("Purge of the unpaid ticket orders failed")
+                logger.exception("Ticketing pass failed")
             if options['once']:
                 break
             time.sleep(options['interval'])

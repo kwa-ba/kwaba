@@ -15,6 +15,9 @@ export const publishEvent = async (id: string) => (await api.post<AdminEvent>(`$
 export const cancelEvent = async (id: string, motif: string, forceMajeure: boolean) =>
   (await api.post<AdminEvent>(`${url(id)}cancellation/`, { motif, force_majeure: forceMajeure })).data;
 
+export const moveEvent = async (id: string, moments: { id: string; starts_at: string; ends_at: string; place: string }[]) =>
+  (await api.post<AdminEvent>(`${url(id)}move/`, { moments })).data;
+
 export async function sendPoster(id: string, image: File) {
   const body = new FormData();
   body.append("image", image);

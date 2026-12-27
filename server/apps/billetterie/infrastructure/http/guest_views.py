@@ -45,12 +45,12 @@ class DeadlineInput(serializers.Serializer):
     answers_until = serializers.DateTimeField()
 
 
-def household_json(h: Household) -> dict:
+def household_json(h: Household, to_warn: set) -> dict:
     return {'id': h.id, 'name': h.name, 'places': h.places, 'moments': h.moment_ids, 'phone': h.phone,
             'no_smartphone': h.no_smartphone, 'helper_name': h.helper_name, 'helper_phone': h.helper_phone,
             'note': h.note, 'link': h.token, 'sent_at': h.sent_at, 'reminded_at': h.reminded_at, 'coming': h.coming,
             'people': h.people, 'children': h.children, 'answered_at': h.answered_at, 'answered_how': h.answered_how,
-            'call_asked_at': h.call_asked_at, 'honour': h.honour, 'title': h.title, 'table': h.table_id}
+            'call_asked_at': h.call_asked_at, 'honour': h.honour, 'title': h.title, 'table': h.table_id, 'to_warn': h.id in to_warn}
 
 
 def counts_json(event: Event, households: list[Household]) -> list[dict]:
@@ -78,9 +78,11 @@ class GuestView(EventView):
         if found is None:
             return introuvable('Événement')
         event, households = found
-        guests.check_private(event)
+        # Also once cancelled: its guests must be told
+        guests.check_list(event)
+        to_warn = guest_service().to_warn(event, households)
         return Response({'answers_until': guests.answers_until(event), 'moments': counts_json(event, households),
-                         'households': [household_json(h) for h in households],
+                         'households': [household_json(h, to_warn) for h in households],
                          'requests': requests_json(event_id, households), **plan_json(event)}, status=code)
 
     def saved(self, event_id, done: bool, what: str, code=status.HTTP_200_OK) -> Response:
@@ -140,6 +142,13 @@ class SentView(GuestView):
 
     def post(self, request, event_id, household_id):
         return self.saved(event_id, guest_service().mark_sent(event_id, household_id), 'invitation envoyée')
+
+
+class WarnedView(GuestView):
+    """POST: this household was told of the new date, the new place or the cancellation."""
+
+    def post(self, request, event_id, household_id):
+        return self.saved(event_id, guest_service().mark_warned(event_id, household_id), 'foyer prévenu')
 
 
 class RenewalView(GuestView):

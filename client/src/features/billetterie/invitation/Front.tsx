@@ -7,6 +7,7 @@ import { Contact } from "./InvitationPage";
 import Dress from "./Dress";
 import Frame, { MAIN, Monogram, SECOND, Title } from "./Frame";
 import { hostNames, mapAddress } from "./look";
+import News from "./News";
 import type { OpenCard } from "./types";
 import { useSpokenCard } from "./useSpokenCard";
 
@@ -21,6 +22,7 @@ export default function Front({ card, preview = false, onAnswer }: { card: OpenC
     <Frame style={card.style} preview={preview} arch>
       <Monogram style={card.style} />
       <div className="text-center flex-1 mt-6">
+        <News card={card} />
         {event.card?.intro && <p className="text-xl font-(family-name:--font-card)">{event.card.intro}</p>}
         <Title className="text-[clamp(34px,11vw,52px)] my-3 break-words">
           {names.length === 2 ? <>{names[0]} <span className="block text-(--accent) text-[0.7em] italic leading-none my-1">&amp;</span> {names[1]}</> : names[0]}

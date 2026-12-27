@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { answerLabel, followUp, shownHouseholds, toCall, whatsappAddress } from "./list";
+import { answerLabel, changeAddress, followUp, shownHouseholds, toCall, whatsappAddress } from "./list";
 import type { Household } from "./types";
 
 const household = (values: Partial<Household> = {}): Household => ({
   id: "1", name: "Famille Mensah", places: 4, moments: ["r"], phone: "+22890123456", no_smartphone: false, helper_name: "", helper_phone: "",
-  note: "", link: "abc", sent_at: null, reminded_at: null, coming: null, people: 0, children: 0, answered_at: null, answered_how: "", call_asked_at: null, honour: false, title: "", table: null, ...values,
+  note: "", link: "abc", sent_at: null, reminded_at: null, coming: null, people: 0, children: 0, answered_at: null, answered_how: "", call_asked_at: null, honour: false, title: "", table: null, to_warn: false, ...values,
 });
 
 describe("guest list", () => {
@@ -46,5 +46,19 @@ describe("guest list", () => {
     expect(helped.searchParams.get("text")).toContain("Bonjour Efua");
     expect(new URL(whatsappAddress(household(), "Mariage", null, "https://kwa-ba.com", true)).searchParams.get("text")).toContain("/invitation/abc?ecouter=1");
     expect(whatsappAddress(household({ phone: "" }), "Mariage", null, "https://kwa-ba.com")).toMatch(/^https:\/\/wa\.me\/\?text=/);
+  });
+
+  it("tells what to remember after a change, without the former date", () => {
+    const moments = [{ id: "r", name: "Réception", starts_at: "2027-07-19T15:00:00Z", ends_at: "2027-07-19T23:00:00Z", place: "Kpalimé", capacity: 10, reserve: 0, entry_control: true, categories: [] },
+      { id: "m", name: "Mairie", starts_at: "2027-07-18T09:00:00Z", ends_at: "2027-07-18T10:00:00Z", place: "Lomé", capacity: 10, reserve: 0, entry_control: false, categories: [] }];
+    const text = (h: Household, status: "published" | "cancelled" = "published") => new URL(changeAddress(h, { title: "Mariage", status, moments }, "https://kwa-ba.com")).searchParams.get("text")!;
+    const told = text(household({ coming: ["r"] }));
+    expect(told).toContain("Réception : lundi 19 juillet à 15:00, Kpalimé.");
+    expect(told).not.toContain("Mairie");
+    expect(told).toContain("https://kwa-ba.com/invitation/abc");
+    // Received by the protocol: no card to open
+    expect(text(household({ honour: true }))).not.toContain("/invitation/");
+    expect(text(household(), "cancelled")).toContain("est annulé");
+    expect(shownHouseholds([household(), household({ to_warn: true })], "warn", "")).toHaveLength(1);
   });
 });

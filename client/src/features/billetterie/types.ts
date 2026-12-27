@@ -40,10 +40,24 @@ export interface Order {
   unit_price: number;
   total: number;
   has_details: boolean;
+  /** What changed since the order. `refund_until`: null without a right to be refunded. */
+  change: (Former & { refund_until: string | null }) | null;
+  /** The event does not take place. */
+  cancelled: boolean;
+  refund_asked: boolean;
   /** Once paid, or at once when free. */
   tickets: { token: string; number: string }[];
   category: { name: string; places: number };
   event: { id: string; title: string; starts_at: string; place: string };
+}
+
+/** Date and place of a moment before a change. */
+export interface Former {
+  starts_at: string;
+  place: string;
+  date_changed: boolean;
+  day_changed: boolean;
+  place_changed: boolean;
 }
 
 export interface BuyerDetails {
@@ -54,7 +68,7 @@ export interface BuyerDetails {
 
 /** Answer 409 of the orders. */
 export interface OrderRefusal {
-  code: "closed" | "sold_out" | "too_many" | "expired" | "already_paid" | "wrong_details";
+  code: "closed" | "sold_out" | "too_many" | "expired" | "already_paid" | "wrong_details" | "no_refund" | "used";
   available?: number;
   fields?: (keyof BuyerDetails)[];
 }

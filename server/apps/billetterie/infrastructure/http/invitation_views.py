@@ -10,7 +10,7 @@ from apps.billetterie.infrastructure.container import invitation_service
 from shared.backoffice_kit.views import introuvable
 from shared.securite.limites import limite_ip
 
-from .public_views import PublicView, voices_json
+from .public_views import PublicView, news_json, voices_json
 
 
 class PhoneInput(serializers.Serializer):
@@ -39,8 +39,8 @@ def card_json(request, card: Card) -> dict:
     codes = {p.moment_id: p for p in card.passes}
     moments = [m for m in event.moments if m.id in household.moment_ids]
     return {
-        **shown, 'voices': voices_json(request, event.id), 'answers_until': guests.answers_until(event),
-        'can_answer': card.can_answer, 'phones': card.phones,
+        **shown, 'voices': voices_json(request, event), 'answers_until': guests.answers_until(event),
+        'news': [news_json(n) for n in card.news], 'can_answer': card.can_answer, 'phones': card.phones,
         'household': {'name': household.name, 'places': household.places, 'helper': household.helper_name,
                       'coming': household.coming, 'people': household.people, 'children': household.children,
                       'call_asked': household.call_asked_at is not None},

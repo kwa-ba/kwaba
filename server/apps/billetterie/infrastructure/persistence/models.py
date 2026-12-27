@@ -75,6 +75,23 @@ class EventMomentModel(models.Model):
         return self.name
 
 
+class EventChangeModel(models.Model):
+    """Date or place changed after the publication (ADR-078), with what it replaced."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    event = models.ForeignKey(EventModel, on_delete=models.CASCADE, related_name='changes')
+    # [{moment, starts_at, ends_at, place}], see domain/changes.py
+    former = models.JSONField()
+    made_at = models.DateTimeField()
+    made_by_id = models.UUIDField(null=True, blank=True)
+
+    class Meta:
+        app_label = 'billetterie'
+        ordering = ['made_at']
+
+    def __str__(self):
+        return str(self.pk)
+
+
 class TicketCategoryModel(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     moment = models.ForeignKey(EventMomentModel, on_delete=models.CASCADE, related_name='categories')

@@ -4,6 +4,7 @@ from collections.abc import Callable, Iterable
 from contextlib import AbstractContextManager
 from datetime import datetime
 
+from apps.billetterie.domain.changes import Change
 from apps.billetterie.domain.entities import Event
 from apps.billetterie.domain.entry import Device, Entry, Pass
 from apps.billetterie.domain.guests import Household
@@ -34,6 +35,13 @@ class EventRepository(ABC):
     @abstractmethod
     def change(self, event_id: uuid.UUID, action: Callable[[Event], None]) -> Event | None:
         """Applies `action` to the event under a lock, then saves it; None if it does not exist."""
+
+    @abstractmethod
+    def add_change(self, change: Change) -> None: ...
+
+    @abstractmethod
+    def changes(self, event_id: uuid.UUID) -> list[Change]:
+        """Dates and places changed since the publication, the oldest first."""
 
 
 class RideRepository(ABC):
@@ -68,6 +76,20 @@ class OrderRepository(ABC):
 
     @abstractmethod
     def taken(self, category_ids: list[uuid.UUID], now: datetime) -> dict[uuid.UUID, int]: ...
+
+    @abstractmethod
+    def of_id(self, order_id: uuid.UUID) -> Order | None: ...
+
+    @abstractmethod
+    def bought(self, event_id: uuid.UUID) -> list[Order]:
+        """Orders with tickets, or whose tickets were cancelled."""
+
+    @abstractmethod
+    def to_warn(self) -> list[Order]:
+        """Buyers perhaps not told yet of the last change of their event, those never tried first."""
+
+    @abstractmethod
+    def note_warning(self, order: Order) -> None: ...
 
     @abstractmethod
     def cancel_of_event(self, event_id: uuid.UUID, action: Callable[[Order], None]) -> None: ...
@@ -106,6 +128,9 @@ class EntryRepository(ABC):
 
     @abstractmethod
     def cancel_passes(self, event_id: uuid.UUID) -> None: ...
+
+    @abstractmethod
+    def cancel_passes_of_order(self, order_id: uuid.UUID) -> None: ...
 
     @abstractmethod
     def device(self, token: str) -> Device | None: ...
@@ -183,6 +208,9 @@ class GuestRepository(ABC):
 
     @abstractmethod
     def save(self, household: Household) -> None: ...
+
+    @abstractmethod
+    def set_warned(self, household_id: uuid.UUID, at: datetime) -> bool: ...
 
     @abstractmethod
     def tables(self, event_id: uuid.UUID) -> list[Table]: ...

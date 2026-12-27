@@ -3836,7 +3836,10 @@
       "abandonner": "Rendre mes places",
       "billetsTitre": "Vos billets",
       "billet": "Billet {numero} sur {total}",
-      "gardezLien": "Gardez le lien de cette page. Vous pouvez envoyer chaque billet à la personne qui vient avec vous."
+      "gardezLien": "Gardez le lien de cette page. Vous pouvez envoyer chaque billet à la personne qui vient avec vous.",
+      "remboursementDemande": "Votre demande est enregistrée : {montant} doivent vous être remboursés. Vos billets ne sont plus valables.",
+      "annule": "« {titre} » est annulé. Vos billets ne sont plus valables.",
+      "annuleRembourse": "« {titre} » est annulé. {montant} doivent vous être remboursés : vous n'avez rien à demander."
     },
     "affiche": "Affiche : {titre}",
     "billet": {
@@ -3857,6 +3860,23 @@
     "code": {
       "titre": "Code d'entrée Kwa-Ba",
       "texte": "Montrez ce code à l'accueil de l'événement. Pour revoir votre billet, ouvrez le lien que vous avez reçu."
+    },
+    "change": {
+      "date": "La date a changé",
+      "lieu": "Le lieu a changé",
+      "deux": "La date et le lieu ont changé",
+      "quand": "{date}, {heure}",
+      "avant": "Avant : {valeur}",
+      "valable": "Vos billets et leurs QR codes restent valables.",
+      "empeche": "Vous ne pouvez pas venir ce jour-là ? Vous pouvez être remboursé jusqu'au {date}.",
+      "demander": "Demander le remboursement",
+      "sur": "Vos billets ne seront plus valables et {montant} devront vous être remboursés.",
+      "oui": "Oui, rendre mes billets",
+      "garder": "Garder mes billets",
+      "envoi": "Envoi…",
+      "used": "Un de ces billets a déjà servi à l'entrée : il ne peut plus être remboursé.",
+      "no_refund": "Le remboursement n'est plus possible pour cette commande.",
+      "erreur": "La demande n'est pas partie. Vérifiez votre connexion, puis réessayez."
     }
   },
   "invitation": {
@@ -3959,6 +3979,15 @@
       "appelNote": "C'est noté, on vous appelle.",
       "note": "C'est noté, à bientôt",
       "carte": "Voir ma carte"
+    },
+    "change": {
+      "date": "La date a changé",
+      "lieu": "Le lieu a changé",
+      "deux": "La date et le lieu ont changé",
+      "quand": "{date}, {heure}",
+      "avant": "Avant : {valeur}",
+      "gardee": "Votre réponse est gardée. Un empêchement ? Changez-la.",
+      "gardeeClose": "Votre réponse est gardée."
     }
   }
 }

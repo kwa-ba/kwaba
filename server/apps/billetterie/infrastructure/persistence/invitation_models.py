@@ -45,6 +45,8 @@ class VoiceModel(models.Model):
     event = models.ForeignKey(EventModel, on_delete=models.CASCADE, related_name='voices')
     language = models.CharField(max_length=5, choices=list(invitation.LANGUAGES.items()))
     file = models.FileField(upload_to='billetterie/voix/')
+    # It says the date: no longer played once the date or the place changed after it
+    created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         app_label = 'billetterie'

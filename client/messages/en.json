@@ -3836,7 +3836,10 @@
       "abandonner": "Give my places back",
       "billetsTitre": "Your tickets",
       "billet": "Ticket {numero} of {total}",
-      "gardezLien": "Keep the link of this page. You can send each ticket to the person coming with you."
+      "gardezLien": "Keep the link of this page. You can send each ticket to the person coming with you.",
+      "remboursementDemande": "Your request is recorded: {montant} is due to you. Your tickets are no longer valid.",
+      "annule": "“{titre}” is cancelled. Your tickets are no longer valid.",
+      "annuleRembourse": "“{titre}” is cancelled. {montant} is due to you: you have nothing to ask for."
     },
     "affiche": "Poster: {titre}",
     "billet": {
@@ -3857,6 +3860,23 @@
     "code": {
       "titre": "Kwa-Ba entry code",
       "texte": "Show this code at the reception of the event. To see your ticket again, open the link you received."
+    },
+    "change": {
+      "date": "The date has changed",
+      "lieu": "The place has changed",
+      "deux": "The date and the place have changed",
+      "quand": "{date}, {heure}",
+      "avant": "Before: {valeur}",
+      "valable": "Your tickets and their QR codes remain valid.",
+      "empeche": "You cannot come on that day? You can get a refund until {date}.",
+      "demander": "Ask for a refund",
+      "sur": "Your tickets will no longer be valid and {montant} will be due to you.",
+      "oui": "Yes, give my tickets back",
+      "garder": "Keep my tickets",
+      "envoi": "Sending…",
+      "used": "One of these tickets was already used at the entrance: it can no longer be refunded.",
+      "no_refund": "A refund is no longer possible for this order.",
+      "erreur": "The request was not sent. Check your connection, then try again."
     }
   },
   "invitation": {
@@ -3959,6 +3979,15 @@
       "appelNote": "Noted, we will call you.",
       "note": "Noted, see you soon",
       "carte": "See my card"
+    },
+    "change": {
+      "date": "The date has changed",
+      "lieu": "The place has changed",
+      "deux": "The date and the place have changed",
+      "quand": "{date}, {heure}",
+      "avant": "Before: {valeur}",
+      "gardee": "Your answer is kept. You cannot come any more? Change it.",
+      "gardeeClose": "Your answer is kept."
     }
   }
 }

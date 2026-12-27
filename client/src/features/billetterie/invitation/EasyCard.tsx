@@ -6,6 +6,7 @@ import { Check, Pause, Phone, Play, Volume2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { eventDates } from "../display";
 import Frame, { LINK, MAIN } from "./Frame";
+import News from "./News";
 import Stepper from "./Stepper";
 import type { GuestAnswer, OpenCard } from "./types";
 import { useSpokenCard } from "./useSpokenCard";
@@ -41,7 +42,9 @@ export default function EasyCard({ card, pending, problem, onAnswer, onCall, onL
     const yes = household.coming.length > 0;
     return (
       <Frame style={card.style}>
-        <div role="status" className="m-auto text-center space-y-5">
+        <div role="status" className="m-auto text-center space-y-5 w-full">
+          <News card={card} big />
+          {card.news.length > 0 && voice.available && <button type="button" onClick={() => (voice.playing ? voice.stop() : voice.play())} className={cn(MAIN, "min-h-[72px] text-2xl")}>{voice.playing ? <Pause size={30} aria-hidden /> : <Volume2 size={30} aria-hidden />}{t(voice.playing ? "arreter" : "ecouter")}</button>}
           <span className={cn("mx-auto w-32 h-32 rounded-full grid place-items-center text-white", yes ? "bg-[#0E4D47]" : "bg-[#5d564c]")}><Check size={72} strokeWidth={3} aria-hidden /></span>
           <h1 className={heading}>{t(yes ? "facile.note" : "dommage")}</h1>
           {yes && when(moments.filter((m) => household.coming?.includes(m.id)))}
@@ -66,6 +69,7 @@ export default function EasyCard({ card, pending, problem, onAnswer, onCall, onL
     return (
       <Frame style={card.style}>
         <div className="m-auto text-center w-full">
+          <News card={card} big />
           <h1 className={heading}>{t("facile.bonjour", { nom: household.name })}</h1>
           <p className="text-xl mt-2">{t("facile.invite", { hotes: event.card?.hosts || event.title })}</p>
           <button type="button" onClick={() => (voice.playing ? voice.stop() : voice.play())} className="mx-auto mt-8 block rounded-full bg-[#0E4D47] text-white w-[200px] h-[200px] ring-[14px] ring-[#0E4D47]/15 focus-visible:outline-4 focus-visible:outline-offset-[18px] focus-visible:outline-[#0E4D47]">
@@ -86,6 +90,7 @@ export default function EasyCard({ card, pending, problem, onAnswer, onCall, onL
   return (
     <Frame style={card.style}>
       {voice.available && <button type="button" onClick={() => (voice.playing ? voice.stop() : voice.play())} className="mx-auto w-16 h-16 rounded-full grid place-items-center text-[#0E4D47] bg-[#0E4D47]/10" aria-label={t(voice.playing ? "arreter" : "ecouter")}>{voice.playing ? <Pause size={30} aria-hidden /> : <Volume2 size={30} aria-hidden />}</button>}
+      {!voice.available && <News card={card} big />}
       <h1 className={cn(heading, "mt-4 mb-1")}>{t("facile.question")}</h1>
       <div className="mb-5">{when(moments)}</div>
       {!card.can_answer ? <p className="text-center text-xl font-semibold">{t("closes")}</p> : (

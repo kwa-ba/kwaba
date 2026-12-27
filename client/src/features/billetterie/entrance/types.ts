@@ -1,4 +1,5 @@
 import type { EventStyle } from "../style/types";
+import type { Former } from "../types";
 
 export type ReadingResult = "entered" | "choose" | "used" | "cancelled" | "unknown" | "other_moment" | "honour";
 
@@ -54,6 +55,8 @@ export interface Ticket {
   /** Content of the QR code, null once cancelled. */
   code: string | null;
   rank: number;
+  /** What changed since it was bought. */
+  change: Former | null;
   /** Colours chosen by the organizer, null without any. */
   style: EventStyle | null;
   event: { id: string; title: string; poster: string | null; moment: string; starts_at: string; place: string };

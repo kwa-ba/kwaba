@@ -4,7 +4,7 @@ import { Fragment, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ExternalLink, Plus } from "lucide-react";
+import { ArrowLeft, CalendarClock, ExternalLink, Plus } from "lucide-react";
 import { toast } from "sonner";
 import ConfirmDialog, { type Confirmation } from "@/components/backoffice/ConfirmDialog";
 import { Champ, Liste, Saisie, Zone } from "@/components/backoffice/Panneau";
@@ -17,14 +17,17 @@ import { StatusPill } from "./labels";
 import GuestsAdmin from "./guests/GuestsAdmin";
 import HostLinkPanel from "./HostLinkPanel";
 import MomentFields, { addButton } from "./MomentFields";
+import MovePanel from "./MovePanel";
 import PosterField, { NewPosterField } from "./PosterField";
 import CardEditor from "./style/CardEditor";
 import PrintsAdmin from "./prints/PrintsAdmin";
 import StyleEditor from "./style/StyleEditor";
 import TablesAdmin from "./tables/TablesAdmin";
+import WarningsPanel from "./WarningsPanel";
 import type { AdminEvent, EventKind } from "./types";
 
 const LIST = "/backoffice/billetterie";
+const WARNINGS_MS = 60_000;
 const KINDS = [{ value: "public", label: "Public, avec des billets" }, { value: "private", label: "Privé, sur invitation" }];
 
 function BackLink() {
@@ -35,7 +38,11 @@ function BackLink() {
 export default function EventAdmin({ id, page = "event" }: { id: string | null; page?: "event" | "guests" | "tables" | "colours" | "prints" }) {
   const queryClient = useQueryClient();
   const key = ["admin", "billetterie", "event", id];
-  const { data: event, isError, refetch } = useQuery({ queryKey: key, queryFn: () => readEvent(id!), enabled: !!id });
+  const { data: event, isError, refetch } = useQuery({
+    queryKey: key, queryFn: () => readEvent(id!), enabled: !!id,
+    // The number of people still to be told goes down
+    refetchInterval: ({ state }) => ((state.data?.warnings?.buyers ?? 0) > 0 ? WARNINGS_MS : false),
+  });
   const changed = (next: AdminEvent) => {
     queryClient.setQueryData(["admin", "billetterie", "event", next.id], next);
     queryClient.invalidateQueries({ queryKey: ["admin", "billetterie/events"] });
@@ -51,7 +58,7 @@ export default function EventAdmin({ id, page = "event" }: { id: string | null; 
       <EventTabs event={event} />
       {page === "guests" ? <GuestsAdmin event={event} /> : page === "tables" ? <TablesAdmin event={event} /> : page === "prints" ? <PrintsAdmin event={event} /> : page === "colours" ? <Fragment key={event.id}>{event.kind === "private" && <CardEditor event={event} onChange={changed} />}<StyleEditor event={event} onChange={changed} /></Fragment> : event.status === "draft" ? <EventEditor key={event.id} event={event} onChange={changed} /> : (
         <div className="grid xl:grid-cols-[1fr_340px] gap-5 items-start">
-          <EventSummary event={event} />
+          <div className="space-y-4"><WarningsPanel event={event} /><EventSummary event={event} /></div>
           <div className="space-y-5">
             {event.status === "published" && <EntrancePanel eventId={event.id} invited={event.kind === "private"} />}
             {event.kind === "private" && <HostLinkPanel event={event} onChange={changed} />}
@@ -65,6 +72,7 @@ export default function EventAdmin({ id, page = "event" }: { id: string | null; 
 
 function EventHeader({ event, onChange }: { event: AdminEvent; onChange: (event: AdminEvent) => void }) {
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const [moving, setMoving] = useState(false);
   const run = (action: () => Promise<AdminEvent>, done: string) => async () => {
     try {
       onChange(await action());
@@ -76,12 +84,12 @@ function EventHeader({ event, onChange }: { event: AdminEvent; onChange: (event:
   };
   const publish = () => setConfirmation({
     titre: "Publier cet événement ?", libelle: "Publier",
-    message: `Il ne pourra plus être modifié, sauf son affiche.${event.kind === "public" ? " Il sera visible par tous." : ""} Enregistrez vos changements avant de publier.`,
+    message: `Ensuite, seuls la date, le lieu et l'affiche pourront changer.${event.kind === "public" ? " Il sera visible par tous." : ""} Enregistrez vos changements avant de publier.`,
     action: run(() => publishEvent(event.id), "Événement publié"),
   });
   const cancel = () => setConfirmation({
     titre: "Annuler cet événement ?", libelle: "Annuler l'événement", danger: true, motif: true,
-    message: "C'est définitif. Les places gardées sont rendues, et les commandes payées passent « à rembourser ». Aucun message n'est encore envoyé aux acheteurs : prévenez-les.",
+    message: `C'est définitif. Les places gardées sont rendues, et les commandes payées passent « à rembourser ». ${event.kind === "public" ? "Les acheteurs reçoivent un e-mail dans les minutes qui suivent." : "Prévenez ensuite chaque foyer depuis l'onglet Invités."}`,
     option: { label: "Force majeure", help: "Les chauffeurs ne sont pas payés pour les trajets non effectués." },
     action: (motif, forceMajeure) => run(() => cancelEvent(event.id, motif, forceMajeure), "Événement annulé")(),
   });
@@ -93,9 +101,11 @@ function EventHeader({ event, onChange }: { event: AdminEvent; onChange: (event:
         {event.status === "published" && event.kind === "public" && (
           <a href={`/evenements/${event.id}`} target="_blank" rel="noreferrer" className={addButton}><ExternalLink size={16} aria-hidden /> Voir la page</a>
         )}
+        {event.status === "published" && <button type="button" onClick={() => setMoving(true)} className={addButton}><CalendarClock size={16} aria-hidden /> Changer la date ou le lieu</button>}
         {event.status !== "cancelled" && <button type="button" onClick={cancel} className="px-4 py-2.5 rounded-xl border border-red-200 text-sm font-semibold text-red-700 hover:bg-red-50">Annuler l&apos;événement</button>}
         {event.status === "draft" && <button type="button" onClick={publish} className="px-4 py-2.5 rounded-xl bg-primary text-white text-sm font-bold">Publier</button>}
       </div>
+      {moving && <MovePanel event={event} onClose={() => setMoving(false)} onSaved={(saved) => { onChange(saved); setMoving(false); }} />}
       <ConfirmDialog confirmation={confirmation} onClose={() => setConfirmation(null)} />
     </div>
   );

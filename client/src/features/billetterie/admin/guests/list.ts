@@ -1,8 +1,10 @@
+import { eventDates } from "../../display";
+import type { AdminEvent } from "../types";
 import type { Household } from "./types";
 
 export const FILTERS = [
   { value: "all", label: "Tous" }, { value: "waiting", label: "Sans réponse" }, { value: "call", label: "À appeler" },
-  { value: "phone", label: "Sans smartphone" }, { value: "honour", label: "Honneur" }, { value: "out", label: "Ne viennent pas" },
+  { value: "warn", label: "À prévenir" }, { value: "phone", label: "Sans smartphone" }, { value: "honour", label: "Honneur" }, { value: "out", label: "Ne viennent pas" },
 ] as const;
 export type Filter = (typeof FILTERS)[number]["value"];
 
@@ -11,6 +13,7 @@ const TESTS: Record<Filter, (h: Household) => boolean> = {
   waiting: (h) => h.coming === null && !h.honour,
   // Asked to be called, or nothing can be sent to them
   call: (h) => h.coming === null && !h.honour && (h.call_asked_at !== null || (h.no_smartphone && !h.helper_phone)),
+  warn: (h) => h.to_warn,
   phone: (h) => h.no_smartphone,
   honour: (h) => h.honour,
   out: (h) => h.coming !== null && h.coming.length === 0,
@@ -50,6 +53,25 @@ export function followUp(h: Household): string {
   return h.no_smartphone && !h.helper_phone ? "À appeler" : "Pas encore envoyée";
 }
 
+const writeTo = (h: Household, lines: string[]) =>
+  `https://wa.me/${(h.helper_phone || h.phone).replace("+", "")}?text=${encodeURIComponent(lines.join("\n"))}`;
+
+/** What changed, with the date and the place to remember rather than the former ones. */
+export function changeAddress(h: Household, event: Pick<AdminEvent, "title" | "status" | "moments">, origin: string): string {
+  const helped = h.helper_phone !== "";
+  const hello = `Bonjour ${helped ? h.helper_name : h.name},`;
+  const who = helped ? ` (invitation de ${h.name})` : "";
+  if (event.status === "cancelled") return writeTo(h, [hello, `« ${event.title} »${who} est annulé. Merci de ne pas vous déplacer.`]);
+  const moments = event.moments.filter((m) => h.moments.includes(m.id)).map((m) => {
+    const dates = eventDates(m.starts_at, "fr");
+    return `${m.name} : ${dates.long.toLowerCase()} à ${dates.time}, ${m.place}.`;
+  });
+  return writeTo(h, [
+    hello, `Il y a un changement pour « ${event.title} »${who}. Voici ce qu'il faut retenir :`, ...moments,
+    ...(h.honour ? [] : [h.coming?.length ? "La réponse et le QR code restent valables. Un empêchement ? Dites-le sur la carte :" : "La carte est à jour :", `${origin}/invitation/${h.link}`]),
+  ]);
+}
+
 /**
  * Message ready in WhatsApp, sent by the person who opens it. Without a number, WhatsApp asks for whom.
  * `spoken`: the card opens on the voice and the big buttons, for a guest who does not read.
@@ -69,6 +91,5 @@ export function whatsappAddress(h: Household, event: string, until: string | nul
         : h.sent_at ? `Nous attendons encore votre réponse pour « ${event} » (${places}). Merci de répondre${day}.`
           : `Vous êtes invité à « ${event} » (${places}). Merci de répondre${day}.`,
     ];
-  const text = [...lines, card, "Ce lien est personnel : merci de ne pas le transférer."].join("\n");
-  return `https://wa.me/${(helped ? h.helper_phone : h.phone).replace("+", "")}?text=${encodeURIComponent(text)}`;
+  return writeTo(h, [...lines, card, "Ce lien est personnel : merci de ne pas le transférer."]);
 }

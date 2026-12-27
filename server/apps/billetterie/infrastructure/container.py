@@ -40,7 +40,7 @@ def ride_service() -> RideService:
 
 
 def order_service() -> OrderService:
-    return OrderService(orders=DjangoOrderRepository(), entries=DjangoEntryRepository(), clock=DjangoClock())
+    return OrderService(events=DjangoEventRepository(), orders=DjangoOrderRepository(), entries=DjangoEntryRepository(), clock=DjangoClock())
 
 
 def entry_service() -> EntryService:
