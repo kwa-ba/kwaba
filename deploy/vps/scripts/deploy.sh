@@ -56,7 +56,7 @@ kwaba_compose run --rm --no-deps api python manage.py migrate --noinput
 
 # Private files written before the prive-data volume existed are still in the running containers, which are about to be
 # replaced: they are copied into the volume first (a file already there is never overwritten).
-for service in api consumer relay payments; do
+for service in api consumer relay payments agenda; do
   conteneur=$(kwaba_compose ps -q "$service")
   [ -n "$conteneur" ] || continue
   montages=$(docker inspect -f '{{range .Mounts}}{{println .Destination}}{{end}}' "$conteneur")
@@ -68,7 +68,7 @@ for service in api consumer relay payments; do
 done
 
 log "Serveur et workers"
-kwaba_compose up -d --wait api consumer relay payments
+kwaba_compose up -d --wait api consumer relay payments agenda
 
 log "Client"
 kwaba_compose up -d --wait client
