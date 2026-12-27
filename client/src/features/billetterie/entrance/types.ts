@@ -1,8 +1,16 @@
 import type { EventStyle } from "../style/types";
 
-export type ReadingResult = "entered" | "choose" | "used" | "cancelled" | "unknown" | "other_moment";
+export type ReadingResult = "entered" | "choose" | "used" | "cancelled" | "unknown" | "other_moment" | "honour";
 
-export interface PassView { id: string; number: string; holder: string; label: string; places: number; entered: number; left: number }
+export interface PassView { id: string; number: string; holder: string; label: string; places: number; entered: number; left: number;
+  /** Number of its table, told at the entrance only. */
+  table: number | null;
+  /** Came without a smartphone: to be taken to its table. */
+  escort: boolean;
+}
+/** Found by the reception: it only learns that the protocol must be called. */
+export interface HiddenGuest { id: string; honour: true }
+export interface HonourGuest extends PassView { title: string }
 export interface Counts { entered: number; expected: number }
 
 export interface Reading {
@@ -23,6 +31,10 @@ export interface EntranceSession {
   label: string;
   person: string;
   event: string;
+  /** Private event: names of a list, not tickets sold. */
+  invited: boolean;
+  role: "reception" | "protocol";
+  protocol?: { name: string; phone: string };
   moments?: EntranceMoment[];
 }
 

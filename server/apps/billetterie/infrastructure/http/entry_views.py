@@ -6,6 +6,7 @@ from rest_framework.response import Response
 
 from apps.billetterie.application.entry_service import Reading
 from apps.billetterie.domain import entry
+from apps.billetterie.domain.entities import PRIVATE
 from apps.billetterie.domain.entry import Entry, Pass
 from apps.billetterie.domain.exceptions import EntryRefused
 from apps.billetterie.infrastructure.container import entry_service
@@ -124,7 +125,8 @@ class SessionView(EntryView):
             return introuvable('Téléphone')
         device, event = session
         shown = {'status': device.status, 'number': device.number, 'label': device.label, 'person': device.person,
-                 'role': device.role, 'event': event.title}
+                 'role': device.role, 'event': event.title,
+                 'invited': event.kind == PRIVATE}
         if device.status == entry.AUTHORIZED:
             shown['moments'] = [{'id': m.id, 'name': m.name, 'starts_at': m.starts_at, 'ends_at': m.ends_at,
                                  **_counts(m.id)} for m in event.moments if m.entry_control]

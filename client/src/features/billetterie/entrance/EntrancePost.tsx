@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { authorize, readSession } from "./api";
+import ProtocolPost from "./ProtocolPost";
 import Reception from "./Reception";
 import type { EntranceSession } from "./types";
 import { field, primary, Problem, problemText, Screen, secondary } from "./ui";
@@ -23,6 +24,7 @@ export default function EntrancePost({ token }: { token: string }) {
   if (data.status === "revoked") return <Screen title={data.event}><Problem>L&apos;accès de ce téléphone a été retiré.</Problem></Screen>;
   if (data.status === "waiting") return <Waiting token={token} session={data} onAccepted={() => refetch()} />;
   if (!data.moments?.length) return <Screen title={data.event}><p>Cet événement n&apos;a pas de contrôle à l&apos;entrée.</p></Screen>;
+  if (data.role === "protocol") return <ProtocolPost token={token} session={data} moments={data.moments} />;
   return <Reception token={token} session={data} moments={data.moments} />;
 }
 

@@ -435,3 +435,10 @@ a, button, input, select, textarea, label, [role="button"], [role="tab"], [role=
   .assistant-entree { animation: assistantEntree 0.35s ease-out both; }
   .assistant-entree[data-sens="arriere"] { --assistant-depart: -24px; }
 }
+
+/* Sheets of the back-office (invitations, lists of the entrance): alone on the paper, without the menus */
+@media print {
+  body:has(> .impression) > :not(.impression) { display: none !important; }
+  .impression { page: feuille; }
+}
+@page feuille { margin: 12mm; }

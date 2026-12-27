@@ -1,5 +1,5 @@
 import api, { estErreurApi } from "@/lib/api";
-import type { EntranceSession, EntryRefusal, PassView, Reading, Ticket } from "./types";
+import type { EntranceSession, EntryRefusal, HiddenGuest, HonourGuest, PassView, Reading, Ticket } from "./types";
 
 const BASE = "/v1/billetterie/";
 const post = async (token: string, route: string, body: object) => (await api.post(`${BASE}entry/${encodeURIComponent(token)}/${route}/`, body)).data;
@@ -33,8 +33,12 @@ export const letInByException = (token: string, body: { moment_id: string; name:
   post(token, "exceptions", body);
 
 export async function searchPasses(token: string, moment: string, q: string) {
-  return (await api.get<{ results: PassView[] }>(`${BASE}entry/${encodeURIComponent(token)}/search/`, { params: { moment, q } })).data.results;
+  return (await api.get<{ results: (PassView | HiddenGuest)[] }>(`${BASE}entry/${encodeURIComponent(token)}/search/`, { params: { moment, q } })).data.results;
 }
+
+/** Guests of honour, for the phone of the protocol only. */
+export const readHonour = async (token: string, moment: string) =>
+  (await api.get<{ results: HonourGuest[] }>(`${BASE}entry/${encodeURIComponent(token)}/honour/`, { params: { moment } })).data.results;
 
 export function entryRefusal(error: unknown): EntryRefusal | null {
   return estErreurApi(error) && error.response?.status === 409 ? (error.response.data as EntryRefusal) : null;

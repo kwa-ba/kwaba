@@ -1,6 +1,6 @@
 # Module billetterie
 
-Événements publics et privés (ADR-068, trajets : ADR-069, pages publiques : ADR-070, commandes : ADR-071, back-office : ADR-072, billets et entrée : ADR-073, couleurs et QR code : ADR-074, invités et carte : ADR-075). État : événements, catégories, trajets, pages publiques, commandes, entrée et invitations privées ; pas encore de paiement.
+Événements publics et privés (ADR-068, trajets : ADR-069, pages publiques : ADR-070, commandes : ADR-071, back-office : ADR-072, billets et entrée : ADR-073, couleurs et QR code : ADR-074, invités et carte : ADR-075, tables, honneur et hôte : ADR-076). État : événements, catégories, trajets, pages publiques, commandes, entrée et invitations privées ; pas encore de paiement.
 Masqué par `MODULE_BILLETTERIE` (voir [réglages du site](reglages-site.md)).
 
 ## API back-office (section `billetterie`)
@@ -84,6 +84,24 @@ Carte de l'invité, page `/invitation/<jeton>` (`?ecouter=1` : carte facile). To
 | `POST invitations/<jeton>/call/` | L'invité préfère être appelé |
 
 Refus en 409 avec un `code` : `other_phone`, `too_many`, `closed`, `full`, `wrong`. Réponses par défaut jusqu'à 21 jours avant. La liste, les réponses et les voix sont effacées 30 jours après l'événement par `traiter_paiements`.
+
+## Tables, invités d'honneur et hôte (événements privés)
+
+Back-office :
+
+| Route sous `events/<id>/` | Rôle |
+|---|---|
+| `PUT plan/` | Plan entier `{tables, zones}` ; une table absente est supprimée et ses foyers sont à replacer |
+| `PATCH plan/` | `{households, table}` ; `table` nul : plus placés |
+| `POST plan/` | Propose des places, `placed` liste les foyers placés |
+| `PATCH entrance/` | Nom et téléphone du protocole |
+| `PATCH entrance/<téléphone>/` | `status`, et `role` : `reception` ou `protocol` |
+| `GET prints/` | QR codes en cours, pour les cartes papier |
+| `POST`, `DELETE host/` | Ouvre la page de l'hôte ou change son lien ; la ferme |
+
+Un foyer a `honour`, `title` et `table`. À l'entrée, une lecture ou une recherche ajoute `table` et `escort` (« À accompagner »), et `honour` comme résultat sur un téléphone de l'accueil. `GET entry/<jeton>/honour/` : invités d'honneur, téléphone du protocole seulement.
+
+Page de l'hôte, `/mon-evenement/<lien>` : `GET host/<lien>/` et `PATCH host/<lien>/phones/<id>/` `{accepted}`.
 
 ## Trajets
 

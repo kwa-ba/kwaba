@@ -29,10 +29,14 @@ export interface AdminEvent {
   /** Text of the invitation, null until written. */
   card: CardText | null;
   voices: Voice[];
+  /** Secret part of the address of the host's page, null while closed. */
+  host_link: string | null;
   status: EventStatus;
   cancellation_reason: string;
   moments: AdminMoment[];
 }
+
+export type DeviceRole = "reception" | "protocol";
 
 export interface EntranceDevice {
   id: string;
@@ -41,11 +45,15 @@ export interface EntranceDevice {
   /** Shown on the phone: compared before accepting it. */
   number: string;
   status: "waiting" | "authorized" | "revoked";
+  role: DeviceRole;
 }
 
 export interface Entrance {
   link: string;
   manager_code: string;
+  /** Who receives the guests of honour. */
+  protocol_name: string;
+  protocol_phone: string;
   moments: { id: string; name: string; entered: number; expected: number }[];
   devices: EntranceDevice[];
 }

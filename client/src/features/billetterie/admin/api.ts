@@ -2,7 +2,7 @@ import api from "@/lib/api";
 import type { CardText } from "../invitation/types";
 import type { EventStyle } from "../style/types";
 import type { toPayload } from "./form";
-import type { AdminEvent, Entrance } from "./types";
+import type { AdminEvent, DeviceRole, Entrance } from "./types";
 
 const ADMIN = "/v1/admin/billetterie/events/";
 const url = (id: string) => `${ADMIN}${id}/`;
@@ -23,8 +23,13 @@ export async function sendPoster(id: string, image: File) {
 export const removePoster = async (id: string) => (await api.delete<AdminEvent>(`${url(id)}poster/`)).data;
 
 export const readEntrance = async (id: string) => (await api.get<Entrance>(`${url(id)}entrance/`)).data;
-export const setDevice = async (id: string, deviceId: string, status: "authorized" | "revoked") =>
-  (await api.patch<Entrance>(`${url(id)}entrance/${deviceId}/`, { status })).data;
+export const setDevice = async (id: string, deviceId: string, status: "authorized" | "revoked", role?: DeviceRole) =>
+  (await api.patch<Entrance>(`${url(id)}entrance/${deviceId}/`, { status, role })).data;
+export const saveProtocol = async (id: string, contact: Pick<Entrance, "protocol_name" | "protocol_phone">) => (await api.patch<Entrance>(`${url(id)}entrance/`, contact)).data;
+
+/** Opens the page of the host, or changes its address. */
+export const openHostPage = async (id: string) => (await api.post<AdminEvent>(`${url(id)}host/`)).data;
+export const closeHostPage = async (id: string) => (await api.delete<AdminEvent>(`${url(id)}host/`)).data;
 
 export const saveStyle = async (id: string, style: EventStyle) => (await api.put<AdminEvent>(`${url(id)}style/`, style)).data;
 export const saveCard = async (id: string, card: CardText) => (await api.put<AdminEvent>(`${url(id)}card/`, card)).data;
