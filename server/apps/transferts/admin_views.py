@@ -435,7 +435,7 @@ class TransfertChauffeursView(APIView):
         lignes = []
         for c in services.chauffeurs_disponibles(t):
             ligne = {'id': c.id, 'nom': f"{c.prenom} {c.nom}", 'telephone': c.telephone, 'vehicule': c.vehicule,
-                     'prix_vehicule': services.prix_vehicule(c.vehicule_id, t.aeroport) or t.prix}
+                     'prix_vehicule': services.prix_vehicule(c.vehicule_id, t.aeroport, t.zone) or t.prix}
             try:
                 r = services.repartition(t, c, jours=t.jours_mission, nuitees=t.nuitees)
                 ligne.update(attribuable=True, part_chauffeur=r.part_chauffeur, part_proprietaire=r.part_proprietaire,

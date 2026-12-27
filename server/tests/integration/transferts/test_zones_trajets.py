@@ -10,7 +10,9 @@ from apps.finance.models import ParametreModel
 from apps.legal import api as legal
 from apps.locations.models import CategorieVehiculeModel, PartenaireLocationModel
 from apps.transferts import services, tarifs
-from apps.transferts.models import AeroportModel, ChauffeurModel, TarifTransfertModel, TransfertModel, ZoneTransfertModel
+from apps.transferts.models import (
+    AeroportModel, ChauffeurModel, PrixVehiculeTransfertModel, TarifTransfertModel, TransfertModel, ZoneTransfertModel,
+)
 
 ADMIN = '/api/v1/admin/transferts/'
 DEVIS = '/api/v1/transferts/devis/'
@@ -143,6 +145,16 @@ def test_the_driver_part_of_a_zone(admin, lome, make_user):
 
     r = services.repartition(t, chauffeur)
     assert (r.commission, r.part_chauffeur, r.part_proprietaire) == (3000, 4000, 13000)
+
+    # The owner's own price is the one of the zone of the ride, not of Grand Lomé
+    chauffeur.aeroports.add(lome)
+    PrixVehiculeTransfertModel.objects.create(vehicule_id=vehicule.pk, aeroport=lome, zone='grand_lome', prix=12000)
+    PrixVehiculeTransfertModel.objects.create(vehicule_id=vehicule.pk, aeroport=lome, zone='baguida', prix=18000)
+    offered = admin.get(f'{ADMIN}transferts/{t.pk}/chauffeurs/').data[0]
+    services.assigner_chauffeur(t, chauffeur)
+    t.refresh_from_db()
+    assert (offered['prix_vehicule'], t.prix_vehicule) == (18000, 18000)
+    assert (t.part_chauffeur, t.part_proprietaire) == (4000, 11300)  # 85 % of 18,000, minus the driver's part
 
 
 def test_abroad_the_board_and_lodging_go_to_the_driver(make_user, cotonou):
