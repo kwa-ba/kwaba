@@ -11,6 +11,8 @@ import time
 import requests
 from django.conf import settings
 
+from apps.paiements.application.ports import ProviderError
+
 logger = logging.getLogger('apps.paiements.fedapay')
 
 URLS = {
@@ -36,7 +38,7 @@ STATUTS_PAYOUT = {
 PAYOUT_NON_LANCE = 'pending'
 
 
-class FedaPayErreur(Exception):
+class FedaPayErreur(ProviderError):
     pass
 
 

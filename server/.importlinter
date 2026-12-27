@@ -131,3 +131,16 @@ layers =
     infrastructure
     application
     domain
+
+[importlinter:contract:paiements-neutres]
+name = Module paiements : la logique ne connaît aucun prestataire, elle passe par les ports (ADR-075)
+type = forbidden
+source_modules =
+    apps.paiements.application
+    apps.paiements.damage_payouts
+    apps.paiements.payout_changes
+    apps.paiements.versements
+forbidden_modules =
+    apps.paiements.infrastructure
+# The worker starts the reconciliation, which stays specific to FedaPay (ADR-075)
+allow_indirect_imports = True

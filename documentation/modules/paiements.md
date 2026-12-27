@@ -16,9 +16,23 @@ Un fichier par cas d'usage, dans `server/apps/paiements/application/` :
 | `host_payouts.py` | versements dus aux hôtes, double validation |
 | `refunds.py` | décider, envoyer et suivre un remboursement |
 | `worker.py` | une passe du worker |
-| `webhook.py` | événement reçu du prestataire |
+| `webhook.py` | encaissement ou versement signalé par un prestataire : toujours relu chez lui |
+| `providers.py` | prestataires disponibles, enregistrés au démarrage (`apps.py`) |
+| `ports/` | les trois contrats : encaisser, verser, rembourser |
 
 Les autres modules passent toujours par `api.py`. Deux processus (worker et webhook) peuvent traiter la même ligne : elle est relue sous verrou avant d'être réglée (`still_in_progress`), et testée dans `test_simultaneous_operations.py`.
+
+### Ajouter un prestataire
+
+La logique ne nomme aucun prestataire : import-linter interdit à `application/` d'importer `infrastructure/`. Un prestataire est un dossier dans `infrastructure/providers/` :
+
+1. `http_client.py` : ses appels HTTP. Son erreur hérite de `ProviderError`.
+2. `adapter.py` : une classe par contrat rempli (`CollectionProvider`, `PayoutProvider`, `RefundProvider`), qui traduit ses statuts et les codes d'opérateur de `operateurs.py`, puis un objet `Provider` qui les réunit. Sans `RefundProvider`, les remboursements partent par un versement.
+3. `webhook.py` : lit l'événement et appelle `collection_changed` ou `payout_changed` avec l'identifiant. La vue et la vérification de la signature vont avec.
+4. L'enregistrer dans `apps.py`. Un moyen de paiement n'a qu'un prestataire, et un seul prestataire porte `default_payouts`.
+5. Lui donner son compte d'argent au grand livre (`grand_livre.COMPTES`) et son rapprochement : celui de FedaPay lui est propre.
+
+Les tests utilisent un faux prestataire, `server/tests/fake_provider.py`.
 
 ## Principe
 

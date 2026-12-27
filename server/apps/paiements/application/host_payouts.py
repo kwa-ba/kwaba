@@ -2,7 +2,7 @@
 from django.utils import timezone
 
 from apps.paiements import host_payout_profile, payout_changes, tarifs, versements
-from apps.paiements.application.payment_methods import PaiementErreur, fedapay_actif
+from apps.paiements.application.payment_methods import PaiementErreur, payouts_active
 from apps.paiements.application.payout_sending import envoyer_payout, synchroniser_payout
 from apps.paiements.models import ProfilVersementModel, VersementModel
 from apps.users import api as users
@@ -62,8 +62,8 @@ def autoriser_versement(donnees: dict) -> str:
 
 
 def envoyer_versements_dus() -> int:
-    if not fedapay_actif():
-        return 0  # payouts to hosts go through FedaPay
+    if not payouts_active():
+        return 0  # no provider to send them
     envoyes = 0
     from apps.reservations import api as reservations  # local import: reservations depends on paiements
 

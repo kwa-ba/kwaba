@@ -5,11 +5,13 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.paiements import grand_livre
-from apps.paiements.infrastructure.providers.fedapay import http_client as fedapay
-from apps.paiements.infrastructure.providers.paypal import http_client as paypal
-from apps.paiements.application.payment_methods import fedapay_actif, paypal_actif
+from apps.paiements.application import providers
+from apps.paiements.application.payment_methods import payouts_active
 from apps.paiements.application.payout_sending import (
     MAX_TENTATIVES, lancer_payout, peut_reessayer, reserver, still_in_progress,
+)
+from apps.paiements.application.ports import (
+    Beneficiary, ProviderError, RefundRequest, TransferState, TransferStatus,
 )
 from apps.paiements.models import RemboursementModel
 
@@ -26,13 +28,13 @@ def rembourser(paiement, montant: int, motif: str):
         return None
     logger.info("Remboursement de %s FCFA prévu pour %s : %s", montant, paiement.reference, motif)
     statut, erreur = 'a_envoyer', ''
-    if paiement.prestataire == 'fedapay' and not paiement.telephone and not par_carte(paiement):
+    if not providers.provider(paiement.prestataire).refunds and not paiement.telephone and not par_carte(paiement):
         if paiement.payeur_id:
             # Paid by a third party: the money is theirs, the account is never asked to the traveller (who could give
             # their own). The administrators ask the payer, by email.
             statut, erreur = 'a_traiter', "Payé par un tiers, numéro débité inconnu : demander son compte Mobile Money au payeur."
         else:
-            # Mobile Money: FedaPay does not give the charged number, it is asked to the traveller
+            # Mobile Money: the provider did not give the charged number, it is asked to the traveller
             statut = 'attente_numero'
     with transaction.atomic():
         remboursement = RemboursementModel.objects.create(
@@ -57,111 +59,104 @@ def indiquer_numero_remboursement(type_objet: str, objet_id, pays: str, operateu
     )
 
 
-def _client_payout(utilisateur, numero: str, pays: str, titulaire: str = '') -> dict:
-    prenom, _, nom = (titulaire or '').strip().partition(' ')
-    return {
-        'firstname': prenom or utilisateur.first_name or 'Client',
-        'lastname': nom or utilisateur.last_name or 'Kwa-Ba',
-        'email': utilisateur.email,
-        'phone_number': {'number': numero, 'country': pays.lower()},
-    }
-
-
 def envoyer_remboursements() -> int:
     envoyes = 0
     for remboursement in RemboursementModel.objects.filter(statut='a_envoyer').select_related('paiement')[:50]:
         if not peut_reessayer(remboursement):
             continue
-        paiement = remboursement.paiement
-        if paiement.prestataire == 'paypal':
-            envoyes += _rembourser_paypal(remboursement)
-            continue
-        # Account given by the traveller, otherwise charged number if known
-        if remboursement.numero:
-            mode, numero, pays = remboursement.operateur, remboursement.numero, remboursement.pays
+        if providers.provider(remboursement.paiement.prestataire).refunds:
+            envoyes += _refund_at_the_provider(remboursement)
         else:
-            mode, numero, pays = paiement.mode, paiement.telephone, paiement.pays_telephone
-        if not (mode and numero) or not fedapay_actif():
-            # Bank card: manual refund from the FedaPay dashboard
-            remboursement.statut = 'a_traiter'
-            remboursement.derniere_erreur = "Paiement par carte ou compte inconnu : rembourser depuis le tableau de bord FedaPay."
-            remboursement.save()
-            continue
-        if not reserver(RemboursementModel, remboursement.pk, 'a_envoyer'):
-            continue
-        remboursement.tentatives += 1
-        try:
-            lancer_payout(remboursement, mode=mode, client=_client_payout(remboursement.payeur, numero, pays))
-            remboursement.statut, remboursement.derniere_erreur = 'en_cours', ''
-            envoyes += 1
-        except fedapay.FedaPayErreur as exc:
-            remboursement.derniere_erreur = str(exc)
-            remboursement.statut = 'a_traiter' if remboursement.tentatives >= MAX_TENTATIVES else 'a_envoyer'
-        remboursement.save()
+            envoyes += _refund_by_payout(remboursement)
     return envoyes
 
 
-def _rembourser_paypal(remboursement: RemboursementModel) -> int:
-    """Refund to the traveller's card or PayPal account, pro rata in euros."""
-    paiement = remboursement.paiement
-    if not paiement.capture_id or not paypal_actif():
-        remboursement.statut = 'a_traiter'
-        remboursement.derniere_erreur = "Encaissement PayPal introuvable : rembourser depuis le compte PayPal."
-        remboursement.save()
-        return 0
+def _to_handle_by_hand(remboursement: RemboursementModel, reason: str) -> bool:
+    remboursement.statut, remboursement.derniere_erreur = 'a_traiter', reason
+    remboursement.save()
+    return False
+
+
+def _keep_error(remboursement: RemboursementModel, error: ProviderError) -> None:
+    """Tried again later, then left to the administrators after the last try."""
+    remboursement.derniere_erreur = str(error)
+    remboursement.statut = 'a_traiter' if remboursement.tentatives >= MAX_TENTATIVES else 'a_envoyer'
+
+
+def _refund_by_payout(remboursement: RemboursementModel) -> bool:
+    """To the Mobile Money account given by the traveller, otherwise to the charged number if known."""
+    paiement, payeur = remboursement.paiement, remboursement.payeur
+    if remboursement.numero:
+        mode, numero, pays = remboursement.operateur, remboursement.numero, remboursement.pays
+    else:
+        mode, numero, pays = paiement.mode, paiement.telephone, paiement.pays_telephone
+    if not (mode and numero) or not payouts_active():
+        label = providers.provider(paiement.prestataire).label
+        return _to_handle_by_hand(remboursement, "Paiement par carte ou compte inconnu : rembourser depuis le tableau "
+                                                 f"de bord {label}.")
     if not reserver(RemboursementModel, remboursement.pk, 'a_envoyer'):
-        return 0
-    plafond = paiement.montant_eur or paypal.en_euros(paiement.montant)
-    montant_eur = min(paypal.en_euros(remboursement.montant), plafond)
+        return False
     remboursement.tentatives += 1
     try:
-        reponse = paypal.client().rembourser(paiement.capture_id, montant_eur, reference=str(remboursement.id))
-        remboursement.payout_id = reponse.get('id', '')
-        if reponse.get('status') == 'COMPLETED':
+        lancer_payout(remboursement, mode=mode, beneficiary=Beneficiary(
+            first_name=payeur.first_name or 'Client', last_name=payeur.last_name or 'Kwa-Ba', email=payeur.email,
+            number=numero, country=pays))
+        remboursement.statut, remboursement.derniere_erreur = 'en_cours', ''
+    except ProviderError as error:
+        _keep_error(remboursement, error)
+    remboursement.save()
+    return remboursement.statut == 'en_cours'
+
+
+def _refund_at_the_provider(remboursement: RemboursementModel) -> bool:
+    """To the account or card that paid, through the provider that collected."""
+    paiement = remboursement.paiement
+    provider = providers.provider(paiement.prestataire)
+    if not paiement.capture_id or not provider.refunds.is_active():
+        return _to_handle_by_hand(remboursement, f"Encaissement {provider.label} introuvable : rembourser depuis le "
+                                                 f"compte {provider.label}.")
+    if not reserver(RemboursementModel, remboursement.pk, 'a_envoyer'):
+        return False
+    remboursement.tentatives += 1
+    try:
+        state = provider.refunds.refund(RefundRequest(
+            refund_id=str(remboursement.id), amount=remboursement.montant, capture_id=paiement.capture_id,
+            paid_amount=paiement.montant, paid_amount_eur=paiement.montant_eur))
+        remboursement.payout_id, remboursement.derniere_erreur = state.transfer_id, ''
+        if state.status == TransferStatus.SENT:
             remboursement.statut, remboursement.envoye_le = 'envoye', timezone.now()
         else:
             remboursement.statut = 'en_cours'
-        remboursement.derniere_erreur = ''
-    except paypal.PayPalErreur as exc:
-        remboursement.derniere_erreur = str(exc)
-        remboursement.statut = 'a_traiter' if remboursement.tentatives >= MAX_TENTATIVES else 'a_envoyer'
+    except ProviderError as error:
+        _keep_error(remboursement, error)
     with transaction.atomic():
         remboursement.save()
         if remboursement.statut == 'envoye':
             grand_livre.remboursement_envoye(remboursement)
-    return 1 if remboursement.statut in ('en_cours', 'envoye') else 0
+    return remboursement.statut in ('en_cours', 'envoye')
 
 
 def synchroniser_remboursement(remboursement: RemboursementModel):
     try:
-        if remboursement.paiement.prestataire == 'paypal':
-            statut, erreur = _statut_remboursement_paypal(remboursement)
-        else:
-            statut, erreur = _statut_remboursement_fedapay(remboursement)
-    except (paypal.PayPalErreur, fedapay.FedaPayErreur):
+        state = _read(remboursement)
+    except ProviderError:
         return
-    if statut is None:
+    if state.status not in (TransferStatus.SENT, TransferStatus.FAILED):
         return
     with transaction.atomic():
         if not still_in_progress(remboursement):
             return
-        if statut == 'envoye':
+        if state.status == TransferStatus.SENT:
             remboursement.statut, remboursement.envoye_le = 'envoye', timezone.now()
         else:
-            remboursement.statut, remboursement.derniere_erreur = 'a_traiter', erreur
+            remboursement.statut = 'a_traiter'
+            remboursement.derniere_erreur = (
+                state.error or f'Remboursement refusé par {providers.payout_provider().label}')
         remboursement.save()
-        if statut == 'envoye':
+        if remboursement.statut == 'envoye':
             grand_livre.remboursement_envoye(remboursement)
 
 
-def _statut_remboursement_paypal(remboursement: RemboursementModel) -> tuple[str | None, str]:
-    """(envoye, echoue or None while it is not settled, error to show)."""
-    statut = paypal.client().lire_remboursement(remboursement.payout_id).get('status')
-    interne = {'COMPLETED': 'envoye', 'FAILED': 'echoue', 'CANCELLED': 'echoue'}.get(statut)
-    return interne, f"Remboursement PayPal {statut}"
-
-
-def _statut_remboursement_fedapay(remboursement: RemboursementModel) -> tuple[str | None, str]:
-    donnees = fedapay.client().lire_versement(remboursement.payout_id)
-    interne = fedapay.STATUTS_PAYOUT.get(str(donnees.get('status', '')).lower())
-    return interne, str(donnees.get('last_error_code') or 'Remboursement refusé par FedaPay')
+def _read(remboursement: RemboursementModel) -> TransferState:
+    refunds = providers.provider(remboursement.paiement.prestataire).refunds
+    return (refunds or providers.payout_provider().payouts).read(remboursement.payout_id)

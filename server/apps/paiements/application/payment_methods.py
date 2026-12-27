@@ -3,18 +3,14 @@ from datetime import timedelta
 
 from django.conf import settings
 
+from apps.paiements.application import providers
+
 
 class PaiementErreur(Exception):
     """Error whose message can be shown as is to the user."""
 
 
 INDISPONIBLE = "Le paiement en ligne est momentanément indisponible : la réservation n'est pas possible pour l'instant. Réessayez un peu plus tard."
-# Method chosen by the traveller → provider that collects
-MOYENS = {
-    'mobile_money': 'fedapay',
-    'carte': 'fedapay',
-    'paypal': 'paypal',
-}
 
 
 def delai_paiement() -> timedelta:
@@ -22,23 +18,17 @@ def delai_paiement() -> timedelta:
     return timedelta(minutes=settings.FEDAPAY['EXPIRATION_MINUTES'])
 
 
-def fedapay_actif() -> bool:
-    return bool(settings.FEDAPAY['SECRET_KEY'])
-
-
-def paypal_actif() -> bool:
-    # PayPal is not open at launch: offered only with the switch of the not-yet-open methods
-    return bool(settings.PAYPAL['CLIENT_ID'] and settings.PAYPAL['CLIENT_SECRET']
-                and settings.MODULES['paiements_non_ouverts'])
-
-
 def moyens_actifs() -> list[str]:
-    actifs = {'fedapay': fedapay_actif(), 'paypal': paypal_actif()}
-    return [moyen for moyen, prestataire in MOYENS.items() if actifs[prestataire]]
+    return [method for p in providers.PROVIDERS.values() if p.collection.is_active() for method in p.methods]
 
 
 def paiement_actif() -> bool:
-    return fedapay_actif() or paypal_actif()
+    return bool(moyens_actifs())
+
+
+def payouts_active() -> bool:
+    """Can money be sent to the partners, and to the travellers refunded by a payout?"""
+    return providers.payout_provider().payouts.is_active()
 
 
 def reservation_possible() -> bool:

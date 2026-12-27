@@ -7,7 +7,8 @@ from django.core import mail
 from django.utils import timezone
 
 from apps.paiements.infrastructure.providers.fedapay import http_client as fedapay
-from apps.paiements.application import refunds, webhook, worker
+from apps.paiements.infrastructure.providers.fedapay.webhook import handle_event
+from apps.paiements.application import refunds, worker
 from apps.paiements.models import PaiementModel, RemboursementModel
 from apps.transferts import services
 from apps.transferts.models import AeroportModel, ChauffeurModel, TransfertModel, VersementChauffeurModel
@@ -248,7 +249,7 @@ def test_driver_payout_confirmed_by_the_fedapay_webhook(client_for, make_user, f
     v = VersementChauffeurModel.objects.get(transfert=t)
     VersementChauffeurModel.objects.filter(pk=v.pk).update(statut='en_cours', payout_id='P-CHAUFFEUR', tentatives=1)
 
-    webhook.traiter_evenement({'name': 'payout.sent', 'entity': {'id': 'P-CHAUFFEUR'}})
+    handle_event({'name': 'payout.sent', 'entity': {'id': 'P-CHAUFFEUR'}})
 
     v.refresh_from_db()
     assert v.statut == 'envoye' and v.envoye_le is not None

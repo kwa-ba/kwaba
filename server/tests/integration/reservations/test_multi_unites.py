@@ -6,6 +6,7 @@ import pytest
 from django.utils import timezone
 
 from apps.hebergements.models import TypeLogementModel
+from apps.paiements.application.ports import CollectionState, CollectionStatus
 from apps.reservations.models import ReservationModel
 
 RESERVATIONS = '/api/v1/reservations/'
@@ -98,7 +99,7 @@ def test_payment_after_expiry_refunded_when_the_units_are_gone(make_user, hotel,
     rembourses = []
     monkeypatch.setattr(paiements_api, 'rembourser', lambda p, montant, motif: rembourses.append(motif))  # no real refund
 
-    collection._paiement_reussi(paiement.pk, {})
+    collection._paiement_reussi(paiement.pk, CollectionState(CollectionStatus.PAID))
 
     en_retard.refresh_from_db()
     assert en_retard.status == 'cancelled' and rembourses == ["Dates plus disponibles au moment du paiement"]
@@ -125,6 +126,6 @@ def test_payment_refunded_when_paid_twice_or_cancelled_before(make_user, hotel, 
     rembourses = []
     monkeypatch.setattr(paiements_api, 'rembourser', lambda p, montant, m: rembourses.append((montant, m)))
 
-    collection._paiement_reussi(paiement.pk, {})
+    collection._paiement_reussi(paiement.pk, CollectionState(CollectionStatus.PAID))
 
     assert rembourses == [(1000, motif)]
