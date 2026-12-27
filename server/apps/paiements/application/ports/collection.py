@@ -1,0 +1,57 @@
+"""Collecting a payment on the provider's page."""
+from dataclasses import dataclass
+from decimal import Decimal
+from enum import StrEnum
+from typing import Protocol
+
+
+class CollectionStatus(StrEnum):
+    """The values are the statuses of PaiementModel."""
+    WAITING = 'en_attente'
+    PAID = 'reussi'
+    FAILED = 'echoue'
+    CANCELLED = 'annule'
+
+
+@dataclass(frozen=True)
+class Payer:
+    first_name: str
+    last_name: str
+    email: str
+
+
+@dataclass(frozen=True)
+class CollectionRequest:
+    payment_id: str
+    amount: int  # FCFA
+    description: str
+    return_url: str
+    payer: Payer
+
+
+@dataclass(frozen=True)
+class StartedCollection:
+    transaction_id: str
+    payment_url: str
+    amount_eur: Decimal | None = None  # amount really charged, for a provider that does not take the CFA franc
+
+
+@dataclass(frozen=True)
+class CollectionState:
+    status: CollectionStatus
+    method: str = ''  # Mobile Money operator or kind of card
+    phone: str = ''  # number charged, when the provider gives it: a refund can go back there
+    phone_country: str = ''
+    capture_id: str = ''  # what the provider refunds, when it refunds by itself
+
+
+class CollectionProvider(Protocol):
+    def is_active(self) -> bool:
+        """Is it configured and open to the travellers?"""
+
+    def start(self, request: CollectionRequest) -> StartedCollection:
+        """Creates the transaction and its payment page. Raises ProviderError."""
+
+    def read(self, transaction_id: str, *, amount_eur: Decimal | None) -> CollectionState:
+        """The transaction as the provider sees it now. PAID only when the money is really received, for the amount
+        asked. Raises ProviderError."""
