@@ -1,5 +1,6 @@
 """ADR-083: a transfer is an arrival at the airport or a return from an event, named accordingly everywhere."""
 from datetime import timedelta
+from uuid import uuid4
 
 import pytest
 from django.db import IntegrityError, transaction
@@ -12,7 +13,7 @@ from apps.transferts.paiement import _decrire_paiement
 
 PALACE = 'Palais des Congrès, Lomé'
 FLIGHT = {'numero_vol': 'AF520'}
-RETURN = {'trip_type': TripType.EVENT_RETURN, 'pickup_address': PALACE}
+RETURN = {'trip_type': TripType.EVENT_RETURN, 'pickup_address': PALACE, 'event_id': uuid4()}
 
 
 @pytest.fixture
@@ -49,8 +50,15 @@ def test_a_return_from_an_event_never_mentions_the_airport_nor_a_flight(make_tra
     assert not any('aéroport' in name.lower() or 'vol' in name.lower().split() for name in names)
 
 
+@pytest.mark.parametrize('fields', [{**RETURN, 'event_id': None}, {**FLIGHT, 'event_id': uuid4()}],
+                         ids=['return without an event', 'arrival with an event'])
+def test_the_database_ties_a_return_to_its_event(make_transfer, fields):
+    with pytest.raises(IntegrityError, match='transfer_event_on_returns_only'), transaction.atomic():
+        make_transfer(**fields)
+
+
 @pytest.mark.parametrize('fields', [
-    {'trip_type': TripType.EVENT_RETURN},
+    {**RETURN, 'pickup_address': ''},
     {**RETURN, **FLIGHT},
     {**FLIGHT, 'pickup_address': PALACE},
 ], ids=['return without a place', 'return with a flight', 'arrival with a place'])

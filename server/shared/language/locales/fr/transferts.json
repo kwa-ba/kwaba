@@ -33,5 +33,10 @@
   "zone_closed": "Ce trajet n'est pas encore proposé : choisissez une autre zone d'arrivée ou écrivez-nous.",
   "lodging_to_set": "L'équipe fixe d'abord le logement et les repas du chauffeur pour ce trajet à l'étranger : vous recevrez le montant à payer.",
   "end_code_wrong": "Code de fin de mission incorrect : demandez-le au voyageur.",
-  "not_in_progress": "Cette course n'est pas en cours : elle ne peut pas être terminée."
+  "not_in_progress": "Cette course n'est pas en cours : elle ne peut pas être terminée.",
+  "return_not_offered": "Aucun retour n'est proposé pour cet événement.",
+  "return_full": "Tous les retours de cet événement sont réservés.",
+  "return_already_booked": "Vous avez déjà réservé un retour pour cet événement.",
+  "return_too_late": "Un retour se réserve au moins {hours} heures avant le départ.",
+  "return_outside_event": "Choisissez un départ pendant l'événement, ou au plus tard {hours} heures après sa fin."
 }

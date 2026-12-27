@@ -61,7 +61,7 @@ def devis(aeroport: AeroportModel, arrivee: datetime, passagers: int, bagages: i
 
 
 def creer(*, voyageur, aeroport: AeroportModel, arrivee: datetime, categorie: str, passagers: int, bagages: int,
-          zone: str = tarifs.GREATER_LOME, **champs) -> TransfertModel:
+          zone: str = tarifs.GREATER_LOME, night_bonus: int = 0, **champs) -> TransfertModel:
     if arrivee - timezone.now() < tarifs.DELAI_MIN_RESERVATION:
         heures = int(tarifs.DELAI_MIN_RESERVATION.total_seconds() // 3600)
         raise TransfertErreur(t('transferts.book_hours_before', hours=heures))
@@ -84,7 +84,7 @@ def creer(*, voyageur, aeroport: AeroportModel, arrivee: datetime, categorie: st
                 'part_chauffeur_zone': None if etranger else tarifs.part_chauffeur_zone(zone)}
     return TransfertModel.objects.create(
         voyageur_id=voyageur.pk, aeroport=aeroport, arrivee=arrivee, categorie=categorie, passagers=passagers,
-        bagages=bagages, prix=prix.prix, commission=prix.commission, zone=zone, tarifs_snapshot=snapshot,
+        bagages=bagages, prix=prix.prix + night_bonus, night_bonus=night_bonus, commission=prix.commission, zone=zone, tarifs_snapshot=snapshot,
         code_fin=mobilite.code_fin(),
         statut='en_attente_paiement' if en_ligne else 'confirme',
         # Abroad, an agent sets the driver's board and lodging before the payment (F-08): no payment deadline yet

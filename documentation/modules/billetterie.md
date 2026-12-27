@@ -166,7 +166,7 @@ Si le jour change, un billet payant se rend pendant 30 jours. **La demande est e
 ## Trajets
 
 Un trajet vient de `transferts` ou de `locations`. Il appartient à Kwa-Ba : **l'organisateur ne paie et ne reçoit rien**.
-Ces modules l'ajouteront par `billetterie.api.add_ride` (pas encore branché). Chaque trajet est réglé séparément (`domain/rides.py`).
+Ces modules l'ajouteront par `billetterie.api.add_ride` (pas encore branché). `transferts` lit déjà le lieu et les heures d'un événement public par `event_for_return` (ADR-083). Chaque trajet est réglé séparément (`domain/rides.py`).
 
 | Cas | Client | Chauffeur |
 |---|---|---|
