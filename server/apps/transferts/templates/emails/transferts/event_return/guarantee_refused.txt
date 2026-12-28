@@ -1,0 +1,12 @@
+{% autoescape off %}Bonjour {{ prenom }},
+
+Vous avez signalé qu'aucun chauffeur n'est venu pour votre retour {{ reference }}. Après vérification, la garantie ne s'applique pas :
+
+  {{ motif }}
+
+Vous n'êtes pas d'accord ? Écrivez-nous, nous reprendrons votre dossier. Assistance Kwa-Ba : {{ assistance }}
+
+Votre retour : {{ url }}
+
+L'équipe Kwa-Ba
+{% endautoescape %}

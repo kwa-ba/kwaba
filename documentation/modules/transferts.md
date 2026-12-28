@@ -67,6 +67,13 @@ L'annulation d'un événement est appliquée aux retours par la passe du worker.
 
 **Emails et bon** : un retour a ses propres textes (`templates/emails/transferts/event_return/`), sans aéroport ni vol. L'attente incluse est de 30 minutes (`retour_evenement_attente_minutes`), contre 60 pour une arrivée.
 
+**Garantie** (`return_guarantee.py`) : 45 minutes après l'heure prévue (`retour_garantie_retard_minutes`), le voyageur peut signaler qu'aucun chauffeur n'est venu.
+
+1. L'équipe reçoit un email urgent, appelle le chauffeur et le voyageur, puis accepte ou refuse avec un motif. Rien n'est remboursé avant sa réponse, et la course n'est pas clôturée entre-temps.
+2. Acceptée : le retour est remboursé en entier et le chauffeur n'est pas payé.
+3. Le voyageur envoie le prix et le reçu de son taxi. Un associé le rembourse, dans la limite du reçu et de 10 000 FCFA (`retour_garantie_taxi_plafond`).
+4. Le remboursement du taxi est écrit au grand livre comme une dépense D04, avec le reçu. Il faut la permission « Opérations financières », et une seconde personne au-delà du seuil habituel.
+
 **Pas encore d'écran** : ni sur le site, ni au back-office.
 
 ## Règles (`tarifs.py`)

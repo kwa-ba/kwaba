@@ -1,0 +1,13 @@
+{% autoescape off %}Hello {{ prenom }},
+
+No driver came for your return {{ reference }}. We are sorry.
+
+We are refunding {{ montant }}, the full price of the return.
+{% if recu_attendu %}Did you take a taxi? Send its receipt from the page of your return: we pay it back too, up to {{ plafond }}.
+{% else %}We have your taxi receipt: we pay it back too, up to {{ plafond }}.
+{% endif %}
+Your return: {{ url }}
+A question? Kwa-Ba support: {{ assistance }}
+
+The Kwa-Ba team
+{% endautoescape %}

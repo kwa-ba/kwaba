@@ -337,7 +337,10 @@ def cloturer_sans_code() -> int:
 
     limite = timezone.now() - timedelta(hours=mobilite.cloture_auto_heures())
     closes = 0
-    for transfert in TransfertModel.objects.filter(statut='chauffeur_assigne', arrivee__lte=limite).select_related('aeroport'):
+    # A return whose driver is reported absent waits for the answer of the team (ADR-083)
+    running = TransfertModel.objects.filter(statut='chauffeur_assigne', arrivee__lte=limite).exclude(
+        guarantee_claim__status='reported')
+    for transfert in running.select_related('aeroport'):
         if fin_prevue(transfert) > limite:
             continue
         if TransfertModel.objects.filter(pk=transfert.pk, statut='chauffeur_assigne').update(

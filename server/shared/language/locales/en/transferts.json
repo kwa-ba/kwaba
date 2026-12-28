@@ -47,5 +47,11 @@
   "return_email_driver_assigned": "Your driver for the return",
   "return_email_driver_review": "Your return: your review of the driver",
   "return_push_driver_assigned_body": "{name} will drive you back after the event.",
-  "return_reminder_what": "your return from the event ({date})"
+  "return_reminder_what": "your return from the event ({date})",
+  "guarantee_too_early": "You can report that the driver did not come {minutes} minutes after the planned time. Meanwhile, call them or contact support.",
+  "guarantee_no_receipt_expected": "No taxi receipt is expected for this return.",
+  "guarantee_receipt_count": "Attach the taxi receipt ({count} files at most).",
+  "guarantee_receipt_invalid": "Send a photo or a PDF of 10 MB at most.",
+  "guarantee_email_accepted": "Your return is refunded",
+  "guarantee_email_refused": "Your guarantee request"
 }

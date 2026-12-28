@@ -185,6 +185,14 @@ def ajouter_justificatifs(objet_type: str, objet_id, fichiers, par=None) -> list
     return ajoutes
 
 
+def copier_justificatifs(source: tuple[str, object], cible: tuple[str, object], par=None) -> int:
+    """The evidence of an object, also attached to another one: same files, nothing is moved."""
+    pieces = JustificatifCautionModel.objects.filter(objet_type=source[0], objet_id=source[1])
+    copies = [JustificatifCautionModel(objet_type=cible[0], objet_id=cible[1], fichier=p.fichier.name, nom=p.nom,
+                                       taille=p.taille, ajoute_par_id=getattr(par, 'pk', None)) for p in pieces]
+    return len(JustificatifCautionModel.objects.bulk_create(copies))
+
+
 def emettre_document_caution(*, objet_type: str, objet_id, reference: str, client_nom: str, client_email: str,
                              montant_caution: int, montant_retenu: int, mode_restitution: str, motif: str = '',
                              cgv_article: str = '', decision: str = '') -> DocumentCautionModel:

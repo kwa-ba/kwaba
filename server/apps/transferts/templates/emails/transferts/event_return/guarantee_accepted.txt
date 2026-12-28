@@ -1,0 +1,13 @@
+{% autoescape off %}Bonjour {{ prenom }},
+
+Aucun chauffeur n'est venu pour votre retour {{ reference }}. Nous en sommes désolés.
+
+Nous vous remboursons {{ montant }}, le prix entier du retour.
+{% if recu_attendu %}Vous avez pris un taxi ? Envoyez son reçu depuis la page de votre retour : nous vous le remboursons aussi, jusqu'à {{ plafond }}.
+{% else %}Nous avons bien reçu votre reçu de taxi : nous vous le remboursons aussi, jusqu'à {{ plafond }}.
+{% endif %}
+Votre retour : {{ url }}
+Une question ? Assistance Kwa-Ba : {{ assistance }}
+
+L'équipe Kwa-Ba
+{% endautoescape %}
