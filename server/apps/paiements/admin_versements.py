@@ -9,7 +9,7 @@ from shared.activity import api as activity
 from shared.backoffice_kit.views import VueAdmin
 from shared.securite.permissions import est_en_lecture_seule, has_special_permission
 
-from . import versements
+from . import manual_payouts, versements
 
 STATUTS = (None, 'planifie', 'en_cours', 'echoue', 'envoye', 'annule')
 
@@ -30,7 +30,7 @@ class VersementsView(VueAdmin):
         statut = request.query_params.get('statut') or None
         if statut not in STATUTS:
             return _refus('Statut inconnu.')
-        lignes = versements.a_verser(statut)
+        lignes = [{**ligne, 'payable_by_hand': manual_payouts.possible(ligne)} for ligne in versements.a_verser(statut)]
         recuperations = versements.recuperations()
         a_verser = [x for x in lignes if x['statut'] in versements.A_VERSER]
         return Response({

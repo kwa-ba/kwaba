@@ -47,6 +47,10 @@ def pending_change(p: PartenaireLocationModel) -> dict | None:
     return paiements.describe_payout_change(paiements.pending_payout_change(OWNER, p.compte_id)) if p.compte_id else None
 
 
+def waiting_message(p: PartenaireLocationModel) -> str:
+    return paiements.waiting_message(OWNER, p.compte_id)
+
+
 def holds_payout(versement: VersementPartenaireModel) -> bool:
     return paiements.holds_payout(versement, OWNER, versement.partenaire.compte_id)
 

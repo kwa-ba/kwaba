@@ -11,6 +11,7 @@ import {
   lireVersementsPartenaires, relancerRecuperation, relancerVersement,
   type RecuperationHote, type StatutVersementPartenaire, type VersementPartenaire,
 } from "../api";
+import ManualPayoutPanel from "./ManualPayoutPanel";
 
 // One cache key per read (documentation/frontieres-front.md)
 const CLES = { tout: ["admin", "paiements", "versements"] as const, liste: (statut: string) => ["admin", "paiements", "versements", statut] as const };
@@ -30,6 +31,7 @@ const FILTRES: [string, string][] = [["", "À verser"], ["echoue", "En échec"],
  */
 export default function Versements() {
   const [statut, setStatut] = useState("");
+  const [manual, setManual] = useState<VersementPartenaire | null>(null);
   const qc = useQueryClient();
   const { data, isLoading, isError, error } = useQuery({ queryKey: CLES.liste(statut), queryFn: () => lireVersementsPartenaires(statut) });
   const relancer = useMutation({ mutationFn: (v: VersementPartenaire) => relancerVersement(v.type, v.id),
@@ -91,12 +93,17 @@ export default function Versements() {
       </div>
       {isError && <p role="alert" className="text-sm text-red-700">{apiErrorMessage(error, "Impossible de lire les versements.")}</p>}
       {data && !data.peut_operer && (
-        <p className="text-sm bg-amber-50 text-amber-900 rounded-xl px-4 py-3">Consultation seulement : relancer un versement demande la permission « Opérations financières ».</p>
+        <p className="text-sm bg-amber-50 text-amber-900 rounded-xl px-4 py-3">Consultation seulement : relancer ou payer un versement demande la permission « Opérations financières ».</p>
       )}
       <AdminTable colonnes={colonnes} lignes={data?.versements} cle={(v) => `${v.type}:${v.id}`} chargement={isLoading}
         titreMobile={(v) => <span className="flex justify-between gap-2">{v.beneficiaire || v.objet}<span className="tabular-nums">{formatPrice(v.montant)}</span></span>}
-        actions={(v) => data?.peut_operer && v.relancable
-          ? <ActionButton onClick={() => relancer.mutate(v)} disabled={relancer.isPending}><RotateCcw size={12} className="inline" aria-hidden /> Relancer</ActionButton> : null} />
+        actions={(v) => data?.peut_operer ? (
+          <>
+            {v.relancable && <ActionButton onClick={() => relancer.mutate(v)} disabled={relancer.isPending}><RotateCcw size={12} className="inline" aria-hidden /> Relancer</ActionButton>}
+            {v.payable_by_hand && <ActionButton onClick={() => setManual(v)}>Payer à la main</ActionButton>}
+          </>
+        ) : null} />
+      {manual && <ManualPayoutPanel payout={manual} onClose={() => setManual(null)} />}
       {data?.versements.length === 0 && <p className="text-sm text-muted">Aucun versement pour ce filtre.</p>}
 
       <section className="space-y-3" aria-label="Récupérations auprès des hôtes">

@@ -50,6 +50,7 @@ from shared.language.api import t
 logger = logging.getLogger('apps.locations')
 
 DELAI_VERSEMENT = timedelta(hours=24)
+FINISHED_RENTAL = Q(location__statut__in=('terminee', 'annulee'), location__fin_a_confirmer=False)
 
 # Driver (mobility offer, terms of sale art. 6.5, driver contract art. 3) and owner's commission: read from the
 # steered parameters of the finance module (GL-20, « no business value in the code »); these values only if a parameter
@@ -718,19 +719,23 @@ def restituer_cautions() -> int:
     return restituees
 
 
+def payable_owner_payouts():
+    """F-12: a finished rental (code, or confirmed by an agent); a late cancellation: the kept share, pro rata. Online
+    deposit: the owner is paid once the deposit is settled (any withheld amount is added)."""
+    return VersementPartenaireModel.objects.filter(FINISHED_RENTAL).exclude(
+        location__caution_en_ligne=True, location__caution__gt=0, location__caution_restituee_le__isnull=True)
+
+
+def payable_driver_payouts():
+    return VersementChauffeurLocationModel.objects.filter(FINISHED_RENTAL)
+
+
 def envoyer_versements_partenaires() -> int:
     if not paiements.fedapay_actif():
         return 0
     envoyes = 0
     maintenant = timezone.now()
-    # F-12: a finished rental (code, or confirmed by an agent); a late cancellation: the kept share, pro rata
-    statuts = ('terminee', 'annulee')
-    # Online deposit: the owner is paid once the deposit is settled (any withheld amount is added)
-    dus = VersementPartenaireModel.objects.filter(
-        statut='planifie', date_prevue__lte=maintenant, location__statut__in=statuts, location__fin_a_confirmer=False,
-    ).exclude(
-        location__caution_en_ligne=True, location__caution__gt=0, location__caution_restituee_le__isnull=True,
-    ).select_related('partenaire')[:50]
+    dus = payable_owner_payouts().filter(statut='planifie', date_prevue__lte=maintenant).select_related('partenaire')[:50]
     for v in dus:
         p = v.partenaire
         if owner_payout_account.holds_payout(v):
@@ -739,9 +744,7 @@ def envoyer_versements_partenaires() -> int:
             v, mode=p.operateur_versement, numero=p.numero_versement, pays=p.pays_versement,
             email=p.email or settings.DEFAULT_FROM_EMAIL, titulaire=p.contact,
         )
-    chauffeurs = VersementChauffeurLocationModel.objects.filter(
-        statut='planifie', date_prevue__lte=maintenant, location__statut__in=statuts, location__fin_a_confirmer=False,
-    )[:50]
+    chauffeurs = payable_driver_payouts().filter(statut='planifie', date_prevue__lte=maintenant)[:50]
     fiches = transferts.fiches_chauffeurs(v.chauffeur_id for v in chauffeurs)
     for v in chauffeurs:
         c = fiches.get(v.chauffeur_id)

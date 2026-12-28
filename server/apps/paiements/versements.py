@@ -78,6 +78,18 @@ def liberer_retenues(versement: VersementModel) -> None:
         versement.retenue = 0
 
 
+def _open_recoveries(versement: VersementModel):
+    return RecuperationModel.objects.filter(hote_id=versement.hote_id, statut='en_cours').exclude(
+        reservation_id=versement.reservation_id)
+
+
+def to_withhold(versement: VersementModel) -> int:
+    """What `retenir` would withhold on this payout now."""
+    if versement.statut != 'planifie' or versement.retenue or versement.tentatives:
+        return 0
+    return min(sum(r.reste for r in _open_recoveries(versement)), versement.montant)
+
+
 def retenir(versement: VersementModel) -> int:
     """Before a host's payout leaves, withholds what the host still owes on their recoveries, oldest first, once per
     payout. Returns what is left to send (0: the payout is settled by the withholding, or was cancelled meanwhile,
@@ -89,8 +101,7 @@ def retenir(versement: VersementModel) -> int:
             return 0
         if versement.retenue or versement.tentatives:
             return versement.montant
-        ouvertes = list(RecuperationModel.objects.select_for_update().filter(
-            hote_id=versement.hote_id, statut='en_cours').exclude(reservation_id=versement.reservation_id))
+        ouvertes = list(_open_recoveries(versement).select_for_update())
         for recuperation in ouvertes:
             part = min(recuperation.reste, versement.montant)
             if part <= 0:

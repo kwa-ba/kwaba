@@ -17,6 +17,14 @@ class Relance:
 
 
 @dataclass(frozen=True)
+class DuePayout:
+    """A payout the team is about to make by itself (ADR-086), as its product sees it."""
+    line: object             # its payout row, locked
+    account: object | None   # PayoutAccount of the beneficiary; None: not given yet
+    blocked: str = ''        # why the product does not want it paid now, in French
+
+
+@dataclass(frozen=True)
 class ProduitPaye:
     type: str                                                # reservation, transfert, location or don
     # object id -> {'payeur': user, 'reference', 'libelle', 'moyen'} (receipts, refunds, emails); None if unknown
@@ -38,6 +46,8 @@ class ProduitPaye:
     a_verser: Callable[[str | None], list[dict]] | None = None
     # A failed payout of the product planned again (paiements.api.remettre_en_route on its row)
     relancer: Callable[[str], None] | None = None
+    # A payout of the product to make by hand, its row locked (ADR-086); None if it does not exist
+    payable: Callable[[object], DuePayout | None] | None = None
 
 
 PRODUITS: dict[str, ProduitPaye] = {}

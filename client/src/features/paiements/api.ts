@@ -190,6 +190,8 @@ export interface VersementPartenaire {
   derniere_erreur: string;
   en_retard: boolean;
   relancable: boolean;
+  /** Due, and no provider will send it: the team can pay it, then record it (ADR-086) */
+  payable_by_hand: boolean;
   /** Hosts (ADR-056): the Mobile Money holder shares no name with the account, shown without blocking */
   titulaire_different?: boolean;
   titulaire?: string;
