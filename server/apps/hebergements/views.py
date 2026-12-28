@@ -21,6 +21,7 @@ from .models import BlocageModel, BrouillonAnnonceModel, HebergementModel, Heber
 from .occupations import reservations
 from shared.activity import api as activity
 from shared.securite import fraude
+from shared.securite.permissions import sees_unpublished_listings
 from shared.media.photos import InvalidPhoto, normalize_photo
 
 from . import types_logement
@@ -324,9 +325,8 @@ class HebergementDetailView(APIView):
     def get(self, request, pk):
         obj = self._get_object(pk)
         proprietaire = obj is not None and delegation.peut_agir(request.user, obj, delegation.ANNONCES)
-        verificateur = request.user.is_authenticated and request.user.role in verifications.ROLES_VERIFICATEURS
         # Listing not verified yet (or hidden): visible only to its host and the agents
-        if not obj or not (obj.est_publiee or proprietaire or verificateur):
+        if not obj or not (obj.est_publiee or proprietaire or sees_unpublished_listings(request)):
             return Response({'detail': t('hebergements.not_found')}, status=status.HTTP_404_NOT_FOUND)
         # The page shows the unit types (a hotel's rooms) to choose from
         contexte = {**_context(request, proprietaire=proprietaire), 'avec_types': True}
@@ -444,8 +444,7 @@ def _annonce_consultable(request, pk):
     utilisateur = request.user
     est_hote = hebergement is not None and (delegation.peut_agir(utilisateur, hebergement, delegation.FERMETURES)
                                             or delegation.peut_agir(utilisateur, hebergement, delegation.ANNONCES))
-    equipe = utilisateur.is_authenticated and utilisateur.role in ('agent', 'admin')
-    if not hebergement or not (est_hote or equipe or HebergementModel.objects.publiees().filter(pk=pk).exists()):
+    if not hebergement or not (est_hote or sees_unpublished_listings(request) or HebergementModel.objects.publiees().filter(pk=pk).exists()):
         return None
     return hebergement
 
