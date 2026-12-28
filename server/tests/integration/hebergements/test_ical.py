@@ -5,7 +5,7 @@ from datetime import timedelta
 import pytest
 from django.utils import timezone
 
-from apps.hebergements import ical
+from apps.hebergements import calendar_download, ical
 from apps.hebergements.models import BlocageModel, CalendrierExterneModel, TypeLogementModel
 
 ICAL = '/api/v1/hebergements/types/{}/ical/'
@@ -64,13 +64,13 @@ def contenu_distant(monkeypatch, adresses_publiques):
 
     etat = {'texte': _ics(), 'statut': 200, 'appels': []}
 
-    def get(url, **options):
+    def get(session, url, **options):
         etat['appels'].append((url, options))
         reponse = Reponse(etat['texte'])
         reponse.status_code = etat['statut']
         return reponse
 
-    monkeypatch.setattr(ical.requests, 'get', get)
+    monkeypatch.setattr(calendar_download.requests.Session, 'get', get)
     return etat
 
 
@@ -236,3 +236,13 @@ def test_the_pass_reads_the_calendars_not_read_lately(contenu_distant, chambre):
     recente.refresh_from_db()
     assert ancienne.dernier_statut == 'ok'
     assert recente.derniere_synchro == recente_avant
+
+
+def test_slow_calendars_leave_the_rest_for_the_next_pass(monkeypatch, contenu_distant, chambre):
+    """The same worker sends the payouts."""
+    for nom in 'AB':
+        CalendrierExterneModel.objects.create(type_logement=chambre, nom=nom, url='https://cal.example.com/a.ics')
+    monkeypatch.setattr(ical, 'PASS_SECONDS', -1)
+    assert ical.passe() == {'calendriers_synchronises': 0}
+    monkeypatch.setattr(ical, 'PASS_SECONDS', 60)
+    assert ical.passe() == {'calendriers_synchronises': 2}
