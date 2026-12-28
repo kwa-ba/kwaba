@@ -74,7 +74,17 @@ L'annulation d'un événement est appliquée aux retours par la passe du worker.
 3. Le voyageur envoie le prix et le reçu de son taxi. Un associé le rembourse, dans la limite du reçu et de 10 000 FCFA (`retour_garantie_taxi_plafond`).
 4. Le remboursement du taxi est écrit au grand livre comme une dépense D04, avec le reçu. Il faut la permission « Opérations financières », et une seconde personne au-delà du seuil habituel.
 
-**Pas encore d'écran** : ni sur le site, ni au back-office.
+**Écrans** (`client/src/features/transferts/event-return/` et `admin/event-return/`) :
+
+| Où | Quoi |
+|---|---|
+| Page de l'événement et page de la commande de billets | carte « retour », affichée seulement si des retours sont ouverts |
+| `/evenements/<id>/retour` | heure de départ, véhicule, adresse, réservation |
+| `/transfert/<id>` | suivi du retour, signalement d'un chauffeur absent, envoi du reçu de taxi |
+| Back-office → Billetterie → événement → Retours | chauffeurs confirmés, places vendues |
+| Back-office → Transferts → Retours garantis | garanties à vérifier, remboursement du taxi |
+
+**Avant d'ouvrir au public** : ajouter la garantie et la prime de nuit aux CGV, et créer un fournisseur « Taxi » dans Finance → Dépenses.
 
 ## Règles (`tarifs.py`)
 

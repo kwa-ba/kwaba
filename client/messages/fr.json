@@ -987,11 +987,12 @@
     },
     "retourProfil": "Retour au profil",
     "titre": "Mes transferts",
-    "sousTitre": "Vos chauffeurs à l'aéroport.",
+    "sousTitre": "Vos chauffeurs, à l'aéroport ou après un événement.",
     "reserver": "Réserver un transfert",
     "aucun": "Aucun transfert pour le moment. Un chauffeur peut vous attendre à votre prochaine arrivée.",
     "vol": "vol {numero}",
-    "chauffeur": "Chauffeur : {nom} · {telephone}"
+    "chauffeur": "Chauffeur : {nom} · {telephone}",
+    "retourEvenement": "retour d'événement"
   },
   "mesFavoris": {
     "retourProfil": "Retour au profil",
@@ -4025,5 +4026,82 @@
       "gardee": "Votre réponse est gardée. Un empêchement ? Changez-la.",
       "gardeeClose": "Votre réponse est gardée."
     }
+  },
+  "eventReturn": {
+    "title": "Votre retour après l'événement",
+    "from": "Départ : {place}. Votre chauffeur vous dépose à l'adresse de votre choix dans le Grand Lomé.",
+    "unreadable": "Impossible de charger les retours.",
+    "retry": "Réessayer",
+    "notOffered": "Aucun retour n'est proposé pour cet événement.",
+    "tooLate": "Il est trop tard pour réserver : un retour se réserve au moins {hours} heures avant le départ.",
+    "full": "Tous les retours de cet événement sont réservés.",
+    "accountNeeded": "Connectez-vous pour réserver : vous suivrez votre chauffeur depuis votre compte.",
+    "signIn": "Se connecter",
+    "card": {
+      "title": "Rentrez sans chercher de taxi",
+      "text": "Réservez votre chauffeur pour la sortie. S'il a plus de {minutes} minutes de retard, votre retour est remboursé et nous payons votre taxi, jusqu'à {taxi}.",
+      "book": "Réserver mon retour",
+      "left": "{count, plural, one {Dernière place} other {# places restantes}}"
+    },
+    "promises": {
+      "waiting": "Le chauffeur vous attend {minutes} minutes sans supplément.",
+      "cancellation": "Annulation gratuite jusqu'à 24 heures avant le départ.",
+      "guarantee": "Aucun chauffeur {minutes} minutes après l'heure prévue ? Votre retour est remboursé en entier, et votre taxi aussi sur présentation du reçu, jusqu'à {taxi}."
+    },
+    "form": {
+      "departure": "Heure de départ",
+      "chooseDeparture": "Choisir une heure",
+      "departureHelp": "Heure de Lomé",
+      "passengers": "Passagers",
+      "vehicle": "Véhicule",
+      "upTo": "Jusqu'à {count} passagers",
+      "nightIncluded": "dont {amount} de prime de nuit",
+      "noVehicle": "Aucun véhicule ne convient à ce nombre de passagers.",
+      "destination": "Adresse d'arrivée",
+      "destinationExample": "Quartier, rue, repère",
+      "phone": "Téléphone",
+      "phoneHelp": "Le chauffeur vous appelle à ce numéro en arrivant.",
+      "message": "Message au chauffeur (facultatif)",
+      "missingDeparture": "Choisissez l'heure de votre départ.",
+      "missingDestination": "Indiquez où vous déposer.",
+      "missingPhone": "Indiquez un numéro joignable pendant l'événement.",
+      "failed": "La réservation n'a pas abouti. Réessayez.",
+      "sending": "Réservation…",
+      "book": "Réserver",
+      "bookFor": "Réserver pour {price}",
+      "terms": "Vous payez à l'étape suivante. En réservant, vous acceptez nos <link>conditions générales</link>."
+    },
+    "guarantee": {
+      "title": "Votre chauffeur n'est pas là ?",
+      "offer": "Appelez-le d'abord. S'il ne vient pas, prévenez-nous : après vérification, nous remboursons votre retour en entier, et votre taxi sur reçu, jusqu'à {cap}.",
+      "report": "Aucun chauffeur n'est venu",
+      "confirm": "Confirmer : aucun chauffeur n'est venu",
+      "reported": "Nous vérifions avec le chauffeur. Vous recevrez notre réponse par e-mail. Vous pouvez déjà prendre un taxi : gardez le reçu.",
+      "accepted": "Nous en sommes désolés : votre retour est remboursé en entier.",
+      "refused": "Après vérification, la garantie ne s'applique pas : {reason}",
+      "taxi": "Vous avez pris un taxi ? Envoyez son reçu : nous le remboursons jusqu'à {cap}.",
+      "amount": "Prix du taxi (FCFA)",
+      "receipt": "Photo ou PDF du reçu",
+      "send": "Envoyer le reçu",
+      "receiptSent": "Reçu de taxi envoyé : {amount}. Nous le remboursons jusqu'à {cap}, si la garantie s'applique.",
+      "taxiRefunded": "Taxi remboursé : {amount}.",
+      "failed": "L'envoi n'a pas abouti. Réessayez."
+    }
+  },
+  "transfertRetour": {
+    "depuis": "Retour après l'événement",
+    "recu": "Paiement reçu. Nous vous envoyons par email le nom, le numéro et le véhicule de votre chauffeur avant le départ.",
+    "nouveau": "Voir les événements",
+    "pancarte": "Il vous attend sur place à l'heure prévue, puis {minutes} minutes de plus sans supplément.",
+    "arrivee": "Départ",
+    "primeNuit": "dont {montant} de prime de nuit pour le chauffeur",
+    "annulerTardif": "Votre départ est dans moins de 24 heures : le retour ne sera pas remboursé, sauf si l'événement est annulé. Annuler quand même ?",
+    "annulerQuestion": "Annuler ce retour ?",
+    "annuleRembourse": "Retour annulé. {montant} vous seront remboursés.",
+    "annuleToast": "Retour annulé",
+    "erreurAnnulation": "Impossible d'annuler ce retour.",
+    "annulationGratuite": "Annulation gratuite jusqu'à 24 heures avant le départ.",
+    "plusDeRemboursement": "Moins de 24 heures avant le départ : plus de remboursement, sauf si l'événement est annulé.",
+    "annuler": "Annuler le retour"
   }
 }

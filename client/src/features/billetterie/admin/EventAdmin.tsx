@@ -8,6 +8,7 @@ import { ArrowLeft, CalendarClock, ExternalLink, Plus } from "lucide-react";
 import { toast } from "sonner";
 import ConfirmDialog, { type Confirmation } from "@/components/backoffice/ConfirmDialog";
 import { Champ, Liste, Saisie, Zone } from "@/components/backoffice/Panneau";
+import { EventReturnsPanel } from "@/features/transferts";
 import { cancelEvent, createEvent, publishEvent, readEvent, sendPoster, updateEvent } from "./api";
 import BuyersAdmin from "./buyers/BuyersAdmin";
 import EntrancePanel from "./EntrancePanel";
@@ -37,7 +38,7 @@ function BackLink() {
 }
 
 /** `id`: an event, or null for a new one. */
-export default function EventAdmin({ id, page = "event" }: { id: string | null; page?: "event" | "guests" | "tables" | "colours" | "prints" | "buyers" }) {
+export default function EventAdmin({ id, page = "event" }: { id: string | null; page?: "event" | "guests" | "tables" | "colours" | "prints" | "buyers" | "returns" }) {
   const queryClient = useQueryClient();
   const key = ["admin", "billetterie", "event", id];
   const { data: event, isError, refetch } = useQuery({
@@ -58,7 +59,7 @@ export default function EventAdmin({ id, page = "event" }: { id: string | null; 
       <BackLink />
       <EventHeader event={event} onChange={changed} />
       <EventTabs event={event} />
-      {page === "buyers" ? <BuyersAdmin event={event} /> : page === "guests" ? <GuestsAdmin event={event} /> : page === "tables" ? <TablesAdmin event={event} /> : page === "prints" ? <PrintsAdmin event={event} /> : page === "colours" ? <Fragment key={event.id}>{event.kind === "private" && <CardEditor event={event} onChange={changed} />}<StyleEditor event={event} onChange={changed} /></Fragment> : event.status === "draft" ? <EventEditor key={event.id} event={event} onChange={changed} /> : (
+      {page === "returns" ? <EventReturnsPanel eventId={event.id} open={event.status === "published"} /> : page === "buyers" ? <BuyersAdmin event={event} /> : page === "guests" ? <GuestsAdmin event={event} /> : page === "tables" ? <TablesAdmin event={event} /> : page === "prints" ? <PrintsAdmin event={event} /> : page === "colours" ? <Fragment key={event.id}>{event.kind === "private" && <CardEditor event={event} onChange={changed} />}<StyleEditor event={event} onChange={changed} /></Fragment> : event.status === "draft" ? <EventEditor key={event.id} event={event} onChange={changed} /> : (
         <div className="grid xl:grid-cols-[1fr_340px] gap-5 items-start">
           <div className="space-y-4"><WarningsPanel event={event} /><EventSummary event={event} /></div>
           <div className="space-y-5">

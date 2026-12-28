@@ -1,6 +1,8 @@
 import api from "@/lib/api";
 import type { AeroportAdmin, ChauffeurAdmin } from "@/types/api/admin";
 import type { Paginated } from "@/types/api/models";
+import type { AdminReturnOffer, GuaranteeClaim, TaxiRefund } from "./admin/event-return/types";
+import type { ReturnBookingRequest, ReturnGuarantee, ReturnOfferAnswer } from "./event-return/types";
 import type { Aeroport, Devis, Transfert, ZoneTransfertAdmin } from "./types";
 
 const TRANSFERTS = "/v1/transferts";
@@ -174,4 +176,41 @@ export async function modifierZoneTransfert(code: string, champs: Partial<ZoneTr
 // Abroad (F-08): the driver's nights and board and lodging, set before the payment
 export async function fixerLogementTransfert(transfertId: string, nuitees: number, montant: number) {
   return (await api.post(`${ADMIN}/transferts/${transfertId}/logement/`, { nuitees, montant })).data;
+}
+
+// --- Guaranteed return after an event (ADR-083) ---------------------------------------------------------------------
+
+export async function readReturnOffer(eventId: string, choice?: { departure: string; passengers: number }) {
+  return (await api.get<ReturnOfferAnswer>(`${TRANSFERTS}/event-returns/${eventId}/`, { params: choice })).data;
+}
+
+export async function bookReturn(eventId: string, booking: ReturnBookingRequest) {
+  return (await api.post<Transfert>(`${TRANSFERTS}/event-returns/${eventId}/`, booking)).data;
+}
+
+export async function reportNoDriver(id: string) {
+  return (await api.post<ReturnGuarantee>(`${TRANSFERTS}/${id}/no-driver/`)).data;
+}
+
+export async function sendTaxiReceipt(id: string, amount: number, files: File[]) {
+  const form = new FormData();
+  form.append("amount", String(amount));
+  for (const file of files) form.append("files", file);
+  return (await api.post<ReturnGuarantee>(`${TRANSFERTS}/${id}/taxi-receipt/`, form)).data;
+}
+
+export async function readAdminReturnOffer(eventId: string) {
+  return (await api.get<AdminReturnOffer>(`${ADMIN}/event-returns/${eventId}/`)).data;
+}
+
+export async function openReturns(eventId: string, confirmedDrivers: number) {
+  return (await api.put<AdminReturnOffer>(`${ADMIN}/event-returns/${eventId}/`, { confirmed_drivers: confirmedDrivers })).data;
+}
+
+export async function decideGuarantee(id: string, accepted: boolean, reason = "") {
+  return (await api.post<GuaranteeClaim>(`${ADMIN}/return-guarantees/${id}/decision/`, { accepted, reason })).data;
+}
+
+export async function recordTaxiRefund(id: string, refund: TaxiRefund) {
+  return (await api.post<GuaranteeClaim>(`${ADMIN}/return-guarantees/${id}/taxi/`, refund)).data;
 }

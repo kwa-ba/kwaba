@@ -56,7 +56,7 @@ Un brouillon, un événement annulé ou privé répond 404. La capacité, la ré
 
 `/evenements/billet/<jeton>` : le billet. `/e/<code>` : page neutre ouverte par un appareil photo ordinaire.
 
-Back-office : `/backoffice/billetterie` (`features/billetterie/admin/`), liste et page de chaque événement.
+Back-office : `/backoffice/billetterie` (`features/billetterie/admin/`), liste et page de chaque événement. L'onglet « Retours » vient de `features/transferts` (ADR-083).
 
 ## Entrée
 

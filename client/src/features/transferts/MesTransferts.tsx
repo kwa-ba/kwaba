@@ -58,8 +58,8 @@ export default function MesTransfertsPage() {
               <Link href={`/transfert/${t.id}`} className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6 bg-surface rounded-2xl border border-gray-100 p-5 hover:shadow-card transition-shadow">
                 <div className="w-12 h-12 rounded-xl bg-primary/10 text-brand flex items-center justify-center shrink-0"><Car size={22} /></div>
                 <div className="flex-1 min-w-0">
-                  <p className="font-heading font-bold text-dark">{t.aeroport_detail.ville} → {t.destination}</p>
-                  <p className="text-sm text-gray-600 first-letter:uppercase">{dateVol(t.arrivee_locale)} · {tr("vol", { numero: t.numero_vol })}</p>
+                  <p className="font-heading font-bold text-dark">{t.trip_type === "event_return" ? t.pickup_address : t.aeroport_detail.ville} → {t.destination}</p>
+                  <p className="text-sm text-gray-600 first-letter:uppercase">{dateVol(t.arrivee_locale)} · {t.trip_type === "event_return" ? tr("retourEvenement") : tr("vol", { numero: t.numero_vol })}</p>
                   {t.chauffeur && <p className="text-sm text-dark mt-1">{tr("chauffeur", { nom: t.chauffeur.nom, telephone: t.chauffeur.telephone })}</p>}
                 </div>
                 <div className="flex sm:flex-col items-center sm:items-end justify-between gap-1">

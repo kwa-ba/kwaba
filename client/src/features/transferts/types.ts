@@ -1,4 +1,5 @@
 import type { MoyenPaiement, StatutPaiement } from "@/types/api/paiement";
+import type { ReturnGuarantee } from "./event-return/types";
 
 export interface Aeroport {
   code: string;
@@ -67,6 +68,13 @@ export interface Transfert {
   /** Ticket time, in the airport's time zone (YYYY-MM-DDTHH:MM). */
   arrivee_locale: string;
   numero_vol: string;
+  /** A return from an event leaves from `pickup_address`, without a flight (ADR-083); `arrivee` is then its departure. */
+  trip_type: "airport_arrival" | "event_return";
+  pickup_address: string;
+  night_bonus: number;
+  waiting_minutes: number;
+  /** Null until the driver of a return is late enough to be reported absent. */
+  guarantee: ReturnGuarantee | null;
   passagers: number;
   bagages: number;
   categorie: CategorieVehicule;

@@ -8,7 +8,8 @@ import { eventDates, isOver } from "./display";
 import type { PublicEvent } from "./types";
 import styles from "./billetterie.module.css";
 
-export default function EventPage({ event, now }: { event: PublicEvent; now: number }) {
+/** `children`: shown under the tickets, for what another module offers with the event. */
+export default function EventPage({ event, now, children }: { event: PublicEvent; now: number; children?: React.ReactNode }) {
   const t = useTranslations("evenements");
   const locale = useLocale();
   const coming = event.moments.filter((moment) => !isOver(moment, now));
@@ -36,6 +37,7 @@ export default function EventPage({ event, now }: { event: PublicEvent; now: num
       </ul>
       {onSale.length > 0 && <TicketChooser partners={event.partners} moments={onSale} />}
       {coming.length === 0 && <p className={`${styles.glass} p-6 text-lg`}>{t("termine")}</p>}
+      {children}
     </Stage>
   );
 }

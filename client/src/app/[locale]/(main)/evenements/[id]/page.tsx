@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 import { EventPage, type PublicEvent } from "@/features/billetterie";
+import { ReturnOfferCard } from "@/features/transferts";
 import { langueDe, lireApi, metadataPage } from "@/lib/seo";
 
 type Params = { params: Promise<{ locale: string; id: string }> };
@@ -31,5 +32,5 @@ export default async function Page({ params }: Params) {
   setRequestLocale(langueDe(locale));
   const { event, now } = await readPage(id);
   if (!event) notFound();
-  return <EventPage event={event} now={now} />;
+  return <EventPage event={event} now={now}><ReturnOfferCard eventId={event.id} /></EventPage>;
 }

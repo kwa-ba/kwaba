@@ -28,6 +28,9 @@ const TON: Record<AdminTransfert["statut"], "vert" | "orange" | "gris" | "rouge"
 };
 const dateHeure = (d: string) => formatDate(d, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
+/** An arrival is known by its flight, a return from an event by the place it leaves from (ADR-083). */
+const rideTitle = (t: AdminTransfert) => (t.trip_type === "event_return" ? `Retour · ${t.pickup_address}` : `${t.aeroport.ville} · vol ${t.numero_vol}`);
+
 export default function Suivi() {
   const queryClient = useQueryClient();
   const [q, setQ] = useState("");
@@ -83,9 +86,9 @@ export default function Suivi() {
 
   const colonnes: Colonne<AdminTransfert>[] = [
     { titre: "Transfert", masquerMobile: true, cellule: (t) => (
-      <div className="min-w-0"><p className="font-semibold text-dark">{t.aeroport.ville} · vol {t.numero_vol}</p><p className="text-xs text-muted font-mono">{t.reference}</p></div>
+      <div className="min-w-0"><p className="font-semibold text-dark">{rideTitle(t)}</p><p className="text-xs text-muted font-mono">{t.reference}</p></div>
     ) },
-    { titre: "Arrivée", cellule: (t) => <div className="text-xs"><p className="text-dark">{dateHeure(t.arrivee)}</p>{t.majoration_nuit && <p className="text-muted">Tarif de nuit</p>}</div> },
+    { titre: "Heure", cellule: (t) => <div className="text-xs"><p className="text-dark">{dateHeure(t.arrivee)}</p>{t.majoration_nuit && <p className="text-muted">Tarif de nuit</p>}{t.night_bonus > 0 && <p className="text-muted">Prime de nuit : {formatPrice(t.night_bonus)}</p>}</div> },
     { titre: "Voyageur", cellule: (t) => <div className="text-xs"><p className="text-dark font-medium">{t.voyageur.nom}</p><p className="text-muted">{t.telephone}</p></div> },
     { titre: "Véhicule", cellule: (t) => <span className="text-xs">{t.categorie_libelle} · {t.passagers} pers. · {t.bagages} val.</span> },
     { titre: "Montant", cellule: (t) => <span className="tabular-nums whitespace-nowrap">{formatPrice(t.prix)}</span> },
@@ -153,7 +156,7 @@ export default function Suivi() {
       <Panneau ouvert={!!attribution} titre="Attribuer un chauffeur" onFermer={() => setAttribution(null)} onValider={attribuer} envoi={envoi} libelle="Attribuer">
         {attribution && (
           <div className="text-sm bg-light-muted rounded-xl p-3 space-y-1">
-            <p className="font-semibold text-dark">{attribution.aeroport.ville} · vol {attribution.numero_vol} · {dateHeure(attribution.arrivee)}</p>
+            <p className="font-semibold text-dark">{rideTitle(attribution)} · {dateHeure(attribution.arrivee)}</p>
             <p className="text-gray-600">{attribution.categorie_libelle} · {attribution.passagers} passager(s) · {attribution.bagages} valise(s)</p>
             <p className="text-gray-600">Destination : {attribution.destination}</p>
             {attribution.message && <p className="text-gray-600 italic">« {attribution.message} »</p>}
