@@ -33,8 +33,10 @@ export interface DevisSejour {
 
 export interface ConfigPaiement {
   actif: boolean;
-  /** Offered methods: mobile_money and carte go through FedaPay, paypal is charged in euros. */
+  /** Offered methods; paypal is charged in euros. */
   moyens: MoyenPaiement[];
+  /** Name of the provider whose page collects each offered method. */
+  prestataires?: Partial<Record<MoyenPaiement, string>>;
   fcfa_par_euro: number;
   environnement: "sandbox" | "live";
   frais_voyageur: number;

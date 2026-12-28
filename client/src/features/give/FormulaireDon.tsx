@@ -8,7 +8,7 @@ import { apiErrorMessage } from "@/lib/api";
 import { demarrerDon } from "./api";
 import { useConfigGive } from "./hooks";
 import { calculerDon, dateReversement } from "./regles";
-import { enEuros, versPagePaiement } from "@/features/paiements";
+import { enEuros, providerName, useConfigPaiement, versPagePaiement } from "@/features/paiements";
 import { cn } from "@/lib/utils";
 import type { OrganisationDetail } from "./types";
 import type { MoyenPaiement } from "@/types/api/paiement";
@@ -29,6 +29,7 @@ export default function FormulaireDon({ organisation, projetId }: { organisation
   const pathname = usePathname();
   const { status } = useSession();
   const { data: config } = useConfigGive();
+  const { data: paymentConfig } = useConfigPaiement();
   const [montant, setMontant] = useState(2000);
   const [libre, setLibre] = useState("");
   const [couvreFrais, setCouvreFrais] = useState(true);
@@ -133,7 +134,7 @@ export default function FormulaireDon({ organisation, projetId }: { organisation
         <p className="flex gap-2 px-4 py-3 text-gray-600">
           <ShieldCheck size={16} className="text-brand shrink-0 mt-0.5" />
           <span>
-            {t("donnees")}{" "}
+            {t("donnees", { prestataire: providerName(paymentConfig, moyenChoisi) })}{" "}
             <Link href="/confidentialite" className="font-semibold text-brand hover:underline">{t("politique")}</Link>
           </span>
         </p>
@@ -170,7 +171,7 @@ export default function FormulaireDon({ organisation, projetId }: { organisation
             className="flex items-center justify-center gap-2 w-full bg-secondary text-white font-bold py-3.5 rounded-xl hover:bg-secondary/90 disabled:opacity-60">
             <Lock size={16} /> {envoi ? t("redirection") : t("donner", { montant: formatFcfa(calcul.total) })}
           </button>
-          <p className="text-xs text-gray-600 text-center">{t("securise", { prestataire: moyenChoisi === "paypal" ? "PayPal" : "FedaPay" })}</p>
+          <p className="text-xs text-gray-600 text-center">{t("securise", { prestataire: providerName(paymentConfig, moyenChoisi) })}</p>
         </>
       )}
     </section>

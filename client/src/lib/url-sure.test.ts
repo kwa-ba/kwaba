@@ -31,6 +31,8 @@ describe("urlExterneSure", () => {
 
 describe("estPagePaiement", () => {
   it.each([
+    "https://lk.semoa.tg/abc",
+    "https://pay.cashpay.tg/abc",
     "https://process.fedapay.com/abc",
     "https://sandbox-process.fedapay.com/abc",
     "https://www.paypal.com/checkoutnow?token=ORDER1",
@@ -40,6 +42,9 @@ describe("estPagePaiement", () => {
   });
 
   it.each([
+    "http://lk.semoa.tg/abc",
+    "https://lk-semoa.tg/abc",
+    "https://lk.semoa.tg.evil.example/abc",
     "http://process.fedapay.com/abc",
     "https://fedapay.com.evil.example/abc",
     "https://evilfedapay.com/abc",

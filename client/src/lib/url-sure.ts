@@ -1,8 +1,8 @@
 /** Base of the relative addresses: only the scheme of the result matters here. */
 const BASE = "https://kwa-ba.invalid";
 
-// The hosted pages change with the provider's environment (sandbox-process.fedapay.com, www.sandbox.paypal.com)
-const DOMAINES_PAIEMENT = ["fedapay.com", "paypal.com"];
+// The hosted pages change with the provider's environment (lk.semoa.tg, sandbox-process.fedapay.com, www.sandbox.paypal.com)
+const DOMAINES_PAIEMENT = ["semoa.tg", "cashpay.tg", "fedapay.com", "paypal.com"];
 
 /** Address from the API for an href: http(s) or relative, otherwise nothing (a javascript: link would run on click). */
 export function urlExterneSure(url: string | null | undefined): string | undefined {

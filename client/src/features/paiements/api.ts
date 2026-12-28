@@ -11,7 +11,7 @@ export async function lireDevis(hebergementId: string, params: Record<string, st
   return (await api.get<DevisSejour>(`/v1/hebergements/${hebergementId}/devis/`, { params })).data;
 }
 
-/** Creates the FedaPay transaction: the answer gives the secure payment page. */
+/** Creates the payment at the provider: the answer gives the secure payment page. */
 export async function demarrerPaiementReservation(reservationId: string, moyen?: MoyenPaiement) {
   return (await api.post<{ url: string }>(`${PAIEMENTS}/reservations/${reservationId}/payer/`, moyen ? { moyen } : {})).data.url;
 }

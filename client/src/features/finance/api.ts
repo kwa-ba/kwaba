@@ -783,6 +783,8 @@ export interface CompteArgentFinance {
   solde: number;
   nb_lignes: number;
   banque: boolean;
+  /** A super administrator can open it, or switch it off while empty. */
+  ouvrable: boolean;
   /** Account of passage or guarantee fund: no statement, no transfer */
   sans_releve: boolean;
 }

@@ -8,7 +8,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, Clock, CreditCard, Loader2, Lock, Smartphone, Wallet, XCircle } from "lucide-react";
 import { apiErrorMessage } from "@/lib/api";
-import { allerPayer, enEuros, minutesRestantes, useConfigPaiement } from "@/features/paiements";
+import { allerPayer, enEuros, minutesRestantes, providerName, useConfigPaiement } from "@/features/paiements";
 import { cn, FALLBACK_IMAGE } from "@/lib/utils";
 import { MontantDebite } from "@/components/layout/Devise";
 import type { MoyenPaiement } from "@/types/api/paiement";
@@ -180,7 +180,7 @@ function PaiementContent() {
                 {envoi ? t("redirection") : tRes("payer", { montant: moyenChoisi === "paypal" && config ? enEuros(total, config.fcfa_par_euro) : formatFcfa(total) })}
               </button>
               <p className="flex items-center justify-center gap-1.5 text-xs text-gray-600 mt-3">
-                <Lock size={12} /> {t("securisePar", { prestataire: moyenChoisi === "paypal" ? "PayPal" : "FedaPay" })}
+                <Lock size={12} /> {t("securisePar", { prestataire: providerName(config, moyenChoisi) })}
               </p>
               <FairePayerParUnTiers reservationId={params.id} onActif={setLienTiers} />
             </>

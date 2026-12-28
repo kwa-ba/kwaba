@@ -22,7 +22,7 @@ interface Props {
   onDone: () => void;
 }
 
-/** Asks the traveller for the Mobile Money account to refund them on (FedaPay does not give the charged number). */
+/** Asks the traveller for the Mobile Money account to refund them on (the provider does not give the charged number). */
 export default function CompteRemboursementDialog({ endpoint, montant, onClose, onDone }: Props) {
   const { formatPrice } = useFormat();
   const t = useTranslations("remboursementDialog");

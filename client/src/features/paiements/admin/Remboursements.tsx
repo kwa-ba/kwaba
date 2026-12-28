@@ -127,7 +127,7 @@ function ListeRemboursements() {
   });
 
   const manuel = (r: RemboursementAdmin) => {
-    const reference = window.prompt(`Remboursement de ${formatPrice(r.montant)} fait depuis le tableau de bord FedaPay : sa référence ?`);
+    const reference = window.prompt(`Remboursement de ${formatPrice(r.montant)} fait chez le prestataire de paiement : sa référence ?`);
     if (reference?.trim()) agir.mutate({ r, action: "manuel", corps: { reference: reference.trim() } });
   };
 
