@@ -673,7 +673,7 @@ def virements(*, compte=None, statut=None, page: int = 1, taille: int = 20) -> d
 
 def comptes_argent() -> list[dict]:
     """Every money account: {code, libelle, type, compte_syscohada, actif, actif_depuis, solde, nb_lignes, banque,
-    sans_releve}."""
+    sans_releve, ouvrable}."""
     return tresorerie_service().comptes_argent()
 
 
@@ -683,7 +683,7 @@ def is_money_account_open(code: str) -> bool:
 
 
 def activer_compte_argent(code: str, *, actif: bool, par_id: uuid.UUID | None) -> dict:
-    """Opens a bank account (reconciled from today) or switches it off while empty. Raises VirementRefuse."""
+    """Opens a bank or payment provider account (reconciled from today) or switches it off while empty. Raises VirementRefuse."""
     return tresorerie_service().activer(code, actif=actif, par_id=par_id)
 
 

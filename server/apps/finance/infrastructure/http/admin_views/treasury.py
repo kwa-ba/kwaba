@@ -86,12 +86,12 @@ class VirementAnnulationView(VueAdmin):
 
 
 class CompteArgentActivationView(VueAdmin):
-    """POST {actif}: opens a bank account in the app (reconciled from today) or switches it off while empty. Super
+    """POST {actif}: opens a bank or payment provider account in the app (reconciled from today) or switches it off while empty. Super
     administrators; logged."""
 
     def post(self, request, code):
         if not request.user.is_superuser:
-            return _refus('Seul un super administrateur ouvre un compte bancaire dans l\'appli.',
+            return _refus('Seul un super administrateur ouvre un compte d\'argent dans l\'appli.',
                           status.HTTP_403_FORBIDDEN)
         actif = request.data.get('actif', True) is not False and str(request.data.get('actif')).lower() != 'false'
         try:
