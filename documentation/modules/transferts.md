@@ -158,6 +158,9 @@ ASSISTANCE_CONTACT=+228 …   # contact d'assistance donné au voyageur avec les
   chauffeur), qui le saisit dans `/chauffeur/espace` ou `/auto/espace` ; l'agent peut aussi le saisir au téléphone
   (« Saisir le code de fin »). La réservation passe « Terminée », la facture et les versements suivent (prochaine passe
   du worker, sous 48 h).
+- **5 essais** par mission ([ADR-087](../ADR/ADR-087-essais-limites-du-code-de-fin-de-mission.md)) : au cinquième code faux, la
+  saisie est bloquée pour le chauffeur ou le propriétaire, l'équipe reçoit un email et seul un agent peut terminer.
+  Un transfert ne se termine pas avant son heure prévue, sauf par un agent.
 - Sans code, le worker clôture la réservation `cloture_auto_heures` (24, Finance → Paramètres) après sa fin prévue :
   « Terminée », alerte à l'équipe, versements **bloqués** dans Mobilité → À traiter → « Versements à confirmer ».
   L'agent confirme (après un appel) ou signale un litige (versements gardés).
