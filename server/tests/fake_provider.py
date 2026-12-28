@@ -23,7 +23,7 @@ class FakeCollection:
         self.requests.append(request)
         return StartedCollection(f'C{len(self.requests)}', f'https://pay.test/C{len(self.requests)}')
 
-    def read(self, transaction_id, *, amount_eur):
+    def read(self, transaction_id, *, amount, amount_eur):
         self._answer()
         return self.state
 
@@ -85,7 +85,7 @@ class FakeRefunds:
         return TransferState(self.status, refund_id)
 
 
-def fake_provider(*, name=NAME, refunds_by_itself=False, default_payouts=True):
+def fake_provider(*, name=NAME, refunds_by_itself=False, refunds_by_hand=False, default_payouts=True):
     return Provider(name=name, label=name.capitalize(), methods=('mobile_money',), collection=FakeCollection(),
                     payouts=FakePayouts(), refunds=FakeRefunds() if refunds_by_itself else None,
-                    default_payouts=default_payouts)
+                    refunds_by_hand=refunds_by_hand, default_payouts=default_payouts)

@@ -13,6 +13,7 @@ class Provider:
     collection: CollectionProvider
     payouts: PayoutProvider | None = None
     refunds: RefundProvider | None = None  # None: its refunds leave as payouts
+    refunds_by_hand: bool = False  # the team asks the provider for them: neither its own refunds nor payouts
     default_payouts: bool = False  # sends the new payouts
     unavailable_message: str = 'paiements.provider_unavailable'  # translation key
 
@@ -29,8 +30,9 @@ def provider(name: str) -> Provider:
 
 
 def collector(method: str) -> Provider:
-    """The provider that collects this payment method."""
-    return next(p for p in PROVIDERS.values() if method in p.methods)
+    """The provider that collects this payment method now: the first active one, in the order of registration.
+    `method` is one of `moyens_actifs()`."""
+    return next(p for p in PROVIDERS.values() if method in p.methods and p.collection.is_active())
 
 
 def payout_provider() -> Provider:

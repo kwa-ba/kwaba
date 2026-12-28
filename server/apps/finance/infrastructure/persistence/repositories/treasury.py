@@ -78,6 +78,9 @@ class DjangoComptesArgent(ComptesArgent):
     def lire(self, code) -> dict | None:
         return next((c for c in self.liste() if c['code'] == code), None)
 
+    def is_open(self, code) -> bool:
+        return CompteArgentModel.objects.filter(code=code, actif=True).exists()
+
     def activer(self, code, actif, depuis) -> None:
         champs = {'actif': actif}
         if actif:

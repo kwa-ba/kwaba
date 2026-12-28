@@ -45,7 +45,7 @@ def demarrer_paiement(reservation, moyen: str = 'mobile_money', *, payeur=None, 
         reservation.save(update_fields=['payment_method'])
     return paiements.creer_paiement(
         type_objet='reservation', objet_id=reservation.id, montant=paiements.montants_de(reservation).total,
-        moyen=moyen, voyageur=payeur or reservation.guest, payeur=payeur,
+        moyen=moyen, voyageur=payeur or reservation.guest, payeur=payeur, pay_before=reservation.expire_le,
         description=f"Kwa-Ba {reservation.reference}, {_annonce(reservation)['name']}",
         url_retour=url_retour or paiements.return_address(f"/reservation/paiement/{reservation.id}", to_app=to_app),
     )

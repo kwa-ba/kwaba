@@ -19,7 +19,9 @@ def delai_paiement() -> timedelta:
 
 
 def moyens_actifs() -> list[str]:
-    return [method for p in providers.PROVIDERS.values() if p.collection.is_active() for method in p.methods]
+    """Each method once, even when several active providers collect it."""
+    active = (p for p in providers.PROVIDERS.values() if p.collection.is_active())
+    return list(dict.fromkeys(method for p in active for method in p.methods))
 
 
 def paiement_actif() -> bool:

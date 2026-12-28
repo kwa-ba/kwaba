@@ -38,6 +38,15 @@ class Part:
     motif: str | None = None  # required by C03 (deposit withheld): the reason and the reference of the decision
 
 
+def can_receive(provider: str, type_objet: str, objet_id) -> bool:
+    """Would the ledger accept this money? Its account must be open, unless the product is not in the ledger yet."""
+    return offre_de(type_objet, objet_id) is None or finance.is_money_account_open(money_account(provider))
+
+
+def money_account(provider: str) -> str:
+    return COMPTES.get(provider, provider.upper())
+
+
 def offre_de(type_objet: str, objet_id) -> str | None:
     """Offer of a paid object in the ledger; None if its product is not in the ledger yet."""
     produit = PRODUITS.get(type_objet)
@@ -69,7 +78,7 @@ def _payeur_id(paiement):
 def _ligne(paiement, offre: str, part: Part, *, externe_reference: str | None) -> finance.Ligne:
     return finance.Ligne(
         nature=part.nature, offre=offre, montant=part.montant, sens=part.sens,
-        compte_argent=COMPTES.get(paiement.prestataire, paiement.prestataire.upper()),
+        compte_argent=money_account(paiement.prestataire),
         tiers_type=part.tiers_type, tiers_id=part.tiers_id, moyen_paiement=moyen(paiement),
         piece_reference=paiement.reference, externe_reference=externe_reference, motif=part.motif, **_objet(paiement))
 

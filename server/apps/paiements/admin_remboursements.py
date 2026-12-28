@@ -13,7 +13,7 @@ from shared.backoffice_kit.views import VueAdmin, paginer
 from shared.securite.permissions import has_special_permission
 
 from . import grand_livre
-from .application import refunds
+from .application import providers, refunds
 from .api import apercu_annulation_sejour
 from .models import RemboursementModel
 from .operateurs import OPERATEUR_CHOICES, PAYS_CHOICES
@@ -39,10 +39,11 @@ def _nom(utilisateur) -> str:
 
 
 def _actions(r: RemboursementModel) -> list[str]:
-    carte = refunds.par_carte(r.paiement)
+    # By card, or through a provider that only refunds on request: no payout can send the money back
+    by_payout = not (refunds.par_carte(r.paiement) or providers.provider(r.paiement.prestataire).refunds_by_hand)
     possibles = (
-        ('numero', r.statut in ('attente_numero', 'a_traiter') and not carte),
-        ('relancer', r.statut == 'a_traiter' and bool(r.numero or r.paiement.telephone) and not carte),
+        ('numero', r.statut in ('attente_numero', 'a_traiter') and by_payout),
+        ('relancer', r.statut == 'a_traiter' and bool(r.numero or r.paiement.telephone) and by_payout),
         ('manuel', r.statut in ('a_traiter', 'attente_numero', 'a_envoyer')),
     )
     return [action for action, possible in possibles if possible]
@@ -154,7 +155,7 @@ class RembourserSejourView(VueAdmin):
 
 class RemboursementActionView(VueAdmin):
     """POST <id>/numero/ {pays, operateur, numero}: the account where to send it; relancer/: try again after a
-    failure; manuel/ {reference}: sent by hand from the FedaPay dashboard (card), recorded and written in the
+    failure; manuel/ {reference}: sent by hand at the provider, recorded and written in the
     ledger."""
 
     def post(self, request, pk, action):
@@ -181,7 +182,7 @@ class RemboursementActionView(VueAdmin):
             else:
                 reference = (d.get('reference') or '').strip()
                 if not 3 <= len(reference) <= 60:
-                    return Response({'reference': ['Référence du remboursement chez FedaPay (3 à 60 caractères).']},
+                    return Response({'reference': ['Référence du remboursement chez le prestataire (3 à 60 caractères).']},
                                     status=status.HTTP_400_BAD_REQUEST)
                 r.statut, r.envoye_le, r.derniere_erreur = 'envoye', timezone.now(), ''
                 r.payout_id, r.provider = f'manuel-{reference}'[:64], ''  # sent by the team, by no provider
