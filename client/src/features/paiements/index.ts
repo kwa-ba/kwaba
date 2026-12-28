@@ -2,7 +2,7 @@ export { adresseCompteReservation, lireStatutReservation } from "./api";
 export { default as AppReturn } from "./AppReturn";
 export { default as CompteRemboursementDialog } from "./CompteRemboursementDialog";
 export {
-  allerPayer, enEuros, minutesRestantes, payerLocation, payerTransfert, useConfigPaiement, useDevisSejour, useOperateursMobileMoney,
+  allerPayer, enEuros, minutesRestantes, payerLocation, payerTransfert, providerName, useConfigPaiement, useDevisSejour, useOperateursMobileMoney,
   useRevenus, versPagePaiement,
 } from "./paiement";
 export { default as RevenusHote, ProfilVersementForm } from "./RevenusHote";

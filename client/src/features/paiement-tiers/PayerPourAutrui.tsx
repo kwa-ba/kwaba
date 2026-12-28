@@ -8,7 +8,7 @@ import { Link } from "@/i18n/navigation";
 import { apiErrorMessage } from "@/lib/api";
 import { useFormat } from "@/lib/format";
 import { cn, FALLBACK_IMAGE } from "@/lib/utils";
-import { enEuros, useConfigPaiement, versPagePaiement } from "@/features/paiements";
+import { enEuros, providerName, useConfigPaiement, versPagePaiement } from "@/features/paiements";
 import { MontantDebite } from "@/components/layout/Devise";
 import type { MoyenPaiement } from "@/types/api/paiement";
 import type { ApercuTiers } from "./types";
@@ -117,7 +117,7 @@ export default function PayerPourAutrui({ cle, charger, demarrer }: {
                     })}
                   </button>
                   <p className="flex items-center justify-center gap-1.5 text-xs text-gray-600 mt-3">
-                    <Lock size={12} /> {t("securisePar", { prestataire: moyenChoisi === "paypal" ? "PayPal" : "FedaPay" })}
+                    <Lock size={12} /> {t("securisePar", { prestataire: providerName(config, moyenChoisi) })}
                   </p>
                 </>
               )}

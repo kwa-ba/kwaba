@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import api from "@/lib/api";
-import { allerPayer, enEuros, minutesRestantes, payerLocation, payerTransfert, versPagePaiement } from "./paiement";
+import { allerPayer, enEuros, minutesRestantes, payerLocation, payerTransfert, providerName, versPagePaiement } from "./paiement";
 
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
 
@@ -43,5 +43,19 @@ describe("minutesRestantes", () => {
 describe("enEuros", () => {
   it("convertit à la parité fixe", () => {
     expect(enEuros(655957, 655.957)).toMatch(/^1\s?000,00\s€$/);
+  });
+});
+
+describe("nom du prestataire", () => {
+  it("est celui que l'API donne pour ce moyen", () => {
+    const config = { prestataires: { mobile_money: "FedaPay", paypal: "PayPal" } };
+    expect(providerName(config, "mobile_money")).toBe("FedaPay");
+    expect(providerName(config, "paypal")).toBe("PayPal");
+  });
+
+  it("est le prestataire principal quand aucun paiement n'est ouvert", () => {
+    expect(providerName(undefined, undefined)).toBe("Semoa");
+    expect(providerName({ prestataires: {} }, "carte")).toBe("Semoa");
+    expect(providerName(undefined, "paypal")).toBe("PayPal");
   });
 });

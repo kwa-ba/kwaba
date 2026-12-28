@@ -862,20 +862,20 @@
     "moyens": {
       "mobileMoney": {
         "titre": "Mobile Money",
-        "texte": "{operateurs}, via FedaPay"
+        "texte": "{operateurs}, via {prestataire}"
       },
       "carte": {
         "titre": "Bank card",
-        "texte": "Visa, Mastercard, via FedaPay"
+        "texte": "Visa, Mastercard, via {prestataire}"
       },
       "paypal": {
         "titre": "PayPal",
         "texte": "PayPal account or card, charged in euros (€1 = 655.957 FCFA)"
       }
     },
-    "securite": "You choose how to pay for each booking, then pay on FedaPay's secure page. Kwa-Ba never sees or stores your bank details or Mobile Money PIN. The host is only paid after you arrive.",
+    "securite": "You choose how to pay for each booking, then pay on {prestataire}'s secure page. Kwa-Ba never sees or stores your bank details or Mobile Money PIN. The host is only paid after you arrive.",
     "enSavoirPlus": "Learn more about payment and refunds",
-    "securitePaypal": "You choose how to pay for each booking, then pay on FedaPay's or PayPal's secure page. Kwa-Ba never sees or stores your bank details or Mobile Money PIN. The host is only paid after you arrive."
+    "securitePaypal": "You choose how to pay for each booking, then pay on {prestataire}'s or PayPal's secure page. Kwa-Ba never sees or stores your bank details or Mobile Money PIN. The host is only paid after you arrive."
   },
   "profilEdition": {
     "erreurChargement": "Could not load your details.",
@@ -1060,7 +1060,7 @@
     "vousPayez": "You pay",
     "ongRecoit": "The NGO receives",
     "calendrier": "Kwa-Ba collects your donation and pays it to the NGO by <strong>{date}</strong> at the latest. You'll get an email when it happens, and proof of the transfer is published on this page.",
-    "donnees": "Your data: your name and email are used to send you the confirmation and donation updates. They are only shared with the NGO if you tick the box below. Your payment details stay with FedaPay or PayPal.",
+    "donnees": "Your data: your name and email are used to send you the confirmation and donation updates. They are only shared with the NGO if you tick the box below. Your payment details stay with {prestataire}.",
     "politique": "Privacy policy",
     "partageIdentite": "I agree that {nom} may know my name and email (to thank me or keep me informed).",
     "seConnecter": "Log in to donate",

@@ -102,14 +102,14 @@ function Comptes({ donnees }: { donnees: ListeVirements }) {
               <span className="block text-xs text-muted">{c.code} · compte {c.compte_syscohada}{c.actif_depuis ? ` · rapproché depuis le ${formatDate(c.actif_depuis)}` : ""}</span></span>
             <span className="flex items-center gap-3">
               {c.actif ? <span className="tabular-nums font-semibold">{formatPrice(c.solde)}</span> : <Pill ton="gris">Pas encore ouvert</Pill>}
-              {donnees.peut_activer && c.banque && (c.actif ? !c.nb_lignes : true) && (
+              {donnees.peut_activer && c.ouvrable && (c.actif ? !c.nb_lignes : true) && (
                 <ActionButton onClick={() => basculer(c)} disabled={activer.isPending}>{c.actif ? "Désactiver" : "Ouvrir dans l'appli"}</ActionButton>
               )}
             </span>
           </li>
         ))}
       </ul>
-      <p className="text-xs text-muted">Le compte bancaire s&apos;ouvre ici le jour où il existe (super administrateur). Il est rapproché à partir de ce jour : ses relevés s&apos;importent ci-dessous.</p>
+      <p className="text-xs text-muted">Un compte bancaire ou de prestataire de paiement s&apos;ouvre ici le jour où il sert (super administrateur). Il est rapproché à partir de ce jour ; les relevés de la banque s&apos;importent ci-dessous.</p>
     </section>
   );
 }

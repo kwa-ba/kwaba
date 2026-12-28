@@ -862,20 +862,20 @@
     "moyens": {
       "mobileMoney": {
         "titre": "Mobile Money",
-        "texte": "{operateurs}, via FedaPay"
+        "texte": "{operateurs}, via {prestataire}"
       },
       "carte": {
         "titre": "Carte bancaire",
-        "texte": "Visa, Mastercard, via FedaPay"
+        "texte": "Visa, Mastercard, via {prestataire}"
       },
       "paypal": {
         "titre": "PayPal",
         "texte": "Compte PayPal ou carte, débité en euros (1 € = 655,957 FCFA)"
       }
     },
-    "securite": "Vous choisissez votre moyen de paiement à chaque réservation, puis vous payez sur la page sécurisée de FedaPay. Kwa-Ba ne voit ni n'enregistre vos coordonnées bancaires ou votre code Mobile Money. L'hôte n'est payé qu'après votre arrivée.",
+    "securite": "Vous choisissez votre moyen de paiement à chaque réservation, puis vous payez sur la page sécurisée de {prestataire}. Kwa-Ba ne voit ni n'enregistre vos coordonnées bancaires ou votre code Mobile Money. L'hôte n'est payé qu'après votre arrivée.",
     "enSavoirPlus": "En savoir plus sur le paiement et le remboursement",
-    "securitePaypal": "Vous choisissez votre moyen de paiement à chaque réservation, puis vous payez sur la page sécurisée de FedaPay ou de PayPal. Kwa-Ba ne voit ni n'enregistre vos coordonnées bancaires ou votre code Mobile Money. L'hôte n'est payé qu'après votre arrivée."
+    "securitePaypal": "Vous choisissez votre moyen de paiement à chaque réservation, puis vous payez sur la page sécurisée de {prestataire} ou de PayPal. Kwa-Ba ne voit ni n'enregistre vos coordonnées bancaires ou votre code Mobile Money. L'hôte n'est payé qu'après votre arrivée."
   },
   "profilEdition": {
     "erreurChargement": "Impossible de charger vos informations.",
@@ -1060,7 +1060,7 @@
     "vousPayez": "Vous payez",
     "ongRecoit": "L'ONG reçoit",
     "calendrier": "Kwa-Ba encaisse votre don et le reverse à l'ONG au plus tard le <strong>{date}</strong>. Vous recevez un email à ce moment-là, et la preuve du virement est publiée sur cette page.",
-    "donnees": "Vos données : votre nom et votre email servent à vous envoyer la confirmation et le suivi du don. Ils ne sont transmis à l'ONG que si vous cochez la case ci-dessous. Vos coordonnées de paiement restent chez FedaPay ou PayPal.",
+    "donnees": "Vos données : votre nom et votre email servent à vous envoyer la confirmation et le suivi du don. Ils ne sont transmis à l'ONG que si vous cochez la case ci-dessous. Vos coordonnées de paiement restent chez {prestataire}.",
     "politique": "Politique de confidentialité",
     "partageIdentite": "J'accepte que {nom} connaisse mon nom et mon email (pour me remercier ou me tenir informé).",
     "seConnecter": "Se connecter pour donner",

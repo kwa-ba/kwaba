@@ -10,7 +10,7 @@ import { useSession } from "next-auth/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Check, Info, Smartphone, CreditCard, Wallet, MapPin, Lock } from "lucide-react";
 import { apiErrorMessage } from "@/lib/api";
-import { allerPayer, enEuros, StayDepositLines, useConfigPaiement, useDevisSejour, useOperateursMobileMoney, useTaux } from "@/features/paiements";
+import { allerPayer, enEuros, providerName, StayDepositLines, useConfigPaiement, useDevisSejour, useOperateursMobileMoney, useTaux } from "@/features/paiements";
 import RatingBadge from "@/components/ui/RatingBadge";
 import Chargement from "@/components/ui/Chargement";
 import { MontantDebite } from "@/components/layout/Devise";
@@ -218,7 +218,7 @@ function ReservationContent() {
                 <p className="flex items-start gap-2 text-xs text-gray-600 mt-4 bg-gray-50 rounded-xl p-3">
                   <Lock size={14} className="shrink-0 mt-0.5 text-secondary" />
                   <span>
-                    {t("redirectionInfo", { prestataire: moyenChoisi === "paypal" ? "PayPal" : "FedaPay", minutes: config?.delai_paiement_minutes ?? 30 })}
+                    {t("redirectionInfo", { prestataire: providerName(config, moyenChoisi), minutes: config?.delai_paiement_minutes ?? 30 })}
                   </span>
                 </p>
               ) : (

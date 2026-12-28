@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { estPagePaiement } from "@/lib/url-sure";
-import type { MoyenPaiement } from "@/types/api/paiement";
+import type { ConfigPaiement, MoyenPaiement } from "@/types/api/paiement";
 import { demarrerPaiementLocation, demarrerPaiementReservation, demarrerPaiementTransfert, lireConfig, lireDevis, lireRevenus } from "./api";
 
 /** Public online payment settings (active or not, rates, countries and operators). */
@@ -12,6 +12,11 @@ export function useConfigPaiement() {
     // Short: a payment method enabled on the server must show without reloading the page
     staleTime: 60 * 1000,
   });
+}
+
+/** Name of the provider whose page collects this method; the main one when no payment is open. */
+export function providerName(config: Pick<ConfigPaiement, "prestataires"> | undefined, method: MoyenPaiement | undefined): string {
+  return (method && config?.prestataires?.[method]) ?? (method === "paypal" ? "PayPal" : "Semoa");
 }
 
 /** Amounts of a stay, computed by the API: rates of this host and of this visitor, who may be a loyal customer. */
@@ -40,7 +45,7 @@ export function versPagePaiement(url: string) {
   window.location.assign(url);
 }
 
-/** Creates the FedaPay transaction and sends the browser to the secure payment page. */
+/** Creates the payment at the provider and sends the browser to the secure payment page. */
 export async function allerPayer(reservationId: string, moyen?: MoyenPaiement) {
   versPagePaiement(await demarrerPaiementReservation(reservationId, moyen));
 }
