@@ -33,7 +33,10 @@ const SENDING_MS = 60_000;
 
 const withDeadline = (order: Order | null): Read => ({ order, deadline: Date.now() + (order?.seconds_left ?? 0) * 1000 });
 
-export default function OrderPage({ token }: { token: string }) {
+type AfterTickets = (eventId: string) => React.ReactNode;
+
+/** `afterTickets`: shown under the paid tickets, for what another module offers with the event. */
+export default function OrderPage({ token, afterTickets }: { token: string; afterTickets?: AfterTickets }) {
   const t = useTranslations("evenements.commande");
   const queryClient = useQueryClient();
   const key = ["billetterie", "commande", token];
@@ -55,7 +58,7 @@ export default function OrderPage({ token }: { token: string }) {
   }
   return (
     <Stage>
-      {data.order ? <OrderContent {...data} order={data.order} onChange={(order) => queryClient.setQueryData(key, withDeadline(order))} />
+      {data.order ? <OrderContent {...data} order={data.order} afterTickets={afterTickets} onChange={(order) => queryClient.setQueryData(key, withDeadline(order))} />
         : <Notice text={t("introuvable")} link="/evenements" />}
     </Stage>
   );
@@ -72,7 +75,7 @@ function Notice({ text, link, children }: { text: string; link?: string; childre
   );
 }
 
-function OrderContent({ order, deadline, onChange }: { order: Order; deadline: number; onChange: (order: Order) => void }) {
+function OrderContent({ order, deadline, afterTickets, onChange }: { order: Order; deadline: number; afterTickets?: AfterTickets; onChange: (order: Order) => void }) {
   const t = useTranslations("evenements.commande");
   const tEvent = useTranslations("evenements");
   const locale = useLocale();
@@ -101,6 +104,7 @@ function OrderContent({ order, deadline, onChange }: { order: Order; deadline: n
         </ul>
         <SendingNotice order={order} onChange={onChange} />
         <p className={`${styles.soft} mt-5 max-w-xl`}>{t("gardezLien")}</p>
+        {afterTickets?.(order.event.id)}
       </>
     );
   }

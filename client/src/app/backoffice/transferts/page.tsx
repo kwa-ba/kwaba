@@ -5,9 +5,11 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { cn } from "@/lib/utils";
 import Aeroports from "@/features/transferts/admin/Aeroports";
 import Suivi from "@/features/transferts/admin/Suivi";
+import GuaranteeClaims from "@/features/transferts/admin/event-return/GuaranteeClaims";
 
 const ONGLETS = [
   { id: "suivi", label: "Transferts", Composant: Suivi },
+  { id: "garanties", label: "Retours garantis", Composant: GuaranteeClaims },
   { id: "aeroports", label: "Aéroports et tarifs", Composant: Aeroports },
 ];
 
@@ -23,8 +25,8 @@ function Transferts() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="font-heading font-bold text-2xl sm:text-3xl text-dark">Transferts aéroport</h1>
-        <p className="text-muted text-sm mt-1">Chauffeurs à attribuer, aéroports et tarifs. Le registre des chauffeurs est dans Mobilité.</p>
+        <h1 className="font-heading font-bold text-2xl sm:text-3xl text-dark">Transferts</h1>
+        <p className="text-muted text-sm mt-1">Arrivées à l&apos;aéroport et retours d&apos;événement : chauffeurs à attribuer, garanties, tarifs. Le registre des chauffeurs est dans Mobilité.</p>
       </div>
       <div role="tablist" className="flex gap-5 overflow-x-auto scrollbar-hide border-b border-gray-200">
         {ONGLETS.map((o) => (

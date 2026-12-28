@@ -987,11 +987,12 @@
     },
     "retourProfil": "Back to profile",
     "titre": "My transfers",
-    "sousTitre": "Your airport drivers.",
+    "sousTitre": "Your drivers, at the airport or after an event.",
     "reserver": "Book a transfer",
     "aucun": "No transfers yet. A driver can be waiting for you next time you arrive.",
     "vol": "flight {numero}",
-    "chauffeur": "Driver: {nom} · {telephone}"
+    "chauffeur": "Driver: {nom} · {telephone}",
+    "retourEvenement": "ride home from an event"
   },
   "mesFavoris": {
     "retourProfil": "Back to profile",
@@ -4025,5 +4026,82 @@
       "gardee": "Your answer is kept. You cannot come any more? Change it.",
       "gardeeClose": "Your answer is kept."
     }
+  },
+  "eventReturn": {
+    "title": "Your ride home after the event",
+    "from": "Departure: {place}. Your driver takes you to any address in Greater Lomé.",
+    "unreadable": "The rides home could not be loaded.",
+    "retry": "Try again",
+    "notOffered": "No ride home is offered for this event.",
+    "tooLate": "It is too late to book: a ride home is booked at least {hours} hours before it leaves.",
+    "full": "All the rides home from this event are booked.",
+    "accountNeeded": "Sign in to book: you will follow your driver from your account.",
+    "signIn": "Sign in",
+    "card": {
+      "title": "Get home without looking for a taxi",
+      "text": "Book your driver for the end of the event. If they are more than {minutes} minutes late, your ride is refunded and we pay for your taxi, up to {taxi}.",
+      "book": "Book my ride home",
+      "left": "{count, plural, one {Last place} other {# places left}}"
+    },
+    "promises": {
+      "waiting": "The driver waits for you for {minutes} minutes at no extra cost.",
+      "cancellation": "Free cancellation up to 24 hours before the departure.",
+      "guarantee": "No driver {minutes} minutes after the planned time? Your ride is refunded in full, and so is your taxi if you send the receipt, up to {taxi}."
+    },
+    "form": {
+      "departure": "Departure time",
+      "chooseDeparture": "Choose a time",
+      "departureHelp": "Lomé time",
+      "passengers": "Passengers",
+      "vehicle": "Vehicle",
+      "upTo": "Up to {count} passengers",
+      "nightIncluded": "including a {amount} night bonus",
+      "noVehicle": "No vehicle suits this number of passengers.",
+      "destination": "Arrival address",
+      "destinationExample": "Neighbourhood, street, landmark",
+      "phone": "Phone",
+      "phoneHelp": "The driver calls this number on arrival.",
+      "message": "Message to the driver (optional)",
+      "missingDeparture": "Choose your departure time.",
+      "missingDestination": "Tell us where to take you.",
+      "missingPhone": "Give a number we can reach during the event.",
+      "failed": "The booking did not go through. Try again.",
+      "sending": "Booking…",
+      "book": "Book",
+      "bookFor": "Book for {price}",
+      "terms": "You pay at the next step. By booking, you accept our <link>terms and conditions</link>."
+    },
+    "guarantee": {
+      "title": "Your driver is not there?",
+      "offer": "Call them first. If they do not come, tell us: once we have checked, we refund your ride in full, and your taxi on receipt, up to {cap}.",
+      "report": "No driver came",
+      "confirm": "Confirm: no driver came",
+      "reported": "We are checking with the driver. You will get our answer by email. You can already take a taxi: keep the receipt.",
+      "accepted": "We are sorry: your ride is refunded in full.",
+      "refused": "After checking, the guarantee does not apply: {reason}",
+      "taxi": "Did you take a taxi? Send its receipt: we pay it back up to {cap}.",
+      "amount": "Price of the taxi (CFA francs)",
+      "receipt": "Photo or PDF of the receipt",
+      "send": "Send the receipt",
+      "receiptSent": "Taxi receipt sent: {amount}. We pay it back up to {cap}, if the guarantee applies.",
+      "taxiRefunded": "Taxi paid back: {amount}.",
+      "failed": "It could not be sent. Try again."
+    }
+  },
+  "transfertRetour": {
+    "depuis": "Ride home after the event",
+    "recu": "Payment received. We email you your driver's name, number and vehicle before the departure.",
+    "nouveau": "See the events",
+    "pancarte": "They wait for you there at the planned time, then {minutes} more minutes at no extra cost.",
+    "arrivee": "Departure",
+    "primeNuit": "including a {montant} night bonus for the driver",
+    "annulerTardif": "Your departure is in less than 24 hours: the ride will not be refunded, unless the event is cancelled. Cancel anyway?",
+    "annulerQuestion": "Cancel this ride?",
+    "annuleRembourse": "Ride cancelled. {montant} will be refunded.",
+    "annuleToast": "Ride cancelled",
+    "erreurAnnulation": "This ride could not be cancelled.",
+    "annulationGratuite": "Free cancellation up to 24 hours before the departure.",
+    "plusDeRemboursement": "Less than 24 hours before the departure: no refund, unless the event is cancelled.",
+    "annuler": "Cancel the ride"
   }
 }

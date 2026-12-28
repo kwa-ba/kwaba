@@ -2,7 +2,7 @@
 Retour garanti après un événement : une course du module `transferts`
 
 # Status:
-Accepté (Godwin, 27 décembre 2026). Complète l'ADR-069, qui dit qui paie quand un trajet ne se passe pas comme prévu. Pas encore développé.
+Accepté (Godwin, 27 décembre 2026). Complète l'ADR-069, qui dit qui paie quand un trajet ne se passe pas comme prévu. Développé le 28 décembre 2026.
 
 # Contexte :
 Un acheteur de billet doit pouvoir réserver son retour chez lui, souvent tard dans la nuit. La billetterie sait déjà relier un trajet à un événement (`billetterie.api.add_ride`), mais aucun module ne le fournit : `transferts` n'accepte que l'arrivée à un aéroport, avec un numéro de vol. La majoration de nuit des transferts a été supprimée le 23 octobre 2026.

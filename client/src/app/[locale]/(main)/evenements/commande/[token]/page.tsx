@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { OrderPage } from "@/features/billetterie";
 import { langueDe, METADATA_PRIVEE } from "@/lib/seo";
+import OrderScreen from "./OrderScreen";
 
 type Params = { params: Promise<{ locale: string; token: string }> };
 
@@ -12,5 +12,5 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 }
 
 export default async function Page({ params }: Params) {
-  return <OrderPage token={decodeURIComponent((await params).token)} />;
+  return <OrderScreen token={decodeURIComponent((await params).token)} />;
 }

@@ -512,6 +512,10 @@ export interface AdminTransfert {
   aeroport: { code: string; ville: string };
   arrivee: string;
   numero_vol: string;
+  /** A return from an event has a pickup address and no flight (ADR-083) */
+  trip_type: "airport_arrival" | "event_return";
+  pickup_address: string;
+  night_bonus: number;
   passagers: number;
   bagages: number;
   categorie: CategorieTransfert;

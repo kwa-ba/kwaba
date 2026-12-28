@@ -2,12 +2,13 @@
 
 import { adresseCompteRemboursement, annulerTransfert, lireTransfert, noterChauffeurTransfert } from "./api";
 import AvisChauffeur from "./AvisChauffeur";
+import GuaranteePanel from "./event-return/GuaranteePanel";
 import { clesTransferts } from "./hooks";
 import { Suspense, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { useParams, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle, Clock, Loader2, MapPin, MessageCircle, Phone, Plane, Users, Luggage, XCircle, Car } from "lucide-react";
+import { CalendarClock, CheckCircle, Clock, Loader2, MapPin, MessageCircle, Phone, Plane, Users, Luggage, XCircle, Car } from "lucide-react";
 import { toast } from "sonner";
 import { apiErrorMessage } from "@/lib/api";
 import { payerTransfert, minutesRestantes, useConfigPaiement } from "@/features/paiements";
@@ -34,6 +35,7 @@ function TransfertDetail() {
   const { dateVol, formatPrice } = useFormat();
   const tr = useTranslations("transfertDetail");
   const tT = useTranslations("transfert");
+  const tRetour = useTranslations("transfertRetour");
   const tR = useTranslations("mesReservations");
   const tP = useTranslations("paiement");
   const params = useParams<{ id: string }>();
@@ -57,6 +59,9 @@ function TransfertDetail() {
     },
     retry: false,
   });
+  const isReturn = t?.trip_type === "event_return";
+  // Same keys in both: what differs between an arrival at the airport and a return from an event
+  const words = useTranslations(isReturn ? "transfertRetour" : "transfertDetail");
 
   if (isError) {
     return (
@@ -69,6 +74,7 @@ function TransfertDetail() {
   if (!t) return <div className="max-w-3xl mx-auto px-4 py-10"><div className="h-96 skeleton rounded-3xl" /></div>;
 
   const statut = STATUTS[t.statut];
+  const StartIcon = isReturn ? CalendarClock : Plane;
   const enAttente = t.statut === "en_attente_paiement" && t.paiement === "en_attente" && !annuleParVoyageur && now - debut < ATTENTE_MAX_MS;
   const aPayer = t.statut === "en_attente_paiement" && !enAttente;
   const moyens = (config?.moyens ?? []) as MoyenPaiement[];
@@ -86,18 +92,18 @@ function TransfertDetail() {
 
   const annuler = async () => {
     const question = t.paiement === "reussi" && !t.annulation_gratuite
-      ? tr("annulerTardif")
-      : tr("annulerQuestion");
+      ? words("annulerTardif")
+      : words("annulerQuestion");
     if (!window.confirm(question)) return;
     setAnnulation(true);
     try {
       const { rembourse, numero_requis } = await annulerTransfert(t.id);
-      toast.success(rembourse > 0 ? tr("annuleRembourse", { montant: formatPrice(rembourse) }) : tr("annuleToast"));
+      toast.success(rembourse > 0 ? words("annuleRembourse", { montant: formatPrice(rembourse) }) : words("annuleToast"));
       if (numero_requis) setARembourser(rembourse);
       queryClient.invalidateQueries({ queryKey: clesTransferts.tous });
       refetch();
     } catch (err) {
-      toast.error(apiErrorMessage(err, tr("erreurAnnulation")));
+      toast.error(apiErrorMessage(err, words("erreurAnnulation")));
     } finally {
       setAnnulation(false);
     }
@@ -109,7 +115,7 @@ function TransfertDetail() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-sm text-gray-600 font-mono">{t.reference}</p>
-            <h1 className="font-heading font-bold text-dark text-2xl sm:text-3xl">{tr("depuis", { ville: t.aeroport_detail.ville })}</h1>
+            <h1 className="font-heading font-bold text-dark text-2xl sm:text-3xl">{words("depuis", { ville: t.aeroport_detail.ville })}</h1>
           </div>
           <span className={cn("flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full", statut.className)}>
             <statut.icon size={13} /> {tr(`statuts.${statut.label}`)}
@@ -125,13 +131,13 @@ function TransfertDetail() {
           )}
           {t.statut === "confirme" && (
             <p className="bg-blue-50 text-blue-900 rounded-2xl p-4 text-sm">
-              {tr("recu")}
+              {words("recu")}
             </p>
           )}
           {t.statut === "annule" && t.annule_par === "expiration" && (
             <p className="bg-red-50 text-red-800 rounded-2xl p-4 text-sm">
               {tr("expire")}{" "}
-              <Link href="/transfert" className="font-bold underline">{tr("nouveau")}</Link>
+              <Link href={isReturn ? "/evenements" : "/transfert"} className="font-bold underline">{words("nouveau")}</Link>
             </p>
           )}
         </div>
@@ -160,9 +166,11 @@ function TransfertDetail() {
                 <MessageCircle size={15} /> WhatsApp<span className="sr-only"> ({tr("nouvelOnglet")})</span>
               </a>
             </div>
-            <p className="text-xs text-gray-600 mt-3">{tr("pancarte")}</p>
+            <p className="text-xs text-gray-600 mt-3">{words("pancarte", { minutes: t.waiting_minutes })}</p>
           </section>
         )}
+
+        {t.guarantee && <GuaranteePanel rideId={t.id} guarantee={t.guarantee} onChange={() => refetch()} />}
 
         {t.code_fin && (
           <section className="bg-background rounded-3xl border border-primary-100 p-5 sm:p-6 text-center">
@@ -179,16 +187,17 @@ function TransfertDetail() {
 
         <section className="bg-background rounded-3xl border border-gray-100 p-5 sm:p-6">
           <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-            <div className="flex gap-3"><Plane size={18} className="text-brand shrink-0 mt-0.5" /><div><dt className="text-gray-600">{tr("arrivee")}</dt><dd className="font-semibold text-dark">{dateVol(t.arrivee_locale)}</dd><dd className="text-gray-600">{tr("vol", { numero: t.numero_vol })} · {t.aeroport_detail.nom}</dd></div></div>
+            <div className="flex gap-3"><StartIcon size={18} className="text-brand shrink-0 mt-0.5" /><div><dt className="text-gray-600">{words("arrivee")}</dt><dd className="font-semibold text-dark">{dateVol(t.arrivee_locale)}</dd><dd className="text-gray-600">{isReturn ? t.pickup_address : `${tr("vol", { numero: t.numero_vol })} · ${t.aeroport_detail.nom}`}</dd></div></div>
             <div className="flex gap-3"><MapPin size={18} className="text-brand shrink-0 mt-0.5" /><div><dt className="text-gray-600">{tr("destination")}</dt><dd className="font-semibold text-dark">{t.destination}</dd></div></div>
             <div className="flex gap-3"><Car size={18} className="text-brand shrink-0 mt-0.5" /><div><dt className="text-gray-600">{tr("vehicule")}</dt><dd className="font-semibold text-dark">{t.vehicule.nom}</dd></div></div>
-            <div className="flex gap-3"><Users size={18} className="text-brand shrink-0 mt-0.5" /><div><dt className="text-gray-600">{tT("passagersBagages")}</dt><dd className="font-semibold text-dark flex items-center gap-2">{t.passagers} <Luggage size={13} className="text-gray-500" /> {t.bagages}</dd></div></div>
+            <div className="flex gap-3"><Users size={18} className="text-brand shrink-0 mt-0.5" /><div><dt className="text-gray-600">{isReturn ? tT("passagers") : tT("passagersBagages")}</dt><dd className="font-semibold text-dark flex items-center gap-2">{t.passagers}{!isReturn && <> <Luggage size={13} className="text-gray-500" /> {t.bagages}</>}</dd></div></div>
           </dl>
           <div className="flex items-center justify-between mt-5 pt-4 border-t border-gray-100">
             <span className="text-gray-600 text-sm">{t.paiement === "reussi" ? tr("paye") : tr("prix")}</span>
             <span className="font-heading font-bold text-xl text-dark">{formatPrice(t.prix)}</span>
           </div>
           {/* Abroad (F-08): the board and lodging of the driver, shown before the payment */}
+          {t.night_bonus > 0 && <p className="text-xs text-gray-500 text-right mt-1">{tRetour("primeNuit", { montant: formatPrice(t.night_bonus) })}</p>}
           {!!t.logement_repas && <p className="text-xs text-gray-500 text-right mt-1">{tr("dontLogement", { montant: formatPrice(t.logement_repas) })}</p>}
           {t.statut === "en_attente_paiement" && t.aeroport_detail.pays !== "TG" && !t.logement_fixe && (
             <p role="status" className="text-sm text-amber-900 bg-amber-50 rounded-xl px-3 py-2 mt-3">{tr("logementAFixer")}</p>
@@ -228,11 +237,11 @@ function TransfertDetail() {
           <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
             <p className="text-gray-600">
               {t.paiement === "reussi"
-                ? t.annulation_gratuite ? tr("annulationGratuite") : tr("plusDeRemboursement")
+                ? t.annulation_gratuite ? words("annulationGratuite") : words("plusDeRemboursement")
                 : ""}
             </p>
             <button onClick={annuler} disabled={annulation} className="px-5 py-2 rounded-full bg-red-50 text-red-700 font-semibold hover:bg-red-100 disabled:opacity-50">
-              {annulation ? tr("annulation") : tr("annuler")}
+              {annulation ? tr("annulation") : words("annuler")}
             </button>
           </div>
         )}
