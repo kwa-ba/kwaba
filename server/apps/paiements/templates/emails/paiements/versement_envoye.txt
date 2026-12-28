@@ -1,8 +1,10 @@
 {% autoescape off %}Bonjour {{ prenom }},
 
-Nous venons de vous verser {{ montant }} sur votre compte {{ operateur }} ({{ numero }}) pour le séjour de {{ voyageur }} dans « {{ hebergement }} » (référence {{ reference }}).
+Nous venons de vous verser {{ montant }} sur votre compte {{ operateur }} ({{ numero }}) pour le séjour de {{ voyageur }} dans « {{ hebergement }} » (référence {{ reference }}).{% if stay_cancelled %}
 
-  Prix des nuits : {{ montant_brut }}
+Ce séjour a été annulé : ce montant est la part qui vous revient sur les nuits retenues.{% endif %}
+
+  {% if stay_cancelled %}Nuits retenues{% else %}Prix des nuits{% endif %} : {{ montant_brut }}
   Commission Kwa-Ba : {{ commission }}
   Versé : {{ montant }}
 

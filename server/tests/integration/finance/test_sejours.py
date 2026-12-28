@@ -9,7 +9,7 @@ from django.utils import timezone
 
 from apps.finance import api as finance
 from apps.finance.models import MouvementModel
-from apps.paiements import api as paiements_api, tarifs
+from apps.paiements import api as paiements_api, notifications, tarifs
 from apps.paiements.infrastructure.providers.fedapay import http_client as fedapay
 from apps.paiements.application import collection, host_payouts, payout_sending, refunds
 from apps.paiements.models import (ConditionsHoteModel, PaiementModel, ProfilVersementModel, ReglagesTarifsModel,
@@ -250,6 +250,61 @@ def test_the_payout_to_the_host_settles_what_is_owed(sejour):
     assert lignes(r)[('T09', 'sortie')] == r.montant_hote
     assert du_hote(sejour) == 0
     assert finance.soldes_comptes_argent() == {'FEDAPAY': r.frais_service + r.commission_hote}
+
+
+def _payout_now_due(sejour, reservation) -> VersementModel:
+    """The host gave their account and the date of the payout has come."""
+    ProfilVersementModel.objects.create(hote_id=sejour.hote.pk, pays='TG', operateur='moov_tg', numero='90000002',
+                                        titulaire='Ama Hote')
+    VersementModel.objects.filter(reservation_id=reservation.id).update(date_prevue=timezone.now() - timedelta(minutes=1))
+    return VersementModel.objects.get(reservation_id=reservation.id)
+
+
+def test_the_host_receives_the_nights_kept_by_a_late_cancellation(sejour, mailoutbox):
+    """The stay is cancelled but the host is owed their share: it leaves by itself, once, and settles the ledger."""
+    r = sejour.reserver(dans_jours=2)
+    sejour.payer(r)
+    bareme = tarifs.bareme_voyageur(tarifs.montants_de(r), r)
+    reservations_api.annuler(r, 'voyageur')
+    versement = _payout_now_due(sejour, r)
+
+    assert host_payouts.envoyer_versements_dus() == 1
+    assert host_payouts.envoyer_versements_dus() == 0
+    sejour.faux.statut_payout = 'sent'
+    versement.refresh_from_db()
+    payout_sending.synchroniser_payout(versement)
+
+    versement.refresh_from_db()
+    assert (versement.statut, versement.montant) == ('envoye', bareme.montant_hote)
+    assert 0 < bareme.montant_hote < r.montant_hote
+    assert lignes(r)[('T09', 'sortie')] == bareme.montant_hote
+    assert du_hote(sejour) == 0
+    mailoutbox.clear()
+    notifications.versement_envoye(versement)
+    assert 'Ce séjour a été annulé' in mailoutbox[0].body and 'Nuits retenues' in mailoutbox[0].body
+
+
+@pytest.mark.parametrize(('days_ahead', 'cancelled_by'), [(30, 'voyageur'), (2, 'hote'), (2, 'plateforme')])
+def test_nothing_leaves_for_the_host_when_the_traveller_is_refunded_in_full(sejour, days_ahead, cancelled_by):
+    r = sejour.reserver(dans_jours=days_ahead)
+    sejour.payer(r)
+    reservations_api.annuler(r, cancelled_by)
+    versement = _payout_now_due(sejour, r)
+
+    assert host_payouts.envoyer_versements_dus() == 0
+    assert versement.statut == 'annule'
+
+
+def test_no_payout_leaves_for_a_stay_that_is_not_paid(sejour):
+    """A stay back to pending with a planned payout never pays the host."""
+    r = sejour.reserver(dans_jours=2)
+    sejour.payer(r)
+    ReservationModel.objects.filter(pk=r.pk).update(status='pending')
+    versement = _payout_now_due(sejour, r)
+
+    assert host_payouts.envoyer_versements_dus() == 0
+    versement.refresh_from_db()
+    assert versement.statut == 'planifie'
 
 
 def test_fees_lowered_after_the_payment_are_rectified_and_owed_back(sejour):
