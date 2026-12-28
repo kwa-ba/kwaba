@@ -69,9 +69,9 @@ def test_reference_data_of_the_schema_is_loaded():
     # Confirmé level), the owner's transfer price band and the cross-border night of the drivers (0029), the grace
     # period of the mobility partners, for the tests only (0030), the deadlines of the field missions (0035),
     # the night bonus of the returns from an event and its hours (0037), their booking delays (0038)
-    assert ParametreModel.objects.count() == 148
+    assert ParametreModel.objects.count() == 149
     # the cross-border night switched off: set on each booking (0031)
-    assert ParametreModel.objects.filter(actif=True).count() == 103
+    assert ParametreModel.objects.filter(actif=True).count() == 104
     assert OffreModel.objects.filter(active=True).count() == 6
     assert RapportModel.objects.count() == 9
     # FedaPay, the account of passage of the associates' advances (GL-15), the guarantee fund (GL-17) and the

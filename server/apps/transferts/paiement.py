@@ -18,7 +18,8 @@ FUSEAU = ZoneInfo('Africa/Lome')
 def _decrire(transfert) -> dict:
     return {'voyageur': transfert.voyageur, 'montant': transfert.prix,
             'url': f"{settings.FRONTEND_URL}/transfert/{transfert.id}",
-            'quoi': t('transferts.reminder_what', city=transfert.aeroport.ville,
+            'quoi': t('transferts.return_reminder_what' if trips.is_event_return(transfert) else 'transferts.reminder_what',
+                      city=transfert.aeroport.ville,
                       date=formats.date_format(transfert.arrivee.astimezone(FUSEAU), 'j F Y'))}
 
 

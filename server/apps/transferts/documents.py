@@ -10,23 +10,40 @@ from . import tarifs, trips
 from .models import TransfertModel
 
 
+def _ride_lines(t) -> list[tuple[str, str]]:
+    """Where and when the ride starts."""
+    start = timezone.localtime(t.arrivee, ZoneInfo(t.aeroport.fuseau))
+    when = f"{date(start, 'l j F Y')} à {start:%H:%M} (heure locale)"
+    if trips.is_event_return(t):
+        return [('Lieu de départ', t.pickup_address), ('Départ prévu', when)]
+    return [('Aéroport', f"{t.aeroport.nom} ({t.aeroport.code}), {t.aeroport.ville}"), ('Arrivée prévue', when),
+            ('Vol', t.numero_vol)]
+
+
+def _meeting(t) -> str:
+    waiting = f"{trips.waiting_minutes(t)} minutes d'attente incluses."
+    if trips.is_event_return(t):
+        return f"Votre chauffeur vous attend sur le lieu de départ. {waiting}"
+    return f"Votre chauffeur vous attend à la sortie avec une pancarte à votre nom. {waiting}"
+
+
 def bon(t) -> bytes:
-    arrivee = timezone.localtime(t.arrivee, ZoneInfo(t.aeroport.fuseau))
-    doc = Document('Bon de transfert', t.reference, sous_titre=f"émis le {date(timezone.now())}",
+    is_return = trips.is_event_return(t)
+    doc = Document('Bon de retour' if is_return else 'Bon de transfert', t.reference, sous_titre=f"émis le {date(timezone.now())}",
                    destinataire=[_nom(t.voyageur), t.voyageur.email])
     lignes = [
-        ('Aéroport', f"{t.aeroport.nom} ({t.aeroport.code}), {t.aeroport.ville}"),
-        ('Arrivée prévue', f"{date(arrivee, 'l j F Y')} à {arrivee:%H:%M} (heure locale)"), ('Vol', t.numero_vol),
+        *_ride_lines(t),
         ('Destination', t.destination), ('Véhicule', tarifs.nom(t.categorie)),
-        ('Passagers · bagages', f"{t.passagers} · {t.bagages}"), ('Téléphone à l’arrivée', t.telephone),
+        ('Passagers', str(t.passagers)) if is_return else ('Passagers · bagages', f"{t.passagers} · {t.bagages}"),
+        ('Téléphone' if is_return else 'Téléphone à l’arrivée', t.telephone),
     ]
     if t.chauffeur_id:
         c = t.chauffeur
         lignes += [('Chauffeur', f"{c.prenom} {c.nom} · {c.telephone}"), ('Véhicule du chauffeur', f"{c.vehicule} · {c.immatriculation}")]
-    doc.bloc('Votre transfert', lignes)
-    doc.montants([(f"Transfert aéroport{' (tarif de nuit)' if t.majoration_nuit else ''}", '1', fcfa(t.prix), fcfa(t.prix))],
+    doc.bloc('Votre retour' if is_return else 'Votre transfert', lignes)
+    doc.montants([(trips.payment_label(t) if is_return else f"Transfert aéroport{' (tarif de nuit)' if t.majoration_nuit else ''}", '1', fcfa(t.prix), fcfa(t.prix))],
                  [('Total payé', fcfa(t.prix))])
-    doc.paragraphe("Votre chauffeur vous attend à la sortie avec une pancarte à votre nom. 60 minutes d'attente incluses.", 'petit')
+    doc.paragraphe(_meeting(t), 'petit')
     return doc.en_pdf()
 
 

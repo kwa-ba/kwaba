@@ -268,7 +268,8 @@ def annuler(transfert: TransfertModel, par: str, terms: CancellationTerms | None
         if transfert.statut in ('annule', 'termine'):
             raise TransfertErreur(t('transferts.cannot_cancel'))
         if par == 'voyageur' and transfert.arrivee <= timezone.now():
-            raise TransfertErreur(t('transferts.cannot_cancel_arrival_passed'))
+            raise TransfertErreur(t('transferts.return_cannot_cancel_departed' if trips.is_event_return(transfert)
+                                    else 'transferts.cannot_cancel_arrival_passed'))
 
         rembourse = 0
         if paiements.paiement_reussi('transfert', transfert.pk):

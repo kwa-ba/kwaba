@@ -6,8 +6,10 @@ from .admin_views import (
     SuiviChauffeurView, TarifsView, TransfertAnnulerView, TransfertFinView, TransfertAttribuerView, TransfertChauffeursView,
     TransfertsView, PrixVehiculeView, TransfertLogementView, ZoneView, ZonesView,
 )
+from .event_return_admin_views import EventReturnOfferView
 
 urlpatterns = [
+    path('transferts/event-returns/<uuid:event_id>/', EventReturnOfferView.as_view(), name='admin-event-returns'),
     path('transferts/aeroports/', AeroportsView.as_view(), name='admin-aeroports'),
     path('transferts/aeroports/<str:pk>/', AeroportView.as_view(), name='admin-aeroport'),
     path('transferts/aeroports/<str:code>/tarifs/', TarifsView.as_view(), name='admin-aeroport-tarifs'),

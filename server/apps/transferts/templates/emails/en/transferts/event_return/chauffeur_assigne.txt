@@ -1,0 +1,17 @@
+{% autoescape off %}Hello {{ prenom }},
+
+Your driver for the return of {{ arrivee }} is assigned:
+
+  {{ chauffeur }}, {{ niveau }} driver
+  Phone / WhatsApp: {{ telephone_chauffeur }}
+  Vehicle: {{ vehicule }}, registration {{ immatriculation }}
+
+They will wait for you here: {{ lieu }}. {{ attente }} minutes of waiting are included. If you leave later, let them know on WhatsApp.
+
+A problem at the departure? Kwa-Ba support: {{ assistance }}
+
+Your return{% if photo %}, with your driver's photo so you can recognise them{% endif %}: {{ url }}
+
+Have a good evening,
+The Kwa-Ba team
+{% endautoescape %}

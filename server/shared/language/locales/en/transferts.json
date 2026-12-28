@@ -38,5 +38,14 @@
   "return_full": "All the returns of this event are booked.",
   "return_already_booked": "You have already booked a return for this event.",
   "return_too_late": "Book a return at least {hours} hours before it leaves.",
-  "return_outside_event": "Choose a departure during the event, or at the latest {hours} hours after it ends."
+  "return_outside_event": "Choose a departure during the event, or at the latest {hours} hours after it ends.",
+  "return_phone_invalid": "Give a number we can reach during the event, with the country code (e.g. +228 90 11 22 33).",
+  "return_vehicle_unknown": "Choose a vehicle from the list.",
+  "return_quote_invalid": "Invalid departure time or number of passengers.",
+  "return_cannot_cancel_departed": "The departure time has passed: this return can no longer be cancelled.",
+  "return_email_confirmed": "Return confirmed: {date}",
+  "return_email_driver_assigned": "Your driver for the return",
+  "return_email_driver_review": "Your return: your review of the driver",
+  "return_push_driver_assigned_body": "{name} will drive you back after the event.",
+  "return_reminder_what": "your return from the event ({date})"
 }

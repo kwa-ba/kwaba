@@ -63,7 +63,11 @@ Un retour d'événement garde un aéroport de rattachement : il donne la grille 
 
 L'annulation d'un événement est appliquée aux retours par la passe du worker. Un retour annulé tard garde son versement planifié : il part à sa date.
 
-**Pas encore ouvert au public** : ni route, ni emails, ni bon.
+**Routes** : `GET transferts/event-returns/<événement>/` donne l'offre et les prix d'une heure de départ ; `POST` réserve (compte obligatoire). Le trajet se paie, se suit et s'annule ensuite comme un transfert. L'équipe ouvre les retours par `PUT admin/transferts/event-returns/<événement>/`.
+
+**Emails et bon** : un retour a ses propres textes (`templates/emails/transferts/event_return/`), sans aéroport ni vol. L'attente incluse est de 30 minutes (`retour_evenement_attente_minutes`), contre 60 pour une arrivée.
+
+**Pas encore d'écran** : ni sur le site, ni au back-office.
 
 ## Règles (`tarifs.py`)
 

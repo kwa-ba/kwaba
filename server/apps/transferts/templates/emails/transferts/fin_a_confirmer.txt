@@ -2,7 +2,7 @@
 La facture est émise, mais les versements restent bloqués jusqu'à votre confirmation.
 
   Référence : {{ reference }}
-  Aéroport : {{ aeroport }}, arrivée {{ arrivee }} (vol {{ vol }})
+  {{ trajet }}
   Destination : {{ destination }}
   Voyageur : {{ voyageur }}, {{ telephone_voyageur }}
   Chauffeur : {{ chauffeur }}

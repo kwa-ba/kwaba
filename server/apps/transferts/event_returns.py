@@ -11,7 +11,7 @@ from django.utils import timezone
 from apps.billetterie import api as billetterie
 from shared.language.api import t
 
-from . import event_return_places as places, event_return_rides, night, services, tarifs
+from . import event_return_places as places, event_return_rides, night, services, tarifs, trips
 from .event_return_places import places_left
 from .models import AeroportModel, EventReturnOfferModel, TransfertModel, TripType
 
@@ -21,7 +21,7 @@ BASE_AIRPORT = 'LFW'
 LEAD_HOURS = 24
 HOURS_AFTER_END = 3
 
-__all__ = ['book', 'open_returns', 'places_left']
+__all__ = ['book', 'offer', 'open_returns', 'places_left', 'quote']
 
 
 @transaction.atomic
@@ -41,6 +41,12 @@ def open_returns(event_id: uuid.UUID, *, confirmed_drivers: int, by: uuid.UUID |
     return offer
 
 
+def _departures(event: dict, lead: int) -> tuple[datetime, datetime]:
+    """First and last departures that can still be booked."""
+    after = tarifs.parametre('retour_evenement_apres_fin_heures', HOURS_AFTER_END)
+    return (max(event['starts_at'], timezone.now() + timedelta(hours=lead)), event['ends_at'] + timedelta(hours=after))
+
+
 def _check_departure(event: dict, departure: datetime) -> None:
     lead = tarifs.parametre('retour_evenement_delai_heures', LEAD_HOURS)
     if departure - timezone.now() < timedelta(hours=lead):
@@ -48,6 +54,26 @@ def _check_departure(event: dict, departure: datetime) -> None:
     after = tarifs.parametre('retour_evenement_apres_fin_heures', HOURS_AFTER_END)
     if not event['starts_at'] <= departure <= event['ends_at'] + timedelta(hours=after):
         raise services.TransfertErreur(t('transferts.return_outside_event', hours=after))
+
+
+def offer(event_id: uuid.UUID) -> dict | None:
+    """What a traveller sees before choosing; None if the event has no return on sale. Times are those of Lomé."""
+    event, opened = billetterie.event_for_return(event_id), EventReturnOfferModel.objects.filter(pk=event_id).first()
+    if event is None or opened is None or not opened.seats:
+        return None
+    lead = tarifs.parametre('retour_evenement_delai_heures', LEAD_HOURS)
+    first, last = _departures(event, lead)
+    return {'place': event['place'], 'places_left': places_left(event_id), 'first_departure': first,
+            'last_departure': last, 'lead_hours': lead, 'waiting_minutes': trips.return_waiting_minutes(),
+            'too_late': first > last}
+
+
+def quote(departure: datetime, passengers: int) -> list[dict]:
+    """The vehicles of a return leaving at `departure` (timezone-aware), night bonus included in the price."""
+    airport = AeroportModel.objects.get(pk=BASE_AIRPORT)
+    bonus = night.bonus_for(airport, departure)
+    return [{**option, 'prix': option['prix'] + bonus, 'night_bonus': bonus}
+            for option in services.devis(airport, departure, passengers, 0)]
 
 
 @transaction.atomic

@@ -38,5 +38,14 @@
   "return_full": "Tous les retours de cet événement sont réservés.",
   "return_already_booked": "Vous avez déjà réservé un retour pour cet événement.",
   "return_too_late": "Un retour se réserve au moins {hours} heures avant le départ.",
-  "return_outside_event": "Choisissez un départ pendant l'événement, ou au plus tard {hours} heures après sa fin."
+  "return_outside_event": "Choisissez un départ pendant l'événement, ou au plus tard {hours} heures après sa fin.",
+  "return_phone_invalid": "Indiquez un numéro joignable pendant l'événement, avec l'indicatif (par ex. +228 90 11 22 33).",
+  "return_vehicle_unknown": "Choisissez un véhicule de la liste.",
+  "return_quote_invalid": "Heure de départ ou nombre de passagers invalide.",
+  "return_cannot_cancel_departed": "L'heure du départ est passée : ce retour ne peut plus être annulé.",
+  "return_email_confirmed": "Retour confirmé : {date}",
+  "return_email_driver_assigned": "Votre chauffeur pour le retour",
+  "return_email_driver_review": "Votre retour : votre avis sur le chauffeur",
+  "return_push_driver_assigned_body": "{name} vous ramènera après l'événement.",
+  "return_reminder_what": "votre retour d'événement ({date})"
 }
