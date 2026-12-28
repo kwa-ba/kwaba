@@ -12,13 +12,15 @@ class PaiementsConfig(AppConfig):
         from apps.users.api import register_account_deletion
 
         from . import account_deletion
-        from . import checks  # noqa: F401  (paiements.E001: no booking confirmed without payment in production)
+        from . import checks  # noqa: F401  (paiements.E001 to E006: payment settings that would stop a deployment)
         from .application.host_payouts import autoriser_versement
         from .application.providers import register
         from .infrastructure.providers.fedapay.adapter import FEDAPAY
         from .infrastructure.providers.paypal.adapter import PAYPAL
+        from .infrastructure.providers.semoa.adapter import SEMOA
 
-        for provider in (FEDAPAY, PAYPAL):
+        # When several active providers collect the same method, the first one does (ADR-084)
+        for provider in (SEMOA, FEDAPAY, PAYPAL):
             register(provider)
 
         # A payout to a host from the threshold waits for two people (GL-10)

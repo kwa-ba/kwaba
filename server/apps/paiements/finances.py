@@ -18,7 +18,7 @@ from .models import PaiementModel, RemboursementModel, VersementModel
 from .registre import PRODUITS
 
 PRODUITS_LIBELLES = {'reservation': 'Séjour', 'transfert': 'Transfert', 'location': 'Location', 'don': 'Don'}
-PRESTATAIRES = {'fedapay': 'FedaPay', 'paypal': 'PayPal'}
+PRESTATAIRES = {'semoa': 'Semoa', 'fedapay': 'FedaPay', 'paypal': 'PayPal'}
 STATUTS = {'planifie': 'Planifié', 'en_cours': 'En cours', 'envoye': 'Envoyé', 'echoue': 'Échoué',
            'a_envoyer': 'À envoyer', 'attente_numero': 'Numéro attendu'}
 # Payouts still to be sent: due to the partners

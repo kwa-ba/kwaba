@@ -1,6 +1,7 @@
 """Payment receipt (PDF), attached to the confirmation emails and downloaded by the payer."""
 from apps.documents.api import Document, date, fcfa, nom as _nom
 
+from .application import providers
 from .models import PaiementModel
 
 
@@ -9,7 +10,7 @@ def recu_paiement(p: PaiementModel) -> bytes:
     doc = Document('Reçu de paiement', p.reference, sous_titre=f"paiement du {date(p.mis_a_jour_le)}",
                    destinataire=[_nom(payeur), payeur.email])
     moyen = ('PayPal' if p.prestataire == 'paypal' else 'Carte bancaire' if 'card' in (p.mode or '')
-             else 'Mobile Money' if p.mode else 'FedaPay')
+             else 'Mobile Money' if p.mode else providers.provider(p.prestataire).label)
     doc.bloc('Paiement', [
         ('Objet', p.libelle), ('Référence', p.reference), ('Date', date(p.mis_a_jour_le, 'j F Y à H:i')),
         ('Moyen', moyen), ('Transaction', p.transaction_id or '-'),

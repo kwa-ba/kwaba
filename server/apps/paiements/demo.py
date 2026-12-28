@@ -2,12 +2,9 @@
 sandbox does not know them, so their statement is rebuilt from Kwa-Ba's records, with the fees FedaPay announces for
 each method. Never in production (config/demo.py): there a « demo- » id would be read at FedaPay like any other.
 """
-from urllib.parse import urlsplit
-
-from django.conf import settings
 from django.utils import timezone
 
-from config.demo import HOTES_PRODUCTION
+from config.environment import is_production
 
 from .models import PaiementModel, RemboursementModel, VersementModel
 
@@ -18,8 +15,7 @@ TAUX_FRAIS = {'moov': 0.025, 'flooz': 0.025, 'togocel': 0.035, 'mixx': 0.035, 't
 
 
 def est_demo(identifiant: str | None) -> bool:
-    return bool(identifiant) and str(identifiant).startswith(PREFIXE) and (
-        urlsplit(settings.FRONTEND_URL).hostname not in HOTES_PRODUCTION)
+    return bool(identifiant) and str(identifiant).startswith(PREFIXE) and not is_production()
 
 
 def _taux(mode: str) -> float:

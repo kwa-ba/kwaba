@@ -1,8 +1,10 @@
 """seed_finance_demo: months of stays through the real flows for the preprod, the ledger sound afterwards, and refused
 on the production domain."""
 from io import StringIO
+from unittest import mock
 
 import pytest
+import requests
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.utils import timezone
@@ -10,6 +12,7 @@ from django.utils import timezone
 from apps.finance import api as finance
 from apps.finance.models import MouvementModel
 from apps.paiements.models import PaiementModel, VersementModel
+from tests.fake_semoa import SETTINGS as SEMOA_SETTINGS
 
 
 @pytest.fixture(autouse=True)
@@ -27,10 +30,14 @@ def _reglages(settings):
     settings.FRONTEND_URL = 'https://preprod.kwa-ba.com'
 
 
-def test_months_of_stays_go_through_the_real_flows_and_leave_sound_books():
+def test_months_of_stays_go_through_the_real_flows_and_leave_sound_books(settings, monkeypatch):
+    # Semoa switched on, as in the preprod: the demo never calls its sandbox
+    settings.SEMOA = SEMOA_SETTINGS
+    monkeypatch.setattr(requests, 'request', mock.Mock(side_effect=AssertionError('network call')))
     sortie = StringIO()
     call_command('seed_finance_demo', mois=2, par_jour=2, graine=7, stdout=sortie)
 
+    assert not PaiementModel.objects.filter(prestataire='semoa').exists()
     assert 'lignes ajoutées au grand livre' in sortie.getvalue()
     payes = PaiementModel.objects.filter(statut='reussi', transaction_id__startswith='demo-')
     assert payes.count() >= 20

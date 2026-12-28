@@ -204,6 +204,29 @@ Sans aucune clé :
 
 **Preuve d'encaissement** : le webhook et la page de retour n'apportent qu'un identifiant de transaction ; le serveur relit son statut chez FedaPay et ne confirme qu'un paiement « approuvé ». Un webhook non signé est refusé, un événement envoyé plusieurs fois (ou suivi de la page de retour) n'écrit qu'un encaissement, et les frais réels (D01) sont écrits au rapprochement. Tests : `server/tests/integration/paiements/test_payment_proof.py`, `finance/test_sejours.py` (DEV-L3), `finance/test_rapprochement.py` (D01).
 
+### Semoa (CashPay), prestataire principal ([ADR-084](../ADR/ADR-084-semoa-agregateur-principal.md))
+
+```
+SEMOA_MODE=off          # off | sandbox (préprod seulement) | live (production seulement)
+SEMOA_API_URL=          # sandbox : https://api.semoa-payments.ovh/sandbox-v3
+SEMOA_CLIENT_ID=        SEMOA_CLIENT_SECRET=
+SEMOA_USERNAME=         SEMOA_PASSWORD=
+SEMOA_API_KEY=          # vérifie la signature des notifications
+```
+
+- **Interrupteur** : hors `off`, le déploiement s'arrête si un réglage manque (`paiements.E003`), si le mode ne va pas avec l'installation (E004, E005) ou avec l'adresse (E006).
+- **Avant d'allumer** : un super administrateur ouvre le compte « Compte marchand Semoa » dans Finance → Virements. Tant qu'il est fermé, aucun paiement n'est créé.
+- **Pas de repli voulu** : laisser les clés FedaPay vides. Sinon, FedaPay encaisse dès que Semoa est éteint.
+- **Téléphone obligatoire** : sans numéro dans son profil, le payeur est invité à l'ajouter.
+- **Notification** : `POST /api/v1/paiements/webhooks/semoa/`, un JWT signé. L'adresse est envoyée avec chaque facture : rien à déclarer chez Semoa. Seule la référence est lue, puis la facture est relue.
+- **États** : seuls `Paid` et `Excess` confirment, pour le montant demandé en XOF. `Error` reste en attente, car le client peut réessayer sur la même facture.
+- **À surveiller au journal** (`apps.paiements.semoa`) : paiement partiel, trop-perçu, montant différent, état inconnu.
+- **Remboursements** : à demander au support de Semoa, puis « Fait manuellement » dans Finance → Remboursements.
+- **Versements** : ils restent « Planifié » en attendant Semoa Pro.
+- **Éteindre** : garder les identifiants, pour que les paiements déjà commencés restent relus.
+
+À confirmer en sandbox : le fuseau de `date_expiration` (UTC envoyé), la forme du corps des notifications, le domaine de la page de paiement et le nom de la passerelle carte.
+
 Webhook à déclarer dans le tableau de bord FedaPay : `https://<domaine-api>/api/v1/paiements/webhooks/fedapay/`, événements `transaction.*` et `payout.*`. En local, FedaPay ne peut pas joindre `localhost` : la page de retour et le worker suffisent.
 
 ## Tarifs (back-office → Tarifs)
