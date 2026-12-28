@@ -11,7 +11,8 @@ from django.utils import timezone
 from apps.billetterie import api as billetterie
 from shared.language.api import t
 
-from . import night, services, tarifs
+from . import event_return_places as places, event_return_rides, night, services, tarifs
+from .event_return_places import places_left
 from .models import AeroportModel, EventReturnOfferModel, TransfertModel, TripType
 
 # Airport whose fares, time zone and drivers serve the returns: Lomé only for now
@@ -20,19 +21,7 @@ BASE_AIRPORT = 'LFW'
 LEAD_HOURS = 24
 HOURS_AFTER_END = 3
 
-
-def _booked(event_id: uuid.UUID):
-    """Returns that hold a place: paid, or still within the time to pay."""
-    return TransfertModel.objects.filter(event_id=event_id).exclude(statut='annule')
-
-
-def _locked_offer(event_id: uuid.UUID) -> EventReturnOfferModel | None:
-    return EventReturnOfferModel.objects.select_for_update().filter(pk=event_id).first()
-
-
-def places_left(event_id: uuid.UUID) -> int:
-    offer = EventReturnOfferModel.objects.filter(pk=event_id).first()
-    return max(0, offer.seats - _booked(event_id).count()) if offer else 0
+__all__ = ['book', 'open_returns', 'places_left']
 
 
 @transaction.atomic
@@ -42,9 +31,9 @@ def open_returns(event_id: uuid.UUID, *, confirmed_drivers: int, by: uuid.UUID |
     if billetterie.event_for_return(event_id) is None:
         raise services.TransfertErreur("Cet événement n'est pas publié : ses retours ne peuvent pas être ouverts.")
     EventReturnOfferModel.objects.get_or_create(pk=event_id, defaults={'confirmed_drivers': 0})
-    offer = _locked_offer(event_id)
+    offer = places.locked_offer(event_id)
     offer.confirmed_drivers, offer.opened_by_id = confirmed_drivers, by
-    booked = _booked(event_id).count()
+    booked = places.booked(event_id).count()
     if confirmed_drivers and offer.seats < booked or not confirmed_drivers and booked:
         raise services.TransfertErreur(
             f'{booked} retour(s) déjà réservé(s) : il faut au moins {booked + 1} chauffeurs confirmés.')
@@ -66,17 +55,20 @@ def book(*, traveller, event_id: uuid.UUID, departure: datetime, category: str, 
          phone: str, message: str = '') -> TransfertModel:
     """Books a return leaving the event at `departure` (timezone-aware), to an address in Greater Lomé."""
     event = billetterie.event_for_return(event_id)
-    offer = _locked_offer(event_id)
+    offer = places.locked_offer(event_id)
     if event is None or offer is None or not offer.seats:
         raise services.TransfertErreur(t('transferts.return_not_offered'))
     _check_departure(event, departure)
-    booked = _booked(event_id)
+    booked = places.booked(event_id)
     if booked.filter(voyageur_id=traveller.pk).exists():
         raise services.TransfertErreur(t('transferts.return_already_booked'))
     if booked.count() >= offer.seats:
         raise services.TransfertErreur(t('transferts.return_full'))
     airport = AeroportModel.objects.get(pk=BASE_AIRPORT)
-    return services.creer(
+    transfer = services.creer(
         voyageur=traveller, aeroport=airport, arrivee=departure, categorie=category, passagers=passengers, bagages=0,
         night_bonus=night.bonus_for(airport, departure), trip_type=TripType.EVENT_RETURN, event_id=event_id,
         pickup_address=event['place'], destination=destination, telephone=phone, message=message)
+    if transfer.statut == 'confirme':  # online payment off: nothing to wait for
+        event_return_rides.link_to_event(transfer)
+    return transfer

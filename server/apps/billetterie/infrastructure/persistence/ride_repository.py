@@ -30,6 +30,12 @@ class DjangoRideRepository(RideRepository):
     def of_event(self, event_id: uuid.UUID) -> list[Ride]:
         return [to_ride(m) for m in RideModel.objects.filter(event_id=event_id)]
 
+    def of_bookings(self, provider: str, booking_ids: list[uuid.UUID]) -> list[Ride]:
+        return [to_ride(m) for m in RideModel.objects.filter(provider=provider, booking_id__in=booking_ids)]
+
+    def unsettled_bookings(self, provider: str) -> list[uuid.UUID]:
+        return list(RideModel.objects.filter(provider=provider, settled_at=None).values_list('booking_id', flat=True))
+
     def save_all(self, rides: list[Ride]) -> None:
         for ride in rides:
             RideModel.objects.filter(pk=ride.id).update(**_columns(ride))
