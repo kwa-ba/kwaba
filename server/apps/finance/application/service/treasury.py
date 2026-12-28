@@ -16,6 +16,7 @@ from apps.finance.domain.entities import (
     PERIODE_VERROUILLEE,
     SORTIE,
     TOLERANCE_JOURS_VIREMENT,
+    TYPE_PRESTATAIRE,
     TYPES_COMPTE_BANQUE,
     TYPES_SANS_RELEVE,
     OperationExterne,
@@ -24,6 +25,10 @@ from apps.finance.domain.entities import (
 from apps.finance.domain.exceptions import VirementRefuse
 
 from .reconciliation import RapprochementService
+
+
+# Accounts a super administrator opens or switches off from the back-office
+TYPES_OUVRABLES = (*TYPES_COMPTE_BANQUE, TYPE_PRESTATAIRE)
 
 
 class TresorerieService:
@@ -45,19 +50,22 @@ class TresorerieService:
         self.clock = clock
 
     def comptes_argent(self) -> list[dict]:
-        return [{**c, 'banque': c['type'] in TYPES_COMPTE_BANQUE, 'sans_releve': c['type'] in TYPES_SANS_RELEVE}
+        return [{**c, 'banque': c['type'] in TYPES_COMPTE_BANQUE, 'sans_releve': c['type'] in TYPES_SANS_RELEVE,
+                 'ouvrable': c['type'] in TYPES_OUVRABLES and bool(c['compte_syscohada'])}
                 for c in self.comptes.liste()]
 
     def is_open(self, code: str) -> bool:
         return self.comptes.is_open(code)
 
     def activer(self, code: str, *, actif: bool, par_id: uuid.UUID | None) -> dict:
-        """Opens a bank account (reconciled from today) or switches it off while nothing was written on it."""
+        """Opens a bank or payment provider account (reconciled from today) or switches it off while nothing was written on it."""
         c = self.comptes.lire(code)
-        if c is None or c['type'] not in TYPES_COMPTE_BANQUE:
-            raise VirementRefuse('Seul un compte bancaire s\'active ou se désactive ici.')
+        if c is None or c['type'] not in TYPES_OUVRABLES:
+            raise VirementRefuse('Seul un compte bancaire ou de prestataire de paiement s\'active ou se désactive ici.')
         if c['actif'] == actif:
             return c
+        if actif and not c['compte_syscohada']:
+            raise VirementRefuse("Ce compte n'a pas de numéro SYSCOHADA : ses écritures manqueraient à la comptabilité.")
         if not actif and c['nb_lignes']:
             raise VirementRefuse('Ce compte a des lignes au grand livre : il reste ouvert (sa clôture se fait avec '
                                  "l'expert-comptable).")

@@ -2,14 +2,11 @@
 
 Allowed locally and on the preprod. In production, the listings would be public and the accounts open to anyone.
 """
-from urllib.parse import urlsplit
-
-from django.conf import settings
 from django.core.management.base import CommandError
 
-HOTES_PRODUCTION = ('kwa-ba.com', 'www.kwa-ba.com')
+from config.environment import is_production
 
 
 def refuser_en_production() -> None:
-    if urlsplit(settings.FRONTEND_URL).hostname in HOTES_PRODUCTION:
+    if is_production():
         raise CommandError("Données de démonstration refusées : FRONTEND_URL désigne la production.")

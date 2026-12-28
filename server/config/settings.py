@@ -299,7 +299,7 @@ MODERATION = {
 FEDAPAY = {
     'SECRET_KEY': os.getenv('FEDAPAY_SECRET_KEY', ''),
     'ENV': os.getenv('FEDAPAY_ENV', 'sandbox'),  # sandbox | live
-    # Required outside development: without it, webhooks are refused (see paiements.views)
+    # Required outside development: without it, webhooks are refused (see paiements.webhook_views)
     'WEBHOOK_SECRET': os.getenv('FEDAPAY_WEBHOOK_SECRET', ''),
     # Time during which the dates stay held while waiting for the payment
     'EXPIRATION_MINUTES': int(os.getenv('PAIEMENT_EXPIRATION_MINUTES', '30')),
@@ -311,6 +311,19 @@ PAIEMENT_HORS_LIGNE = _env_bool('PAIEMENT_HORS_LIGNE', str(DEBUG))
 
 # Pre-launch mode: listings hidden from the public, no booking or payment until the opening (config/prelancement.py)
 PRELANCEMENT = _env_bool('PRELANCEMENT', 'False')
+
+# Semoa (CashPay), the main provider (ADR-084). MODE is the switch: off by default, sandbox in the preprod, live in
+# production. The address has no default: paiements.checks stops the deployment if a setting is missing or contradicts
+# the mode. API_KEY only checks the signature of the notifications.
+SEMOA = {
+    'MODE': os.getenv('SEMOA_MODE', 'off').strip().lower(),
+    'API_URL': os.getenv('SEMOA_API_URL', '').strip().rstrip('/'),
+    'CLIENT_ID': os.getenv('SEMOA_CLIENT_ID', ''),
+    'CLIENT_SECRET': os.getenv('SEMOA_CLIENT_SECRET', ''),
+    'USERNAME': os.getenv('SEMOA_USERNAME', ''),
+    'PASSWORD': os.getenv('SEMOA_PASSWORD', ''),
+    'API_KEY': os.getenv('SEMOA_API_KEY', ''),
+}
 
 # PayPal (payment in euros). Without credentials, PayPal is not offered.
 # Payouts to hosts always go through FedaPay.

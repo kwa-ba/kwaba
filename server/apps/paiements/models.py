@@ -148,6 +148,7 @@ class ObjetPayeMixin:
 class PaiementModel(ObjetPayeMixin, models.Model):
     """A collection attempt (the same object may have several: failure then new try)."""
     PRESTATAIRES = [
+        ('semoa', 'Semoa (Mobile Money, carte)'),
         ('fedapay', 'FedaPay (Mobile Money, carte)'),
         ('paypal', 'PayPal'),
     ]

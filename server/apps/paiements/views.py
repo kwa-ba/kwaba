@@ -1,11 +1,6 @@
-import json
-import logging
-
 from django.conf import settings
 from django.db.models import Sum
 from django.utils import timezone
-from django.utils.decorators import method_decorator
-from django.views.decorators.csrf import csrf_exempt
 from rest_framework import serializers, status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -15,16 +10,12 @@ from shared.activity import api as activity
 from apps.users import api as users
 
 from . import deposit, host_payout_profile, payout_changes, tarifs
-from apps.paiements.infrastructure.providers.fedapay import http_client as fedapay
-from apps.paiements.infrastructure.providers.fedapay.webhook import handle_event
 from apps.paiements.infrastructure.providers.paypal import http_client as paypal
-from .application import payment_methods
+from .application import payment_methods, providers
 from .models import ProfilVersementModel, VersementModel
 from .operateurs import PAYS, operateurs_ouverts, pays_ouverts
 from .payout_confirmation import refused_confirmation
 from shared.language.api import t, t_lazy
-
-logger = logging.getLogger('apps.paiements')
 
 
 class ConfigView(APIView):
@@ -36,8 +27,9 @@ class ConfigView(APIView):
         taux = tarifs.reglages()
         return Response({
             'actif': payment_methods.paiement_actif(),
-            # Methods offered to the traveller: mobile_money and carte (FedaPay), paypal (in euros)
-            'moyens': payment_methods.moyens_actifs(),
+            # Methods offered to the traveller (mobile_money, carte, and paypal in euros), and who collects each one
+            'moyens': (methods := payment_methods.moyens_actifs()),
+            'prestataires': {method: providers.collector(method).label for method in methods},
             'fcfa_par_euro': float(paypal.FCFA_PAR_EURO),
             'environnement': settings.FEDAPAY['ENV'],
             # Rates set by the team in the back-office: every page that shows a rate reads it here
@@ -60,36 +52,6 @@ class ConfigView(APIView):
                 for code, p in pays_ouverts().items()
             ],
         })
-
-
-@method_decorator(csrf_exempt, name='dispatch')
-class WebhookFedaPayView(APIView):
-    permission_classes = [AllowAny]
-    authentication_classes = []
-
-    def post(self, request):
-        corps = request.body
-        secret = settings.FEDAPAY['WEBHOOK_SECRET']
-        if not secret and not settings.DEBUG:
-            # Without a secret, anyone could call this endpoint: refused outside development
-            logger.error("Webhook FedaPay refusé : FEDAPAY_WEBHOOK_SECRET n'est pas configurée")
-            activity.record('webhook_refuse', request, motif='secret_absent')
-            return Response({'detail': 'Webhook non configuré.'}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
-        if secret and not fedapay.signature_valide(corps, request.headers.get('X-FEDAPAY-SIGNATURE', ''), secret):
-            logger.warning("Webhook FedaPay rejeté : signature invalide")
-            activity.record('webhook_refuse', request, motif='signature_invalide')
-            return Response({'detail': 'Signature invalide.'}, status=status.HTTP_400_BAD_REQUEST)
-        try:
-            evenement = json.loads(corps or b'{}')
-        except ValueError:
-            return Response({'detail': 'Corps invalide.'}, status=status.HTTP_400_BAD_REQUEST)
-        try:
-            handle_event(evenement)
-        except Exception:
-            # 500: FedaPay will send the event again later
-            logger.exception("Erreur pendant le traitement du webhook %s", evenement.get('name'))
-            return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-        return Response({'recu': True})
 
 
 # --- Host --------------------------------------------------------------------------------

@@ -23,7 +23,7 @@ from .registre import PRODUITS
 
 logger = logging.getLogger('apps.paiements')
 
-COMPTES = {'fedapay': 'FEDAPAY', 'paypal': 'PAYPAL'}
+COMPTES = {'semoa': 'SEMOA', 'fedapay': 'FEDAPAY', 'paypal': 'PAYPAL'}
 OBJETS = ('reservation_id', 'transfert_id', 'location_id')
 
 

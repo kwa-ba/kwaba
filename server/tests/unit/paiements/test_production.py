@@ -1,6 +1,9 @@
 """Recette DEV-L3, decision D1 (ADR-033): the payment simulation (PAIEMENT_HORS_LIGNE) is only for development."""
-from apps.paiements.checks import aucune_confirmation_sans_paiement_en_production
+import pytest
+
+from apps.paiements.checks import aucune_confirmation_sans_paiement_en_production, semoa_mode_matches_the_installation
 from config.settings import _env_bool
+from tests.fake_semoa import SETTINGS as SEMOA_SETTINGS
 
 
 def test_the_simulation_is_off_by_default_outside_development(monkeypatch):
@@ -28,3 +31,30 @@ def test_the_preprod_no_longer_simulates_payments(settings):
 def test_development_may_simulate_payments(settings):
     settings.DEBUG, settings.PAIEMENT_HORS_LIGNE = True, True
     assert aucune_confirmation_sans_paiement_en_production() == []
+
+
+# --- Semoa: the same image everywhere, only the settings differ (ADR-084) ------------------------------------------------
+
+PREPROD, PRODUCTION = 'https://preprod.kwa-ba.com', 'https://kwa-ba.com'
+LIVE = {**SEMOA_SETTINGS, 'MODE': 'live', 'API_URL': 'https://api.semoa.test/v3'}
+
+
+@pytest.mark.parametrize('site, semoa, errors', [
+    (PRODUCTION, dict.fromkeys(SEMOA_SETTINGS, '') | {'MODE': 'off'}, []),
+    (PREPROD, SEMOA_SETTINGS, []),
+    (PRODUCTION, LIVE, []),
+    (PREPROD, {**SEMOA_SETTINGS, 'MODE': 'true'}, ['paiements.E002']),
+    (PREPROD, {**SEMOA_SETTINGS, 'PASSWORD': '', 'API_URL': ''}, ['paiements.E003']),
+    (PRODUCTION, SEMOA_SETTINGS, ['paiements.E004']),
+    (PREPROD, LIVE, ['paiements.E005']),
+    (PREPROD, {**SEMOA_SETTINGS, 'API_URL': LIVE['API_URL']}, ['paiements.E006']),
+    (PRODUCTION, {**LIVE, 'API_URL': SEMOA_SETTINGS['API_URL']}, ['paiements.E006']),
+    (PREPROD, {**SEMOA_SETTINGS, 'API_URL': 'http://api.semoa.test/sandbox-v3'}, ['paiements.E006'])])
+def test_a_semoa_mode_that_does_not_fit_the_installation_stops_the_deployment(settings, site, semoa, errors):
+    settings.FRONTEND_URL, settings.SEMOA = site, semoa
+    assert [e.id for e in semoa_mode_matches_the_installation()] == errors
+
+
+def test_the_missing_settings_are_named(settings):
+    settings.FRONTEND_URL, settings.SEMOA = PREPROD, {**SEMOA_SETTINGS, 'PASSWORD': '', 'API_KEY': ''}
+    assert 'SEMOA_PASSWORD, SEMOA_API_KEY' in semoa_mode_matches_the_installation()[0].msg

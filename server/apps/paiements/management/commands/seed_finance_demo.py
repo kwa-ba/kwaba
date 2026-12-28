@@ -156,6 +156,8 @@ class Command(BaseCommand):
             pile.enter_context(override_settings(
                 EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
                 PAIEMENT_HORS_LIGNE=False, PAIEMENTS_PAUSE_EMAIL=0,
+                # Its credentials too: a payment already started there would be read again at the real sandbox
+                SEMOA={**dict.fromkeys(settings.SEMOA, ''), 'MODE': 'off'},
                 FEDAPAY={**getattr(settings, 'FEDAPAY', {}),
                          'SECRET_KEY': (getattr(settings, 'FEDAPAY', {}) or {}).get('SECRET_KEY') or 'sk_sandbox_demo'}))
             pile.enter_context(mock.patch.object(fedapay, 'client', lambda: faux))
