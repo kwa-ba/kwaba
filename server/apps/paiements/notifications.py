@@ -146,6 +146,7 @@ def versement_envoye(v: VersementModel):
             'commission': _fcfa(v.commission), 'operateur': nom_operateur(v.mode),
             'numero': f"+{indicatif} {v.numero}" if indicatif else v.numero,
             'voyageur': r.guest.first_name, 'hebergement': tarifs._annonce(r)['name'], 'reference': r.reference,
+            'stay_cancelled': r.status == 'cancelled',
             'url_revenus': f"{settings.FRONTEND_URL}/hote/espace?onglet=revenus",
         })
 

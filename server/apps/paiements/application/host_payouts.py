@@ -78,8 +78,8 @@ def envoyer_versements_dus() -> int:
     from apps.reservations import api as reservations  # local import: reservations depends on paiements
 
     dus = users.attacher(VersementModel.objects.filter(statut='planifie', date_prevue__lte=timezone.now()), 'hote')
-    confirmees = reservations.ids_confirmees(v.reservation_id for v in dus)
-    for versement in [v for v in dus if v.reservation_id in confirmees][:50]:
+    payable = reservations.payable_stay_ids(v.reservation_id for v in dus)
+    for versement in [v for v in dus if v.reservation_id in payable][:50]:
         if not (versement.hote and versement.hote.is_active):
             # Account closed or banned: the payout waits, and leaves by itself if an administrator reactivates the account
             if versement.derniere_erreur != COMPTE_DESACTIVE:

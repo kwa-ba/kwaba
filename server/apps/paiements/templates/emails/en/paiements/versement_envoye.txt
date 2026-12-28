@@ -1,8 +1,10 @@
 {% autoescape off %}Hello {{ prenom }},
 
-We have just paid you {{ montant }} on your {{ operateur }} account ({{ numero }}) for {{ voyageur }}'s stay at “{{ hebergement }}” (reference {{ reference }}).
+We have just paid you {{ montant }} on your {{ operateur }} account ({{ numero }}) for {{ voyageur }}'s stay at “{{ hebergement }}” (reference {{ reference }}).{% if stay_cancelled %}
 
-  Price of the nights: {{ montant_brut }}
+This stay was cancelled: this amount is your share of the nights kept.{% endif %}
+
+  {% if stay_cancelled %}Nights kept{% else %}Price of the nights{% endif %}: {{ montant_brut }}
   Kwa-Ba commission: {{ commission }}
   Paid: {{ montant }}
 

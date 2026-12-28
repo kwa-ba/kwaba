@@ -157,6 +157,13 @@ def ids_confirmees(reservation_ids: Iterable[uuid.UUID]) -> set[uuid.UUID]:
     return set(ReservationModel.objects.filter(pk__in=list(reservation_ids), status='confirmed').values_list('pk', flat=True))
 
 
+def payable_stay_ids(reservation_ids: Iterable[uuid.UUID]) -> set[uuid.UUID]:
+    """Stays whose planned payout is owed to the host: confirmed, or cancelled with nights kept for the host (the
+    cancellation already reduced the payout to that share, or cancelled it when nothing is kept)."""
+    return set(ReservationModel.objects.filter(pk__in=list(reservation_ids), status__in=('confirmed', 'cancelled'))
+               .values_list('pk', flat=True))
+
+
 def hotes_deja_visites(voyageur) -> set:
     """Hosts the traveller has already stayed with through Kwa-Ba (paid and finished stay): loyal customer rate."""
     if not voyageur or not voyageur.is_authenticated:

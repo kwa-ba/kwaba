@@ -135,6 +135,7 @@ Barème de `tarifs.bareme_voyageur` (CGV, art. 10.3 et annexe 1), selon la polit
 - **Délai de réflexion** : annulée dans les 48 h suivant la réservation et au moins 7 jours avant l'arrivée → tout est remboursé, quelle que soit la politique.
 - **Séjours de 28 nuits ou plus** : intégral jusqu'à 30 jours avant ; ensuite, les 30 premières nuits sont retenues.
 - Les frais de service ne sont rendus qu'avec un remboursement intégral. L'hôte reçoit les nuits retenues moins la commission, au taux de la réservation.
+- **Versement de cette part** : il garde la date prévue du séjour et part comme les autres, automatiquement ou à la main (`reservations.api.payable_stay_ids` : séjours confirmés ou annulés). Si rien n'est retenu, le versement passe à « Annulé » et ne part pas.
 
 **Remboursement Mobile Money** : FedaPay ne communique pas le numéro débité. Le remboursement est créé au statut « En attente du numéro du voyageur » ; l'API d'annulation renvoie `numero_requis: true` et le site ouvre aussitôt la fenêtre « Où recevoir votre remboursement ? » (pays, opérateur, numéro). Le voyageur peut aussi le faire plus tard depuis Mes réservations. Route : `PUT /api/v1/paiements/reservations/<id>/compte-remboursement/` avec `{pays, operateur, numero}`. Le worker envoie ensuite le remboursement.
 

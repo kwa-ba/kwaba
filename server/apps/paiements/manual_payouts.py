@@ -135,8 +135,8 @@ def _host_payout(payout_id) -> DuePayout | None:
     line = VersementModel.objects.select_for_update().filter(pk=payout_id).first()
     if line is None:
         return None
-    stay = reservations.objet(line.reservation_id)
-    unpaid = '' if stay and stay.status in ('confirmed', 'cancelled') else "Le séjour de ce versement n'est pas payé."
+    payable = line.reservation_id in reservations.payable_stay_ids([line.reservation_id])
+    unpaid = '' if payable else "Le séjour de ce versement n'est pas payé."
     return DuePayout(line, _host_account(line.hote_id), unpaid or _host_blocked(line.hote_id))
 
 
