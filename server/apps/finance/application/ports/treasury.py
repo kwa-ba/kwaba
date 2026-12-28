@@ -48,6 +48,10 @@ class ComptesArgent(ABC):
         pass
 
     @abstractmethod
+    def is_open(self, code: str) -> bool:
+        pass
+
+    @abstractmethod
     def activer(self, code: str, actif: bool, depuis: date | None) -> None:
         pass
 

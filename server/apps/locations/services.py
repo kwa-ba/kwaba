@@ -384,6 +384,7 @@ def demarrer_paiement(location: LocationModel, moyen: str, *, to_app: bool = Fal
         location.save(update_fields=['moyen'])
     return paiements.creer_paiement(
         type_objet='location', objet_id=location.id, montant=location.montant_a_payer, moyen=moyen, voyageur=location.voyageur,
+        pay_before=location.expire_le,
         description=f"Kwa-Ba {location.reference}, {location.libelle}, {location.lieu_prise.ville}",
         url_retour=paiements.return_address(f"/location/{location.id}", to_app=to_app),
     )

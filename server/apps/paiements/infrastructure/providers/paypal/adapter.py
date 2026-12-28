@@ -49,7 +49,7 @@ class PayPalCollection:
             url_retour=request.return_url, url_annulation=f'{request.return_url}?annule=1')
         return StartedCollection(order_id, url, amount_eur)
 
-    def read(self, transaction_id: str, *, amount_eur: Decimal | None) -> CollectionState:
+    def read(self, transaction_id: str, *, amount: int, amount_eur: Decimal | None) -> CollectionState:
         """Order approved by the traveller (APPROVED) → it is captured; COMPLETED → read its capture."""
         api = http_client.client()
         order = api.lire_commande(transaction_id)

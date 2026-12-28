@@ -28,7 +28,10 @@ def rembourser(paiement, montant: int, motif: str):
         return None
     logger.info("Remboursement de %s FCFA prévu pour %s : %s", montant, paiement.reference, motif)
     statut, erreur = 'a_envoyer', ''
-    if not providers.provider(paiement.prestataire).refunds and not paiement.telephone and not par_carte(paiement):
+    provider = providers.provider(paiement.prestataire)
+    if provider.refunds_by_hand:
+        statut, erreur = 'a_traiter', _asked_by_hand(provider)
+    elif not provider.refunds and not paiement.telephone and not par_carte(paiement):
         if paiement.payeur_id:
             # Paid by a third party: the money is theirs, the account is never asked to the traveller (who could give
             # their own). The administrators ask the payer, by email.
@@ -49,6 +52,10 @@ def rembourser(paiement, montant: int, motif: str):
     return remboursement
 
 
+def _asked_by_hand(provider: providers.Provider) -> str:
+    return f"À demander au support de {provider.label}, puis noter ici la référence du remboursement."
+
+
 def indiquer_numero_remboursement(type_objet: str, objet_id, pays: str, operateur: str, numero: str) -> int:
     """Saves the traveller's Mobile Money account on the pending refunds of the object
     (booking, transfer or rental). Returns their number."""
@@ -64,7 +71,10 @@ def envoyer_remboursements() -> int:
     for remboursement in RemboursementModel.objects.filter(statut='a_envoyer').select_related('paiement')[:50]:
         if not peut_reessayer(remboursement):
             continue
-        if providers.provider(remboursement.paiement.prestataire).refunds:
+        provider = providers.provider(remboursement.paiement.prestataire)
+        if provider.refunds_by_hand:
+            _to_handle_by_hand(remboursement, _asked_by_hand(provider))
+        elif provider.refunds:
             envoyes += _refund_at_the_provider(remboursement)
         else:
             envoyes += _refund_by_payout(remboursement)

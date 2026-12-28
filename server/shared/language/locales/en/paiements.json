@@ -2,6 +2,7 @@
   "method_unavailable": "This payment method is not available.",
   "paypal_unavailable": "PayPal is temporarily unavailable. Try again or choose another payment method.",
   "provider_unavailable": "The payment service is temporarily unavailable. Try again in a few moments.",
+  "phone_required": "Add your phone number to your profile: it is needed to pay.",
   "hosts_only": "For hosts only.",
   "operator_not_in_country": "This operator is not available in the chosen country.",
   "number_digits": "The number must have {digits} digits (without the +{code} country code).",

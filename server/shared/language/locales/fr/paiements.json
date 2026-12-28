@@ -2,6 +2,7 @@
   "method_unavailable": "Ce moyen de paiement n'est pas disponible.",
   "paypal_unavailable": "PayPal est momentanément indisponible. Réessayez ou choisissez un autre moyen de paiement.",
   "provider_unavailable": "Le service de paiement est momentanément indisponible. Réessayez dans quelques instants.",
+  "phone_required": "Ajoutez votre numéro de téléphone dans votre profil : il est nécessaire pour payer.",
   "hosts_only": "Réservé aux hôtes.",
   "operator_not_in_country": "Cet opérateur n'est pas disponible dans le pays choisi.",
   "number_digits": "Le numéro doit comporter {digits} chiffres (sans l'indicatif +{code}).",

@@ -48,6 +48,9 @@ class TresorerieService:
         return [{**c, 'banque': c['type'] in TYPES_COMPTE_BANQUE, 'sans_releve': c['type'] in TYPES_SANS_RELEVE}
                 for c in self.comptes.liste()]
 
+    def is_open(self, code: str) -> bool:
+        return self.comptes.is_open(code)
+
     def activer(self, code: str, *, actif: bool, par_id: uuid.UUID | None) -> dict:
         """Opens a bank account (reconciled from today) or switches it off while nothing was written on it."""
         c = self.comptes.lire(code)

@@ -38,7 +38,7 @@ class FedaPayCollection:
             client={'firstname': payer.first_name, 'lastname': payer.last_name, 'email': payer.email})
         return StartedCollection(transaction_id, url)
 
-    def read(self, transaction_id: str, *, amount_eur: Decimal | None) -> CollectionState:
+    def read(self, transaction_id: str, *, amount: int, amount_eur: Decimal | None) -> CollectionState:
         data = http_client.client().lire_transaction(transaction_id)
         phone, country = _charged_phone(data)
         return CollectionState(

@@ -128,6 +128,7 @@ def demarrer_paiement(transfert: TransfertModel, moyen: str, *, to_app: bool = F
         transfert.save(update_fields=['moyen'])
     return paiements.creer_paiement(
         type_objet='transfert', objet_id=transfert.id, montant=transfert.prix, moyen=moyen, voyageur=transfert.voyageur,
+        pay_before=transfert.expire_le,
         description=f"Kwa-Ba {transfert.reference}, {trips.checkout_label(transfert)}",
         url_retour=paiements.return_address(f"/transfert/{transfert.id}", to_app=to_app),
     )

@@ -1,14 +1,18 @@
 """The payments with a provider that is neither FedaPay nor PayPal (ADR-075): collect, send money and refund work the
 same, so nothing in them depends on a given provider."""
+from dataclasses import replace
 from datetime import timedelta
 from types import SimpleNamespace
 
 import pytest
 from django.utils import timezone
 
-from apps.paiements import registre
+from apps.finance.models import CompteArgentModel
+from apps.paiements import admin_remboursements, registre
 from apps.paiements.application import collection, host_payouts, payment_methods, payout_sending, providers, refunds
-from apps.paiements.application.ports import CollectionState, CollectionStatus, TransferStatus
+from apps.paiements.application.ports import (
+    CollectionState, CollectionStatus, PayerPhoneRequired, TransferStatus,
+)
 from apps.paiements.application.webhook import collection_changed, payout_changed
 from apps.paiements.models import PaiementModel, ProfilVersementModel, RemboursementModel, VersementModel
 from apps.paiements.registre import ProduitPaye
@@ -41,9 +45,10 @@ def donation(monkeypatch, make_user):
         type='don', paiement_recu=received.append,
         decrire=lambda pk: {'payeur': payer, 'reference': 'DON-1', 'libelle': 'Don', 'moyen': 'mobile_money'}))
 
-    def start():
+    def start(**options):
         url = collection.creer_paiement(type_objet='don', objet_id=DONATION, montant=5_000, moyen='mobile_money',
-                                        description='Don', url_retour='https://kwa-ba.test/retour', voyageur=payer)
+                                        description='Don', url_retour='https://kwa-ba.test/retour', voyageur=payer,
+                                        **options)
         return url, PaiementModel.objects.get()
 
     return SimpleNamespace(start=start, received=received, payer=payer)
@@ -96,6 +101,58 @@ def test_the_methods_offered_are_those_of_the_active_providers(provider):
     provider.collection.active = provider.payouts.active = False
     assert payment_methods.moyens_actifs() == []
     assert not payment_methods.paiement_actif() and not payment_methods.payouts_active()
+
+
+def test_two_providers_of_the_same_method_the_first_active_one_collects(monkeypatch, donation):
+    first, second = fake_provider(name='first'), fake_provider(name='second', default_payouts=False)
+    monkeypatch.setattr(providers, 'PROVIDERS', {'first': first, 'second': second})
+    assert payment_methods.moyens_actifs() == ['mobile_money']
+    assert providers.collector('mobile_money') is first
+
+    first.collection.active = False
+    _, payment = donation.start()
+    assert payment.prestataire == 'second'
+
+
+def test_the_payment_page_closes_with_what_it_pays(provider, donation):
+    deadline = timezone.now() + timedelta(minutes=4)
+    donation.start(pay_before=deadline)
+    assert provider.collection.requests[0].expires_at == deadline
+
+
+@pytest.mark.parametrize('pay_before', [None, timezone.now() - timedelta(minutes=1)])
+def test_without_a_deadline_to_come_the_usual_time_is_given(provider, donation, pay_before):
+    donation.start(pay_before=pay_before)
+    left = provider.collection.requests[0].expires_at - timezone.now()
+    assert timedelta(minutes=29) < left <= timedelta(minutes=30)
+
+
+def test_the_provider_gets_the_phone_of_the_payer(provider, donation):
+    donation.payer.phone = '+22890000000'
+    donation.start()
+    assert provider.collection.requests[0].payer.phone == '+22890000000'
+
+
+def test_a_payer_without_the_phone_the_provider_needs_is_told_so(provider, donation, monkeypatch):
+    def refuse(request):
+        raise PayerPhoneRequired('no phone')
+
+    monkeypatch.setattr(provider.collection, 'start', refuse)
+    with pytest.raises(payment_methods.PaiementErreur, match='numéro de téléphone'):
+        donation.start()
+    assert not PaiementModel.objects.exists()
+
+
+def test_nobody_is_charged_when_the_ledger_account_is_closed(provider, donation, monkeypatch):
+    product = registre.PRODUITS['don']
+    monkeypatch.setitem(registre.PRODUITS, 'don', replace(product, offre=lambda pk: 'COURTE_DUREE'))
+    with pytest.raises(payment_methods.PaiementErreur):
+        donation.start()
+    assert provider.collection.requests == []
+
+    CompteArgentModel.objects.create(code=NAME.upper(), libelle='Fake', type='prestataire_paiement', actif=True)
+    donation.start()
+    assert len(provider.collection.requests) == 1
 
 
 # --- Payouts --------------------------------------------------------------------------------------------------------
@@ -176,3 +233,15 @@ def test_a_payment_the_provider_cannot_refund_is_left_to_the_team(use_provider, 
     assert refunds.envoyer_remboursements() == 0
     refund = RemboursementModel.objects.get(pk=refund.pk)
     assert refund.statut == 'a_traiter' and 'Fake' in refund.derniere_erreur
+
+
+def test_a_refund_asked_by_hand_never_leaves_as_a_payout(use_provider, make_hebergement, make_reservation):
+    provider = use_provider(refunds_by_hand=True)
+    refund = _refund(make_hebergement, make_reservation, mode='togocel', telephone='90000009', pays_telephone='TG')
+    assert refund.statut == 'a_traiter' and 'support de Fake' in refund.derniere_erreur
+    assert admin_remboursements._actions(refund) == ['manuel']
+
+    RemboursementModel.objects.filter(pk=refund.pk).update(statut='a_envoyer')
+    assert refunds.envoyer_remboursements() == 0
+    refund.refresh_from_db()
+    assert refund.statut == 'a_traiter' and provider.payouts.payouts == {}

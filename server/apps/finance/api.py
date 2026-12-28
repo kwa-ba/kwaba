@@ -71,7 +71,8 @@ __all__ = [
     'ParametreRefuse', 'parametres', 'historique_parametres', 'modifier_parametre', 'parametre_au',
     'enregistrer_taux_de_la_page_tarifs',
     # Internal transfers, money accounts and bank statements (GL-22)
-    'VirementRefuse', 'demander_virement', 'annuler_virement', 'virements', 'comptes_argent', 'activer_compte_argent',
+    'VirementRefuse', 'demander_virement', 'annuler_virement', 'virements', 'comptes_argent', 'is_money_account_open',
+    'activer_compte_argent',
     'importer_releve_bancaire', 'releves_bancaires',
     # Dashboard, partner statements, report to the associates, inventory (GL-18, GL-21, GL-23)
     'tableau_de_bord', 'partenaires_avec_argent', 'releve_partenaire', 'recapitulatif_partenaire', 'rapport_associes',
@@ -674,6 +675,11 @@ def comptes_argent() -> list[dict]:
     """Every money account: {code, libelle, type, compte_syscohada, actif, actif_depuis, solde, nb_lignes, banque,
     sans_releve}."""
     return tresorerie_service().comptes_argent()
+
+
+def is_money_account_open(code: str) -> bool:
+    """Can money be written on this account? The ledger refuses a closed or unknown one."""
+    return tresorerie_service().is_open(code)
 
 
 def activer_compte_argent(code: str, *, actif: bool, par_id: uuid.UUID | None) -> dict:

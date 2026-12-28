@@ -27,12 +27,14 @@ Les autres modules passent toujours par `api.py`. Deux processus (worker et webh
 La logique ne nomme aucun prestataire : import-linter interdit à `application/` d'importer `infrastructure/`. Un prestataire est un dossier dans `infrastructure/providers/` :
 
 1. `http_client.py` : ses appels HTTP. Son erreur hérite de `ProviderError`.
-2. `adapter.py` : une classe par contrat rempli (`CollectionProvider`, `PayoutProvider`, `RefundProvider`), qui traduit ses statuts et les codes d'opérateur de `operateurs.py`, puis un objet `Provider` qui les réunit. Sans `RefundProvider`, les remboursements partent par un versement.
+2. `adapter.py` : une classe par contrat rempli (`CollectionProvider`, `PayoutProvider`, `RefundProvider`), qui traduit ses statuts et les codes d'opérateur de `operateurs.py`, puis un objet `Provider` qui les réunit. Sans `RefundProvider`, les remboursements partent par un versement, sauf avec `refunds_by_hand=True` : la ligne passe directement « À traiter » et l'équipe la règle chez le prestataire. S'il lui faut le téléphone du payeur et que le compte n'en a pas, il lève `PayerPhoneRequired`.
 3. `webhook.py` : lit l'événement et appelle `collection_changed` ou `payout_changed` avec l'identifiant. La vue et la vérification de la signature vont avec.
-4. L'enregistrer dans `apps.py`. Un moyen de paiement n'a qu'un prestataire, et un seul prestataire porte `default_payouts`.
-5. Lui donner son compte d'argent au grand livre (`grand_livre.COMPTES`) et son rapprochement : celui de FedaPay lui est propre.
+4. L'enregistrer dans `apps.py`. Si plusieurs prestataires actifs proposent le même moyen, le premier enregistré encaisse (ADR-084). Un seul prestataire porte `default_payouts`.
+5. Lui donner son compte d'argent au grand livre (`grand_livre.COMPTES`) : tant qu'il est fermé, aucun paiement n'est créé, pour ne jamais débiter un client dont l'argent ne pourrait pas être écrit. Prévoir aussi son rapprochement : celui de FedaPay lui est propre.
 
 Chaque versement et chaque remboursement garde le nom du prestataire qui l'a envoyé (`provider`). Il est relu chez lui, même si `default_payouts` a changé entre-temps ; un versement refusé repart par le prestataire par défaut du moment. Vide : rien n'est parti, ou l'équipe a remboursé à la main.
+
+La page de paiement expire en même temps que la réservation (`pay_before`). Sans échéance à venir (don, séjour libéré payé par un tiers), le délai habituel s'applique.
 
 Les tests utilisent un faux prestataire, `server/tests/fake_provider.py`.
 

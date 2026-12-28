@@ -1,5 +1,6 @@
 """Collecting a payment on the provider's page."""
 from dataclasses import dataclass
+from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum
 from typing import Protocol
@@ -18,6 +19,7 @@ class Payer:
     first_name: str
     last_name: str
     email: str
+    phone: str = ''  # international format; optional on an account
 
 
 @dataclass(frozen=True)
@@ -27,6 +29,7 @@ class CollectionRequest:
     description: str
     return_url: str
     payer: Payer
+    expires_at: datetime  # after that, the provider should no longer accept the payment
 
 
 @dataclass(frozen=True)
@@ -50,8 +53,8 @@ class CollectionProvider(Protocol):
         """Is it configured and open to the travellers?"""
 
     def start(self, request: CollectionRequest) -> StartedCollection:
-        """Creates the transaction and its payment page. Raises ProviderError."""
+        """Creates the transaction and its payment page. Raises ProviderError, or PayerPhoneRequired."""
 
-    def read(self, transaction_id: str, *, amount_eur: Decimal | None) -> CollectionState:
+    def read(self, transaction_id: str, *, amount: int, amount_eur: Decimal | None) -> CollectionState:
         """The transaction as the provider sees it now. PAID only when the money is really received, for the amount
-        asked. Raises ProviderError."""
+        asked (`amount` in FCFA). Raises ProviderError."""
