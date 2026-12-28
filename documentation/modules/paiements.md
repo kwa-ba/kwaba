@@ -222,7 +222,7 @@ SEMOA_API_KEY=          # vérifie la signature des notifications
 - **États** : seuls `Paid` et `Excess` confirment, pour le montant demandé en XOF. `Error` reste en attente, car le client peut réessayer sur la même facture.
 - **À surveiller** : paiement partiel, trop-perçu, montant différent, état inconnu. Gardé sur le paiement et affiché dans Finance → Paiements, en plus du journal du serveur (`apps.paiements.semoa`).
 - **Remboursements** : à demander au support de Semoa, puis « Fait manuellement » dans Finance → Remboursements.
-- **Versements** : ils restent « Planifié » en attendant Semoa Pro.
+- **Versements** : ils restent « Planifié » en attendant Semoa Pro. L'équipe les paie elle-même, puis les enregistre (« Payer à la main », ADR-086).
 - **Éteindre** : garder les identifiants, pour que les paiements déjà commencés restent relus.
 
 À confirmer en sandbox : le fuseau de `date_expiration` (UTC envoyé), la forme du corps des notifications, le domaine de la page de paiement et le nom de la passerelle carte.
@@ -267,12 +267,26 @@ Tous les paiements, quel que soit leur statut, avec leur numéro chez le prestat
 - **Anomalie** : l'adaptateur la nomme (`CollectionState.issue`), `collection.py` la garde sur le paiement (`issue`, `issue_seen_at`, `issue_handled_at`). Elle s'efface si une lecture suivante est normale, et redevient à traiter si elle change. Seul Semoa en nomme aujourd'hui.
 - **Dernières notifications** : gardées 30 jours dans le cache partagé (`notification_health.py`). Les perdre ne perd aucun paiement.
 
+### Versement fait à la main ([ADR-086](../ADR/ADR-086-versement-fait-a-la-main.md))
+
+Finance → Versements, bouton « Payer à la main » (`manual_payouts.py`, permission « Opérations financières ») :
+
+1. `GET …/finances/versements/<type>/<id>/manual/` donne le montant exact, le compte Mobile Money complet et ce qui bloque. Chaque consultation va au journal (`payout_account_viewed`).
+2. L'équipe paie, hors de l'application.
+3. `POST` à la même adresse, `{amount, reference, money_account}` : le versement passe à « Envoyé », la sortie T09 s'écrit sur le compte choisi, l'hôte reçoit l'email habituel (journal `payout_made_by_hand`).
+
+- **Proposé seulement si le versement ne part pas tout seul** : aucun prestataire de versement actif, ou versement en échec. Un versement déjà créé chez un prestataire y est d'abord relu.
+- **À partir du seuil**, le `POST` répond 202 et demande une deuxième personne. Rien ne doit être payé avant son accord.
+- **Montant changé entre-temps** (annulation, retenue) : refusé en 409, rien n'est écrit.
+- **Produits** : `ProduitPaye.payable` rend le versement verrouillé, son compte et ce qui le bloque. Les transferts et les locations sont suivis sans écriture, car ils ne sont pas encore au grand livre.
+- Le prestataire gardé est `manual` : ces versements ne sont pas relus, ni cherchés par le rapprochement FedaPay.
+
 ### Autres points
 
 L'admin Django (`/admin/`) liste les paiements, versements, remboursements et profils de versement. À surveiller :
 - **Remboursements « En attente du numéro du voyageur »** : le voyageur n'a pas encore indiqué son compte ; il le voit dans Mes réservations.
 - **Remboursements « À traiter manuellement »** : paiements par carte, ou 5 échecs d'envoi → rembourser depuis FedaPay, puis passer la ligne à « Envoyé ».
-- **Versements « Échoué »** : après 5 tentatives (numéro faux, mode non activé…) ; le message d'erreur est dans `derniere_erreur`. Corriger puis repasser à « Planifié ». Si l'hôte a été payé à la main, passer la ligne à « Envoyé » : un hôte qui enregistre un nouveau numéro relance ses versements « Planifié », jamais un « Échoué ».
+- **Versements « Échoué »** : après 5 tentatives (numéro faux, mode non activé…) ; le message d'erreur est dans `derniere_erreur`. Corriger puis le relancer, ou le payer à la main (ci-dessous). Ne jamais passer la ligne à « Envoyé » dans l'admin Django : rien ne serait écrit au grand livre. À savoir : un hôte qui enregistre un nouveau numéro relance ses versements « Planifié », jamais un « Échoué ».
 - **Un payout n'est jamais créé deux fois** : son identifiant FedaPay est gardé avant le lancement. Si la réponse au lancement se perd (délai dépassé, erreur 5xx), l'essai suivant relit ce payout chez FedaPay au lieu d'en créer un second : relancé s'il est encore en attente (`pending`), laissé au suivi s'il est parti, remplacé seulement s'il a échoué ou si le compte de l'hôte a changé avant son lancement.
 - **Hôte désactivé** (compte fermé ou banni) : ses annonces quittent le site et ses versements « Planifié » restent suspendus, avec la raison dans `derniere_erreur`. Ils repartent seuls si le compte est réactivé.
 - **Versements aux partenaires** (back-office → Finance → Versements aux partenaires, GL-11, `GET /api/v1/admin/paiements/finances/versements/?statut=`) : chaque versement encore à envoyer (ou de l'état choisi), hôtes, chauffeurs et propriétaires de véhicules, avec sa date prévue, son état, ses essais et sa dernière erreur. Il est **en retard** au-delà de `versement_alerte_retard_heures` (24 h, paramètre du module finance) après sa date prévue. Un versement « Échoué » se **relance** d'un bouton (`POST …/versements/<type>/<id>/relancer/`, permission « Opérations financières », journal `versement_relance`) : il repart de zéro essai au prochain passage du worker. Chaque produit donne ses versements par le registre (`ProduitPaye.a_verser`, `ProduitPaye.relancer`) ; les indemnités de dommage des hôtes (type `indemnite`, ADR-038) y figurent aussi. Une fois par jour, l'équipe finance reçoit le nombre de versements en retard et en échec (email sans montant ni nom).

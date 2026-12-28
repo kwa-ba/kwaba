@@ -372,7 +372,7 @@ def confirmer_fin(transfert: TransfertModel, *, par_id=None, litige: str = '') -
     return transfert
 
 
-def _payable() -> Q:
+def payable() -> Q:
     """F-12: only a finished ride (code, or confirmed by an agent) is paid. A return cancelled too late is paid too: its
     payouts are still scheduled only when they stay due (ADR-083)."""
     finished = Q(transfert__statut='termine', transfert__fin_a_confirmer=False)
@@ -384,7 +384,7 @@ def envoyer_versements_chauffeurs() -> int:
         return 0
     envoyes = 0
     dus = VersementChauffeurModel.objects.filter(
-        _payable(), statut='planifie', date_prevue__lte=timezone.now(),
+        payable(), statut='planifie', date_prevue__lte=timezone.now(),
     ).select_related('chauffeur')[:50]
     for v in dus:
         c = v.chauffeur
@@ -404,7 +404,7 @@ def envoyer_versements_proprietaires() -> int:
 
     envoyes = 0
     dus = VersementProprietaireTransfertModel.objects.filter(
-        _payable(), statut='planifie', date_prevue__lte=timezone.now())[:50]
+        payable(), statut='planifie', date_prevue__lte=timezone.now())[:50]
     for v in dus:
         compte = locations.versement_proprietaire(v.proprietaire_id)
         if not compte:

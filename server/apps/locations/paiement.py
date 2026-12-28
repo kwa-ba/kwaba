@@ -6,13 +6,17 @@ from django.utils import formats
 
 from django.db.models import Q
 
-from apps.paiements.api import ProduitPaye, Relance, VersementErreur, ligne_a_verser, remettre_en_route
+from apps.paiements.api import (
+    DuePayout, PayoutAccount, ProduitPaye, Relance, VersementErreur, ligne_a_verser, remettre_en_route,
+)
+from apps.transferts import api as transferts
 
 from . import owner_payout_account, services
 from .models import LocationModel, VersementChauffeurLocationModel, VersementPartenaireModel
 from shared.language.api import t
 
 FUSEAU = ZoneInfo('Africa/Lome')
+RENTAL_NOT_FINISHED = "La location n'est pas terminée, sa fin reste à confirmer, ou sa caution n'est pas encore réglée."
 
 
 def _decrire(loc) -> dict:
@@ -83,10 +87,31 @@ def _relancer(versement_id) -> None:
     raise VersementErreur('Versement introuvable.')
 
 
+def _payable(payout_id) -> DuePayout | None:
+    """A payout the team makes by hand (ADR-086): the owner's, or the driver's of the same rental."""
+    owner_line = VersementPartenaireModel.objects.select_for_update().filter(pk=payout_id).first()
+    if owner_line is not None:
+        finished = services.payable_owner_payouts().filter(pk=owner_line.pk).exists()
+        return DuePayout(owner_line, owner_payout_account.account_of(owner_line.partenaire),
+                         owner_payout_account.waiting_message(owner_line.partenaire) if finished else RENTAL_NOT_FINISHED)
+    driver_line = VersementChauffeurLocationModel.objects.select_for_update().filter(pk=payout_id).first()
+    if driver_line is None:
+        return None
+    finished = services.payable_driver_payouts().filter(pk=driver_line.pk).exists()
+    return DuePayout(driver_line, _driver_account(driver_line.chauffeur_id), '' if finished else RENTAL_NOT_FINISHED)
+
+
+def _driver_account(driver_id) -> PayoutAccount | None:
+    c = transferts.fiche_chauffeur(driver_id)
+    return PayoutAccount(pays=c['pays_versement'], operateur=c['operateur_versement'], numero=c['numero_versement'],
+                         titulaire=f"{c['prenom']} {c['nom']}") if c else None
+
+
 PRODUIT_PAYE = ProduitPaye(
     type='location',
     a_verser=_a_verser,
     relancer=_relancer,
+    payable=_payable,
     # The owner's commission and Kwa-Ba's share of the driver's days
     revenu=lambda ids: {pk: commission + part for pk, commission, part in LocationModel.objects.filter(pk__in=list(ids))
                         .values_list('pk', 'commission', 'part_kwaba_chauffeur')},

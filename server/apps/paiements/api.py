@@ -8,7 +8,7 @@ from .documents import recu_paiement
 from .models import ConditionsHoteModel, PaiementModel, ProfilVersementModel, RemboursementModel
 from .operateurs import OPERATEUR_CHOICES, PAYS_CHOICES, operateurs_du_pays
 from .infrastructure.providers.paypal.http_client import FCFA_PAR_EURO
-from .registre import ProduitPaye, Relance, enregistrer as enregistrer_produit
+from .registre import DuePayout, ProduitPaye, Relance, enregistrer as enregistrer_produit
 from .application.cancellation import annuler_paiement_reservation
 from .application.collection import creer_paiement, synchroniser_paiement
 from .application.host_payouts import planifier_versement_hote
@@ -22,7 +22,7 @@ from .holder_names import holder_differs
 from .payout_changes import (
     PayoutAccount, describe as describe_payout_change, holds_payout, needs_delay as payout_change_needs_delay,
     pending_change as pending_payout_change, pending_changes as pending_payout_changes,
-    register_payout_beneficiary, request_change as request_payout_change,
+    register_payout_beneficiary, request_change as request_payout_change, waiting_message,
 )
 from .payout_confirmation import refused_confirmation
 from .return_address import asked_from_app, return_address
@@ -41,7 +41,7 @@ __all__ = [
     'devis_sejour', 'frais_reduits', 'frais_reduits_sejour', 'hotes_prix_tout_compris', 'profils_hotes', 'montants_de', 'hotes_deja_visites', 'rembourser_en_partie',
     'paye_par_un_tiers', 'statut_paiement_de', 'settle_stay_deposit', 'give_back_stay_deposit_part',
     # Payouts page (GL-11): a failed payout row of a product planned again
-    'VersementErreur', 'remettre_en_route', 'ligne_a_verser',
+    'DuePayout', 'waiting_message', 'VersementErreur', 'remettre_en_route', 'ligne_a_verser',
     # Change of a payout number (ADR-056): confirmed, announced, applied after its delay
     'PayoutAccount', 'describe_payout_change', 'holder_differs', 'holds_payout', 'payout_change_needs_delay',
     'pending_payout_change', 'pending_payout_changes', 'refused_confirmation', 'register_payout_beneficiary', 'request_payout_change',

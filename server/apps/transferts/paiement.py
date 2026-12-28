@@ -6,13 +6,16 @@ from django.utils import formats
 
 from django.db.models import Q
 
-from apps.paiements.api import ProduitPaye, Relance, VersementErreur, ligne_a_verser, remettre_en_route
+from apps.paiements.api import (
+    DuePayout, PayoutAccount, ProduitPaye, Relance, VersementErreur, ligne_a_verser, remettre_en_route,
+)
 
 from . import services, trips
 from .models import TransfertModel, VersementChauffeurModel, VersementProprietaireTransfertModel
 from shared.language.api import t
 
 FUSEAU = ZoneInfo('Africa/Lome')
+RIDE_NOT_FINISHED = "La course n'est pas terminée, ou sa fin reste à confirmer."
 
 
 def _decrire(transfert) -> dict:
@@ -80,10 +83,35 @@ def _relancer(versement_id) -> None:
     remettre_en_route(v)
 
 
+def _payable(payout_id) -> DuePayout | None:
+    """A payout the team makes by hand (ADR-086): the driver's, or the owner's part of the same transfer."""
+    for model, account_of in ((VersementChauffeurModel, _driver_account),
+                              (VersementProprietaireTransfertModel, _owner_account)):
+        line = model.objects.select_for_update().filter(pk=payout_id).first()
+        if line is not None:
+            due = model.objects.filter(services.payable(), pk=line.pk).exists()
+            return DuePayout(line, account_of(line), '' if due else RIDE_NOT_FINISHED)
+    return None
+
+
+def _driver_account(line: VersementChauffeurModel) -> PayoutAccount:
+    c = line.chauffeur
+    return PayoutAccount(pays=c.pays_versement, operateur=c.operateur_versement, numero=c.numero_versement,
+                         titulaire=f'{c.prenom} {c.nom}')
+
+
+def _owner_account(line: VersementProprietaireTransfertModel) -> PayoutAccount | None:
+    from apps.locations import api as locations  # local import: the owners are in the module locations
+
+    account = locations.versement_proprietaire(line.proprietaire_id)
+    return PayoutAccount(**{name: account[name] for name in ('pays', 'operateur', 'numero', 'titulaire')}) if account else None
+
+
 PRODUIT_PAYE = ProduitPaye(
     type='transfert',
     a_verser=_a_verser,
     relancer=_relancer,
+    payable=_payable,
     revenu=lambda ids: dict(TransfertModel.objects.filter(pk__in=list(ids)).values_list('pk', 'commission')),
     versements_periode=_versements_periode,
     decrire=_decrire_paiement,

@@ -2,6 +2,7 @@ from django.urls import path
 
 from .admin_collections import (CollectionIssueHandledView, CollectionRecheckView, CollectionsView, CollectionStatsView,
                                 ProvidersView)
+from .admin_manual_payouts import ManualPayoutView
 from .admin_remboursements import (ApercuRemboursementView, RembourserSejourView, RemboursementActionView,
                                    RemboursementsView)
 from .admin_versements import RecuperationRelanceView, VersementRelanceView, VersementsView
@@ -26,6 +27,7 @@ urlpatterns = [
     path('finances/versements/', VersementsView.as_view(), name='admin-versements'),
     path('finances/versements/<str:type_versement>/<uuid:pk>/relancer/', VersementRelanceView.as_view(),
          name='admin-versement-relancer'),
+    path('finances/versements/<str:kind>/<uuid:pk>/manual/', ManualPayoutView.as_view(), name='admin-manual-payout'),
     path('finances/recuperations/<uuid:pk>/relancer/', RecuperationRelanceView.as_view(),
          name='admin-recuperation-relancer'),
     # Reconciliation with FedaPay (GL-12): reading the provider belongs here

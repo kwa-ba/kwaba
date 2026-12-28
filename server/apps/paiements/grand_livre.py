@@ -75,18 +75,21 @@ def _payeur_id(paiement):
     return getattr(paiement, 'payeur_id', None) or getattr(paiement.payeur, 'pk', None)
 
 
-def _ligne(paiement, offre: str, part: Part, *, externe_reference: str | None) -> finance.Ligne:
+def _ligne(paiement, offre: str, part: Part, *, externe_reference: str | None,
+           money_account_code: str = '') -> finance.Ligne:
     return finance.Ligne(
         nature=part.nature, offre=offre, montant=part.montant, sens=part.sens,
-        compte_argent=money_account(paiement.prestataire),
+        compte_argent=money_account_code or money_account(paiement.prestataire),
         tiers_type=part.tiers_type, tiers_id=part.tiers_id, moyen_paiement=moyen(paiement),
         piece_reference=paiement.reference, externe_reference=externe_reference, motif=part.motif, **_objet(paiement))
 
 
-def ecrire(paiement, offre: str, parts: list[Part], *, origine: str, cle: str) -> list[int]:
-    """Writes parts of the money of a payment, on the payment's money account. `cle`: reference of the event (the
-    provider's id, or « arrivee:<id> » for an internal event), so that it is written once."""
-    lignes = [_ligne(paiement, offre, part, externe_reference=cle) for part in parts if part.montant]
+def ecrire(paiement, offre: str, parts: list[Part], *, origine: str, cle: str,
+           money_account_code: str = '') -> list[int]:
+    """Writes parts of the money of a payment, on the payment's money account unless another is given. `cle`: reference
+    of the event (the provider's id, or « arrivee:<id> » for an internal event), so that it is written once."""
+    lignes = [_ligne(paiement, offre, part, externe_reference=cle, money_account_code=money_account_code)
+              for part in parts if part.montant]
     return finance.enregistrer(lignes, origine=origine) if lignes else []
 
 
@@ -230,8 +233,9 @@ def stay_deposit_part_given_back(reservation, paiement, *, amount: int, step: st
            origine='caution', cle=f'caution-rendue:{reservation.pk}:{step}')
 
 
-def damage_payout_sent(payout, paiement) -> None:
-    """The damage compensation paid to the host: T09 settles what Kwa-Ba owed them (ADR-038)."""
+def damage_payout_sent(payout, paiement, *, money_account_code: str = '', key: str = '') -> None:
+    """The damage compensation paid to the host: T09 settles what Kwa-Ba owed them (ADR-038). `money_account_code` and
+    `key`: a payout made by hand (ADR-086)."""
     from apps.reservations import api as reservations  # local import: reservations depends on paiements
 
     reservation = reservations.objet(payout.reservation_id)
@@ -239,11 +243,13 @@ def damage_payout_sent(payout, paiement) -> None:
         return
     offre, tiers_type, hote_id = _hote(reservation)
     ecrire(paiement, offre, [Part('T09', payout.montant, tiers_type, hote_id, finance.SORTIE)],
-           origine='versement', cle=payout.payout_id or f'indemnite:{payout.pk}')
+           origine='versement', cle=key or payout.payout_id or f'indemnite:{payout.pk}',
+           money_account_code=money_account_code)
 
 
-def versement_hote_envoye(versement, paiement) -> None:
-    """The payout to the host left: T09 settles what Kwa-Ba owed them."""
+def versement_hote_envoye(versement, paiement, *, money_account_code: str = '', key: str = '') -> None:
+    """The payout to the host left: T09 settles what Kwa-Ba owed them. `money_account_code` and `key`: a payout made by
+    hand (ADR-086)."""
     from apps.reservations import api as reservations  # local import: reservations depends on paiements
 
     reservation = reservations.objet(versement.reservation_id)
@@ -251,7 +257,8 @@ def versement_hote_envoye(versement, paiement) -> None:
         return
     offre, tiers_type, hote_id = _hote(reservation)
     ecrire(paiement, offre, [Part('T09', versement.montant, tiers_type, hote_id, finance.SORTIE)],
-           origine='versement', cle=versement.payout_id or f'versement:{versement.pk}')
+           origine='versement', cle=key or versement.payout_id or f'versement:{versement.pk}',
+           money_account_code=money_account_code)
 
 
 def frais_rectifies(reservation, nouveaux_frais: int, motif: str) -> None:

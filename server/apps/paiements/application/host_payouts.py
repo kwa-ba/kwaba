@@ -39,11 +39,7 @@ def _versement_autorise(versement) -> bool:
     if statut == 'executee':
         return True
     if statut is None:
-        nom = versement.hote.get_full_name() if versement.hote else ''
-        finance.demander_validation('versement_hote', objet_type='versement', objet_id=versement.pk,
-                                    montant=versement.montant, motif=f"Versement automatique à l'hôte {nom}".strip(),
-                                    donnees={'versement_id': str(versement.pk), 'beneficiaire': nom,
-                                             'reservation_id': str(versement.reservation_id)})
+        demander_validation(versement, reason="Versement automatique à l'hôte")
     erreur = REFUSE_EN_VALIDATION if statut in ('refusee', 'echouee') else EN_ATTENTE_VALIDATION
     if versement.derniere_erreur != erreur:
         versement.derniere_erreur = erreur
@@ -51,13 +47,27 @@ def _versement_autorise(versement) -> bool:
     return False
 
 
+def demander_validation(versement: VersementModel, *, reason: str, by_id=None) -> None:
+    """Asks for the approval of a payout. `by_id`: who asks, whose approval counts; None: the system, then two people
+    must approve."""
+    from apps.finance import api as finance  # local import: finance is read at the worker's pass only
+
+    nom = versement.hote.get_full_name() if versement.hote else ''
+    finance.demander_validation('versement_hote', objet_type='versement', objet_id=versement.pk,
+                                montant=versement.montant, motif=f'{reason} {nom}'.strip(), par_id=by_id,
+                                donnees={'versement_id': str(versement.pk), 'beneficiaire': nom,
+                                         'reservation_id': str(versement.reservation_id)})
+
+
 def autoriser_versement(donnees: dict) -> str:
-    """Approval of a payout by two people: it leaves at the worker's next pass."""
+    """Approval of a payout by two people: it leaves at the worker's next pass, or the team can pay it by hand."""
     versement = VersementModel.objects.get(pk=donnees['versement_id'])
     if versement.statut not in ('planifie', 'echoue'):
         raise PaiementErreur(f"Ce versement n'est plus à envoyer ({versement.get_statut_display()}).")
     versement.derniere_erreur = ''
     versement.save(update_fields=['derniere_erreur', 'mis_a_jour_le'])
+    if not payouts_active():
+        return f"Versement de {versement.montant} F CFA autorisé : à payer à la main (Finance → Versements)."
     return f"Versement de {versement.montant} F CFA autorisé : il part au prochain passage du worker des paiements."
 
 
