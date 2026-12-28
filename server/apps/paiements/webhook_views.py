@@ -15,6 +15,8 @@ from apps.paiements.infrastructure.providers.fedapay.webhook import handle_event
 from apps.paiements.infrastructure.providers.semoa import webhook as semoa
 from shared.activity import api as activity
 
+from . import notification_health
+
 logger = logging.getLogger('apps.paiements')
 
 
@@ -30,11 +32,14 @@ class WebhookFedaPayView(APIView):
             # Without a secret, anyone could call this endpoint: refused outside development
             logger.error("Webhook FedaPay refusé : FEDAPAY_WEBHOOK_SECRET n'est pas configurée")
             activity.record('webhook_refuse', request, motif='secret_absent')
+            notification_health.refused('fedapay', 'secret_absent')
             return Response({'detail': 'Webhook non configuré.'}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
         if secret and not fedapay.signature_valide(corps, request.headers.get('X-FEDAPAY-SIGNATURE', ''), secret):
             logger.warning("Webhook FedaPay rejeté : signature invalide")
             activity.record('webhook_refuse', request, motif='signature_invalide')
+            notification_health.refused('fedapay', 'signature_invalide')
             return Response({'detail': 'Signature invalide.'}, status=status.HTTP_400_BAD_REQUEST)
+        notification_health.received('fedapay')
         try:
             evenement = json.loads(corps or b'{}')
         except ValueError:
@@ -59,13 +64,16 @@ class SemoaWebhookView(APIView):
             # Without the key no signature can be checked: refused, in development too
             logger.error("Webhook Semoa refusé : SEMOA_API_KEY n'est pas configurée")
             activity.record('webhook_refuse', request, motif='secret_absent')
+            notification_health.refused('semoa', 'secret_absent')
             return Response({'detail': 'Webhook non configuré.'}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
         try:
             reference = semoa.order_reference(request.body, api_key)
         except semoa.InvalidNotification as refusal:
             logger.warning('Webhook Semoa rejeté : %s', refusal)
             activity.record('webhook_refuse', request, motif='signature_invalide')
+            notification_health.refused('semoa', 'signature_invalide')
             return Response({'detail': 'Notification invalide.'}, status=status.HTTP_400_BAD_REQUEST)
+        notification_health.received('semoa')
         try:
             semoa.handle_notification(reference)
         except Exception:

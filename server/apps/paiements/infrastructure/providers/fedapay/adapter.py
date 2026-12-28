@@ -8,7 +8,7 @@ from apps.paiements.application.ports import (
     Beneficiary, CollectionRequest, CollectionState, CollectionStatus, StartedCollection, TransferState,
     TransferStatus,
 )
-from apps.paiements.application.providers import Provider
+from apps.paiements.application.providers import Configuration, Provider
 
 from . import http_client
 
@@ -68,5 +68,10 @@ class FedaPayPayouts:
         return TransferState(status, payout_id, error=str(data.get('last_error_code') or ''))
 
 
+def configuration() -> Configuration:
+    missing = tuple(f'FEDAPAY_{name}' for name in ('SECRET_KEY', 'WEBHOOK_SECRET') if not settings.FEDAPAY[name])
+    return Configuration(settings.FEDAPAY['ENV'] if settings.FEDAPAY['SECRET_KEY'] else 'off', missing)
+
+
 FEDAPAY = Provider(name='fedapay', label='FedaPay', methods=('mobile_money', 'carte'), collection=FedaPayCollection(),
-                   payouts=FedaPayPayouts(), default_payouts=True)
+                   configuration=configuration, payouts=FedaPayPayouts(), default_payouts=True)

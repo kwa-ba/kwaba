@@ -8,7 +8,7 @@ from apps.paiements.application.ports import (
     CollectionRequest, CollectionState, CollectionStatus, RefundRequest, StartedCollection, TransferState,
     TransferStatus,
 )
-from apps.paiements.application.providers import Provider
+from apps.paiements.application.providers import Configuration, Provider
 
 from . import http_client
 
@@ -92,5 +92,10 @@ class PayPalRefunds:
                              error=f'Remboursement PayPal {status}')
 
 
+def configuration() -> Configuration:
+    missing = tuple(f'PAYPAL_{name}' for name in ('CLIENT_ID', 'CLIENT_SECRET') if not settings.PAYPAL[name])
+    return Configuration(settings.PAYPAL['ENV'] if is_active() else 'off', missing)
+
+
 PAYPAL = Provider(name='paypal', label='PayPal', methods=('paypal',), collection=PayPalCollection(),
-                  refunds=PayPalRefunds(), unavailable_message='paiements.paypal_unavailable')
+                  configuration=configuration, refunds=PayPalRefunds(), unavailable_message='paiements.paypal_unavailable')

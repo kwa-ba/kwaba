@@ -3,7 +3,7 @@ tests, so it never reaches production. A test tells it how to behave, then looks
 from apps.paiements.application.ports import (
     CollectionState, CollectionStatus, ProviderError, StartedCollection, TransferState, TransferStatus,
 )
-from apps.paiements.application.providers import Provider
+from apps.paiements.application.providers import Configuration, Provider
 
 NAME = 'fake'
 
@@ -87,5 +87,6 @@ class FakeRefunds:
 
 def fake_provider(*, name=NAME, refunds_by_itself=False, refunds_by_hand=False, default_payouts=True):
     return Provider(name=name, label=name.capitalize(), methods=('mobile_money',), collection=FakeCollection(),
+                    configuration=lambda: Configuration('sandbox'),
                     payouts=FakePayouts(), refunds=FakeRefunds() if refunds_by_itself else None,
                     refunds_by_hand=refunds_by_hand, default_payouts=default_payouts)

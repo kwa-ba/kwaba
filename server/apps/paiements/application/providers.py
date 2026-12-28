@@ -1,8 +1,16 @@
 """Payment providers available. Each one registers at start-up (AppConfig.ready), so that the use cases never import
 nor name one (ADR-075)."""
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from apps.paiements.application.ports import CollectionProvider, PayoutProvider, RefundProvider
+
+
+@dataclass(frozen=True)
+class Configuration:
+    """How a provider is set up, for the team: never the value of a setting."""
+    mode: str  # off, sandbox or live
+    missing: tuple[str, ...] = ()  # names of the settings not filled
 
 
 @dataclass(frozen=True)
@@ -11,6 +19,7 @@ class Provider:
     label: str  # shown to the team
     methods: tuple[str, ...]  # payment methods it collects
     collection: CollectionProvider
+    configuration: Callable[[], Configuration]
     payouts: PayoutProvider | None = None
     refunds: RefundProvider | None = None  # None: its refunds leave as payouts
     refunds_by_hand: bool = False  # the team asks the provider for them: neither its own refunds nor payouts
