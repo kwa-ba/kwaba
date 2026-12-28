@@ -27,7 +27,7 @@ Les autres modules passent toujours par `api.py`. Deux processus (worker et webh
 La logique ne nomme aucun prestataire : import-linter interdit à `application/` d'importer `infrastructure/`. Un prestataire est un dossier dans `infrastructure/providers/` :
 
 1. `http_client.py` : ses appels HTTP. Son erreur hérite de `ProviderError`.
-2. `adapter.py` : une classe par contrat rempli (`CollectionProvider`, `PayoutProvider`, `RefundProvider`), qui traduit ses statuts et les codes d'opérateur de `operateurs.py`, puis un objet `Provider` qui les réunit. Sans `RefundProvider`, les remboursements partent par un versement, sauf avec `refunds_by_hand=True` : la ligne passe directement « À traiter » et l'équipe la règle chez le prestataire. S'il lui faut le téléphone du payeur et que le compte n'en a pas, il lève `PayerPhoneRequired`.
+2. `adapter.py` : une classe par contrat rempli (`CollectionProvider`, `PayoutProvider`, `RefundProvider`), qui traduit ses statuts et les codes d'opérateur de `operateurs.py`, puis un objet `Provider` qui les réunit, avec sa `configuration` (mode et noms des réglages manquants) pour l'écran Finance → Paiements. Un paiement à surveiller porte son anomalie dans `CollectionState.issue`. Sans `RefundProvider`, les remboursements partent par un versement, sauf avec `refunds_by_hand=True` : la ligne passe directement « À traiter » et l'équipe la règle chez le prestataire. S'il lui faut le téléphone du payeur et que le compte n'en a pas, il lève `PayerPhoneRequired`.
 3. `webhook.py` : lit l'événement et appelle `collection_changed` ou `payout_changed` avec l'identifiant. La vue et la vérification de la signature vont avec.
 4. L'enregistrer dans `apps.py`. Si plusieurs prestataires actifs proposent le même moyen, le premier enregistré encaisse (ADR-084). Un seul prestataire porte `default_payouts`.
 5. Lui donner son compte d'argent au grand livre (`grand_livre.COMPTES`) : tant qu'il est fermé, aucun paiement n'est créé, pour ne jamais débiter un client dont l'argent ne pourrait pas être écrit. Prévoir aussi son rapprochement : celui de FedaPay lui est propre.
@@ -220,7 +220,7 @@ SEMOA_API_KEY=          # vérifie la signature des notifications
 - **Téléphone obligatoire** : sans numéro dans son profil, le payeur est invité à l'ajouter.
 - **Notification** : `POST /api/v1/paiements/webhooks/semoa/`, un JWT signé. L'adresse est envoyée avec chaque facture : rien à déclarer chez Semoa. Seule la référence est lue, puis la facture est relue.
 - **États** : seuls `Paid` et `Excess` confirment, pour le montant demandé en XOF. `Error` reste en attente, car le client peut réessayer sur la même facture.
-- **À surveiller au journal** (`apps.paiements.semoa`) : paiement partiel, trop-perçu, montant différent, état inconnu.
+- **À surveiller** : paiement partiel, trop-perçu, montant différent, état inconnu. Gardé sur le paiement et affiché dans Finance → Paiements, en plus du journal du serveur (`apps.paiements.semoa`).
 - **Remboursements** : à demander au support de Semoa, puis « Fait manuellement » dans Finance → Remboursements.
 - **Versements** : ils restent « Planifié » en attendant Semoa Pro.
 - **Éteindre** : garder les identifiants, pour que les paiements déjà commencés restent relus.
@@ -250,6 +250,24 @@ Les taux ne sont plus écrits dans le code : `paiements.ReglagesTarifsModel` (un
 - **Détail d'une réservation** (back-office → Réservations → Détail, `GET /api/v1/admin/reservations/<id>/`) : ventilation du prix figé à la réservation, prix actuel de l'annonce s'il a changé, paiements, versement à l'hôte, remboursements.
 
 ## Suivi et opérations
+
+### Finance → Paiements ([ADR-085](../ADR/ADR-085-suivi-des-paiements-au-back-office.md))
+
+Tous les paiements, quel que soit leur statut, avec leur numéro chez le prestataire. Section `finances` ; les deux actions demandent « Opérations financières » et vont au journal d'activité.
+
+| Adresse (`/api/v1/admin/paiements/finances/collections/`) | Rôle |
+| --- | --- |
+| `GET ?q=&status=&provider=&to_review=true&page=` | Liste. `q` : référence, numéro chez le prestataire ou identifiant complet |
+| `GET providers/` | État de chaque prestataire : mode, noms des réglages manquants (jamais leur valeur), compte ouvert ou non, dernier paiement, dernière notification reçue et refusée |
+| `GET stats/` | Taux d'aboutissement sur 30 jours, par prestataire et par jour |
+| `POST <id>/recheck/` | Relit un paiement en attente, par la même fonction que la notification |
+| `POST <id>/issue-handled/` `{note}` | Marque l'anomalie comme traitée |
+
+- **Un paiement ne se confirme jamais à la main** : « Revérifier » demande au prestataire. Il sert surtout après deux heures, quand le worker ne relit plus un paiement en attente.
+- **Anomalie** : l'adaptateur la nomme (`CollectionState.issue`), `collection.py` la garde sur le paiement (`issue`, `issue_seen_at`, `issue_handled_at`). Elle s'efface si une lecture suivante est normale, et redevient à traiter si elle change. Seul Semoa en nomme aujourd'hui.
+- **Dernières notifications** : gardées 30 jours dans le cache partagé (`notification_health.py`). Les perdre ne perd aucun paiement.
+
+### Autres points
 
 L'admin Django (`/admin/`) liste les paiements, versements, remboursements et profils de versement. À surveiller :
 - **Remboursements « En attente du numéro du voyageur »** : le voyageur n'a pas encore indiqué son compte ; il le voit dans Mes réservations.

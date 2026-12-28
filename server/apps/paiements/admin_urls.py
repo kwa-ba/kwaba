@@ -1,5 +1,7 @@
 from django.urls import path
 
+from .admin_collections import (CollectionIssueHandledView, CollectionRecheckView, CollectionsView, CollectionStatsView,
+                                ProvidersView)
 from .admin_remboursements import (ApercuRemboursementView, RembourserSejourView, RemboursementActionView,
                                    RemboursementsView)
 from .admin_versements import RecuperationRelanceView, VersementRelanceView, VersementsView
@@ -8,6 +10,12 @@ from .admin_views import FinancesExportView, FinancesView, RapprochementImportVi
 urlpatterns = [
     path('tarifs/', TarifsView.as_view(), name='admin-tarifs'),
     path('finances/', FinancesView.as_view(), name='admin-finances'),
+    # Follow-up of the payments (ADR-085), before the export route
+    path('finances/collections/', CollectionsView.as_view(), name='admin-collections'),
+    path('finances/collections/providers/', ProvidersView.as_view(), name='admin-collection-providers'),
+    path('finances/collections/stats/', CollectionStatsView.as_view(), name='admin-collection-stats'),
+    path('finances/collections/<uuid:pk>/recheck/', CollectionRecheckView.as_view(), name='admin-collection-recheck'),
+    path('finances/collections/<uuid:pk>/issue-handled/', CollectionIssueHandledView.as_view(), name='admin-collection-handled'),
     # Refunds (GL-9), before the export route that would catch them
     path('finances/remboursements/', RemboursementsView.as_view(), name='admin-remboursements'),
     path('finances/remboursements/apercu/', ApercuRemboursementView.as_view(), name='admin-remboursement-apercu'),

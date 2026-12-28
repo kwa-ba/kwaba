@@ -7,9 +7,9 @@ from django.conf import settings
 from django.urls import reverse
 
 from apps.paiements.application.ports import (
-    CollectionRequest, CollectionState, CollectionStatus, PayerPhoneRequired, StartedCollection,
+    CollectionIssue, CollectionRequest, CollectionState, CollectionStatus, PayerPhoneRequired, StartedCollection,
 )
-from apps.paiements.application.providers import Provider
+from apps.paiements.application.providers import Configuration, Provider
 
 from . import http_client
 
@@ -18,6 +18,7 @@ logger = logging.getLogger('apps.paiements.semoa')
 WAITING = CollectionState(CollectionStatus.WAITING)
 PAID_STATES = {'paid', 'excess', 'excess refunded'}
 OVERPAID_STATES = {'excess', 'excess refunded'}
+PARTIAL_STATES = {'partial'}
 CLOSED_STATES = {'canceled', 'expired', 'refunded'}
 # « error »: the payer may try again on the same order. Closing the payment here would leave a later success unread.
 OPEN_STATES = {'pending', 'canceling', 'error'}
@@ -65,15 +66,22 @@ class SemoaCollection:
             if state not in OPEN_STATES:
                 # Partly paid, in review, being refunded, or unknown: never confirmed, the team looks at it
                 logger.warning('Facture Semoa %s à suivre : état « %s »', transaction_id, state)
+                return CollectionState(CollectionStatus.WAITING, issue=(
+                    CollectionIssue.PARTIAL if state in PARTIAL_STATES else CollectionIssue.UNKNOWN_STATE))
             return WAITING
         if not _is_expected_amount(order, amount):
             logger.error("Facture Semoa %s payée pour un autre montant que les %s FCFA demandés : à vérifier",
                          transaction_id, amount)
-            return WAITING
+            return CollectionState(CollectionStatus.WAITING, issue=CollectionIssue.AMOUNT_MISMATCH)
         if state in OVERPAID_STATES:
             logger.error('Facture Semoa %s payée en trop (« %s ») : trop-perçu à traiter', transaction_id, state)
+            return CollectionState(CollectionStatus.PAID, method=_method(order), issue=CollectionIssue.OVERPAID)
         return CollectionState(CollectionStatus.PAID, method=_method(order))
 
 
+def configuration() -> Configuration:
+    return Configuration(settings.SEMOA['MODE'], tuple(f'SEMOA_{name}' for name in http_client.missing_settings()))
+
+
 SEMOA = Provider(name='semoa', label='Semoa', methods=('mobile_money', 'carte'), collection=SemoaCollection(),
-                 refunds_by_hand=True)
+                 configuration=configuration, refunds_by_hand=True)

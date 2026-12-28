@@ -14,6 +14,14 @@ class CollectionStatus(StrEnum):
     CANCELLED = 'annule'
 
 
+class CollectionIssue(StrEnum):
+    """What the team must look at on a payment. The values are kept in PaiementModel.issue."""
+    AMOUNT_MISMATCH = 'amount_mismatch'  # paid, for another amount than the one asked
+    PARTIAL = 'partial'
+    OVERPAID = 'overpaid'
+    UNKNOWN_STATE = 'unknown_state'  # a state the provider did not document, or under its review
+
+
 @dataclass(frozen=True)
 class Payer:
     first_name: str
@@ -46,6 +54,7 @@ class CollectionState:
     phone: str = ''  # number charged, when the provider gives it: a refund can go back there
     phone_country: str = ''
     capture_id: str = ''  # what the provider refunds, when it refunds by itself
+    issue: CollectionIssue | None = None  # to look at by the team, whatever the status
 
 
 class CollectionProvider(Protocol):

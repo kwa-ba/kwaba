@@ -158,6 +158,13 @@ class PaiementModel(ObjetPayeMixin, models.Model):
         ('echoue', 'Échoué'),
         ('annule', 'Annulé'),
     ]
+    # Same codes as CollectionIssue (application/ports)
+    ISSUES = [
+        ('amount_mismatch', 'Payé pour un autre montant'),
+        ('partial', 'Payé en partie'),
+        ('overpaid', 'Payé en trop'),
+        ('unknown_state', 'État à vérifier chez le prestataire'),
+    ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     # The paid object, by id (the modules of the products keep their objects): exactly one is filled
@@ -186,6 +193,10 @@ class PaiementModel(ObjetPayeMixin, models.Model):
     notifie = models.BooleanField(default=False)
     notifie_hote = models.BooleanField(default=False)
     notifie_payeur = models.BooleanField(default=False, db_default=False)
+    # What the team must look at, from the last reading at the provider (ADR-085)
+    issue = models.CharField(max_length=20, choices=ISSUES, blank=True, default='', db_default='')
+    issue_seen_at = models.DateTimeField(null=True, blank=True)
+    issue_handled_at = models.DateTimeField(null=True, blank=True)
     cree_le = models.DateTimeField(auto_now_add=True)
     mis_a_jour_le = models.DateTimeField(auto_now=True)
 

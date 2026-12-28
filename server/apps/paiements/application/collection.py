@@ -63,20 +63,39 @@ def _expiry(pay_before: datetime | None) -> datetime:
 
 def synchroniser_paiement(paiement: PaiementModel) -> str:
     """Reads the transaction again at the provider and applies its status. Returns the up-to-date internal status."""
-    if paiement.statut != 'en_attente' or not paiement.transaction_id:
-        return paiement.statut
     try:
-        state = providers.provider(paiement.prestataire).collection.read(
-            paiement.transaction_id, amount=paiement.montant, amount_eur=paiement.montant_eur)
+        return read_again(paiement)
     except ProviderError:
         return paiement.statut
 
+
+def can_be_read_again(paiement: PaiementModel) -> bool:
+    return paiement.statut == 'en_attente' and bool(paiement.transaction_id)
+
+
+def read_again(paiement: PaiementModel) -> str:
+    """Same as `synchroniser_paiement`, for a caller that must know when the provider could not be read. Raises
+    ProviderError."""
+    if not can_be_read_again(paiement):
+        return paiement.statut
+    state = providers.provider(paiement.prestataire).collection.read(
+        paiement.transaction_id, amount=paiement.montant, amount_eur=paiement.montant_eur)
+    _keep_issue(paiement, state)
     if state.status == CollectionStatus.PAID:
         _paiement_reussi(paiement.pk, state)
     elif state.status != CollectionStatus.WAITING:
         PaiementModel.objects.filter(pk=paiement.pk, statut='en_attente').update(statut=state.status.value)
     paiement.refresh_from_db()
     return paiement.statut
+
+
+def _keep_issue(paiement: PaiementModel, state: CollectionState) -> None:
+    """What the team must look at (ADR-085). A new issue is to handle even if a former one was; a normal reading clears
+    it."""
+    issue = state.issue.value if state.issue else ''
+    if issue != paiement.issue:
+        PaiementModel.objects.filter(pk=paiement.pk).update(
+            issue=issue, issue_seen_at=timezone.now() if issue else None, issue_handled_at=None)
 
 
 def _paiement_reussi(paiement_id, state: CollectionState):
