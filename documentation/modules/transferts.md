@@ -135,6 +135,8 @@ Décision : [ADR-027](../ADR/ADR-027-chauffeurs-photo-avis-niveaux.md).
 
 Les tables de `apps.paiements` servent aussi aux transferts : `PaiementModel` et `RemboursementModel` portent soit une `reservation`, soit un `transfert` (contrainte en base). Les versements aux chauffeurs (`VersementChauffeurModel`) utilisent les mêmes fonctions d'envoi que ceux des hôtes (`envoyer_payout`, nouveaux essais progressifs, alerte aux administrateurs en cas d'échec). Le worker `traiter_paiements` traite aussi les transferts.
 
+Un chauffeur qui change son numéro de versement depuis son espace le confirme (mot de passe ou code), reçoit un email et attend 48 heures ; ses versements attendent aussi ([ADR-088](../ADR/ADR-088-changement-du-numero-de-versement-des-chauffeurs.md), `driver_payout_account.py`).
+
 ## Configuration
 
 ```

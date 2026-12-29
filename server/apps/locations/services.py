@@ -751,6 +751,8 @@ def envoyer_versements_partenaires() -> int:
         if not c:
             logger.error("Versement chauffeur %s : chauffeur %s introuvable", v.pk, v.chauffeur_id)
             continue
+        if transferts.holds_driver_payout(v, v.chauffeur_id):
+            continue
         envoyes += paiements.envoyer_payout(
             v, mode=c['operateur_versement'], numero=c['numero_versement'], pays=c['pays_versement'],
             email=c['email'] or settings.DEFAULT_FROM_EMAIL, titulaire=f"{c['prenom']} {c['nom']}",
