@@ -17,7 +17,9 @@ x-security: &security
 # API, consumer, relay, payments and agenda workers: same image, different command. scripts/deploy.sh names each of them
 x-server: &server
   image: ${SERVER_IMAGE:?SERVER_IMAGE manquant (.deploy.env)}
-  env_file: [env/server.env, env/postgres.env, env/rabbitmq.env]
+  # postgres-app.env: role with minimal rights (ADR-091). postgres.env (owner) while that file is not on the server:
+  # scripts/deploy.sh chooses and writes KWABA_DB_ENV in .deploy.env
+  env_file: [env/server.env, 'env/${KWABA_DB_ENV:-postgres}.env', env/rabbitmq.env]
   environment:
     POSTGRES_HOST: postgres
     RABBITMQ_HOST: rabbitmq
@@ -98,6 +100,16 @@ services:
     <<: *server
     command: ['python', 'manage.py', 'agenda_worker']
     mem_limit: 256m
+
+  # One-off tasks that need the owner of the database: the migrations, and what the limited role may not delete
+  # (docker compose run --rm migrate)
+  migrate:
+    <<: *server
+    env_file: [env/server.env, env/postgres.env, env/rabbitmq.env]
+    command: ['python', 'manage.py', 'migrate', '--noinput']
+    restart: 'no'
+    mem_limit: 640m
+    profiles: [tools]
 
   client:
     image: ${CLIENT_IMAGE:?CLIENT_IMAGE manquant (.deploy.env)}

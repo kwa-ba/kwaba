@@ -36,7 +36,7 @@ Les images GHCR sont publiques (dépôt public) : aucune authentification sur le
    rsync -a --exclude 'env/*.env' deploy/vps/ <ton-utilisateur>@<ip>:/tmp/kwaba/
    ssh -t <ton-utilisateur>@<ip> 'sudo rsync -a /tmp/kwaba/ /opt/kwaba/ && sudo chown -R deploy:deploy /opt/kwaba && sudo chmod 700 /opt/kwaba/env && rm -rf /tmp/kwaba'
    ```
-7. **Secrets** : sur le VPS, dans `/opt/kwaba/env/`, créer `server.env`, `client.env`, `postgres.env`, `rabbitmq.env`, `nginx.env` et `backup.env` à partir des modèles `*.env.example` (par exemple `sudo -u deploy cp env/server.env.example env/server.env` puis `sudo -u deploy nano env/server.env`), puis `sudo -u deploy chmod 600 env/*.env`. Ils ne quittent jamais le serveur.
+7. **Secrets** : sur le VPS, dans `/opt/kwaba/env/`, créer `server.env`, `client.env`, `postgres.env`, `postgres-app.env`, `rabbitmq.env`, `nginx.env` et `backup.env` à partir des modèles `*.env.example` (par exemple `sudo -u deploy cp env/server.env.example env/server.env` puis `sudo -u deploy nano env/server.env`), puis `sudo -u deploy chmod 600 env/*.env`. Ils ne quittent jamais le serveur.
    - **R2 (photos)** : créer un bucket, activer son accès public par l'adresse `r2.dev` (*Settings → Public access*), mettre cette adresse dans `nginx.env` (`R2_PUBLIC_ORIGIN`), et une clé d'API limitée à ce bucket dans `server.env` (`R2_*`). `R2_PUBLIC_DOMAIN` reste `kwa-ba.com/photos`.
    - **R2 (sauvegardes)** : un second bucket, privé, de juridiction UE (choix proposé à la création du bucket), avec sa propre clé limitée à ce bucket (`backup.env`).
    - **Chiffrement des sauvegardes** : sur ton poste, `age-keygen -o kwaba-backups.key`. Garde ce fichier dans un gestionnaire de mots de passe (sans lui, les sauvegardes sur R2 sont illisibles) et mets seulement la clé publique (`age1…`) dans `backup.env`.
@@ -117,6 +117,16 @@ Relancer le workflow **deploy** avec un manifest antérieur (en prod, cocher `sk
   docker compose --env-file .deploy.env exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner' < backups/<fichier>.dump
   docker compose --env-file .deploy.env up -d --wait api consumer relay payments agenda
   ```
+  Sur un nouveau serveur, redéployer ensuite : le déploiement recrée le rôle `kwaba_app` et ses droits.
+
+## Rôle de la base (ADR-091)
+
+L'API et les workers se connectent avec `kwaba_app` (`env/postgres-app.env`), qui lit et écrit des lignes sans pouvoir toucher au schéma, au journal d'activité ni au grand livre déjà écrits. Les migrations et la purge du journal passent par le service `migrate`, avec le propriétaire (`env/postgres.env`).
+
+- **Première mise en place** : ajouter `env/postgres-app.env` (par Ansible, depuis l'inventaire), puis redéployer. Le déploiement crée le rôle, puis redémarre l'API avec lui.
+- **Vérifier** : `sudo -u deploy bash -c 'source scripts/lib.sh && kwaba_compose exec api printenv POSTGRES_USER'` répond `kwaba_app`.
+- **Changer son mot de passe** : même chemin, le déploiement met à jour le rôle.
+- **Revenir en arrière** : retirer `postgres-app` de l'inventaire et supprimer le fichier du serveur, puis redéployer.
 
 ## Fichiers privés
 

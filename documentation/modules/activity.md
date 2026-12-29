@@ -34,5 +34,5 @@ Super admins, et admins qui ont la permission spéciale « Journal d'activité �
 
 ## Ajout seul et conservation
 
-- Le rôle `kwaba_app` ne peut ni modifier ni supprimer une entrée (`deploy/postgres/roles.sql`).
+- Le rôle `kwaba_app` ne peut ni modifier ni supprimer une entrée (`deploy/vps/postgres/roles.sql`).
 - `python manage.py purge_activity` supprime les entrées de plus de 12 mois, sauf celles d'un signalement sous conservation légale (`activity_hold`). Lancée chaque jour par `scripts/maintenance.sh flush-tokens`, avec les identifiants des migrations.

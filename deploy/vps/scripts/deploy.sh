@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Deploys a manifest: scripts/deploy.sh <manifest> <server image> <client image>
-# Fixed order: backup, images, migrations, server and workers, client, nginx, health check.
+# Fixed order: backup, images, migrations, database role, server and workers, client, nginx, health check.
 source "$(dirname "$0")/lib.sh"
 
 manifest=${1:?usage: deploy.sh <manifest> <image serveur> <image client>}
@@ -31,8 +31,13 @@ case "$tls_mode" in
     ;;
 esac
 
+# Database role of the API and the workers (ADR-091). Kept in .deploy.env: a command run by hand uses the same one
+database_env=postgres
+if [ -s env/postgres-app.env ]; then database_env=postgres-app; fi
+
 export KWABA_ENV_FILE=.deploy.env.next
-printf 'SERVER_IMAGE=%s\nCLIENT_IMAGE=%s\nMANIFEST=%s\n' "$server_image" "$client_image" "$manifest" > "$KWABA_ENV_FILE"
+printf 'SERVER_IMAGE=%s\nCLIENT_IMAGE=%s\nMANIFEST=%s\nKWABA_DB_ENV=%s\n' \
+  "$server_image" "$client_image" "$manifest" "$database_env" > "$KWABA_ENV_FILE"
 
 log "Déploiement de ${manifest}"
 log "Images"
@@ -52,7 +57,14 @@ log "Sauvegarde de la base avant migrations"
 scripts/backup.sh "avant-${manifest%.yaml}"
 
 log "Migrations"
-kwaba_compose run --rm --no-deps api python manage.py migrate --noinput
+kwaba_compose run --rm --no-deps migrate
+
+if [ "$database_env" = postgres-app ]; then
+  log "Droits du rôle de l'application"
+  scripts/database-role.sh
+else
+  log "ATTENTION : env/postgres-app.env absent, l'API garde le rôle propriétaire de la base (ADR-091)"
+fi
 
 # Private files written before the prive-data volume existed are still in the running containers, which are about to be
 # replaced: they are copied into the volume first (a file already there is never overwritten).
