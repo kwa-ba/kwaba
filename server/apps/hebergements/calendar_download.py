@@ -107,7 +107,8 @@ def fetch(url: str, *, max_bytes: int, headers: dict[str, str]) -> bytes:
         session.trust_env = False  # straight to the address: a proxy would hide the one really reached
         adapter = _adapter(deadline)
         session.mount('https://', adapter)
-        session.mount('http://', adapter)
+        # Without it, plain HTTP would use the default adapter, which checks no address
+        session.mount('http://', adapter)  # nosemgrep
         try:
             with session.get(url, timeout=TIMEOUT, allow_redirects=False, stream=True, headers=headers) as answer:
                 if answer.status_code != 200:
