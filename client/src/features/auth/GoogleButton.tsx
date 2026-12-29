@@ -4,6 +4,7 @@ import { useRouter } from "@/i18n/navigation";
 import { signIn } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { useConfigPublique } from "@/providers/PublicConfigProvider";
+import { drawNonce } from "./nonce";
 
 declare global {
   interface Window {
@@ -12,6 +13,7 @@ declare global {
         id: {
           initialize: (config: {
             client_id: string;
+            nonce: string;
             callback: (response: { credential?: string }) => void;
           }) => void;
           prompt: () => void;
@@ -66,15 +68,17 @@ export default function GoogleButton({ label, callbackUrl, onError }: GoogleButt
       return;
     }
 
+    const { secret, nonce } = await drawNonce();
     window.google.accounts.id.initialize({
       client_id: googleClientId,
+      nonce,
       callback: async (response) => {
         if (!response.credential) {
           onError(t("googleJeton"));
           return;
         }
         try {
-          const res = await signIn("google-id-token", { redirect: false, idToken: response.credential });
+          const res = await signIn("google-id-token", { redirect: false, idToken: response.credential, nonce: secret });
           if (res?.error) {
             const messages: Record<string, string> = {
               inactive: t("desactive"),
