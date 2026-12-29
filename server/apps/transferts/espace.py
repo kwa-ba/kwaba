@@ -11,10 +11,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.mobilite import api as mobilite
-from apps.paiements.api import operateurs_du_pays
+from apps.paiements import api as paiements
 from shared.activity import api as activity
 
-from . import trips
+from . import driver_payout_account, trips
 from .models import AeroportModel, ChauffeurModel, TransfertModel, VersementChauffeurModel
 
 # What the driver fills in and changes themselves; the level, the photo check, the founders dates and the
@@ -67,7 +67,7 @@ class EspaceChauffeurSerializer(serializers.ModelSerializer):
                                                                                      mobilite.CONSENTEMENT_VERSION)
         pays = data.get('pays_versement', getattr(self.instance, 'pays_versement', ''))
         operateur = data.get('operateur_versement', getattr(self.instance, 'operateur_versement', ''))
-        if operateur not in operateurs_du_pays(pays):
+        if operateur not in paiements.operateurs_du_pays(pays):
             raise serializers.ValidationError({'operateur_versement': ["Cet opérateur n'existe pas dans ce pays."]})
         return data
 
@@ -77,7 +77,8 @@ def _fiche(c: ChauffeurModel) -> dict:
             'aeroports': list(c.aeroports.values_list('code', flat=True)), 'niveau': c.niveau,
             'niveau_libelle': c.get_niveau_display(), 'excellence': c.excellence, 'photo_validee': c.photo_validee,
             'photo': c.photo.url if c.photo else None, 'actif': c.actif, 'vehicule': c.vehicule,
-            'vehicule_id': c.vehicule_id, 'consentement_donnees_le': c.consentement_donnees_le}
+            'vehicule_id': c.vehicule_id, 'consentement_donnees_le': c.consentement_donnees_le,
+            'changement_en_attente': driver_payout_account.pending_change(c)}
 
 
 def _missions(c: ChauffeurModel) -> list[dict]:
@@ -140,8 +141,18 @@ class EspaceChauffeurView(APIView):
             return Response({'detail': 'Inscrivez-vous d\'abord.'}, status=status.HTTP_404_NOT_FOUND)
         donnees = EspaceChauffeurSerializer(c, data=request.data, partial=True)
         donnees.is_valid(raise_exception=True)
-        donnees.save()
-        return Response(self.get(request).data)
+        # A new payout number waits for its delay once confirmed (ADR-088); the rest applies at once
+        destination = driver_payout_account.new_destination(c, donnees.validated_data)
+        if destination is not None:
+            refused = paiements.refused_confirmation(request)
+            if refused is not None:
+                return refused
+        with transaction.atomic():
+            if destination is not None:
+                driver_payout_account.hold(request, c, donnees.validated_data, destination)
+            donnees.save()
+        return Response(self.get(request).data,
+                        status=status.HTTP_202_ACCEPTED if destination else status.HTTP_200_OK)
 
 
 class EspacePrixVehiculeView(APIView):

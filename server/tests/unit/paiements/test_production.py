@@ -1,7 +1,10 @@
 """Recette DEV-L3, decision D1 (ADR-033): the payment simulation (PAIEMENT_HORS_LIGNE) is only for development."""
 import pytest
 
-from apps.paiements.checks import aucune_confirmation_sans_paiement_en_production, semoa_mode_matches_the_installation
+from apps.paiements.checks import (
+    aucune_confirmation_sans_paiement_en_production, provider_environments_match_the_installation,
+    semoa_mode_matches_the_installation,
+)
 from config.settings import _env_bool
 from tests.fake_semoa import SETTINGS as SEMOA_SETTINGS
 
@@ -58,3 +61,21 @@ def test_a_semoa_mode_that_does_not_fit_the_installation_stops_the_deployment(se
 def test_the_missing_settings_are_named(settings):
     settings.FRONTEND_URL, settings.SEMOA = PREPROD, {**SEMOA_SETTINGS, 'PASSWORD': '', 'API_KEY': ''}
     assert 'SEMOA_PASSWORD, SEMOA_API_KEY' in semoa_mode_matches_the_installation()[0].msg
+
+
+# --- FedaPay and PayPal ---------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize('site, prelaunch, environment, key, errors', [
+    (PRODUCTION, True, 'sandbox', 'key', []),  # before the opening, nothing is sold
+    (PRODUCTION, False, 'sandbox', 'key', ['paiements.E008'] * 2),
+    (PRODUCTION, False, 'sandbox', '', []),  # provider not configured
+    (PRODUCTION, False, 'live', 'key', []),
+    (PREPROD, False, 'sandbox', 'key', []),
+    (PREPROD, False, 'live', 'key', ['paiements.E009'] * 2),
+    (PREPROD, False, 'Live', '', ['paiements.E007'] * 2)])
+def test_a_provider_environment_that_does_not_fit_stops_the_deployment(settings, site, prelaunch, environment, key,
+                                                                       errors):
+    settings.FRONTEND_URL, settings.PRELANCEMENT = site, prelaunch
+    settings.FEDAPAY = {**settings.FEDAPAY, 'ENV': environment, 'SECRET_KEY': key}
+    settings.PAYPAL = {**settings.PAYPAL, 'ENV': environment, 'CLIENT_ID': key}
+    assert [e.id for e in provider_environments_match_the_installation()] == errors
