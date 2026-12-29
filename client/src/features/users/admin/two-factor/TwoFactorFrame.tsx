@@ -1,13 +1,13 @@
 "use client";
 
-import { signOut } from "next-auth/react";
+import { signOutAndForget } from "@/lib/sign-out";
 import { LogOut, User } from "lucide-react";
 import Logo from "@/components/layout/Logo";
 import { cn } from "@/lib/utils";
 
 export function SignOutButton({ className }: { className?: string }) {
   return (
-    <button type="button" onClick={() => signOut({ callbackUrl: "/" })}
+    <button type="button" onClick={() => signOutAndForget("/")}
       className={cn("inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-gray-200 bg-surface text-sm font-bold text-dark hover:bg-gray-50", className)}>
       <LogOut size={16} aria-hidden /> Se déconnecter
     </button>

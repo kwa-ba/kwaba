@@ -1,7 +1,8 @@
 "use client";
 
 import { Link } from "@/i18n/navigation";
-import { signOut, useSession } from "next-auth/react";
+import { useSession } from "next-auth/react";
+import { signOutAndForget } from "@/lib/sign-out";
 import { ChevronRight, User, CalendarCheck, Heart, CreditCard, Bell, Globe, MonitorSmartphone, HelpCircle, LogOut, Home, MessageCircle, BadgeCheck, Star, ShieldCheck, Plane, Users, Sparkles, HandHeart, Car, UserRound, Handshake } from "lucide-react";
 import { useReglagesSite, filtrerLiens } from "@/lib/site";
 import { FALLBACK_IMAGE, initials } from "@/lib/utils";
@@ -153,7 +154,7 @@ export default function ProfilPage() {
               </div>
             ))}
 
-            <button onClick={() => signOut({ callbackUrl: locale === "en" ? "/en" : "/" })} className="group w-full bg-surface rounded-3xl shadow-soft border border-gray-100 flex items-center gap-4 px-6 sm:px-8 py-4 hover:bg-red-50/50 transition-colors">
+            <button onClick={() => signOutAndForget(locale === "en" ? "/en" : "/")} className="group w-full bg-surface rounded-3xl shadow-soft border border-gray-100 flex items-center gap-4 px-6 sm:px-8 py-4 hover:bg-red-50/50 transition-colors">
               <div className="w-11 h-11 bg-red-50 rounded-2xl flex items-center justify-center shrink-0">
                 <LogOut size={20} className="text-red-600" />
               </div>

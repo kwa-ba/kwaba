@@ -5,6 +5,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Check, WifiOff } from "lucide-react";
 import { becomeMain, entryRefusal } from "./api";
 import type { EntranceSession } from "./types";
+import ForgetPhone from "./ForgetPhone";
 import { field, people, primary, Problem, problemText, secondary, time } from "./ui";
 import type { Post } from "./usePost";
 
@@ -45,6 +46,7 @@ export function MainPhone({ session, post }: { session: EntranceSession; post: P
         {post.noRoom ? <Problem className="mt-3">Ce téléphone ne peut pas garder la liste. Quittez la navigation privée, ou choisissez un autre principal.</Problem>
           : post.keeps ? <p className="mt-2 flex items-center gap-2 font-semibold text-green-700"><Check size={18} aria-hidden />Liste chargée : {post.keeps.guests} {session.invited ? "invitations" : "billets"}, à {time(post.keeps.at)}</p>
             : <p role="status" className="mt-2 text-muted">Chargement de la liste…</p>}
+        <ForgetPhone post={post} />
       </div>
     );
   }
