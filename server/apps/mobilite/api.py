@@ -9,6 +9,7 @@ from datetime import date
 
 from shared.language.api import current_language
 
+from .end_code import EndCodeBlocked, is_right as end_code_is_right  # noqa: F401
 from .models import GammeVehiculeModel
 
 # Founders Programme of the mobility partners (R10, F-03): its end is always the start + 6 months

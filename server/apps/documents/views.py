@@ -12,7 +12,7 @@ from rest_framework.views import APIView
 from apps.contrats import api as contrats
 from shared.activity import api as activity
 from shared.backoffice_kit.views import paginer
-from shared.securite.permissions import EstAdministrateur
+from shared.securite.permissions import EstAdministrateur, admin_may_read
 
 from . import generateurs, services
 from .models import AvoirModel, DocumentCautionModel, FactureModel, JustificatifCautionModel, ParametresSocieteModel
@@ -29,8 +29,8 @@ def _pdf(contenu: bytes, nom: str) -> HttpResponse:
 
 
 class DocumentView(APIView):
-    """GET /documents/<type>/<id>/<bon|recu|facture>/: reserved for the traveller (or donor) concerned and the admins,
-    once the payment is received."""
+    """GET /documents/<type>/<id>/<bon|recu|facture>/: reserved for the traveller (or donor) concerned and the admins
+    of the documents section, once the payment is received."""
     permission_classes = [IsAuthenticated]
 
     def get(self, request, type_objet, pk, document):
@@ -39,7 +39,7 @@ class DocumentView(APIView):
             return Response({'detail': t('documents.unknown')}, status=status.HTTP_404_NOT_FOUND)
         objet = produit.charger(pk)
         # Same response if the object does not exist or belongs to someone else: nothing leaks
-        if not objet or (produit.proprietaire_id(objet) != request.user.pk and request.user.role != 'admin'):
+        if not objet or not (produit.proprietaire_id(objet) == request.user.pk or admin_may_read(request, 'documents')):
             return Response({'detail': t('documents.not_found')}, status=status.HTTP_404_NOT_FOUND)
         if not produit.paye(objet):
             return Response({'detail': t('documents.after_payment')}, status=status.HTTP_409_CONFLICT)

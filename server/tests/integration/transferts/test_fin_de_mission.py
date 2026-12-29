@@ -4,6 +4,7 @@ payouts wait for an agent."""
 from datetime import timedelta
 
 import pytest
+from django.core import mail
 from django.utils import timezone
 
 from apps.locations import services as locations_services
@@ -129,3 +130,44 @@ def test_the_owner_ends_a_rental_with_the_code(make_user, client_for):
     assert r.status_code == 200
     loc.refresh_from_db()
     assert (loc.statut, loc.cloture) == ('terminee', 'code')
+
+
+def test_after_five_wrong_codes_only_an_agent_ends_the_ride(make_user, client_for, admin):
+    """ADR-087: the right code no longer helps the driver, and the team is told once."""
+    compte = make_user()
+    t = _transfert(make_user(), _chauffeur(compte))
+    client, url = client_for(compte), f'/api/v1/transferts/espace-chauffeur/missions/transfert/{t.pk}/terminer/'
+    mail.outbox.clear()
+    answers = [client.post(url, {'code': code}, format='json').data['detail']
+               for code in ('0000', '0001', '0002', '0003', '0004', '4821')]
+    assert all('incorrect' in answer for answer in answers[:4]) and all('Trop de codes' in a for a in answers[4:])
+    t.refresh_from_db()
+    assert t.statut == 'chauffeur_assigne'
+    assert [m.subject for m in mail.outbox] == [f'[Kwa-Ba] Code de fin de mission bloqué : {t.reference}']
+    assert admin.post(f'{T}transferts/{t.pk}/fin/', {'action': 'code', 'code': '4821'}, format='json').status_code == 200
+
+
+def test_a_ride_is_not_ended_before_its_time(make_user, client_for):
+    compte = make_user()
+    t = _transfert(make_user(), _chauffeur(compte), heures=24)
+    r = client_for(compte).post(f'/api/v1/transferts/espace-chauffeur/missions/transfert/{t.pk}/terminer/',
+                                {'code': '4821'}, format='json')
+    assert r.status_code == 400 and 'pas encore commencé' in r.data['detail']
+
+
+def test_the_owner_has_five_tries_too(make_user, client_for):
+    compte = make_user()
+    lieu = LieuRemiseModel.objects.create(nom='Aéroport de Lomé', ville='Lomé', fuseau='Africa/Lome')
+    p = PartenaireLocationModel.objects.create(nom='Yao', contact='Yao', telephone='+22890112233', pays_versement='TG',
+                                               operateur_versement='togocel', numero_versement='90112233',
+                                               compte_id=compte.pk)
+    debut = timezone.now() - timedelta(hours=5)
+    loc = LocationModel.objects.create(
+        voyageur_id=make_user().pk, formule='sans_chauffeur', lieu_prise=lieu, lieu_retour=lieu, debut=debut,
+        fin=debut + timedelta(hours=4), passagers=1, telephone='+22890000000', precisions='-', jours=1, prix_jour=20000,
+        frais_lieux=0, prix=20000, commission=3000, statut='partenaire_assigne', partenaire=p, code_fin='1234')
+    client, url = client_for(compte), f'/api/v1/locations/espace-proprietaire/locations/{loc.pk}/terminer/'
+    answers = [client.post(url, {'code': code}, format='json') for code in ('0000', '0001', '0002', '0003', '0004', '1234')]
+    assert {r.status_code for r in answers} == {400} and 'Trop de codes' in answers[-1].data['detail']
+    loc.refresh_from_db()
+    assert loc.statut == 'partenaire_assigne'

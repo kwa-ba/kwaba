@@ -155,7 +155,7 @@ def test_kwaba_cancelling_refunds_in_full_even_late(paid):
 def test_a_finished_return_settles_its_ride(paid, driver):
     services.assigner_chauffeur(paid, driver)
     paid.refresh_from_db()
-    services.terminer(paid, paid.code_fin)
+    services.terminer(paid, paid.code_fin, par_agent=True)
     assert event_return_rides.report_done() == 0  # ended before its planned time: told later, never lost
 
     leave_in(paid, -H)
