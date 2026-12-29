@@ -1,12 +1,15 @@
 """Signed-in sessions (ADR-054): opened at sign-in, renewed with their tokens, closed one by one or all at once.
 
-A closed session is refused at its next renewal and at its next request (access tokens carry its id).
+A closed session is refused at its next renewal and at its next request (access tokens carry its id), and its phone no
+longer receives the notifications of the account.
 """
 import datetime
 import uuid
 
 from django.db.models import Q
 from django.utils import timezone
+
+from shared.notifications import api as notifications
 
 from .http.device import Device
 from .persistence.session_models import UserSessionModel
@@ -42,14 +45,19 @@ def open_sessions(user_id) -> list[UserSessionModel]:
 
 def close(user_id, session_id) -> bool:
     """False if the account has no such open session."""
-    return bool(UserSessionModel.objects.filter(user_id=user_id, pk=session_id, closed_at__isnull=True)
-                .update(closed_at=timezone.now()))
+    closed = bool(UserSessionModel.objects.filter(user_id=user_id, pk=session_id, closed_at__isnull=True)
+                  .update(closed_at=timezone.now()))
+    if closed:
+        notifications.forget_session(session_id)
+    return closed
 
 
 def close_others(user_id, kept_session_id) -> int:
+    notifications.forget_other_sessions(user_id, kept_session_id)
     return UserSessionModel.objects.filter(user_id=user_id, closed_at__isnull=True).exclude(
         pk=kept_session_id).update(closed_at=timezone.now())
 
 
 def close_all(user_id) -> None:
+    notifications.forget_other_sessions(user_id)
     UserSessionModel.objects.filter(user_id=user_id, closed_at__isnull=True).update(closed_at=timezone.now())
