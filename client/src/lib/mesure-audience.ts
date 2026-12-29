@@ -1,3 +1,5 @@
+import { oneOf, SECRET_PAGES } from "./secret-links";
+
 /**
  * Audience measurement (Google Analytics), only after consent (lib/consentement.ts): before that, no script and no cookie.
  *
@@ -15,16 +17,34 @@ const DUREE_COOKIES_S = 395 * 24 * 60 * 60; // 13 months, the limit advised by t
 
 const PAGES_EQUIPE = /^\/(backoffice|agent)(\/|$)/;
 
-// Pages with an identifier in their address, which may be a secret (contract link, group invitation, link to pay a
-// stay for someone else, invitation to an establishment's team). Listing,
-// project and destination pages (/tg/lome/tokoin) are public and keep theirs. A new dynamic page must be added here: mesure-audience.test.ts checks them all.
-const PAGES_PRIVEES =
-  /^((?:\/en)?\/(?:contrat|e|entree(?:\/poste)?|evenements\/(?:billet|commande)|give\/don|invitation|hote\/espace\/calendrier|hote\/espace\/evasion|hote\/espace\/types|location|messages|mon-evenement|payer(?:\/retour)?|pro\/(?:annonces|invitation)|profil\/reservations|reservation(?:\/confirmation|\/paiement)?|together(?:\/rejoindre)?|transfert))\/[^/]+/;
+// Pages about one person's booking, listing or message: their identifier stays here, like the secret links. Listing,
+// project and destination pages (/tg/lome/tokoin) are public and keep theirs. A new dynamic page must be added here:
+// mesure-audience.test.ts checks them all.
+const PAGES_PERSONNELLES = [
+  "give/don",
+  "hote/annonce",
+  "hote/espace/calendrier",
+  "hote/espace/evasion",
+  "hote/espace/types",
+  "location",
+  "messages",
+  "pro/annonces",
+  "profil/reservations",
+  "reservation",
+  "reservation/confirmation",
+  "reservation/paiement",
+  "together",
+  "transfert",
+];
+const PAGES_PRIVEES = new RegExp(`^((?:/en)?/${oneOf([...SECRET_PAGES, ...PAGES_PERSONNELLES])})/[^/]+`);
+
+// Return of a payment to the mobile app: the rest of the address is the one to open in the app, with a booking
+const RETOUR_APP = /^(\/retour-app)\/.+/;
 
 /** Path sent to Google, null when the page is not measured. */
 export function cheminMesurable(chemin: string): string | null {
   if (PAGES_EQUIPE.test(chemin)) return null;
-  return chemin.replace(PAGES_PRIVEES, "$1/:id");
+  return chemin.replace(RETOUR_APP, "$1/:id").replace(PAGES_PRIVEES, "$1/:id");
 }
 
 function provenance(): string {
