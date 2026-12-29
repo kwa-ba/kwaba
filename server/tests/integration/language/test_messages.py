@@ -84,7 +84,7 @@ class TestAccountErrors:
         # DRF trims the spaces first: its own message, translated too
         assert self._register(api_client, password, first_name=' ').data['first_name'] == ['This field may not be blank.']
         assert self._register(api_client, password, last_name='Ama\u200bKossi').data['last_name'] == [
-            'A name fits on one line, without invisible characters.']
+            'A name fits on one line, without a web address or invisible characters.']
         assert self._register(api_client, password, password_confirm='Autre-Kwaba-2026!').data['password_confirm'] == [
             'Passwords do not match.']
 

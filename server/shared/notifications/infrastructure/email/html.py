@@ -4,12 +4,14 @@ Templates stay as text (readable everywhere); their layout follows simple conven
 converted here into HTML in the Kwa-Ba colours:
 - a single line of 4 to 8 digits (indented)            → highlighted code;
 - a block of indented lines ("Key: value")             → details card;
-- "Label: https://…" or a link alone                   → button (the label comes from the line or the previous one);
+- "Label: https://…" or a link alone                   → button (the label comes from the line or the previous one),
+  only to the site itself: a text typed by someone may hold such a line, and a button carries the trust of Kwa-Ba;
 - "L'équipe Kwa-Ba" and the closing line before it     → signature.
 The logo is attached to the email (Content-ID): it shows without loading an image from the Internet.
 """
 import html
 import re
+from urllib.parse import urlsplit
 
 from django.conf import settings
 
@@ -20,6 +22,14 @@ _URL = re.compile(r'(https?://[^\s<>"]+)')
 _CODE = re.compile(r'^\s{2,}(\d{4,8})\s*$')
 _BOUTON = re.compile(r'^(?P<libelle>[^:]{3,80}?)\s*:\s*(?P<url>https?://\S+)\s*$')
 _URL_SEULE = re.compile(r'^\s*(https?://\S+)\s*$')
+
+
+def _leads_to_the_site(url: str) -> bool:
+    """Same scheme and host as the site, or as the administration (alerts to the team)."""
+    try:
+        return urlsplit(url)[:2] in (urlsplit(settings.FRONTEND_URL)[:2], urlsplit(settings.BACKEND_URL)[:2])
+    except ValueError:
+        return False
 
 
 def _liens(texte_echappe: str) -> str:
@@ -83,13 +93,14 @@ def corps_html(texte: str) -> str:
         for j, ligne in enumerate(lignes):
             seule = _URL_SEULE.match(ligne)
             bouton = _BOUTON.match(ligne.strip())
-            if seule:
+            if seule and _leads_to_the_site(seule.group(1)):
                 libelle = tampon.pop() if tampon and tampon[-1].strip().endswith(':') else 'Ouvrir'
                 if tampon:
                     sortie.append(_paragraphe(tampon))
                     tampon = []
                 sortie.append(_bouton(libelle, seule.group(1)))
-            elif bouton and not bouton.group('libelle').startswith(('http', ' ')):
+            elif (bouton and not bouton.group('libelle').startswith(('http', ' '))
+                  and _leads_to_the_site(bouton.group('url'))):
                 if tampon:
                     sortie.append(_paragraphe(tampon))
                     tampon = []

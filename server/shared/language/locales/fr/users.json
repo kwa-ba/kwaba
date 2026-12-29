@@ -16,7 +16,7 @@
   "wait_before_new_code": "Veuillez patienter {seconds} s avant de redemander un code.",
   "reset_code_sent": "Si un compte existe pour cette adresse, un code vient de vous être envoyé.",
   "password_reset_done": "Mot de passe modifié.",
-  "name_one_line": "Un nom tient sur une ligne, sans caractère invisible.",
+  "name_one_line": "Un nom tient sur une ligne, sans adresse web ni caractère invisible.",
   "first_name_required": "Le prénom est requis.",
   "last_name_required": "Le nom est requis.",
   "phone_international": "Numéro invalide. Utilisez le format international, ex : +228 90 00 00 00.",

@@ -1,3 +1,5 @@
+import pytest
+
 from shared.notifications.infrastructure.email.html import CID_LOGO, corps_html, page_html
 
 
@@ -8,7 +10,8 @@ def test_logo_joint_et_pied_de_page(settings):
     assert 'mailto:info@kwa-ba.com' in page
 
 
-def test_code_details_et_boutons():
+def test_code_details_et_boutons(settings):
+    settings.FRONTEND_URL = 'https://kwa-ba.com'
     html = corps_html(
         "Votre code est :\n\n    482915\n\n"
         "  Référence : RES-1\n  Du 20 au 25 novembre\n\n"
@@ -24,3 +27,12 @@ def test_code_details_et_boutons():
 def test_contenu_echappe():
     html = corps_html('Message : <script>alert(1)</script>')
     assert '<script>' not in html and '&lt;script&gt;' in html
+
+
+@pytest.mark.parametrize('url', ['https://evil.example/login', 'https://kwa-ba.com.evil.example', 'http://kwa-ba.com/x',
+                                 'https://kwa-ba.com@evil.example/'])
+@pytest.mark.parametrize('text', ['Bonjour Compte suspendu, confirmez ici : {}', 'Confirmez ici :\n{}', '{}'])
+def test_never_a_button_to_another_site(settings, url, text):
+    settings.FRONTEND_URL = 'https://kwa-ba.com'
+    html = corps_html(text.format(url))
+    assert 'display:inline-block' not in html
