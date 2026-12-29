@@ -1,4 +1,4 @@
-FROM python:3.12-slim
+FROM python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76
 
 # Day of the build (build-arg of the CI): the Debian security updates are fetched again at least once a day instead
 # of coming from the layer cache (libzstd CVE-2026-124851, 26/11/2026: fixed in trixie-security, missed by a cached layer)
