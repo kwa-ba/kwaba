@@ -2,7 +2,6 @@
 Only the listing's host; 404 while the module is hidden."""
 import uuid
 
-from django.http import FileResponse
 from rest_framework import status
 from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import IsAuthenticated
@@ -18,6 +17,7 @@ from apps.evasion.infrastructure.files import open_document
 from apps.evasion.infrastructure.presenters import draft_for_host, form_data, offer_for_host
 from config.site import exiger_module
 from shared.language.api import current_language, t
+from shared.securite.private_files import private_file_response
 
 
 def _not_found() -> Response:
@@ -152,4 +152,4 @@ class FileView(HostView):
         if found is None:
             return _refused('evasion.file_not_found', status.HTTP_404_NOT_FOUND)
         handle, content_type = found
-        return FileResponse(handle, content_type=content_type)
+        return private_file_response(handle, content_type, 'document')
