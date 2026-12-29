@@ -4,7 +4,7 @@ from decimal import Decimal
 from django.db.models import Q
 from django.utils import timezone
 
-from . import services, tarifs, trips
+from . import driver_payout_account, services, tarifs, trips
 from .models import AeroportModel, ChauffeurModel, TransfertModel
 
 
@@ -55,6 +55,15 @@ def _fiche(c: ChauffeurModel) -> dict:
             'niveau': c.niveau, 'niveau_libelle': c.get_niveau_display(), 'photo_validee': c.photo_validee,
             'photo': c.photo.url if c.photo and c.photo_validee else None, 'date_naissance': c.date_naissance,
             'vehicule_id': c.vehicule_id, 'titulaire_mobile_money': c.titulaire_mobile_money}
+
+
+def holds_driver_payout(versement, chauffeur_id) -> bool:
+    """A rental's payout to a driver whose new number waits for its delay (ADR-088): not sent yet."""
+    return driver_payout_account.holds_payout(versement, chauffeur_id)
+
+
+def driver_payout_waiting_message(chauffeur_id) -> str:
+    return driver_payout_account.waiting_message(chauffeur_id)
 
 
 def fiche_chauffeur(chauffeur_id) -> dict | None:

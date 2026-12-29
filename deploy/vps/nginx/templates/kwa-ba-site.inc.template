@@ -40,6 +40,14 @@ location ^~ /api/proxy/v1/admin/ {
     proxy_pass http://kwaba_client;
 }
 
+# Sign-up, codes, forgotten password and second factor of the site, through the same relay: same limit as the direct
+# address below. No exception for the renewal: Auth.js asks the API for it from the server, never through here.
+location ^~ /api/proxy/v1/auth/ {
+    limit_req zone=auth burst=20 nodelay;
+    include /etc/nginx/snippets/proxy.conf;
+    proxy_pass http://kwaba_client;
+}
+
 # Browsers' CSP violation reports (client/src/app/api/csp-report)
 location = /api/csp-report {
     limit_except POST { deny all; }

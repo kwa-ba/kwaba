@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { formatDate, formatPrice } from "@/lib/utils";
 import { Champ, Saisie, erreursApi } from "@/components/backoffice/Panneau";
+import { urlExterneSure } from "@/lib/url-sure";
 import { enregistrerEtatDesLieux, listerEtatsDesLieux } from "../api";
 
 const dateHeure = (d: string) => formatDate(d, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -89,7 +90,7 @@ export default function EtatsDesLieux({ locationId, formule }: { locationId: str
           )}
           <div className="flex gap-1.5 mt-1 overflow-x-auto">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {e.photos.map((p) => <a key={p.url} href={p.url} target="_blank" rel="noreferrer"><img src={p.url} alt={`${p.angle_libelle || "Photo"} du ${dateHeure(p.prise_le)}`} className="w-16 h-12 object-cover rounded-lg" /></a>)}
+            {e.photos.map((p) => <a key={p.url} href={urlExterneSure(p.url)} target="_blank" rel="noreferrer"><img src={p.url} alt={`${p.angle_libelle || "Photo"} du ${dateHeure(p.prise_le)}`} className="w-16 h-12 object-cover rounded-lg" /></a>)}
           </div>
         </div>
       ))}

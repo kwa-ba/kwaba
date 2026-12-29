@@ -7,9 +7,10 @@ export const googleProvider = Credentials({
   name: "Google",
   credentials: {
     idToken: { label: "Google ID token", type: "text" },
+    nonce: { label: "Nonce of this sign-in", type: "text" },
   },
   async authorize(credentials, request) {
     if (!credentials?.idToken) return null;
-    return ouvrirSession("/v1/auth/google/", { id_token: String(credentials.idToken) }, request);
+    return ouvrirSession("/v1/auth/google/", { id_token: String(credentials.idToken), nonce: String(credentials.nonce ?? "") }, request);
   },
 });

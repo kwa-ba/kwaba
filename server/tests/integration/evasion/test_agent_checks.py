@@ -139,5 +139,7 @@ def test_agents_read_the_documents_of_an_offer(client_for, make_user, make_heber
     stored = DjangoFileStore().add(listing.id, 'culture_traditions', 'village_letter', 'document', letter)
     url = f'/api/v1/evasion/agent/listings/{listing.id}/files/{stored.id}/'
 
-    assert client_for(make_user(role='agent')).get(url).status_code == 200
+    response = client_for(make_user(role='agent')).get(url)
+    assert response.status_code == 200
+    assert response['Cache-Control'] == 'no-store'
     assert client_for(make_user(role='hote')).get(url).status_code == 403

@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { getApiBaseUrl } from "@/lib/api-url";
 import { API_PUBLIQUE as ADRESSE_API_PUBLIQUE } from "@/lib/site-url";
-import { cheminApi, entetesVersApi, entetesVersNavigateur, origineAutorisee } from "@/lib/proxy";
+import { cheminApi, entetesVersApi, entetesVersNavigateur, refusOrigine } from "@/lib/proxy";
 
 export const dynamic = "force-dynamic";
 
@@ -18,10 +18,8 @@ async function relayer(req: NextRequest, { params }: { params: Promise<{ chemin:
   const chemin = cheminApi((await params).chemin);
   if (!chemin) return new Response(null, { status: 404 });
 
-  const hote = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
-  if (!origineAutorisee(req.method, req.headers.get("origin"), hote)) {
-    return Response.json({ detail: "Origine non autorisée." }, { status: 403 });
-  }
+  const refus = refusOrigine(req);
+  if (refus) return refus;
 
   const session = await getToken({ req, secret: process.env.AUTH_SECRET, secureCookie });
   const accessToken = session && !session.error ? session.accessToken : undefined;

@@ -1,3 +1,5 @@
+import { withoutSecret } from "./secret-links";
+
 /** CSP violation kept for the logs: nothing else from the report, which anyone can send. */
 export type ViolationCsp = {
   page: string;
@@ -12,8 +14,8 @@ const TAILLE_CHAMP = 200;
 const texte = (valeur: unknown) => (typeof valeur === "string" ? valeur.slice(0, TAILLE_CHAMP) : "");
 
 /**
- * Address without query string nor fragment (they can hold an email or a token), nor the token of a signature link, which
- * gives access to the contract. "inline" or "eval" stay as they are.
+ * Address without query string nor fragment (they can hold an email or a token), nor the secret of a personal link.
+ * "inline" or "eval" stay as they are.
  */
 function sansRequete(valeur: unknown): string {
   const adresse = texte(valeur);
@@ -24,7 +26,7 @@ function sansRequete(valeur: unknown): string {
   } catch {
     chemin = adresse.split(/[?#]/)[0];
   }
-  return chemin.replace(/(\/(?:contrat|contrats\/signature)\/)[^/]+/, "$1***");
+  return withoutSecret(chemin);
 }
 
 function violation(page: unknown, directive: unknown, bloque: unknown, source: unknown, ligne: unknown): ViolationCsp {

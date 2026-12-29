@@ -13,7 +13,7 @@ class FakeGoogleVerifier(GoogleTokenVerifier):
     def __init__(self, info):
         self.info = info
 
-    def verify(self, id_token):
+    def verify(self, id_token, nonce=''):
         return self.info
 
 
