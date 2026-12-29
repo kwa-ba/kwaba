@@ -55,6 +55,19 @@ def holds_payout(versement: VersementPartenaireModel) -> bool:
     return paiements.holds_payout(versement, OWNER, versement.partenaire.compte_id)
 
 
+def holds_transfer_payout(versement, owner_id) -> bool:
+    """The owner's part of a transfer driven with their vehicle, kept by the module transferts (ADR-088)."""
+    return paiements.holds_payout(versement, OWNER, _compte_id(owner_id))
+
+
+def waiting_message_of(owner_id) -> str:
+    return paiements.waiting_message(OWNER, _compte_id(owner_id))
+
+
+def _compte_id(owner_id) -> uuid.UUID | None:
+    return PartenaireLocationModel.objects.filter(pk=owner_id).values_list('compte_id', flat=True).first()
+
+
 def back_office_flags(partners) -> dict:
     """Payouts page, by owner id: a holder whose name differs from the owner's (record or contact), and a waiting
     change. One query for the whole page."""

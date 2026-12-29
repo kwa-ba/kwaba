@@ -45,3 +45,24 @@ def semoa_mode_matches_the_installation(app_configs=None, **kwargs):
         errors.append(checks.Error(f'SEMOA_API_URL ne correspond pas à SEMOA_MODE={mode} : adresse https attendue, '
                                    'avec « sandbox » en sandbox seulement.', id='paiements.E006'))
     return errors
+
+
+@checks.register()
+def provider_environments_match_the_installation(app_configs=None, **kwargs):
+    """FedaPay and PayPal, like Semoa: an unknown value would silently mean sandbox, and a sandbox left on at the
+    opening would confirm real bookings with fictitious payments."""
+    errors = []
+    for name, provider, key in (('FEDAPAY', settings.FEDAPAY, 'SECRET_KEY'), ('PAYPAL', settings.PAYPAL, 'CLIENT_ID')):
+        environment = provider['ENV']
+        if environment not in ('sandbox', 'live'):
+            errors.append(checks.Error(f'{name}_ENV vaut « {environment} » : sandbox ou live attendu.',
+                                       id='paiements.E007'))
+        elif not provider[key]:
+            continue
+        elif environment == 'sandbox' and is_production() and not settings.PRELANCEMENT:
+            errors.append(checks.Error(f'{name}_ENV=sandbox en production ouverte : des paiements fictifs '
+                                       'confirmeraient de vraies réservations.', id='paiements.E008'))
+        elif environment == 'live' and not is_production():
+            errors.append(checks.Error(f'{name}_ENV=live hors production : un test débiterait de vrais clients.',
+                                       id='paiements.E009'))
+    return errors
