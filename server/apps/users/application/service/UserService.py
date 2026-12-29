@@ -156,7 +156,7 @@ class UserService:
         return UserResponseDTO.from_entity(self._repository.save(user))
 
     def google_authenticate(self, dto: GoogleAuthDTO, verifier) -> UserResponseDTO:
-        info = verifier.verify(dto.id_token)
+        info = verifier.verify(dto.id_token, dto.nonce)
 
         if not info.email_verified:
             raise ValueError(t('users.google_email_not_verified'))

@@ -5,6 +5,7 @@ import { signIn } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { useConfigPublique } from "@/providers/PublicConfigProvider";
 import { adresseRetourApple, estAnnulationApple } from "./apple";
+import { drawNonce } from "./nonce";
 
 interface ReponseApple {
   authorization?: { id_token?: string; code?: string };
@@ -15,7 +16,7 @@ declare global {
   interface Window {
     AppleID?: {
       auth: {
-        init: (config: { clientId: string; scope: string; redirectURI: string; usePopup: boolean }) => void;
+        init: (config: { clientId: string; scope: string; redirectURI: string; usePopup: boolean; nonce: string }) => void;
         signIn: () => Promise<ReponseApple>;
       };
     };
@@ -71,7 +72,8 @@ export default function AppleButton({ label, callbackUrl, onError }: AppleButton
       return;
     }
     const redirectUri = adresseRetourApple(window.location.origin);
-    window.AppleID.auth.init({ clientId: appleServicesId, scope: "name email", redirectURI: redirectUri, usePopup: true });
+    const { secret, nonce } = await drawNonce();
+    window.AppleID.auth.init({ clientId: appleServicesId, scope: "name email", redirectURI: redirectUri, usePopup: true, nonce });
 
     let reponse: ReponseApple;
     try {
@@ -89,6 +91,7 @@ export default function AppleButton({ label, callbackUrl, onError }: AppleButton
       const res = await signIn("apple-id-token", {
         redirect: false,
         idToken,
+        nonce: secret,
         code: reponse.authorization?.code ?? "",
         redirectUri,
         // Given by Apple only the very first time

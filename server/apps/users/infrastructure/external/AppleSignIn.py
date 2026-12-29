@@ -12,6 +12,7 @@ from cryptography.fernet import Fernet, InvalidToken
 from django.conf import settings
 
 from apps.users.application.ports.AppleSignIn import AppleIdentityVerifier, AppleUserInfo
+from apps.users.domain.sign_in_nonce import nonce_is_proved
 from shared.language.api import t, t_lazy
 
 logger = logging.getLogger(__name__)
@@ -33,7 +34,7 @@ class AppleIdentityTokenVerifier(AppleIdentityVerifier):
     def __init__(self, client_ids: Iterable[str] | None = None):
         self._client_ids = list(settings.APPLE_CLIENT_IDS if client_ids is None else client_ids)
 
-    def verify(self, identity_token: str) -> AppleUserInfo:
+    def verify(self, identity_token: str, nonce: str = '') -> AppleUserInfo:
         if not self._client_ids:
             raise ValueError(t('users.apple_unavailable'))
         try:
@@ -49,6 +50,8 @@ class AppleIdentityTokenVerifier(AppleIdentityVerifier):
                                 options={'require': ['sub', 'aud', 'iss', 'exp']})
         except jwt.PyJWTError:
             raise ValueError(INVALID_TOKEN) from None
+        if not nonce_is_proved(claims.get('nonce'), nonce):
+            raise ValueError(INVALID_TOKEN)
         if not claims.get('email'):
             raise ValueError(t('users.apple_no_email'))
         return AppleUserInfo(apple_id=claims['sub'], email=claims['email'], client_id=claims['aud'],
