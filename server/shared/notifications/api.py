@@ -3,7 +3,7 @@ from .infrastructure.push import devices
 from .infrastructure.messaging.EmailRequestBus import EmailRequestBus
 from .infrastructure.messaging.RabbitMQConsumer import RabbitMQConsumer
 
-__all__ = ['demander_email', 'forget_user', 'push', 'send_mail', 'traiter']
+__all__ = ['demander_email', 'forget_other_sessions', 'forget_session', 'forget_user', 'push', 'send_mail', 'traiter']
 
 
 def demander_email(routing_key: str, data: dict) -> None:
@@ -27,3 +27,13 @@ def push(user_id, *, category: str, title: str, body: str, data: dict | None = N
 def forget_user(user_id) -> None:
     """Account deletion (ADR-039): devices and preferences erased."""
     devices.forget_user(user_id)
+
+
+def forget_session(session_id) -> None:
+    """A closed session (ADR-054): its phone no longer receives the notifications of the account."""
+    devices.forget_session(session_id)
+
+
+def forget_other_sessions(user_id, kept_session_id=None) -> None:
+    """Every session of the account closed, except the kept one."""
+    devices.forget_other_sessions(user_id, kept_session_id)

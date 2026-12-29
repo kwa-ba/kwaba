@@ -27,6 +27,12 @@ describe("politiqueCsp", () => {
     expect(styles).not.toContain("nonce");
   });
 
+  it("pages de l'équipe : aucun hôte de la mesure d'audience, qui pourrait emporter des données", () => {
+    const csp = politiqueCsp("abc123", { audience: false });
+    expect(`${directive(csp, "img-src")} ${directive(csp, "connect-src")}`).not.toMatch(/google-analytics|analytics\.google|googletagmanager/);
+    expect(directive(politiqueCsp("abc123"), "connect-src")).toContain("google-analytics.com");
+  });
+
   it("autorise la carte et rien de plus", () => {
     const csp = politiqueCsp("abc123");
     expect(directive(csp, "connect-src")).toContain("https://tiles.openfreemap.org");

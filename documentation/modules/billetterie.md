@@ -80,7 +80,7 @@ Un seul téléphone continue : `is_main`. `POST entry/<jeton>/main/` (code du re
 | GET | Principal seulement | Liste : empreinte des codes, places, entrées, table ; codes remplacés |
 | POST | Téléphone qui a eu la liste | Entrées faites seul (200 au plus) ; `done` : reçues, `over` : places dépassées |
 
-Côté site : `entrance/offline.ts` (règles, les mêmes que `domain/entry.py`), `store.ts` (sur le téléphone), `usePost.ts` (choix entre serveur et liste), `worker.ts` et `public/entree-sw.js` (page rouverte sans réseau).
+Côté site : `entrance/offline.ts` (règles, les mêmes que `domain/entry.py`), `store.ts` (sur le téléphone), `usePost.ts` (choix entre serveur et liste), `worker.ts` et `public/entree-sw.js` (page rouverte sans réseau). La liste quitte le téléphone à la fin de l'événement, dès qu'une page du site s'ouvre, ou tout de suite avec « Effacer ce téléphone » (`ForgetPhone.tsx`), refusé tant qu'une entrée reste à envoyer.
 
 ## Couleurs et QR code
 

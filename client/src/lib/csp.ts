@@ -26,12 +26,16 @@ function apiOrigin(): string {
  * With a nonce (pages, middleware.ts): only the scripts carrying the nonce of this response run, then the ones they load
  * themselves ('strict-dynamic': Next.js chunks, Google sign-in, Turnstile, Google Analytics). Current browsers ignore 'self', the hosts and
  * 'unsafe-inline' next to these two, which only remain for older browsers.
+ * `audience`: false for the pages that are not measured (back-office, agents' space). Google's hosts are wide, an injected
+ * script could send data to an account of its own through them: closed where the team reads personal data.
  * Without a nonce (/api/, next.config.ts): those answers are data, no inline script has to run.
  */
-export function politiqueCsp(nonce?: string): string {
+export function politiqueCsp(nonce?: string, { audience = true } = {}): string {
   const scripts = nonce
     ? `'nonce-${nonce}' 'strict-dynamic' 'self' 'unsafe-inline' https://accounts.google.com/gsi/client https://challenges.cloudflare.com https://www.googletagmanager.com`
     : "'self'";
+  const images = audience ? GOOGLE_ANALYTICS_IMAGES : "";
+  const envois = audience ? GOOGLE_ANALYTICS_ENVOIS : "";
   return [
     "default-src 'self'",
     `script-src ${scripts}${isDev ? " 'unsafe-eval'" : ""}`,
@@ -40,13 +44,13 @@ export function politiqueCsp(nonce?: string): string {
     // Photos: site and API (R2 storage is served under /photos/), Google avatars, Unsplash (backgrounds in the code and
     // seeded experiences). Same hosts as IMAGES_HOTES_AUTORISES on the API. Never "https:": a script could send data to
     // any site through the address of an image.
-    `img-src 'self' data: blob: ${apiOrigin()} https://*.googleusercontent.com https://images.unsplash.com ${GOOGLE_ANALYTICS_IMAGES}${isDev ? " http: https:" : ""}`,
+    `img-src 'self' data: blob: ${apiOrigin()} https://*.googleusercontent.com https://images.unsplash.com ${images}${isDev ? " http: https:" : ""}`,
     // Recorded voices of the invitations
     `media-src 'self' ${apiOrigin()}${isDev ? " http: https:" : ""}`,
     "font-src 'self' data:",
     // The browser only calls the site (the API is reached through the Next.js server, app/api/proxy), the map tiles and
     // the audience measurement
-    `connect-src 'self' https://accounts.google.com https://tiles.openfreemap.org ${GOOGLE_ANALYTICS_ENVOIS}${isDev ? " ws:" : ""}`,
+    `connect-src 'self' https://accounts.google.com https://tiles.openfreemap.org ${envois}${isDev ? " ws:" : ""}`,
     // MapLibre draws the map in a worker, published with the site
     "worker-src 'self'",
     "frame-src https://accounts.google.com https://challenges.cloudflare.com",

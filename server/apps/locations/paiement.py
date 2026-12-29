@@ -98,7 +98,9 @@ def _payable(payout_id) -> DuePayout | None:
     if driver_line is None:
         return None
     finished = services.payable_driver_payouts().filter(pk=driver_line.pk).exists()
-    return DuePayout(driver_line, _driver_account(driver_line.chauffeur_id), '' if finished else RENTAL_NOT_FINISHED)
+    return DuePayout(driver_line, _driver_account(driver_line.chauffeur_id),
+                     transferts.driver_payout_waiting_message(driver_line.chauffeur_id) if finished
+                     else RENTAL_NOT_FINISHED)
 
 
 def _driver_account(driver_id) -> PayoutAccount | None:

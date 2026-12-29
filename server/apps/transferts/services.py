@@ -21,7 +21,7 @@ from apps.legal import api as legal
 from apps.mobilite import api as mobilite
 from apps.paiements import api as paiements
 
-from . import event_return_rides, tarifs, trips
+from . import driver_payout_account, event_return_rides, tarifs, trips
 from .cancellation import CancellationTerms
 from .exceptions import TransfertErreur
 from .models import (
@@ -402,6 +402,8 @@ def envoyer_versements_chauffeurs() -> int:
     ).select_related('chauffeur')[:50]
     for v in dus:
         c = v.chauffeur
+        if driver_payout_account.holds_payout(v, c.pk):
+            continue
         envoyes += paiements.envoyer_payout(
             v, mode=c.operateur_versement, numero=c.numero_versement, pays=c.pays_versement,
             email=c.email or settings.DEFAULT_FROM_EMAIL, titulaire=f"{c.prenom} {c.nom}",
@@ -421,7 +423,7 @@ def envoyer_versements_proprietaires() -> int:
         payable(), statut='planifie', date_prevue__lte=timezone.now())[:50]
     for v in dus:
         compte = locations.versement_proprietaire(v.proprietaire_id)
-        if not compte:
+        if not compte or locations.holds_owner_payout(v, v.proprietaire_id):
             continue
         envoyes += paiements.envoyer_payout(v, mode=compte['operateur'], numero=compte['numero'], pays=compte['pays'],
                                             email=compte['email'] or settings.DEFAULT_FROM_EMAIL,

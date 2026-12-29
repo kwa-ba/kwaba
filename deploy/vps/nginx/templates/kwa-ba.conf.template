@@ -26,14 +26,15 @@ limit_req_zone $binary_remote_addr zone=api:10m rate=20r/s;
 limit_req_status 429;
 limit_req_log_level warn;
 
-# Signature links: the token in the address gives access to the contract, it stays out of the logs. Same format as
-# nginx's default one.
+# Secret links (contract, ticket, payment, invitation, agenda…): the token in the address gives access by itself, it
+# stays out of the logs. Same format as nginx's default one. Same list as server/config/journal_gunicorn.py, where it is
+# explained: server/tests/unit/securite/test_secret_links.py fails if one of them forgets a link.
 map $request_uri $uri_journal {
-    "~^(?<avant>.*/(?:contrat|contrats/signature)/)[^/?]+(?<apres>.*)$" "$avant***$apres";
+    "~^(?<avant>.*?(?:/|%2[Ff])(?:contrats(?:/|%2[Ff])signature|billetterie(?:/|%2[Ff])orders|billetterie(?:/|%2[Ff])tickets|billetterie(?:/|%2[Ff])invitations|billetterie(?:/|%2[Ff])host|billetterie(?:/|%2[Ff])entry(?:/|%2[Ff])links|billetterie(?:/|%2[Ff])entry|etablissements(?:/|%2[Ff])invitations|voyages(?:/|%2[Ff])invitations|agenda(?:/|%2[Ff])feed|ical(?:/|%2[Ff])flux|paiements(?:/|%2[Ff])tiers|contrat|ce-n-etait-pas-moi|evenements(?:/|%2[Ff])billet|evenements(?:/|%2[Ff])commande|payer|invitation|rejoindre|entree(?:/|%2[Ff])poste|entree|mon-evenement)(?:/|%2[Ff]))(?:(?!%2[Ff])[^/?&])+(?<apres>.*)$" "$avant***$apres";
     default $request_uri;
 }
 map $http_referer $referer_journal {
-    "~^(?<avant>.*/(?:contrat|contrats/signature)/)[^/?]+(?<apres>.*)$" "$avant***$apres";
+    "~^(?<avant>.*?(?:/|%2[Ff])(?:contrats(?:/|%2[Ff])signature|billetterie(?:/|%2[Ff])orders|billetterie(?:/|%2[Ff])tickets|billetterie(?:/|%2[Ff])invitations|billetterie(?:/|%2[Ff])host|billetterie(?:/|%2[Ff])entry(?:/|%2[Ff])links|billetterie(?:/|%2[Ff])entry|etablissements(?:/|%2[Ff])invitations|voyages(?:/|%2[Ff])invitations|agenda(?:/|%2[Ff])feed|ical(?:/|%2[Ff])flux|paiements(?:/|%2[Ff])tiers|contrat|ce-n-etait-pas-moi|evenements(?:/|%2[Ff])billet|evenements(?:/|%2[Ff])commande|payer|invitation|rejoindre|entree(?:/|%2[Ff])poste|entree|mon-evenement)(?:/|%2[Ff]))(?:(?!%2[Ff])[^/?&])+(?<apres>.*)$" "$avant***$apres";
     default $http_referer;
 }
 # Last two fields: site or mobile app, and its version (X-Kwaba-Client, X-Kwaba-Version; empty for the site)
