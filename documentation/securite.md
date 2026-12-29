@@ -28,7 +28,7 @@ Ce que fait le code, et ce qu'il reste à régler au déploiement. Fait suite à
 - `AUTH_SECRET` : 32+ octets aléatoires (`openssl rand -base64 32`), différent de toutes les autres clés.
 - `AUTH_URL` en `https://` : les cookies de session sont alors `Secure`.
 - La CSP est écrite dans `client/src/lib/csp.ts`. Une nouvelle ressource externe (iframe, image, API) doit y être ajoutée, sinon le navigateur la bloque. HSTS et `X-Content-Type-Options` viennent de nginx, les autres en-têtes de `client/next.config.ts`.
-- Google Analytics impose des hôtes larges dans `connect-src` et `img-src` (`*.google-analytics.com`, `*.analytics.google.com`, `*.googletagmanager.com`), que Google choisit selon la région. Une XSS pourrait s'en servir pour envoyer des données vers un compte Analytics à elle : retirer ces hôtes de `client/src/lib/csp.ts` si la mesure d'audience est abandonnée.
+- Google Analytics impose des hôtes larges dans `connect-src` et `img-src` (`*.google-analytics.com`, `*.analytics.google.com`, `*.googletagmanager.com`), que Google choisit selon la région. Une XSS pourrait s'en servir pour envoyer des données vers un compte Analytics à elle. Les pages de l'équipe (`/backoffice`, `/agent`), qui ne sont pas mesurées, n'autorisent pas ces hôtes. Ailleurs, retirer ces hôtes de `client/src/lib/csp.ts` si la mesure d'audience est abandonnée.
 
 ### Base de données
 
