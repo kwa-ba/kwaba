@@ -12,7 +12,7 @@ class PayoutAccountChangeModel(models.Model):
     CANCEL_REASONS = [('replaced', 'Remplacé par un nouveau changement'), ('not_me', 'Signalé « Ce n’était pas moi »')]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    # Registered by the module that pays the beneficiary (hote, loueur): see payout_changes.register_payout_beneficiary
+    # Registered by the module that pays the beneficiary (hote, loueur, chauffeur): see payout_changes.register_payout_beneficiary
     beneficiary_type = models.CharField(max_length=20)
     beneficiary_id = models.UUIDField()
     # Account told by email, and whose "it was not me" link freezes the change

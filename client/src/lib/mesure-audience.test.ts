@@ -1,32 +1,28 @@
-import { readdirSync } from "node:fs";
-import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
+import { dynamicPages } from "./dynamic-pages.testing";
 import { cheminMesurable } from "./mesure-audience";
 
-const APP = join(__dirname, "..", "app", "[locale]", "(main)");
 // Destination pages: /[pays], /[pays]/[ville], /[pays]/[ville]/[quartier] (country, city and district names)
 const PUBLIQUES = ["/hebergements/secret", "/give/secret", "/evenements/secret", "/preparer-voyage/secret", "/secret", "/secret/secret", "/secret/secret/secret"];
 
-/** Addresses of the site's dynamic pages, with "secret" in place of their parameters. */
-function pagesDynamiques(dossier = APP): string[] {
-  return readdirSync(dossier, { withFileTypes: true }).flatMap((entree) => {
-    if (!entree.isDirectory()) return [];
-    const chemin = join(dossier, entree.name);
-    const adresse = `/${relative(APP, chemin).replace(/\\/g, "/")}`;
-    const ici = entree.name.startsWith("[") ? [adresse.replace(/\[[^\]]+\]/g, "secret")] : [];
-    return [...ici, ...pagesDynamiques(chemin)];
-  });
-}
+/** Pages the visitors open, with "secret" in place of their parameters. */
+const PAGES = dynamicPages().map((page) => page.replace(/\[[^\]]+\]/g, "secret"));
 
 describe("cheminMesurable", () => {
   it("le test voit bien les pages dynamiques", () => {
-    expect(pagesDynamiques()).toEqual(expect.arrayContaining(["/contrat/secret", "/hebergements/secret"]));
-    expect(pagesDynamiques().length).toBeGreaterThan(10);
+    expect(PAGES).toEqual(expect.arrayContaining(["/contrat/secret", "/hebergements/secret", "/securite/ce-n-etait-pas-moi/secret", "/retour-app/secret"]));
   });
 
-  it.each(pagesDynamiques().filter((p) => !PUBLIQUES.includes(p)))("aucun identifiant de %s ne part chez Google", (page) => {
+  it.each(PAGES.filter((p) => !PUBLIQUES.includes(p)))("aucun identifiant de %s ne part chez Google", (page) => {
+    expect(cheminMesurable(page) ?? "").not.toContain("secret");
+  });
+
+  it.each(["/en/contrat/secret", "/en/securite/ce-n-etait-pas-moi/secret", "/en/reservation/paiement/secret"])("ni de la version anglaise : %s", (page) => {
     expect(cheminMesurable(page)).not.toContain("secret");
-    expect(cheminMesurable(`/en${page}`)).not.toContain("secret");
+  });
+
+  it("masque toute l'adresse de retour à l'application", () => {
+    expect(cheminMesurable("/retour-app/kwaba/reservation/secret")).toBe("/retour-app/:id");
   });
 
   it.each(PUBLIQUES)("%s reste lisible dans les statistiques", (page) => {

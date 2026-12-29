@@ -122,7 +122,9 @@ def test_a_document_stays_private(client_for, api_client, make_user, make_heberg
 
     assert response.status_code == 201 and response.data['kind'] == 'document'
     url = f'{OFFERS}{inn.id}/files/{response.data["id"]}/'
-    assert client.get(url).status_code == 200
+    document = client.get(url)
+    assert document.status_code == 200
+    assert document['Cache-Control'] == 'no-store'
     assert api_client.get(url).status_code == 401
     assert client_for(make_user(role='hote')).get(url).status_code == 404
 

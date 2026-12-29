@@ -1,7 +1,7 @@
 import json
 
 from django.db import transaction
-from django.http import FileResponse, Http404
+from django.http import Http404
 from rest_framework import status
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
@@ -12,6 +12,7 @@ from rest_framework.views import APIView
 from apps.hebergements import api as hebergements
 from shared.activity import api as activity
 from shared.securite.permissions import agent_space_access
+from shared.securite.private_files import private_file_response
 from apps.terrain import api as terrain
 from apps.users import api as users
 
@@ -303,14 +304,7 @@ class FichierPieceView(APIView):
                           "il sera prévenu par email.")
             return Response({'detail': detail}, status=status.HTTP_410_GONE)
         activity.record('piece_consultee', request, actor=request.user, hote=str(piece.hote_id))
-        pdf = piece.type_contenu == 'application/pdf'
-        reponse = FileResponse(piece.fichier.open('rb'), content_type=piece.type_contenu or 'application/octet-stream',
-                               as_attachment=pdf, filename=f"piece-identite.{'pdf' if pdf else 'jpg'}")
-        reponse['Cache-Control'] = 'no-store'
-        reponse['X-Content-Type-Options'] = 'nosniff'
-        # The document cannot run any script, even opened directly in the browser
-        reponse['Content-Security-Policy'] = "default-src 'none'; img-src 'self'; sandbox"
-        return reponse
+        return private_file_response(piece.fichier.open('rb'), piece.type_contenu, 'piece-identite')
 
 
 class CompteursView(APIView):
