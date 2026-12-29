@@ -1,5 +1,5 @@
 """Sign in with Apple (ADR-045): POST auth/apple/ {identity_token, authorization_code, first_name, last_name}, plus
-redirect_uri from the site (code obtained in the browser)."""
+redirect_uri from the site (code obtained in the browser) and its nonce (ADR-089)."""
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -23,7 +23,8 @@ class AppleAuthView(APIView):
         if not identity_token:
             return Response({'detail': t('users.identity_token_required')}, status=status.HTTP_400_BAD_REQUEST)
         try:
-            info = AppleSignIn.AppleIdentityTokenVerifier().verify(identity_token)
+            info = AppleSignIn.AppleIdentityTokenVerifier().verify(
+                identity_token, str(request.data.get('nonce') or ''))
             result = UserService(DjangoUserRepository()).apple_authenticate(
                 info, str(request.data.get('first_name') or ''), str(request.data.get('last_name') or ''))
         except ValueError as error:

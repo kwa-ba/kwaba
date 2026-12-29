@@ -233,7 +233,8 @@ class GoogleAuthView(APIView):
             return Response({'detail': t('users.id_token_required')}, status=status.HTTP_400_BAD_REQUEST)
 
         try:
-            result = _service().google_authenticate(GoogleAuthDTO(id_token=id_token), GoogleAPITokenVerifier())
+            dto = GoogleAuthDTO(id_token=id_token, nonce=str(request.data.get('nonce') or ''))
+            result = _service().google_authenticate(dto, GoogleAPITokenVerifier())
         except ValueError as e:
             return Response({'detail': str(e)}, status=status.HTTP_401_UNAUTHORIZED)
 

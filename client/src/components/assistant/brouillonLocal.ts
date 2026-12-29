@@ -1,14 +1,16 @@
 /**
  * Draft of a partner wizard kept on this device, so that a sign-up can be resumed later (a driver starts in the
  * evening and finishes the next day). It expires after a week, and the fields named sensitive (payout account) are
- * never written: they are typed again at their screen.
+ * never written: they are typed again at their screen. Signing out erases it (lib/sign-out.ts): the account has a copy.
  */
+
+import { DRAFTS } from "@/lib/personal-storage";
 
 export const DUREE_BROUILLON_LOCAL_MS = 7 * 24 * 60 * 60 * 1000;
 
 type Stockage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
-const cle = (parcours: string, compte: string) => `kwaba_assistant_${parcours}_${compte}`;
+const cle = (parcours: string, compte: string) => `${DRAFTS}${parcours}_${compte}`;
 
 export interface BrouillonLocal<D> {
   donnees: Partial<D>;
@@ -27,7 +29,7 @@ export function plusRecent<D>(local: BrouillonLocal<D> | null, distant: Brouillo
 export function ecrireBrouillonLocal<D extends object>(stockage: Stockage, parcours: string, compte: string, brouillon: BrouillonLocal<D>,
   sensibles: readonly (keyof D)[] = [], maintenant = Date.now()): void {
   const donnees = Object.fromEntries(Object.entries(brouillon.donnees).filter(([k]) => !sensibles.includes(k as keyof D)));
-  stockage.setItem(cle(parcours, compte), JSON.stringify({ enregistreLe: maintenant, donnees, etape: brouillon.etape }));
+  stockage.setItem(cle(parcours, compte), JSON.stringify({ enregistreLe: maintenant, expires_at: maintenant + DUREE_BROUILLON_LOCAL_MS, donnees, etape: brouillon.etape }));
 }
 
 /** The draft of this account on this device, if it is recent; an old or unreadable one is deleted. */
