@@ -311,8 +311,22 @@ def _liberer_versements(transfert: TransfertModel) -> None:
         modele.objects.filter(transfert=transfert, statut='planifie', date_prevue__gt=maintenant).update(date_prevue=maintenant)
 
 
+def _check_driver_code(transfert: TransfertModel, code) -> None:
+    """The driver ends the ride from its planned time, with a limited number of tries (ADR-087)."""
+    if transfert.arrivee > timezone.now():
+        raise TransfertErreur(t('transferts.not_started'))
+    try:
+        right = mobilite.end_code_is_right(transfert.pk, transfert.reference, transfert.code_fin, code)
+    except mobilite.EndCodeBlocked as exc:
+        raise TransfertErreur(str(exc)) from exc
+    if not right:
+        raise TransfertErreur(t('transferts.end_code_wrong'))
+
+
 def terminer(transfert: TransfertModel, code, *, par_agent: bool = False) -> TransfertModel:
     """The mission end code, given by the traveller: « Terminée », the invoice and the payouts follow."""
+    if not par_agent and transfert.statut == 'chauffeur_assigne':
+        _check_driver_code(transfert, code)
     with transaction.atomic():
         transfert = TransfertModel.objects.select_for_update().get(pk=transfert.pk)
         if transfert.statut != 'chauffeur_assigne':

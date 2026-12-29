@@ -57,7 +57,7 @@ Sous chaque type de chambre (`/hote/espace/types/<id>`), l'hôte ou le gérant a
 
 ## Synchronisation iCal (lot 4)
 
-Sous chaque type de chambre : l'adresse secrète à coller dans Booking ou Airbnb (nuits complètes sur Kwa-Ba), et les calendriers de ces plateformes, relus toutes les 30 minutes, dont chaque réservation ferme une chambre. Code dans `server/apps/hebergements/ical.py`, règles et sécurité dans l'ADR-051.
+Sous chaque type de chambre : l'adresse secrète à coller dans Booking ou Airbnb (nuits complètes sur Kwa-Ba), et les calendriers de ces plateformes, relus toutes les 30 minutes, dont chaque réservation ferme une chambre. Code dans `server/apps/hebergements/ical.py`, règles et sécurité dans l'ADR-051. Le téléchargement (`calendar_download.py`) est coupé après 20 secondes au total et ne se connecte qu'à une adresse publique ; une passe du worker y consacre une minute au plus, le reste attend la suivante, pour ne pas retarder les versements.
 
 ## Tableau de bord et canaux
 
