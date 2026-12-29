@@ -162,6 +162,19 @@ def vehicules_du_proprietaire(proprietaire_id) -> list[int]:
     return list(CategorieVehiculeModel.objects.filter(proprietaire_id=proprietaire_id).values_list('pk', flat=True))
 
 
+def holds_owner_payout(versement, proprietaire_id) -> bool:
+    """An owner's part of a transfer, while their new number waits for its delay (ADR-088): not sent yet."""
+    from . import owner_payout_account
+
+    return owner_payout_account.holds_transfer_payout(versement, proprietaire_id)
+
+
+def owner_payout_waiting_message(proprietaire_id) -> str:
+    from . import owner_payout_account
+
+    return owner_payout_account.waiting_message_of(proprietaire_id)
+
+
 def versement_proprietaire(proprietaire_id) -> dict | None:
     """The Mobile Money account an owner is paid on (their part of a transfer driven with their vehicle, T-H14)."""
     p = PartenaireLocationModel.objects.filter(pk=proprietaire_id).first()

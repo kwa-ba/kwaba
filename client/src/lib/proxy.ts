@@ -30,6 +30,13 @@ export function origineAutorisee(methode: string, origine: string | null, hote: 
   }
 }
 
+/** Same check for a route of this server that changes something: null when the request may go on, else the refusal. */
+export function refusOrigine(req: Request): Response | null {
+  const hote = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
+  if (origineAutorisee(req.method, req.headers.get("origin"), hote)) return null;
+  return Response.json({ detail: "Origine non autorisée." }, { status: 403 });
+}
+
 /**
  * Headers sent to the API. `apiPublique`: address of the API as seen from the outside. The API builds absolute addresses
  * from it (uploaded photos), which would otherwise point to the internal network. X-Forwarded-Host and not Host, which

@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { verifyTwoFactor } from "./two-factor";
 
+const received = vi.hoisted(() => ({ headers: new Headers() }));
+vi.mock("next/headers", () => ({ headers: async () => received.headers }));
+
 function apiAnswer(status: number, body: unknown) {
   const call = vi.fn(async (..._args: Parameters<typeof fetch>) => new Response(JSON.stringify(body), { status }));
   vi.stubGlobal("fetch", call);
@@ -10,6 +13,7 @@ function apiAnswer(status: number, body: unknown) {
 describe("verifyTwoFactor", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    received.headers = new Headers();
   });
 
   it("sends the code with the session's tokens and returns the marked pair", async () => {
@@ -20,6 +24,13 @@ describe("verifyTwoFactor", () => {
     expect(init?.method).toBe("POST");
     expect((init?.headers as Record<string, string>).Authorization).toBe("Bearer access");
     expect(JSON.parse(String(init?.body))).toEqual({ code: "482913", refresh: "refresh" });
+  });
+
+  it("sends the visitor's address, for the audit log", async () => {
+    received.headers = new Headers({ "x-forwarded-for": "102.64.1.2" });
+    const call = apiAnswer(200, { access: "a", refresh: "r" });
+    await verifyTwoFactor("access", "refresh", "482913");
+    expect((call.mock.calls[0][1]?.headers as Record<string, string>)["X-Forwarded-For"]).toBe("102.64.1.2");
   });
 
   it("returns the refusal of the API", async () => {

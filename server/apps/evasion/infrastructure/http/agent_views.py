@@ -1,7 +1,6 @@
 """What the agents read of the Evasion offers they check (ADR-060): the private documents of an offer."""
 import uuid
 
-from django.http import FileResponse
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -10,6 +9,7 @@ from rest_framework.views import APIView
 from apps.evasion.infrastructure.files import open_document
 from apps.verifications import api as verifications
 from shared.securite.permissions import agent_space_access
+from shared.securite.private_files import private_file_response
 
 
 class IsChecker(IsAuthenticated):
@@ -30,4 +30,4 @@ class AgentFileView(APIView):
         if found is None:
             return Response({'detail': 'Fichier introuvable.'}, status=status.HTTP_404_NOT_FOUND)
         handle, content_type = found
-        return FileResponse(handle, content_type=content_type)
+        return private_file_response(handle, content_type, 'document')
