@@ -771,9 +771,22 @@ def _liberer_versements(location: LocationModel) -> None:
         modele.objects.filter(location=location, statut='planifie', date_prevue__gt=maintenant).update(date_prevue=maintenant)
 
 
+def _check_partner_code(location: LocationModel, code) -> None:
+    """The owner or the driver has a limited number of tries (ADR-087)."""
+    mobilite = _mobilite()
+    try:
+        right = mobilite.end_code_is_right(location.pk, location.reference, location.code_fin, code)
+    except mobilite.EndCodeBlocked as exc:
+        raise LocationErreur(str(exc)) from exc
+    if not right:
+        raise LocationErreur(t('locations.end_code_wrong'))
+
+
 def terminer(location: LocationModel, code, *, par_agent: bool = False) -> LocationModel:
     """The mission end code, given by the traveller at the return: « Terminée », the invoice and the payouts follow
     (the owner's payout still waits for the deposit to be settled)."""
+    if not par_agent and location.statut == 'partenaire_assigne' and location.debut <= timezone.now():
+        _check_partner_code(location, code)
     with transaction.atomic():
         location = LocationModel.objects.select_for_update().get(pk=location.pk)
         if location.statut != 'partenaire_assigne' or location.debut > timezone.now():
