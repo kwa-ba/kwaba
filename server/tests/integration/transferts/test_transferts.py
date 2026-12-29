@@ -168,6 +168,8 @@ def test_cycle_complet_paiement_attribution_versement(client_for, make_user, fau
     worker.passe()
     assert faux.payouts == []  # F-12: nothing goes before the mission end code
     t.refresh_from_db()
+    TransfertModel.objects.filter(pk=t.pk).update(arrivee=timezone.now() - timedelta(hours=2))
+    t.refresh_from_db()
     services.terminer(t, t.code_fin)  # the driver enters the code the traveller gives them
     t.refresh_from_db()
     assert t.statut == 'termine'
