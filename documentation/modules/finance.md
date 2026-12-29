@@ -253,7 +253,7 @@ La base refuse elle-même, quel que soit l'auteur (application, script, psql) :
 - une ligne inverse qui ne reprend pas la nature, l'offre, le tiers, le compte et le montant de la ligne corrigée ;
 - une ligne dans un mois verrouillé, ou dont le mois comptable n'est pas celui de l'événement (sauf écriture d'inventaire, `origine='calcul'`).
 
-`deploy/postgres/roles.sql` retire aussi `UPDATE` et `DELETE` sur ces tables au rôle `kwaba_app`. À rejouer sur chaque serveur après la première migration du module. Sans `UPDATE`, ce rôle ne peut pas non plus verrouiller une ligne (`SELECT … FOR UPDATE`) : le code ne le fait jamais.
+`deploy/vps/postgres/roles.sql` retire aussi `UPDATE` et `DELETE` sur ces tables au rôle `kwaba_app`. Le déploiement le rejoue après les migrations (ADR-091). Sans `UPDATE`, ce rôle ne peut pas non plus verrouiller une ligne (`SELECT … FOR UPDATE`) : le code ne le fait jamais.
 
 Les vues dépendent des colonnes du grand livre, mais une migration n'a pas à s'en occuper : elles sont supprimées avant chaque `migrate` et recréées après. Pour changer une vue, on modifie `sql_restitutions.py` ; le déploiement suivant la recrée.
 

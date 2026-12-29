@@ -33,8 +33,8 @@ Ce que fait le code, et ce qu'il reste à régler au déploiement. Fait suite à
 ### Base de données
 
 1. La base n'est jamais accessible depuis Internet : réseau privé de l'hébergeur uniquement (pas de port public, ou liste blanche d'adresses).
-2. Créer le rôle de l'application : `deploy/postgres/roles.sql`. Il lit et écrit des lignes, mais ne peut ni modifier le schéma, ni créer de rôle, ni effacer le journal d'audit.
-3. Services web et workers : `POSTGRES_USER=kwaba_app`. Les migrations (`manage.py migrate`) tournent avec le rôle propriétaire.
+2. Rôle de l'application, `kwaba_app` (ADR-091) : `deploy/vps/postgres/roles.sql`, rejoué à chaque déploiement. Il lit et écrit des lignes, mais ne peut ni modifier le schéma, ni créer de rôle, ni effacer le journal d'audit.
+3. Services web et workers : `env/postgres-app.env` (`POSTGRES_USER=kwaba_app`). Les migrations et la purge du journal tournent avec le rôle propriétaire (service `migrate`, `env/postgres.env`).
 
 ### Stockage des photos (Cloudflare R2)
 

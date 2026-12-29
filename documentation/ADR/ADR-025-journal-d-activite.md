@@ -63,7 +63,7 @@ Back-office > Journal d'activité :
 Super admins, et admins qui ont la permission spéciale « Journal d'activité » (ADR-023), accordée par un super admin. Un admin sans limite de sections ne l'a pas d'office.
 
 ## Ajout seul
-Le journal reste en ajout seul pour l'application : le rôle `kwaba_app` peut ajouter une entrée, jamais la modifier ni la supprimer (`deploy/postgres/roles.sql`). Un attaquant qui prendrait la main sur l'API ne pourrait pas effacer ses traces.
+Le journal reste en ajout seul pour l'application : le rôle `kwaba_app` peut ajouter une entrée, jamais la modifier ni la supprimer (`deploy/vps/postgres/roles.sql`). Un attaquant qui prendrait la main sur l'API ne pourrait pas effacer ses traces.
 - La table est renommée `activity_entry` ; `roles.sql` retire les mêmes droits sur ce nom.
 - La reprise de l'historique et le déplacement de la table se font par migration, avec le rôle propriétaire.
 - La conservation légale ne modifie pas les entrées : elle est notée dans une table à part (`activity_hold`), que la purge consulte.
