@@ -216,6 +216,7 @@ SEMOA_API_KEY=          # vérifie la signature des notifications
 ```
 
 - **Interrupteur** : hors `off`, le déploiement s'arrête si un réglage manque (`paiements.E003`), si le mode ne va pas avec l'installation (E004, E005) ou avec l'adresse (E006).
+- **FedaPay et PayPal** : même contrôle sur `FEDAPAY_ENV` et `PAYPAL_ENV`. Le déploiement s'arrête si la valeur n'est ni `sandbox` ni `live` (E007), si un prestataire configuré est en `sandbox` sur la production ouverte (E008) ou en `live` ailleurs (E009). Pendant le prélancement, `sandbox` reste accepté en production.
 - **Avant d'allumer** : un super administrateur ouvre le compte « Compte marchand Semoa » dans Finance → Virements. Tant qu'il est fermé, aucun paiement n'est créé.
 - **Pas de repli voulu** : laisser les clés FedaPay vides. Sinon, FedaPay encaisse dès que Semoa est éteint.
 - **Téléphone obligatoire** : sans numéro dans son profil, le payeur est invité à l'ajouter.
