@@ -3,6 +3,7 @@ import { getToken } from "next-auth/jwt";
 import createIntlMiddleware from "next-intl/middleware";
 import { routing } from "@/i18n/routing";
 import { politiqueCsp } from "@/lib/csp";
+import { cheminMesurable } from "@/lib/mesure-audience";
 import { moduleDuChemin, type ReglagesSite } from "@/lib/modules";
 
 // Pages reserved for signed-in users (the help centre stays public)
@@ -57,7 +58,7 @@ async function modulesAffiches(): Promise<ReglagesSite["modules"] | null> {
  */
 function requeteAvecCsp(req: NextRequest) {
   const nonce = btoa(crypto.randomUUID());
-  const csp = politiqueCsp(nonce);
+  const csp = politiqueCsp(nonce, { audience: cheminMesurable(req.nextUrl.pathname) !== null });
   const headers = new Headers(req.headers);
   headers.set("x-nonce", nonce);
   headers.set("Content-Security-Policy", csp);

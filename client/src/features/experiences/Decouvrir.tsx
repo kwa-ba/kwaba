@@ -8,6 +8,7 @@ import PageHero from "@/components/layout/PageHero";
 import { cn } from "@/lib/utils";
 import Select from "@/components/ui/Select";
 import { useFormat } from "@/lib/format";
+import { urlExterneSure } from "@/lib/url-sure";
 import { useExperiences } from "./hooks";
 import type { CategorieExperience, Experience } from "./types";
 
@@ -121,7 +122,7 @@ export default function DecouvrirPage({ villeInitiale = "" }: { villeInitiale?: 
                   {e.image && <img src={e.image} alt={e.nom} loading="lazy" className="w-full h-full object-cover" />}
                   <span className="absolute top-4 left-4 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider rounded-full text-white bg-primary shadow-xs">{e.etiquette}</span>
                   {e.credit_photo && (
-                    <a href={e.credit_photo_url || undefined} target="_blank" rel="noopener noreferrer" className="absolute bottom-2 right-2 max-w-[85%] truncate rounded-sm bg-black/55 px-1.5 py-0.5 text-[10px] text-white hover:underline">
+                    <a href={urlExterneSure(e.credit_photo_url)} target="_blank" rel="noopener noreferrer" className="absolute bottom-2 right-2 max-w-[85%] truncate rounded-sm bg-black/55 px-1.5 py-0.5 text-[10px] text-white hover:underline">
                       {t("creditPhoto", { credit: e.credit_photo })}
                     </a>
                   )}

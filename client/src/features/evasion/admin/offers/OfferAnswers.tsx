@@ -2,6 +2,7 @@
 
 import { FileText } from "lucide-react";
 import { Pill } from "@/components/backoffice/AdminTable";
+import { urlExterneSure } from "@/lib/url-sure";
 import { formatDate } from "@/lib/utils";
 import type { FieldDefinition } from "../../types";
 import type { OfferDetail } from "../types";
@@ -25,7 +26,7 @@ function Answer({ field, offer }: { field: FieldDefinition; offer: OfferDetail }
       <span className="flex flex-wrap gap-2">
         {(value as string[]).map((id) => offer.files[id]?.kind === "photo"
           // eslint-disable-next-line @next/next/no-img-element
-          ? <a key={id} href={offer.files[id].url} target="_blank" rel="noreferrer"><img src={offer.files[id].url} alt="" className="w-16 h-16 object-cover rounded-lg" /></a>
+          ? <a key={id} href={urlExterneSure(offer.files[id].url)} target="_blank" rel="noreferrer"><img src={offer.files[id].url} alt="" className="w-16 h-16 object-cover rounded-lg" /></a>
           : <a key={id} href={documentUrl(offer.listing_id, id)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary font-semibold"><FileText size={14} aria-hidden /> Document</a>)}
       </span>
     );
