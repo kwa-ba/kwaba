@@ -8,16 +8,15 @@
 The server fetches addresses given by hosts: only https on port 443, to an address that resolves to public IPs only,
 without following redirects, within a time and size limit (no access to the server's own network).
 """
-import ipaddress
 import logging
 import re
 import secrets
 import socket
+import time
 from dataclasses import dataclass
 from datetime import date, timedelta
 from urllib.parse import urlsplit
 
-import requests
 from django.conf import settings
 from django.db import transaction
 from django.db.models import Q
@@ -25,18 +24,19 @@ from django.utils import timezone
 
 from shared.export.api import escape, fold, utc_stamp
 
+from . import calendar_download
 from .models import BlocageModel, CalendrierExterneModel, TypeLogementModel
 
 logger = logging.getLogger(__name__)
 
 SOURCES_MAX = 5
 TAILLE_MAX = 2 * 1024 * 1024
-DELAI = (5, 10)
 EVENEMENTS_MAX = 1000
 HORIZON_JOURS = 730          # external events further away are ignored
 EXPORT_JOURS = 365           # nights given in the export
 INTERVALLE = timedelta(minutes=30)  # between two automatic synchronisations of a calendar
 SOURCES_PAR_PASSE = 20
+PASS_SECONDS = 60           # the worker also sends the payouts: the calendars left wait for its next pass
 
 
 class CalendrierRefuse(Exception):
@@ -62,8 +62,7 @@ def verifier_adresse(url: str) -> str:
     except (socket.gaierror, UnicodeError):
         raise CalendrierRefuse('hebergements.ical_unreachable') from None
     for adresse in adresses:
-        ip = ipaddress.ip_address(adresse.split('%')[0])
-        if not ip.is_global or ip.is_multicast:
+        if not calendar_download.is_public(adresse):
             raise CalendrierRefuse('hebergements.ical_address_refused')
     return url
 
@@ -71,16 +70,11 @@ def verifier_adresse(url: str) -> str:
 def telecharger(url: str) -> str:
     url = verifier_adresse(url)
     try:
-        with requests.get(url, timeout=DELAI, allow_redirects=False, stream=True,
-                          headers={'User-Agent': 'Kwa-Ba calendar sync', 'Accept': 'text/calendar, */*'}) as reponse:
-            if reponse.status_code != 200:
-                raise CalendrierRefuse('hebergements.ical_unreachable')
-            contenu = b''
-            for morceau in reponse.iter_content(64 * 1024):
-                contenu += morceau
-                if len(contenu) > TAILLE_MAX:
-                    raise CalendrierRefuse('hebergements.ical_too_large')
-    except requests.RequestException:
+        contenu = calendar_download.fetch(url, max_bytes=TAILLE_MAX, headers={
+            'User-Agent': 'Kwa-Ba calendar sync', 'Accept': 'text/calendar, */*'})
+    except calendar_download.TooLarge:
+        raise CalendrierRefuse('hebergements.ical_too_large') from None
+    except calendar_download.DownloadRefused:
         raise CalendrierRefuse('hebergements.ical_unreachable') from None
     return contenu.decode('utf-8', errors='replace')
 
@@ -190,8 +184,10 @@ def passe() -> dict:
                .filter(type_logement__actif=True)
                .filter(Q(derniere_synchro__isnull=True) | Q(derniere_synchro__lt=limite))
                .order_by('derniere_synchro')[:SOURCES_PAR_PASSE])
-    faits = 0
+    faits, start = 0, time.monotonic()
     for source in a_faire:
+        if time.monotonic() - start > PASS_SECONDS:
+            break
         try:
             synchroniser(source)
             faits += 1
