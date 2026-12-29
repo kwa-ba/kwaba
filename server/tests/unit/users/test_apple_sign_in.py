@@ -1,4 +1,5 @@
 """Sign in with Apple (ADR-045), without Apple: the tests sign their own tokens with their own keys."""
+import hashlib
 import json
 import time
 from types import SimpleNamespace
@@ -21,11 +22,13 @@ APPLE_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 
 
 def _token(key=APPLE_KEY, *, sub='apple-001', email='ama@test.kwaba', aud=APP, iss=AppleSignIn.ISSUER,
-           expires_in=600, verified='true'):
+           expires_in=600, verified='true', nonce=None):
     now = int(time.time())
     claims = {'iss': iss, 'aud': aud, 'sub': sub, 'email_verified': verified, 'iat': now, 'exp': now + expires_in}
     if email:
         claims['email'] = email
+    if nonce:
+        claims['nonce'] = nonce
     return jwt.encode(claims, key, algorithm='RS256')
 
 
@@ -63,8 +66,14 @@ def apple_api(monkeypatch):
 
 
 class TestIdentityToken:
-    def verify(self, token):
-        return AppleSignIn.AppleIdentityTokenVerifier(client_ids=[APP]).verify(token)
+    def verify(self, token, nonce=''):
+        return AppleSignIn.AppleIdentityTokenVerifier(client_ids=[APP]).verify(token, nonce)
+
+    def test_a_token_of_the_site_needs_the_secret_of_its_sign_in(self):
+        token = _token(nonce='kwaba.' + hashlib.sha256(b'secret').hexdigest())
+        assert self.verify(token, 'secret').apple_id == 'apple-001'
+        with pytest.raises(ValueError, match='invalide'):
+            self.verify(token)
 
     def test_a_valid_token(self):
         assert self.verify(_token()) == AppleUserInfo(apple_id='apple-001', email='ama@test.kwaba',

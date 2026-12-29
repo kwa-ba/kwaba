@@ -1,3 +1,5 @@
+import hashlib
+
 import pytest
 import requests
 
@@ -12,14 +14,14 @@ def kwaba_client_id(settings):
     settings.GOOGLE_CLIENT_IDS = [KWABA_CLIENT_ID]
 
 
-def _google_answers(monkeypatch, aud):
+def _google_answers(monkeypatch, aud, **claims):
     class Response:
         status_code = 200
 
         @staticmethod
         def json():
             return {'aud': aud, 'iss': 'accounts.google.com', 'sub': 'google-123', 'email': 'ama@example.tg',
-                    'email_verified': 'true', 'given_name': 'Ama', 'family_name': 'Kossi'}
+                    'email_verified': 'true', 'given_name': 'Ama', 'family_name': 'Kossi', **claims}
 
     monkeypatch.setattr(requests, 'get', lambda *args, **kwargs: Response())
 
@@ -48,3 +50,11 @@ def test_google_login_disabled_without_client_id(api_client, settings, monkeypat
     settings.GOOGLE_CLIENT_IDS = []
     _google_answers(monkeypatch, aud=KWABA_CLIENT_ID)
     assert api_client.post(GOOGLE, {'id_token': 'jeton'}, format='json').status_code == 401
+
+
+def test_a_stolen_token_of_the_site_opens_nothing_without_its_secret(api_client, monkeypatch):
+    nonce = 'kwaba.' + hashlib.sha256(b'secret').hexdigest()
+    _google_answers(monkeypatch, aud=KWABA_CLIENT_ID, nonce=nonce)
+
+    assert api_client.post(GOOGLE, {'id_token': 'jeton'}, format='json').status_code == 401
+    assert api_client.post(GOOGLE, {'id_token': 'jeton', 'nonce': 'secret'}, format='json').status_code == 200
