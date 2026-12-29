@@ -27,6 +27,7 @@ push(user_id, category='bookings_payments', title='Séjour confirmé', body=nom_
      data={'screen': 'reservation', 'id': str(reservation.id)})
 ```
 
+- **Un appareil suit sa session** (ADR-054) : fermée à distance, par « Déconnecter les autres appareils », un changement de mot de passe ou « Ce n'était pas moi », elle fait oublier son téléphone, qui ne reçoit plus rien du compte.
 - Rien n'est envoyé si le compte n'a pas d'appareil ou a désactivé la catégorie.
 - La demande passe par RabbitMQ (`notifications.push_requested`), puis le consommateur appelle le service d'Expo par lots de 100. Les jetons refusés (`DeviceNotRegistered`) sont effacés.
 - Jamais le texte d'un message ni un montant : la notification s'affiche sur un écran verrouillé et transite par Expo.
