@@ -1,6 +1,6 @@
 # Module billetterie
 
-Événements publics et privés (ADR-068, trajets : ADR-069, pages publiques : ADR-070, commandes : ADR-071, back-office : ADR-072, billets et entrée : ADR-073, entrée sans réseau : ADR-077, couleurs et QR code : ADR-074, invités et carte : ADR-075, tables, honneur et hôte : ADR-076, changement de date ou de lieu : ADR-078, billets par e-mail : ADR-079, couronne et partenaires : ADR-080, Apple et Google Wallet : ADR-081, quotas par groupe : ADR-082). État : événements, catégories, trajets, pages publiques, commandes, entrée et invitations privées ; pas encore de paiement.
+Événements publics et privés (ADR-068, trajets : ADR-069, pages publiques : ADR-070, commandes : ADR-071, back-office : ADR-072, billets et entrée : ADR-073, entrée sans réseau : ADR-077, couleurs et QR code : ADR-074, invités et carte : ADR-075, tables, honneur et hôte : ADR-076, changement de date ou de lieu : ADR-078, billets par e-mail : ADR-079, couronne et partenaires : ADR-080, Apple et Google Wallet : ADR-081, quotas par groupe : ADR-082, paiement : ADR-092). État : événements, catégories, trajets, pages publiques, commandes, paiement en ligne, entrée et invitations privées ; commission et versement à l'organisateur à décider.
 Masqué par `MODULE_BILLETTERIE` (voir [réglages du site](reglages-site.md)).
 
 ## API back-office (section `billetterie`)
@@ -39,6 +39,8 @@ au moins une catégorie.
 | GET | `events/<id>/` | Page d'un événement et ses catégories |
 | POST | `orders/` | `{category_id, quantity}` : garde les places 15 minutes |
 | GET, PATCH, DELETE | `orders/<jeton>/` | Commande ; `{name, phone, email}` ; rend les places |
+| POST | `orders/<jeton>/payment/` | `{method}` : `{url}` de la page de paiement ; 409 `already_paid`, `expired`, `wrong_details` |
+| POST | `orders/<jeton>/payment/check/` | Relit le dernier paiement chez le prestataire, renvoie la commande |
 | POST | `orders/<jeton>/refund/` | Rend les billets après un changement de jour |
 | POST | `orders/<jeton>/sending/` | `{email}` facultatif : renvoie les billets, à une adresse corrigée si elle est donnée |
 | POST | `lost-tickets/` | `{email}` : renvoie les billets de cette adresse ; répond toujours 202 |
@@ -55,6 +57,8 @@ Un brouillon, un événement annulé ou privé répond 404. La capacité, la ré
 `client/src/features/billetterie/` : `/evenements` (liste) et `/evenements/<id>` (page et choix des billets). `/evenements/commande/<jeton>` : coordonnées et compte à rebours. Sans `MODULE_BILLETTERIE_VENTE`, la page montre le total et « La vente ouvre bientôt ».
 
 `/evenements/billet/<jeton>` : le billet. `/e/<code>` : page neutre ouverte par un appareil photo ordinaire.
+
+« Voir mon billet en 3D » (`ticket3d/`) ouvre le billet en plein écran. Three.js n'est téléchargé qu'à ce moment. Ce billet ne montre ni le QR code ni le numéro, car il est fait pour être partagé. Sans WebGL, le même billet s'affiche à plat.
 
 Back-office : `/backoffice/billetterie` (`features/billetterie/admin/`), liste et page de chaque événement. L'onglet « Retours » vient de `features/transferts` (ADR-083).
 
@@ -80,7 +84,7 @@ Un seul téléphone continue : `is_main`. `POST entry/<jeton>/main/` (code du re
 | GET | Principal seulement | Liste : empreinte des codes, places, entrées, table ; codes remplacés |
 | POST | Téléphone qui a eu la liste | Entrées faites seul (200 au plus) ; `done` : reçues, `over` : places dépassées |
 
-Côté site : `entrance/offline.ts` (règles, les mêmes que `domain/entry.py`), `store.ts` (sur le téléphone), `usePost.ts` (choix entre serveur et liste), `worker.ts` et `public/entree-sw.js` (page rouverte sans réseau).
+Côté site : `entrance/offline.ts` (règles, les mêmes que `domain/entry.py`), `store.ts` (sur le téléphone), `usePost.ts` (choix entre serveur et liste), `worker.ts` et `public/entree-sw.js` (page rouverte sans réseau). La liste quitte le téléphone à la fin de l'événement, dès qu'une page du site s'ouvre, ou tout de suite avec « Effacer ce téléphone » (`ForgetPhone.tsx`), refusé tant qu'une entrée reste à envoyer.
 
 ## Couleurs et QR code
 

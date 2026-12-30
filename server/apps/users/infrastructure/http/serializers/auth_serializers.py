@@ -22,12 +22,16 @@ from shared.language.api import t, t_lazy
 
 
 NOM_REFUSE = t_lazy('users.name_one_line')
+# « https: », « www. », « site.com » or « site.com/x »; an initial (« Jean P. Mensah », « J.-P. ») stays allowed
+ADDRESS_IN_NAME = re.compile(r'[:/@]|\bwww\.|\w{2,}\.[a-z]{2,}\b', re.IGNORECASE)
 
 
 def nom_interdit(valeur: str) -> bool:
     """A name is shown in emails and on the site: a line break could make a line of its own, which the HTML emails
-    turn into a Kwa-Ba button, and an invisible character (text direction) could disguise it."""
-    return any(unicodedata.category(c) in ('Cc', 'Cf', 'Zl', 'Zp') for c in valeur)
+    turn into a Kwa-Ba button, and an invisible character (text direction) could disguise it. An address would send the
+    reader of an official email to another site."""
+    return (any(unicodedata.category(c) in ('Cc', 'Cf', 'Zl', 'Zp') for c in valeur)
+            or bool(ADDRESS_IN_NAME.search(valeur)))
 
 
 class RegisterSerializer(serializers.Serializer):

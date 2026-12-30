@@ -16,7 +16,7 @@
   "wait_before_new_code": "Please wait {seconds} s before asking for a new code.",
   "reset_code_sent": "If an account exists for this address, a code has just been sent to it.",
   "password_reset_done": "Password changed.",
-  "name_one_line": "A name fits on one line, without invisible characters.",
+  "name_one_line": "A name fits on one line, without a web address or invisible characters.",
   "first_name_required": "First name is required.",
   "last_name_required": "Last name is required.",
   "phone_international": "Invalid number. Use the international format, e.g. +228 90 00 00 00.",

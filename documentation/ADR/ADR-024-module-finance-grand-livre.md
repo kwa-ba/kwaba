@@ -38,7 +38,7 @@ Nous retenons l'option 3.
 
 ## Garanties en base
 - Triggers PostgreSQL : refus de tout `UPDATE` ou `DELETE` sur le grand livre et les historiques ; à l'insertion, refus d'un code inconnu ou inactif, d'un sens contraire à la nature, d'une ligne dans un mois verrouillé, d'une ligne inverse qui ne reprend pas exactement la ligne corrigée.
-- `deploy/postgres/roles.sql` retire aussi `UPDATE` et `DELETE` au rôle de l'application sur ces tables.
+- `deploy/vps/postgres/roles.sql` retire aussi `UPDATE` et `DELETE` au rôle de l'application sur ces tables.
 - Idempotence par un index unique partiel : un même événement du prestataire n'écrit qu'une ligne par nature, sens, compte, tiers et ligne de panier.
 - Les restitutions sont des vues et des fonctions SQL : partie double (deux lignes par mouvement, AUDCIF art. 17-2), livres de l'article 19, invariants, `finance_peut_on_cloturer`, moteur de rapports `finance_synthese`. Aucune ne recalcule depuis les réservations.
 - Ces vues et fonctions ont une source unique, `sql_restitutions.py`, et ne sont dans aucune migration : elles sont supprimées avant chaque `migrate` (`pre_migrate`) et recréées après (`post_migrate`). Une migration peut donc changer une colonne du grand livre sans s'occuper des vues, et la base a toujours celles du code en service. Les triggers, eux, sont dans une migration : ils protègent les tables dès leur création.

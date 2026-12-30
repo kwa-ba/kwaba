@@ -13,5 +13,6 @@ class AppleUserInfo:
 
 class AppleIdentityVerifier(ABC):
     @abstractmethod
-    def verify(self, identity_token: str) -> AppleUserInfo:
-        """Raises ValueError (message for the person) when the token is not a valid one for one of our apps."""
+    def verify(self, identity_token: str, nonce: str = '') -> AppleUserInfo:
+        """Raises ValueError (message for the person) when the token is not a valid one for one of our apps, or not the
+        one of this sign-in (`nonce`, ADR-089)."""

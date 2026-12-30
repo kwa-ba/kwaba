@@ -152,6 +152,8 @@ def versement_envoye(v: VersementModel):
 
 
 def remboursement_envoye(rb: RemboursementModel):
+    if not rb.payeur.email:
+        return  # tickets whose unpaid order was erased before its late payment: nobody left to write to
     with in_language(_langue(rb.payeur)):
         if rb.paiement.prestataire == 'paypal':
             destination = t('paiements.refund_to_paypal')

@@ -4,6 +4,7 @@ import "@/app/globals.css";
 import Providers from "@/providers/Providers";
 import ConsentProvider from "@/providers/ConsentProvider";
 import AuthProvider from "@/providers/AuthProvider";
+import ExpiredDataPurge from "@/providers/ExpiredDataPurge";
 import PublicConfigProvider from "@/providers/PublicConfigProvider";
 import { lireConfigPublique } from "@/lib/public-config";
 import ThemeProvider from "@/providers/ThemeProvider";
@@ -74,6 +75,7 @@ export default async function Document({ locale, children }: { locale: Langue; c
         <NextIntlClientProvider locale={locale} messages={messages}>
         <PublicConfigProvider value={lireConfigPublique()}>
         <SynchroLangue />
+        <ExpiredDataPurge />
         <ThemeProvider nonce={nonce}>
           <AuthProvider>
             <Providers>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { signOut } from "next-auth/react";
+import { signOutAndForget } from "@/lib/sign-out";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { apiErrorMessage } from "@/lib/api";
@@ -45,7 +45,7 @@ export default function DeleteAccount() {
     e.preventDefault();
     run(async () => {
       await deleteMyAccount(code.trim());
-      await signOut({ callbackUrl: locale === "en" ? "/en" : "/" });
+      await signOutAndForget(locale === "en" ? "/en" : "/");
     });
   };
 

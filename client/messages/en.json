@@ -3837,6 +3837,14 @@
       "envoi": "Saving…",
       "enregistre": "Your details are saved.",
       "paiementBientot": "Payment is not open yet. You are not charged.",
+      "attente": "We are waiting for your payment to be confirmed.",
+      "attenteTexte": "Approve the request on your phone. If you already did, do not pay a second time: your tickets will appear here.",
+      "reprendre": "Did not pay? Start again",
+      "payerAvec": "Pay with",
+      "echoue": "Your payment did not go through. You can try again.",
+      "expireePayee": "The 15 minutes are over. If you paid, keep this page: your tickets will appear here if places are left, otherwise you will be refunded. Reference: {reference}.",
+      "remboursementEnCours": "Your refund is being processed. Reference: {reference}.",
+      "remboursementEnvoye": "Your refund has been sent. Reference: {reference}.",
       "ligne": "{nombre, plural, one {# ticket} other {# tickets}} at {prix}",
       "total": "Total",
       "abandonner": "Give my places back",
@@ -3864,7 +3872,16 @@
       "sansTelephone": "No phone on the day? Give your name at the entrance.",
       "appleWallet": "Add to Apple Wallet",
       "googleWallet": "Add to Google Wallet",
-      "walletAncien": "Already added to your phone? Add it again: the former one does not update by itself."
+      "walletAncien": "Already added to your phone? Add it again: the former one does not update by itself.",
+      "troisD": {
+        "ouvrir": "See my ticket in 3D",
+        "titre": "Your ticket in 3D",
+        "aide": "Turn it with your finger or the mouse",
+        "chargement": "Your ticket is coming…",
+        "retourner": "Turn over",
+        "fermer": "Close",
+        "sansCode": "No QR code here: you can share this picture. At the entrance, show your ticket with the QR code."
+      }
     },
     "code": {
       "titre": "Kwa-Ba entry code",

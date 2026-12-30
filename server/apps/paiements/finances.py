@@ -17,7 +17,8 @@ from apps.users import api as users
 from .models import PaiementModel, RemboursementModel, VersementModel
 from .registre import PRODUITS
 
-PRODUITS_LIBELLES = {'reservation': 'Séjour', 'transfert': 'Transfert', 'location': 'Location', 'don': 'Don'}
+PRODUITS_LIBELLES = {'reservation': 'Séjour', 'transfert': 'Transfert', 'location': 'Location', 'don': 'Don',
+                     'billet': 'Billet'}
 PRESTATAIRES = {'semoa': 'Semoa', 'fedapay': 'FedaPay', 'paypal': 'PayPal'}
 STATUTS = {'planifie': 'Planifié', 'en_cours': 'En cours', 'envoye': 'Envoyé', 'echoue': 'Échoué',
            'a_envoyer': 'À envoyer', 'attente_numero': 'Numéro attendu'}

@@ -35,6 +35,11 @@ export type OrderStatus = "pending" | "expired" | "released" | "paid" | "refund_
 /** Order of a buyer without an account, read with its secret link. */
 export interface Order {
   token: string;
+  /** Written on the payments and the refunds, to quote to the team. */
+  reference: string;
+  /** Last payment started; null: none, or nothing to pay. */
+  payment: "waiting" | "paid" | "failed" | null;
+  refund: "waiting" | "sent" | null;
   status: OrderStatus;
   /** Counted by the server: the clock of the phone may be wrong. */
   seconds_left: number;
