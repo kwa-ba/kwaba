@@ -1,3 +1,5 @@
+import hashlib
+
 import pytest
 import requests
 
@@ -101,3 +103,23 @@ def test_several_client_ids_accepted(google):
 def test_client_ids_read_from_settings(google, settings):
     settings.GOOGLE_CLIENT_IDS = [KWABA_CLIENT_ID]
     assert GoogleAPITokenVerifier().verify('jeton').email == 'ama@example.tg'
+
+
+SITE_NONCE = 'kwaba.' + hashlib.sha256(b'secret').hexdigest()
+
+
+def test_a_token_of_the_site_needs_the_secret_of_its_sign_in(google):
+    google.reply(nonce=SITE_NONCE)
+    assert verifier().verify('jeton', 'secret').google_id == 'google-123'
+
+
+@pytest.mark.parametrize('secret', ['', 'another', SITE_NONCE])
+def test_a_stolen_token_of_the_site_is_rejected(google, secret):
+    google.reply(nonce=SITE_NONCE)
+    with pytest.raises(ValueError, match='invalide'):
+        verifier().verify('jeton', secret)
+
+
+def test_a_nonce_added_by_the_mobile_module_is_ignored(google):
+    google.reply(nonce='aXBob25l')
+    assert verifier().verify('jeton').google_id == 'google-123'

@@ -60,6 +60,15 @@ def test_bon_et_recu_reserves_au_voyageur_apres_paiement(client_for, make_user, 
     assert client_for(sejour.guest).get(url + 'inconnu/').status_code == 404
 
 
+def test_an_admin_needs_the_second_factor_and_the_section(client_for, unverified_client_for, make_user, sejour):
+    _paye(sejour, 275400, reservation=sejour)
+    url = f'{D}reservation/{sejour.id}/recu/'
+    refused = unverified_client_for(make_user(role='admin')).get(url)
+    assert refused.status_code == 403 and refused.data['code'] == 'two_factor_required'
+    assert client_for(make_user(role='admin', admin_sections=['avis'])).get(url).status_code == 404
+    _pdf(client_for(make_user(role='admin', admin_sections=['documents'])).get(url))
+
+
 def test_facture_numerotee_une_fois_par_sejour(client_for, sejour, make_hebergement, make_reservation, societe):
     _paye(sejour, 275400, reservation=sejour)
     url = f'{D}reservation/{sejour.id}/facture/'

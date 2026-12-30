@@ -6,6 +6,7 @@ from apps.billetterie.domain.entities import PUBLISHED
 from apps.billetterie.domain.exceptions import TransitionRefused
 from apps.billetterie.domain.rides import Ride
 from apps.billetterie.infrastructure.container import event_service, guest_service, order_service, ride_service
+from apps.billetterie.infrastructure.payment import refund_due
 from apps.billetterie.infrastructure.tickets_mail import send_tickets
 from apps.billetterie.infrastructure.warnings import warn_buyers
 from config.site import module_actif
@@ -65,9 +66,10 @@ def unsettled_bookings(provider: str) -> list[uuid.UUID]:
 
 
 def passe() -> dict:
-    """Regular pass of the worker: erases the old unpaid orders and the guests of the past events, then sends
-    the tickets and tells the buyers about the events moved or cancelled."""
-    return {'commandes_billetterie_effacees': order_service().purge(),
+    """Regular pass of the worker: gives back the money of the orders to refund, erases the old unpaid orders
+    and the guests of the past events, then sends the tickets and tells the buyers about the events moved or cancelled."""
+    return {'commandes_billetterie_remboursees': refund_due(),
+            'commandes_billetterie_effacees': order_service().purge(),
             'foyers_billetterie_effaces': guest_service().erase_old(),
             'billets_envoyes': send_tickets(),
             'acheteurs_billetterie_prevenus': warn_buyers()}

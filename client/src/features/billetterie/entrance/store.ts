@@ -1,7 +1,9 @@
+import { ENTRANCE_LISTS } from "@/lib/personal-storage";
 import type { Recorded, Stored } from "./offline";
 
-/** Kept on this phone only, erased with the end of the event or as soon as it is no longer the main one. */
-const listKey = (token: string) => `kwaba-entree:${token}`;
+/** Kept on this phone only, erased with the end of the event (on any page of the site) or as soon as it is no longer the
+ *  main one. */
+const listKey = (token: string) => `${ENTRANCE_LISTS}${token}`;
 const waitingKey = (token: string) => `kwaba-entree-attente:${token}`;
 /** Same delay as the server: the entrance closes 12 hours after the last moment. */
 const CLOSES_AFTER_MS = 12 * 3600_000;
@@ -15,10 +17,11 @@ function read<T>(key: string): T | null {
   }
 }
 
+const closesAt = (stored: Stored) => Math.max(0, ...(stored.session.moments ?? []).map((m) => new Date(m.ends_at).getTime())) + CLOSES_AFTER_MS;
+
 export function loadStored(token: string): Stored | null {
   const stored = read<Stored>(listKey(token));
-  const ends = Math.max(...(stored?.session.moments ?? []).map((m) => new Date(m.ends_at).getTime()));
-  if (stored && !(Date.now() < ends + CLOSES_AFTER_MS)) {
+  if (stored && !(Date.now() < closesAt(stored))) {
     dropStored(token);
     return null;
   }
@@ -28,7 +31,7 @@ export function loadStored(token: string): Stored | null {
 /** false: no room on this phone, or private browsing. */
 export function saveStored(token: string, stored: Stored): boolean {
   try {
-    localStorage.setItem(listKey(token), JSON.stringify(stored));
+    localStorage.setItem(listKey(token), JSON.stringify({ ...stored, expires_at: closesAt(stored) }));
     return true;
   } catch {
     return false;

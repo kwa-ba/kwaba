@@ -3837,6 +3837,14 @@
       "envoi": "Enregistrement…",
       "enregistre": "Vos coordonnées sont enregistrées.",
       "paiementBientot": "Le paiement n'est pas encore ouvert. Rien ne vous est débité.",
+      "attente": "Nous attendons la confirmation de votre paiement.",
+      "attenteTexte": "Validez la demande sur votre téléphone. Si c'est déjà fait, ne payez pas une seconde fois : vos billets s'afficheront ici.",
+      "reprendre": "Vous n'avez pas payé ? Recommencez",
+      "payerAvec": "Payer avec",
+      "echoue": "Votre paiement n'a pas abouti. Vous pouvez réessayer.",
+      "expireePayee": "Les 15 minutes sont passées. Si vous avez payé, gardez cette page : vos billets s'afficheront ici s'il reste des places, sinon vous serez remboursé. Référence : {reference}.",
+      "remboursementEnCours": "Remboursement en cours de traitement. Référence : {reference}.",
+      "remboursementEnvoye": "Votre remboursement a été envoyé. Référence : {reference}.",
       "ligne": "{nombre, plural, one {# billet} other {# billets}} à {prix}",
       "total": "Total",
       "abandonner": "Rendre mes places",
@@ -3864,7 +3872,16 @@
       "sansTelephone": "Pas de téléphone le jour J ? Donnez votre nom à l'entrée.",
       "appleWallet": "Ajouter à Cartes d'Apple",
       "googleWallet": "Ajouter à Google Wallet",
-      "walletAncien": "Déjà ajouté à votre téléphone ? Ajoutez-le à nouveau : l'ancien ne se met pas à jour seul."
+      "walletAncien": "Déjà ajouté à votre téléphone ? Ajoutez-le à nouveau : l'ancien ne se met pas à jour seul.",
+      "troisD": {
+        "ouvrir": "Voir mon billet en 3D",
+        "titre": "Votre billet en 3D",
+        "aide": "Faites-le tourner avec le doigt ou la souris",
+        "chargement": "Votre billet arrive…",
+        "retourner": "Retourner",
+        "fermer": "Fermer",
+        "sansCode": "Sans QR code : vous pouvez partager cette image. À l'entrée, montrez votre billet avec le QR code."
+      }
     },
     "code": {
       "titre": "Code d'entrée Kwa-Ba",

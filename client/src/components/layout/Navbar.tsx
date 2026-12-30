@@ -3,7 +3,8 @@
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { Search, Menu, ArrowRight, LogIn, UserPlus, MessageCircle, Heart, CalendarCheck, User, LogOut, Home, ShieldCheck, Plane, Car, Users, Sparkles, HandHeart, ClipboardCheck, ChevronDown, UserRound, Handshake, Ticket } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useSession, signOut } from "next-auth/react";
+import { useSession } from "next-auth/react";
+import { signOutAndForget } from "@/lib/sign-out";
 import { compterNonLus } from "@/features/messaging";
 import { useProfilsPartenaire } from "@/features/mobilite";
 import { accesEspaceHote, useMoi } from "@/features/users";
@@ -413,7 +414,7 @@ export default function Navbar() {
 
         <DrawerItem className="mt-4 pt-4 border-t border-gray-100">
           {authenticated ? (
-            <button onClick={() => signOut({ callbackUrl: "/" })} className="w-full flex items-center justify-center gap-2 py-3 rounded-xl border border-red-100 text-red-600 text-sm font-bold">
+            <button onClick={() => signOutAndForget("/")} className="w-full flex items-center justify-center gap-2 py-3 rounded-xl border border-red-100 text-red-600 text-sm font-bold">
               <LogOut size={16} /> {t("seDeconnecter")}
             </button>
           ) : (

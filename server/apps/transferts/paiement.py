@@ -10,7 +10,7 @@ from apps.paiements.api import (
     DuePayout, PayoutAccount, ProduitPaye, Relance, VersementErreur, ligne_a_verser, remettre_en_route,
 )
 
-from . import services, trips
+from . import driver_payout_account, services, trips
 from .models import TransfertModel, VersementChauffeurModel, VersementProprietaireTransfertModel
 from shared.language.api import t
 
@@ -69,8 +69,10 @@ def _a_verser(statut=None) -> list[dict]:
     qs = qs.filter(statut=statut) if statut else qs.filter(statut__in=A_VERSER)
     proprietaires = VersementProprietaireTransfertModel.objects.select_related('transfert')
     proprietaires = proprietaires.filter(statut=statut) if statut else proprietaires.filter(statut__in=A_VERSER)
-    return ([ligne_a_verser(v, categorie='Chauffeur (transfert)', beneficiaire=str(v.chauffeur),
-                            objet=v.transfert.reference) for v in qs[:500]]
+    payouts = list(qs[:500])
+    flags = driver_payout_account.back_office_flags({v.chauffeur for v in payouts})
+    return ([{**ligne_a_verser(v, categorie='Chauffeur (transfert)', beneficiaire=str(v.chauffeur),
+                               objet=v.transfert.reference), **flags[v.chauffeur_id]} for v in payouts]
             + [ligne_a_verser(v, categorie='Propriétaire (transfert)', beneficiaire=_proprietaire(v.proprietaire_id),
                               objet=v.transfert.reference) for v in proprietaires[:500]])
 
@@ -85,13 +87,24 @@ def _relancer(versement_id) -> None:
 
 def _payable(payout_id) -> DuePayout | None:
     """A payout the team makes by hand (ADR-086): the driver's, or the owner's part of the same transfer."""
-    for model, account_of in ((VersementChauffeurModel, _driver_account),
-                              (VersementProprietaireTransfertModel, _owner_account)):
+    for model, account_of, waiting_message in (
+            (VersementChauffeurModel, _driver_account, _driver_waits),
+            (VersementProprietaireTransfertModel, _owner_account, _owner_waits)):
         line = model.objects.select_for_update().filter(pk=payout_id).first()
         if line is not None:
             due = model.objects.filter(services.payable(), pk=line.pk).exists()
-            return DuePayout(line, account_of(line), '' if due else RIDE_NOT_FINISHED)
+            return DuePayout(line, account_of(line), waiting_message(line) if due else RIDE_NOT_FINISHED)
     return None
+
+
+def _driver_waits(line: VersementChauffeurModel) -> str:
+    return driver_payout_account.waiting_message(line.chauffeur_id)
+
+
+def _owner_waits(line: VersementProprietaireTransfertModel) -> str:
+    from apps.locations import api as locations  # local import: the owners are in the module locations
+
+    return locations.owner_payout_waiting_message(line.proprietaire_id)
 
 
 def _driver_account(line: VersementChauffeurModel) -> PayoutAccount:

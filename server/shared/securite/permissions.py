@@ -98,11 +98,29 @@ def has_special_permission(user, permission: str) -> bool:
 
 def agent_space_access(request) -> bool:
     """Agents' space: a field agent, or an admin who gave the second factor (ADR-028) and has the verifications
-    section. Shared by the permissions of terrain, agenda and verifications."""
+    section, without changing anything if read only. Shared by the permissions of terrain, agenda and verifications."""
     if request.user.role != 'admin':
         return True
     two_factor.require(request)
+    if request.method not in SAFE_METHODS and est_en_lecture_seule(request.user):
+        return False
     return a_acces_section(request.user, 'verifications')
+
+
+def admin_may_read(request, section: str) -> bool:
+    """A public route that also serves the team: an admin with this section, who gave the second factor (403 with its
+    code otherwise)."""
+    if request.user.role != 'admin' or not a_acces_section(request.user, section):
+        return False
+    two_factor.require(request)
+    return True
+
+
+def sees_unpublished_listings(request) -> bool:
+    """A field agent, or an admin who gave the second factor. Never refuses: the public page stays open to an admin."""
+    if not request.user.is_authenticated:
+        return False
+    return request.user.role == 'agent' or (request.user.role == 'admin' and two_factor.is_verified(request))
 
 
 class EstAdministrateur(IsAuthenticated):

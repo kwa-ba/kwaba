@@ -6,6 +6,7 @@ from rest_framework.views import APIView
 
 from shared.notifications.infrastructure.persistence.push_models import CATEGORIES
 from shared.notifications.infrastructure.push import devices
+from shared.securite.sessions import session_id_of
 
 
 class DevicesView(APIView):
@@ -15,7 +16,7 @@ class DevicesView(APIView):
     def post(self, request):
         try:
             devices.register(request.user.pk, str(request.data.get('token') or ''),
-                             str(request.data.get('platform') or ''))
+                             str(request.data.get('platform') or ''), session_id_of(request))
         except devices.InvalidDevice as error:
             return Response({'detail': str(error)}, status=status.HTTP_400_BAD_REQUEST)
         return Response(status=status.HTTP_204_NO_CONTENT)

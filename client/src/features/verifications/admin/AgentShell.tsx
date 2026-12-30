@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { signOut, useSession } from "next-auth/react";
+import { useSession } from "next-auth/react";
+import { signOutAndForget } from "@/lib/sign-out";
 import { CalendarDays, ClipboardList, History, Home, LayoutDashboard, ListChecks, LogOut, MapPin, ShieldAlert, UserCheck } from "lucide-react";
 import Logo from "@/components/layout/Logo";
 import ThemeSelector from "@/components/layout/ThemeSelector";
@@ -82,7 +83,7 @@ export default function AgentShell({ children }: { children: React.ReactNode }) 
           <p className="text-sm font-semibold text-dark truncate">{session?.user?.name}</p>
           <p className="text-xs text-muted">{role === "admin" ? "Administrateur" : "Agent de terrain"}</p>
           <ThemeSelector className="mt-3" />
-          <button onClick={() => signOut({ callbackUrl: "/" })} className="mt-3 flex items-center gap-2 text-sm font-medium text-dark hover:text-red-600">
+          <button onClick={() => signOutAndForget("/")} className="mt-3 flex items-center gap-2 text-sm font-medium text-dark hover:text-red-600">
             <LogOut size={15} aria-hidden /> Se déconnecter
           </button>
         </div>
@@ -101,7 +102,7 @@ export default function AgentShell({ children }: { children: React.ReactNode }) 
                   <LayoutDashboard size={19} aria-hidden />
                 </Link>
               )}
-              <button onClick={() => signOut({ callbackUrl: "/" })} aria-label="Se déconnecter"
+              <button onClick={() => signOutAndForget("/")} aria-label="Se déconnecter"
                 className="w-10 h-10 rounded-full flex items-center justify-center text-gray-500 hover:text-red-600 hover:bg-red-50">
                 <LogOut size={18} aria-hidden />
               </button>

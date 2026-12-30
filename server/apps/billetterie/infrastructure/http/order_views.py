@@ -9,7 +9,9 @@ from apps.billetterie.domain import orders
 from apps.billetterie.domain.entities import CANCELLED, Event
 from apps.billetterie.domain.exceptions import OrderRefused
 from apps.billetterie.domain.orders import Order
+from apps.billetterie.infrastructure import payment
 from apps.billetterie.infrastructure.container import entry_service, event_service, order_service
+from apps.paiements.api import PaiementErreur
 from config.site import exiger_module
 from shared.language.api import current_language
 from shared.backoffice_kit.views import introuvable
@@ -32,6 +34,10 @@ class DetailsInput(serializers.Serializer):
 
 class SendingInput(serializers.Serializer):
     email = serializers.CharField(allow_blank=True, max_length=300, required=False, default='')
+
+
+class PaymentInput(serializers.Serializer):
+    method = serializers.CharField(max_length=20)
 
 
 class LostInput(serializers.Serializer):
@@ -60,7 +66,8 @@ def order_json(order: Order) -> dict:
     made = event_service().changes(event.id)
     changed, until = orders.order_news(order, event, made, order.opened_at), orders.refund_until(order, event, made)
     return {
-        'token': order.token, 'status': state, 'expires_at': order.expires_at,
+        'token': order.token, 'reference': payment.reference(order.id), 'status': state, **payment.state(order),
+        'expires_at': order.expires_at,
         # The clock of the phone may be wrong: the countdown starts from here
         'seconds_left': max(0, int((order.expires_at - now).total_seconds())) if state == orders.PENDING else 0,
         'quantity': order.quantity, 'unit_price': order.unit_price, 'total': order.total,
@@ -118,6 +125,28 @@ class OrderView(OrderBase):
 
     def delete(self, request, token):
         return self.answer(order_service().release(token))
+
+
+class OrderPaymentView(OrderBase):
+    """POST {method}: {url} of the payment page, whose provider confirms the order (ADR-092)."""
+    throttle_classes = [limite_ip('billetterie_paiement', 120, 3600)]
+
+    def post(self, request, token):
+        entry = PaymentInput(data=request.data)
+        entry.is_valid(raise_exception=True)
+        try:
+            url = payment.start(token, entry.validated_data['method'])
+        except PaiementErreur as refusal:
+            return Response({'detail': str(refusal)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({'url': url}) if url else introuvable('Commande')
+
+
+class OrderPaymentCheckView(OrderBase):
+    """POST: the last payment read again at its provider, then the order."""
+    throttle_classes = [limite_ip('billetterie_lien', 1200, 3600)]
+
+    def post(self, request, token):
+        return self.answer(payment.check(token))
 
 
 class OrderRefundView(OrderBase):

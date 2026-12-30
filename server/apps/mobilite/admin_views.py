@@ -1,7 +1,7 @@
 """Back-office of the mobility base: the vehicle ranges (T-H1) and the records of the partners (T-H4, T-H5, T-H6)."""
 import json
 
-from django.http import FileResponse, Http404
+from django.http import Http404
 from django.utils.dateparse import parse_date, parse_datetime
 from rest_framework import serializers, status
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
@@ -11,6 +11,7 @@ from rest_framework.views import APIView
 from shared.activity import api as activity
 from shared.backoffice_kit.views import FicheAdmin, ListeAdmin
 from shared.securite.permissions import EstAdministrateur
+from shared.securite.private_files import private_file_response
 
 from . import api, documents, verification
 from .models import DocumentPartenaireModel, GammeVehiculeModel, HabilitationTransfrontaliereModel
@@ -144,15 +145,8 @@ class DocumentFichierView(APIView):
                             status=status.HTTP_410_GONE)
         _journal('document_partenaire_consulte', request, doc, **({'face': 'verso'} if verso else {}))
         type_contenu = doc.type_contenu_verso if verso else doc.type_contenu
-        pdf = type_contenu == 'application/pdf'
-        nom = f"{doc.type}{'-verso' if verso else ''}.{'pdf' if pdf else 'jpg'}"
-        reponse = FileResponse(fichier.open('rb'), content_type=type_contenu or 'application/octet-stream',
-                               as_attachment=pdf, filename=nom)
-        reponse['Cache-Control'] = 'no-store'
-        reponse['X-Content-Type-Options'] = 'nosniff'
-        # The document cannot run any script, even opened directly in the browser
-        reponse['Content-Security-Policy'] = "default-src 'none'; img-src 'self'; sandbox"
-        return reponse
+        nom = f"{doc.type}{'-verso' if verso else ''}"
+        return private_file_response(fichier.open('rb'), type_contenu, nom)
 
 
 class DocumentsAControlerView(APIView):

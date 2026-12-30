@@ -1,4 +1,4 @@
-FROM node:24-trixie-slim AS base
+FROM node:24-trixie-slim@sha256:fc3d17e5f2086c620cceb5410af6a7b1e44e6e3079865fbd991101784c896fe6 AS base
 # Day of the build (build-arg of the CI): the Debian security updates are fetched again at least once a day instead
 # of coming from the layer cache (libzstd CVE-2026-124851, 26/11/2026: fixed in trixie-security, missed by a cached layer)
 ARG SECURITE_DEBIAN_DU=local

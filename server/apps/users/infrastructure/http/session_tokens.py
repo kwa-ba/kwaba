@@ -14,9 +14,9 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.users.infrastructure import user_sessions
 from apps.users.infrastructure.http.device import Device
+from shared.securite.sessions import SESSION_CLAIM
 
 LONG_SESSION_CLAIM = 'long_session'
-SESSION_CLAIM = 'sid'
 MOBILE_CLIENT_PREFIX = 'mobile-'
 
 

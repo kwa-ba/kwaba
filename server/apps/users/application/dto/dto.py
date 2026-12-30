@@ -53,3 +53,4 @@ class UserResponseDTO:
 @dataclass
 class GoogleAuthDTO:
     id_token: str
+    nonce: str = ''  # value drawn by the site for this sign-in (ADR-089)

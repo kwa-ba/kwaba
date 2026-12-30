@@ -88,6 +88,10 @@ class OrderRepository(ABC):
     def of_id(self, order_id: uuid.UUID) -> Order | None: ...
 
     @abstractmethod
+    def to_refund(self) -> list[Order]:
+        """Every order whose money goes back to its buyer, refunded or not."""
+
+    @abstractmethod
     def bought(self, event_id: uuid.UUID) -> list[Order]:
         """Orders with tickets, or whose tickets were cancelled."""
 

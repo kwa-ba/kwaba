@@ -16,5 +16,5 @@ class GoogleUserInfo:
 
 class GoogleTokenVerifier(ABC):
     @abstractmethod
-    def verify(self, id_token: str) -> GoogleUserInfo:
+    def verify(self, id_token: str, nonce: str = '') -> GoogleUserInfo:
         pass

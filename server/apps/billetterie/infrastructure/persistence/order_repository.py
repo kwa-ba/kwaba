@@ -9,7 +9,7 @@ from django.db.models.functions import Greatest
 
 from apps.billetterie.application.ports import OrderRepository
 from apps.billetterie.domain.entities import PUBLISHED, Event
-from apps.billetterie.domain.orders import FAILURES_MAX, HOLD, PAID, PENDING, RELEASED, Order
+from apps.billetterie.domain.orders import FAILURES_MAX, HOLD, PAID, PENDING, REFUND_DUE, RELEASED, Order
 
 from .entry_models import PassModel
 from .models import EventModel, TicketCategoryModel
@@ -77,6 +77,9 @@ class DjangoOrderRepository(OrderRepository):
     def of_id(self, order_id: uuid.UUID) -> Order | None:
         model = OrderModel.objects.filter(pk=order_id).first()
         return to_order(model) if model else None
+
+    def to_refund(self) -> list[Order]:
+        return [to_order(m) for m in OrderModel.objects.filter(status=REFUND_DUE).order_by('paid_at')]
 
     def bought(self, event_id: uuid.UUID) -> list[Order]:
         return [to_order(m) for m in OrderModel.objects.filter(event_id=event_id, paid_at__isnull=False).order_by('name')]

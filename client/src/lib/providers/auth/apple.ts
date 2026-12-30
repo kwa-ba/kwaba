@@ -11,6 +11,7 @@ export const appleProvider = Credentials({
   name: "Apple",
   credentials: {
     idToken: { label: "Apple ID token", type: "text" },
+    nonce: { label: "Nonce of this sign-in", type: "text" },
     code: { label: "Apple authorization code", type: "text" },
     redirectUri: { label: "Return address", type: "text" },
     firstName: { label: "First name", type: "text" },
@@ -22,6 +23,7 @@ export const appleProvider = Credentials({
       "/v1/auth/apple/",
       {
         identity_token: String(credentials.idToken),
+        nonce: String(credentials.nonce ?? ""),
         authorization_code: String(credentials.code ?? ""),
         redirect_uri: String(credentials.redirectUri ?? ""),
         first_name: String(credentials.firstName ?? ""),
