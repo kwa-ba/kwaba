@@ -1,4 +1,4 @@
-"""Products paid online (stays, transfers, rentals, donations): each module registers its product at start-up
+"""Products paid online (stays, transfers, rentals, donations, tickets): each module registers its product at start-up
 (AppConfig.ready), so that paiements never imports them.
 """
 from dataclasses import dataclass
@@ -26,7 +26,7 @@ class DuePayout:
 
 @dataclass(frozen=True)
 class ProduitPaye:
-    type: str                                                # reservation, transfert, location or don
+    type: str                                                # reservation, transfert, location, don or billet
     # object id -> {'payeur': user, 'reference', 'libelle', 'moyen'} (receipts, refunds, emails); None if unknown
     decrire: Callable[[object], dict | None] = None
     paiement_recu: Callable[[object], None] | None = None    # in the payment's transaction, once it succeeded
@@ -48,6 +48,8 @@ class ProduitPaye:
     relancer: Callable[[str], None] | None = None
     # A payout of the product to make by hand, its row locked (ADR-086); None if it does not exist
     payable: Callable[[object], DuePayout | None] | None = None
+    # False: bought without an account (tickets), so that no page can ask the payer for their Mobile Money account
+    payer_has_account: bool = True
 
 
 PRODUITS: dict[str, ProduitPaye] = {}

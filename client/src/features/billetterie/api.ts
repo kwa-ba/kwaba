@@ -1,4 +1,5 @@
 import api, { estErreurApi } from "@/lib/api";
+import type { MoyenPaiement } from "@/types/api/paiement";
 import type { BuyerDetails, Order, OrderRefusal } from "./types";
 
 const ORDERS = "/v1/billetterie/orders/";
@@ -24,6 +25,20 @@ export async function saveDetails(token: string, details: BuyerDetails) {
 
 export async function releaseOrder(token: string) {
   return (await api.delete<Order>(orderUrl(token))).data;
+}
+
+/** Address of the page of the payment provider. */
+export async function startPayment(token: string, method: MoyenPaiement) {
+  return (await api.post<{ url: string }>(`${orderUrl(token)}payment/`, { method })).data.url;
+}
+
+/** Closed or not, an order whose payment started may still be confirmed or refunded. */
+export const awaitsPayment = (order: Order) => order.payment === "waiting" && (order.status === "pending" || order.status === "expired");
+
+/** The order, its waiting payment read again at the provider. */
+export async function followOrder(token: string): Promise<Order | null> {
+  const order = await readOrder(token);
+  return order && awaitsPayment(order) ? (await api.post<Order>(`${orderUrl(token)}payment/check/`)).data : order;
 }
 
 export const askRefund = async (token: string) => (await api.post<Order>(`${orderUrl(token)}refund/`)).data;

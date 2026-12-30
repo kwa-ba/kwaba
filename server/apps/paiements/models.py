@@ -112,9 +112,9 @@ class FraisMenageModel(models.Model):
 
 
 class ObjetPayeMixin:
-    """What is paid: a listing booking, an airport transfer, a car rental or a donation, described by its module
-    (paiements.registre)."""
-    TYPES_OBJETS = ('reservation', 'transfert', 'location', 'don')
+    """What is paid: a listing booking, an airport transfer, a car rental, a donation or an order of tickets,
+    described by its module (paiements.registre)."""
+    TYPES_OBJETS = ('reservation', 'transfert', 'location', 'don', 'billet')
 
     @property
     def type_objet(self) -> str:
@@ -172,6 +172,8 @@ class PaiementModel(ObjetPayeMixin, models.Model):
     transfert_id = models.UUIDField(null=True, blank=True, db_index=True)
     don_id = models.UUIDField(null=True, blank=True, db_index=True)
     location_id = models.UUIDField(null=True, blank=True, db_index=True)
+    # Order of tickets (billetterie), whose buyer has no account
+    billet_id = models.UUIDField(null=True, blank=True, db_index=True)
     montant = models.PositiveIntegerField()
     devise = models.CharField(max_length=3, default='XOF')
     prestataire = models.CharField(max_length=20, choices=PRESTATAIRES, default='fedapay')
@@ -206,10 +208,11 @@ class PaiementModel(ObjetPayeMixin, models.Model):
         verbose_name = 'Paiement'
         # Exactly one paid object
         constraints = [models.CheckConstraint(
-            condition=models.Q(reservation_id__isnull=False, transfert_id__isnull=True, don_id__isnull=True, location_id__isnull=True)
-            | models.Q(reservation_id__isnull=True, transfert_id__isnull=False, don_id__isnull=True, location_id__isnull=True)
-            | models.Q(reservation_id__isnull=True, transfert_id__isnull=True, don_id__isnull=False, location_id__isnull=True)
-            | models.Q(reservation_id__isnull=True, transfert_id__isnull=True, don_id__isnull=True, location_id__isnull=False),
+            condition=models.Q(reservation_id__isnull=False, transfert_id__isnull=True, don_id__isnull=True, location_id__isnull=True, billet_id__isnull=True)
+            | models.Q(reservation_id__isnull=True, transfert_id__isnull=False, don_id__isnull=True, location_id__isnull=True, billet_id__isnull=True)
+            | models.Q(reservation_id__isnull=True, transfert_id__isnull=True, don_id__isnull=False, location_id__isnull=True, billet_id__isnull=True)
+            | models.Q(reservation_id__isnull=True, transfert_id__isnull=True, don_id__isnull=True, location_id__isnull=False, billet_id__isnull=True)
+            | models.Q(reservation_id__isnull=True, transfert_id__isnull=True, don_id__isnull=True, location_id__isnull=True, billet_id__isnull=False),
             name='paiement_un_seul_objet',
         )]
 
@@ -288,6 +291,7 @@ class RemboursementModel(ObjetPayeMixin, models.Model):
     reservation_id = models.UUIDField(null=True, blank=True, db_index=True)
     transfert_id = models.UUIDField(null=True, blank=True, db_index=True)
     location_id = models.UUIDField(null=True, blank=True, db_index=True)
+    billet_id = models.UUIDField(null=True, blank=True, db_index=True)
     paiement = models.ForeignKey(PaiementModel, on_delete=models.PROTECT, related_name='remboursements')
     montant = models.PositiveIntegerField()
     devise = models.CharField(max_length=3, default='XOF')

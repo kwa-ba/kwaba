@@ -1,6 +1,6 @@
 # Module billetterie
 
-Événements publics et privés (ADR-068, trajets : ADR-069, pages publiques : ADR-070, commandes : ADR-071, back-office : ADR-072, billets et entrée : ADR-073, entrée sans réseau : ADR-077, couleurs et QR code : ADR-074, invités et carte : ADR-075, tables, honneur et hôte : ADR-076, changement de date ou de lieu : ADR-078, billets par e-mail : ADR-079, couronne et partenaires : ADR-080, Apple et Google Wallet : ADR-081, quotas par groupe : ADR-082). État : événements, catégories, trajets, pages publiques, commandes, entrée et invitations privées ; pas encore de paiement.
+Événements publics et privés (ADR-068, trajets : ADR-069, pages publiques : ADR-070, commandes : ADR-071, back-office : ADR-072, billets et entrée : ADR-073, entrée sans réseau : ADR-077, couleurs et QR code : ADR-074, invités et carte : ADR-075, tables, honneur et hôte : ADR-076, changement de date ou de lieu : ADR-078, billets par e-mail : ADR-079, couronne et partenaires : ADR-080, Apple et Google Wallet : ADR-081, quotas par groupe : ADR-082, paiement : ADR-092). État : événements, catégories, trajets, pages publiques, commandes, paiement en ligne, entrée et invitations privées ; commission et versement à l'organisateur à décider.
 Masqué par `MODULE_BILLETTERIE` (voir [réglages du site](reglages-site.md)).
 
 ## API back-office (section `billetterie`)
@@ -39,6 +39,8 @@ au moins une catégorie.
 | GET | `events/<id>/` | Page d'un événement et ses catégories |
 | POST | `orders/` | `{category_id, quantity}` : garde les places 15 minutes |
 | GET, PATCH, DELETE | `orders/<jeton>/` | Commande ; `{name, phone, email}` ; rend les places |
+| POST | `orders/<jeton>/payment/` | `{method}` : `{url}` de la page de paiement ; 409 `already_paid`, `expired`, `wrong_details` |
+| POST | `orders/<jeton>/payment/check/` | Relit le dernier paiement chez le prestataire, renvoie la commande |
 | POST | `orders/<jeton>/refund/` | Rend les billets après un changement de jour |
 | POST | `orders/<jeton>/sending/` | `{email}` facultatif : renvoie les billets, à une adresse corrigée si elle est donnée |
 | POST | `lost-tickets/` | `{email}` : renvoie les billets de cette adresse ; répond toujours 202 |

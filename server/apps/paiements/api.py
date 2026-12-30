@@ -17,7 +17,7 @@ from .application.payment_methods import (
     payouts_active as fedapay_actif, reservation_possible,
 )
 from .application.payout_sending import envoyer_payout, synchroniser_payout
-from .application.refunds import indiquer_numero_remboursement, rembourser
+from .application.refunds import indiquer_numero_remboursement, refund_in_full, rembourser, unrefunded
 from .holder_names import holder_differs
 from .payout_changes import (
     PayoutAccount, describe as describe_payout_change, holds_payout, needs_delay as payout_change_needs_delay,
@@ -38,7 +38,7 @@ __all__ = [
     'documents_joints', 'emails_admins', 'envoyer_email', 'envoyer_payout', 'fcfa', 'fedapay_actif', 'frais_voyageur',
     'indiquer_numero_remboursement', 'moyens_actifs', 'paiement_actif', 'paiement_reussi', 'recu_pdf', 'rembourser',
     'reservation_possible', 'synchroniser_paiement', 'synchroniser_payout', 'texte_politique', 'total_sejour',
-    'devis_sejour', 'frais_reduits', 'frais_reduits_sejour', 'hotes_prix_tout_compris', 'profils_hotes', 'montants_de', 'hotes_deja_visites', 'rembourser_en_partie',
+    'devis_sejour', 'frais_reduits', 'frais_reduits_sejour', 'hotes_prix_tout_compris', 'profils_hotes', 'montants_de', 'hotes_deja_visites', 'rembourser_en_partie', 'refund_in_full', 'unrefunded',
     'paye_par_un_tiers', 'statut_paiement_de', 'settle_stay_deposit', 'give_back_stay_deposit_part',
     # Payouts page (GL-11): a failed payout row of a product planned again
     'DuePayout', 'waiting_message', 'VersementErreur', 'remettre_en_route', 'ligne_a_verser',
@@ -94,7 +94,7 @@ def _paiement_reussi(type_objet: str, objet_id) -> PaiementModel | None:
 
 
 def paiement_reussi(type_objet: str, objet_id) -> bool:
-    """`type_objet`: reservation, transfert, location or don."""
+    """`type_objet`: reservation, transfert, location, don or billet."""
     return _paiement_reussi(type_objet, objet_id) is not None
 
 

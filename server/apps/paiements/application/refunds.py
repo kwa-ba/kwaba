@@ -13,7 +13,8 @@ from apps.paiements.application.payout_sending import (
 from apps.paiements.application.ports import (
     Beneficiary, ProviderError, RefundRequest, TransferState, TransferStatus,
 )
-from apps.paiements.models import RemboursementModel
+from apps.paiements.models import PaiementModel, RemboursementModel
+from apps.paiements.registre import PRODUITS
 
 logger = logging.getLogger('apps.paiements')
 
@@ -36,12 +37,15 @@ def rembourser(paiement, montant: int, motif: str):
             # Paid by a third party: the money is theirs, the account is never asked to the traveller (who could give
             # their own). The administrators ask the payer, by email.
             statut, erreur = 'a_traiter', "Payé par un tiers, numéro débité inconnu : demander son compte Mobile Money au payeur."
+        elif not PRODUITS[paiement.type_objet].payer_has_account:
+            statut, erreur = 'a_traiter', "Acheteur sans compte, numéro débité inconnu : lui demander son compte Mobile Money."
         else:
             # Mobile Money: the provider did not give the charged number, it is asked to the traveller
             statut = 'attente_numero'
     with transaction.atomic():
         remboursement = RemboursementModel.objects.create(
             reservation_id=paiement.reservation_id, transfert_id=paiement.transfert_id, location_id=paiement.location_id,
+            billet_id=paiement.billet_id,
             paiement=paiement, montant=montant, motif=motif, statut=statut, derniere_erreur=erreur,
         )
         # The money is owed to the traveller from now on (ledger, T05)
@@ -50,6 +54,21 @@ def rembourser(paiement, montant: int, motif: str):
         from apps.documents import api as documents  # local import: documents loads the paid products
         documents.regulariser_avoirs(paiement.type_objet, remboursement.objet_id, motif=motif)
     return remboursement
+
+
+def unrefunded(type_objet: str, objet_ids) -> set:
+    """Among these objects, those with a successful payment never refunded."""
+    champ = f'{type_objet}_id'
+    return set(PaiementModel.objects.filter(**{f'{champ}__in': list(objet_ids)}, statut='reussi',
+                                            remboursements__isnull=True).values_list(champ, flat=True))
+
+
+@transaction.atomic
+def refund_in_full(type_objet: str, objet_id, motif: str) -> int:
+    """Gives back every successful payment of the object never refunded; how many. Repeated: nothing more leaves."""
+    # Locked first, then read: another pass may have just refunded them
+    paiements = list(PaiementModel.objects.select_for_update().filter(**{f'{type_objet}_id': objet_id}, statut='reussi'))
+    return sum(1 for p in paiements if not p.remboursements.exists() and rembourser(p, p.montant, motif))
 
 
 def _asked_by_hand(provider: providers.Provider) -> str:

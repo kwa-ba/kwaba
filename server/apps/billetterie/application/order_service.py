@@ -25,6 +25,19 @@ class OrderService:
     def get(self, token: str) -> Order | None:
         return self.orders.get(token)
 
+    def of_id(self, order_id: uuid.UUID) -> Order | None:
+        return self.orders.of_id(order_id)
+
+    def to_refund(self) -> list[Order]:
+        return self.orders.to_refund()
+
+    def payable(self, token: str) -> Order | None:
+        """The order, if its buyer may pay it now."""
+        order = self.orders.get(token)
+        if order:
+            orders.check_payable(order, self.clock.now())
+        return order
+
     def set_details(self, token: str, name: str, phone: str, email: str, language: str = 'fr') -> Order | None:
         now = self.clock.now()
 

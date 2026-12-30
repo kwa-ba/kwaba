@@ -139,6 +139,16 @@ def release(order: Order) -> None:
         order.status = RELEASED
 
 
+def check_payable(order: Order, now: datetime) -> None:
+    """May the buyer be sent to the payment page?"""
+    if order.status == PAID:
+        raise OrderRefused(ALREADY_PAID)
+    if not order.holds(now):
+        raise OrderRefused(EXPIRED)
+    if not order.has_details:
+        raise OrderRefused(WRONG_DETAILS, fields=[f for f in ('name', 'phone', 'email') if not getattr(order, f)])
+
+
 def confirm(order: Order, event: Event, taken: int, reference: str, now: datetime) -> None:
     """The payment provider confirms the payment; `taken` leaves this order out. Repeated: nothing changes (R4).
     Paid too late: accepted if the places are still there, refunded otherwise (R3)."""
