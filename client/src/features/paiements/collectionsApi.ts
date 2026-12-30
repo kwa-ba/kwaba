@@ -10,7 +10,7 @@ export interface AdminPayment {
   id: string;
   created_at: string;
   updated_at: string;
-  object_type: "reservation" | "transfert" | "location" | "don";
+  object_type: "reservation" | "transfert" | "location" | "don" | "billet";
   object_id: string;
   reference: string;
   label: string;

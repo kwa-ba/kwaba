@@ -12,7 +12,8 @@ import { ChangeNotice, RefundRequest } from "./ChangeNotice";
 import DisplayText from "./DisplayText";
 import SendingNotice from "./SendingNotice";
 import Stage from "./Stage";
-import { orderRefusal, readOrder, releaseOrder, saveDetails } from "./api";
+import OrderPayment from "./OrderPayment";
+import { awaitsPayment, followOrder, orderRefusal, releaseOrder, saveDetails } from "./api";
 import { clock, useSecondsLeft } from "./countdown";
 import { eventDates } from "./display";
 import type { BuyerDetails, Order } from "./types";
@@ -30,6 +31,10 @@ const FIELDS: { name: Fields; type: string; autoComplete: string }[] = [
 const SOON_S = 120;
 /** The tickets are about to leave by e-mail. */
 const SENDING_MS = 60_000;
+/** Back from the payment page: often at first, then rarely, since the server follows the payment by itself. */
+const PAYING_MS = 4_000;
+const PAYING_LATER_MS = 30_000;
+const PAYING_READS = 45;
 
 const withDeadline = (order: Order | null): Read => ({ order, deadline: Date.now() + (order?.seconds_left ?? 0) * 1000 });
 
@@ -42,10 +47,14 @@ export default function OrderPage({ token, afterTickets }: { token: string; afte
   const key = ["billetterie", "commande", token];
   const { data, isPending, isError, refetch } = useQuery({
     queryKey: key,
-    queryFn: async () => withDeadline(await readOrder(token)),
+    queryFn: async () => withDeadline(await followOrder(token)),
     // The phone may have slept: the server says what is left of the hold
     refetchOnWindowFocus: "always",
-    refetchInterval: ({ state }) => (state.data?.order?.sending?.state === "waiting" ? SENDING_MS : false),
+    refetchInterval: ({ state }) => {
+      const order = state.data?.order;
+      if (order && awaitsPayment(order)) return state.dataUpdateCount < PAYING_READS ? PAYING_MS : PAYING_LATER_MS;
+      return order?.sending?.state === "waiting" ? SENDING_MS : false;
+    },
   });
 
   if (isPending) return <Stage><p role="status" className="flex items-center gap-3 text-lg"><Loader2 className="animate-spin" aria-hidden />{t("chargement")}</p></Stage>;
@@ -58,7 +67,7 @@ export default function OrderPage({ token, afterTickets }: { token: string; afte
   }
   return (
     <Stage>
-      {data.order ? <OrderContent {...data} order={data.order} afterTickets={afterTickets} onChange={(order) => queryClient.setQueryData(key, withDeadline(order))} />
+      {data.order ? <OrderContent {...data} order={data.order} afterTickets={afterTickets} onRefresh={refetch} onChange={(order) => queryClient.setQueryData(key, withDeadline(order))} />
         : <Notice text={t("introuvable")} link="/evenements" />}
     </Stage>
   );
@@ -75,7 +84,7 @@ function Notice({ text, link, children }: { text: string; link?: string; childre
   );
 }
 
-function OrderContent({ order, deadline, afterTickets, onChange }: { order: Order; deadline: number; afterTickets?: AfterTickets; onChange: (order: Order) => void }) {
+function OrderContent({ order, deadline, afterTickets, onRefresh, onChange }: { order: Order; deadline: number; afterTickets?: AfterTickets; onRefresh: () => void; onChange: (order: Order) => void }) {
   const t = useTranslations("evenements.commande");
   const tEvent = useTranslations("evenements");
   const locale = useLocale();
@@ -111,10 +120,17 @@ function OrderContent({ order, deadline, afterTickets, onChange }: { order: Orde
   if (order.status === "refund_due") {
     const text = order.refund_asked ? t("remboursementDemande", { montant: formatFcfa(order.total) })
       : order.cancelled ? t(order.total ? "annuleRembourse" : "annule", { titre: order.event.title, montant: formatFcfa(order.total) }) : t("aRembourser");
-    return <Notice text={text} link="/evenements" />;
+    return (
+      <Notice text={text} link="/evenements">
+        {order.refund && <p className={styles.soft}>{t(order.refund === "sent" ? "remboursementEnvoye" : "remboursementEnCours", { reference: order.reference })}</p>}
+      </Notice>
+    );
   }
   if (order.status === "released") return <Notice text={t("liberee")} link={eventLink} />;
-  if (order.status === "expired" || left === 0) return <Notice text={t("expiree")} link={eventLink} />;
+  if (order.status === "expired" || left === 0) {
+    if (order.payment === "waiting") return <Notice text={t("expireePayee", { reference: order.reference })} link={eventLink} />;
+    return <Notice text={t("expiree")} link={eventLink} />;
+  }
 
   return (
     <>
@@ -124,12 +140,7 @@ function OrderContent({ order, deadline, afterTickets, onChange }: { order: Orde
       </p>
       <ChangeNotice change={order.change} now={order.event} />
       <div className={styles.columns}>
-        {order.has_details ? (
-          <div role="status" className={`${styles.glass} p-6 space-y-2`}>
-            <p className="flex items-center gap-3 text-lg font-semibold"><Check aria-hidden />{t("enregistre")}</p>
-            <p className={styles.soft}>{t("paiementBientot")}</p>
-          </div>
-        ) : <DetailsForm token={order.token} onSaved={onChange} onRefused={() => onChange({ ...order, status: "expired", seconds_left: 0 })} />}
+        {order.has_details ? <OrderPayment order={order} onRefresh={onRefresh} /> : <DetailsForm token={order.token} onSaved={onChange} onRefused={() => onChange({ ...order, status: "expired", seconds_left: 0 })} />}
 
         <div className="space-y-4 mt-6 min-[900px]:mt-0">
           <section aria-labelledby="recap" className={`${styles.glass} p-6`}>

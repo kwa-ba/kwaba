@@ -8,7 +8,7 @@ import { messageErreurPdf, telechargerPdf } from "@/lib/documents";
 import { formatDate, formatPrice, isoDate } from "@/lib/utils";
 import { lireFinances, URL_EXPORT_FINANCES } from "../api";
 
-const PRODUITS: Record<string, string> = { reservation: "Séjours", transfert: "Transferts", location: "Locations", don: "Dons" };
+const PRODUITS: Record<string, string> = { reservation: "Séjours", transfert: "Transferts", location: "Locations", don: "Dons", billet: "Billets" };
 const STATUTS: Record<string, string> = { planifie: "Planifié", en_cours: "En cours", envoye: "Envoyé", echoue: "Échoué", a_envoyer: "À envoyer", attente_numero: "Numéro attendu" };
 
 function Chiffre({ libelle, montant, aide, accent }: { libelle: string; montant: number; aide?: string; accent?: boolean }) {

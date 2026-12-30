@@ -7,7 +7,7 @@ from .models import ConditionsHoteModel, FraisMenageModel, ReglagesTarifsModel, 
 class PaiementAdmin(admin.ModelAdmin):
     list_display = ['reference', 'montant', 'statut', 'mode', 'transaction_id', 'cree_le']
     list_filter = ['statut', 'prestataire']
-    search_fields = ['transaction_id', 'reservation_id', 'transfert_id', 'location_id', 'don_id']
+    search_fields = ['transaction_id', 'reservation_id', 'transfert_id', 'location_id', 'don_id', 'billet_id']
     readonly_fields = [f.name for f in PaiementModel._meta.fields]
 
 
@@ -22,7 +22,7 @@ class VersementAdmin(admin.ModelAdmin):
 class RemboursementAdmin(admin.ModelAdmin):
     list_display = ['reference', 'montant', 'motif', 'statut', 'derniere_erreur', 'cree_le']
     list_filter = ['statut']
-    search_fields = ['reservation_id', 'transfert_id', 'location_id', 'payout_id']
+    search_fields = ['reservation_id', 'transfert_id', 'location_id', 'billet_id', 'payout_id']
 
 
 @admin.register(ProfilVersementModel)
