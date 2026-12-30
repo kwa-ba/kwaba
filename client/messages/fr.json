@@ -3872,7 +3872,16 @@
       "sansTelephone": "Pas de téléphone le jour J ? Donnez votre nom à l'entrée.",
       "appleWallet": "Ajouter à Cartes d'Apple",
       "googleWallet": "Ajouter à Google Wallet",
-      "walletAncien": "Déjà ajouté à votre téléphone ? Ajoutez-le à nouveau : l'ancien ne se met pas à jour seul."
+      "walletAncien": "Déjà ajouté à votre téléphone ? Ajoutez-le à nouveau : l'ancien ne se met pas à jour seul.",
+      "troisD": {
+        "ouvrir": "Voir mon billet en 3D",
+        "titre": "Votre billet en 3D",
+        "aide": "Faites-le tourner avec le doigt ou la souris",
+        "chargement": "Votre billet arrive…",
+        "retourner": "Retourner",
+        "fermer": "Fermer",
+        "sansCode": "Sans QR code : vous pouvez partager cette image. À l'entrée, montrez votre billet avec le QR code."
+      }
     },
     "code": {
       "titre": "Code d'entrée Kwa-Ba",
