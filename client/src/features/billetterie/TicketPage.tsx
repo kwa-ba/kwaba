@@ -1,9 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
-import { Loader2, Share2 } from "lucide-react";
+import { Loader2, Rotate3d, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { ChangeNotice } from "./ChangeNotice";
 import DisplayText from "./DisplayText";
@@ -15,6 +16,7 @@ import { codeAddress } from "./entrance/code";
 import type { Ticket } from "./entrance/types";
 import CodePicture from "./style/CodePicture";
 import { toneHex } from "./style/colours";
+import Ticket3D from "./ticket3d/Ticket3D";
 import styles from "./billetterie.module.css";
 
 export default function TicketPage({ token }: { token: string }) {
@@ -39,6 +41,7 @@ function TicketCard({ ticket, token }: { ticket: Ticket; token: string }) {
   const locale = useLocale();
   const colour = categoryColour(ticket.rank);
   const dates = eventDates(ticket.event.starts_at, locale);
+  const [in3d, setIn3d] = useState(false);
 
   const share = async () => {
     const url = window.location.href;
@@ -77,6 +80,13 @@ function TicketCard({ ticket, token }: { ticket: Ticket; token: string }) {
       {ticket.code && (
         <>
           <WalletButtons wallets={ticket.wallets} token={token} changed={!!ticket.change} />
+          <button type="button" onClick={() => setIn3d(true)} className={`${styles.glass} w-full min-h-[54px] flex items-center justify-center gap-2.5 font-semibold`}><Rotate3d size={19} aria-hidden />{t("troisD.ouvrir")}</button>
+          {in3d && (
+            <Ticket3D onClose={() => setIn3d(false)} ticket={{
+              label: ticket.label, title: ticket.event.title, holder: ticket.holder, places: t("places", { nombre: ticket.places }),
+              date: t("quand", { date: dates.long, heure: dates.time }), place: ticket.event.place, poster: ticket.event.poster, colour,
+            }} />
+          )}
           <button type="button" onClick={share} className={`${styles.glass} w-full min-h-[54px] flex items-center justify-center gap-2.5 font-semibold`}><Share2 size={19} aria-hidden />{t("envoyer")}</button>
           <p className={`${styles.soft} text-center`}>{t("sansTelephone")}</p>
         </>

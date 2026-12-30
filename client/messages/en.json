@@ -3872,7 +3872,16 @@
       "sansTelephone": "No phone on the day? Give your name at the entrance.",
       "appleWallet": "Add to Apple Wallet",
       "googleWallet": "Add to Google Wallet",
-      "walletAncien": "Already added to your phone? Add it again: the former one does not update by itself."
+      "walletAncien": "Already added to your phone? Add it again: the former one does not update by itself.",
+      "troisD": {
+        "ouvrir": "See my ticket in 3D",
+        "titre": "Your ticket in 3D",
+        "aide": "Turn it with your finger or the mouse",
+        "chargement": "Your ticket is coming…",
+        "retourner": "Turn over",
+        "fermer": "Close",
+        "sansCode": "No QR code here: you can share this picture. At the entrance, show your ticket with the QR code."
+      }
     },
     "code": {
       "titre": "Kwa-Ba entry code",

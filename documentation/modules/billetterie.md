@@ -58,6 +58,8 @@ Un brouillon, un événement annulé ou privé répond 404. La capacité, la ré
 
 `/evenements/billet/<jeton>` : le billet. `/e/<code>` : page neutre ouverte par un appareil photo ordinaire.
 
+« Voir mon billet en 3D » (`ticket3d/`) ouvre le billet en plein écran. Three.js n'est téléchargé qu'à ce moment. Ce billet ne montre ni le QR code ni le numéro, car il est fait pour être partagé. Sans WebGL, le même billet s'affiche à plat.
+
 Back-office : `/backoffice/billetterie` (`features/billetterie/admin/`), liste et page de chaque événement. L'onglet « Retours » vient de `features/transferts` (ADR-083).
 
 ## Entrée
