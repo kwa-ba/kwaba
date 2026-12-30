@@ -98,17 +98,18 @@ function drawLogo(g: CanvasRenderingContext2D, logo: HTMLImageElement | null, wi
   if (logo) g.drawImage(logo, (W - width) / 2, y, width, (width * logo.height) / logo.width);
 }
 
+/** The poster whole, whatever its shape: its own text is never cut. */
 function drawPoster(g: CanvasRenderingContext2D, poster: HTMLImageElement | null, colour: string) {
-  const size = 560;
-  const [x, y] = [(W - size) / 2, 320];
+  const [room, height] = [W - 200, 570];
+  const scale = poster ? Math.min(room / poster.width, height / poster.height) : 1;
+  const [w, h] = poster ? [poster.width * scale, poster.height * scale] : [height, height];
+  const [x, y] = [(W - w) / 2, 312 + (height - h) / 2];
   g.save();
   g.beginPath();
-  g.roundRect(x, y, size, size, 42);
+  g.roundRect(x, y, w, h, 36);
   g.clip();
-  if (poster) {
-    const part = Math.min(poster.width, poster.height);
-    g.drawImage(poster, (poster.width - part) / 2, (poster.height - part) / 2, part, part, x, y, size, size);
-  } else diamonds(g, colour, x + 56, y + 56, 5, 5);
+  if (poster) g.drawImage(poster, x, y, w, h);
+  else diamonds(g, colour, x + 61, y + 61, 5, 5);
   g.restore();
 }
 
