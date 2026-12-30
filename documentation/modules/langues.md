@@ -1,7 +1,7 @@
 # Langues : français et anglais
 
 Le site existe en français (par défaut) et en anglais, avec la bibliothèque **next-intl**.
-Code : `client/src/i18n/`, `client/messages/{fr,en}.json`, `client/src/middleware.ts`.
+Code : `client/src/i18n/`, `client/messages/{fr,en}.json`, `client/src/proxy.ts`.
 
 ## Adresses
 

@@ -70,7 +70,7 @@ function avecCsp(reponse: NextResponse, csp: string) {
   return reponse;
 }
 
-export default async function middleware(req: NextRequest) {
+export default async function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
   const { csp, headers } = requeteAvecCsp(req);
   const token = await getToken({ req, secret: process.env.AUTH_SECRET, secureCookie });
@@ -133,7 +133,7 @@ export default async function middleware(req: NextRequest) {
 export const config = {
   // Every address except the API, the internal files of Next.js and the real public files, named one by one. Never "any
   // address with a dot": /backoffice/a.b would be served without CSP nor sign-in check. A new folder of public/ or a new
-  // metadata file of app/ must be added here (middleware.test.ts checks public/). Next.js only accepts a literal.
+  // metadata file of app/ must be added here (proxy.test.ts checks public/). Next.js only accepts a literal.
   matcher: [
     "/((?!api/|_next/|_vercel/|\\.well-known/|(?:accueil|brand|experiences)/(?:[^/]+/)*[^/]+\\.(?:jpg|png|svg)$|(?:entree-sw\\.js|robots\\.txt|sitemap\\.xml|favicon\\.ico|icon\\.svg)$).*)",
   ],

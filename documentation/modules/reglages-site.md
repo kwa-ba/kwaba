@@ -25,7 +25,7 @@ Aucun déploiement de code n'est nécessaire. Le site lit ces réglages sur `GET
 Un module masqué :
 
 - disparaît du menu, du menu mobile, du pied de page, du profil et du plan du site (`sitemap.xml`) ;
-- a ses adresses redirigées vers l'accueil (`client/src/middleware.ts`, réglages relus au plus toutes les minutes) ;
+- a ses adresses redirigées vers l'accueil (`client/src/proxy.ts`, réglages relus au plus toutes les minutes) ;
 - garde tout son code en place.
 
 Contrôles faits aussi par l'API :

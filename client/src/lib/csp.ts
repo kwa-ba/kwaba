@@ -23,7 +23,7 @@ function apiOrigin(): string {
  * Content security policy: the browser only loads what comes from these origins. Limits the impact of an XSS flaw (no
  * injected script, no data sent to an unknown server).
  *
- * With a nonce (pages, middleware.ts): only the scripts carrying the nonce of this response run, then the ones they load
+ * With a nonce (pages, proxy.ts): only the scripts carrying the nonce of this response run, then the ones they load
  * themselves ('strict-dynamic': Next.js chunks, Google sign-in, Turnstile, Google Analytics). Current browsers ignore 'self', the hosts and
  * 'unsafe-inline' next to these two, which only remain for older browsers.
  * `audience`: false for the pages that are not measured (back-office, agents' space). Google's hosts are wide, an injected

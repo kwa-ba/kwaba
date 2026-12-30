@@ -96,7 +96,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
 
   if (status === "loading") return <div className="min-h-screen bg-canvas" />;
 
-  // The middleware already filters; second check on the page (the backend remains the only judge: 403 otherwise)
+  // The proxy (proxy.ts) already filters; second check on the page (the backend remains the only judge: 403 otherwise)
   if (session?.user?.role !== "admin") {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center bg-canvas">
