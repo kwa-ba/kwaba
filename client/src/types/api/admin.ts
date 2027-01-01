@@ -1,4 +1,5 @@
 import type { StatutContrat, TypeContrat } from "@/features/contrats";
+import type { OfflineReason } from "@/features/hebergements";
 import type { VisitBlocker } from "@/features/verifications";
 
 // Contrat : documentation/modules/backoffice-api.md
@@ -92,8 +93,9 @@ export interface AdminHebergement {
   location: string;
   price_per_night: number;
   image_url: string;
+  /** Not hidden by the host or an admin: not enough to be online, see `offline_reasons`. */
   is_available: boolean;
-  /** Verified by an agent (or validated by an admin): only a verified and visible listing is published. */
+  /** Verified by an agent, or validated by an admin. */
   est_verifie: boolean;
   statut_verification: "en_attente" | "verifiee" | "refusee";
   rating: number;
@@ -102,6 +104,8 @@ export interface AdminHebergement {
   host: { id: string; nom: string; email: string };
   created_at: string;
   archivee_le: string | null;
+  /** Why it is not on the public site (ADR-094), empty when it is online. */
+  offline_reasons: OfflineReason[];
   validated_without_visit_at: string | null;
   validated_without_visit_reason: string;
   /** Why a pending listing is not in the visit queue (ADR-064), null otherwise. */

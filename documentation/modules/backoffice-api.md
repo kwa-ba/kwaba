@@ -83,7 +83,7 @@ Corps (un ou plusieurs champs) : `{ "is_active": false }`, `{ "role": "hote" }`.
 
 ### `GET /api/v1/admin/hebergements/`
 
-Filtres : `q` (nom, ville, quartier, email de l'hôte), `ville` (exacte, insensible à la casse), `visible` (`true`/`false` → `is_available`), `verifie` (`true`/`false` → `statut_verification == "verifiee"`).
+Filtres : `q` (nom, ville, quartier, email de l'hôte), `ville` (exacte, insensible à la casse), `online` (`true`/`false` : visible ou non des voyageurs, toutes conditions comprises), `verifie` (`true`/`false` → `statut_verification == "verifiee"`).
 
 Élément :
 ```json
@@ -92,13 +92,16 @@ Filtres : `q` (nom, ville, quartier, email de l'hôte), `ville` (exacte, insensi
   "price_per_night": 125000, "image_url": "https://...", "is_available": true, "est_verifie": false, "statut_verification": "en_attente",
   "rating": 4.8, "review_count": 12, "nb_reservations": 9,
   "host": { "id": "uuid", "nom": "Kossi Mensah", "email": "hote@exemple.com" },
-  "created_at": "2026-10-03T19:00:00Z"
+  "created_at": "2026-10-03T19:00:00Z",
+  "offline_reasons": ["pending_review", "agreement_unsigned"]
 }
 ```
 
+`offline_reasons` : toutes les raisons pour lesquelles l'annonce n'est pas sur le site, liste vide si elle est en ligne (ADR-094) : `pending_review`, `refused`, `agreement_unsigned`, `hidden`, `host_inactive`, `prelaunch`, `archived`.
+
 ### `PATCH /api/v1/admin/hebergements/<uuid>/`
 
-Corps : `{ "is_available": false }` (masquer / republier), `{ "est_verifie": true }` (valider sans visite : `statut_verification = "verifiee"`, l'annonce est publiée) ou `{ "est_verifie": false }` (retour en `en_attente` : l'annonce quitte le site et les agents sont prévenus qu'une visite est à faire). Renvoie l'annonce (format liste), `200`. `404` si inconnue.
+Corps : `{ "is_available": false }` (masquer / republier), `{ "est_verifie": true }` (valider sans visite : `statut_verification = "verifiee"`, l'annonce est publiée si rien d'autre ne la bloque, voir `offline_reasons`) ou `{ "est_verifie": false }` (retour en `en_attente` : l'annonce quitte le site et les agents sont prévenus qu'une visite est à faire). Renvoie l'annonce (format liste), `200`. `404` si inconnue.
 
 ### `DELETE /api/v1/admin/hebergements/<uuid>/?motif=...`
 

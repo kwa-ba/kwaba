@@ -1,8 +1,8 @@
 "use client";
 
 import { modifierAnnonceAdmin, restaurerAnnonce, supprimerAnnonceAdmin } from "@/features/hebergements/api";
+import ListingStatus from "@/features/hebergements/admin/ListingStatus";
 import { useDroitsAdmin } from "@/features/users";
-import { VISIT_BLOCKER_LABELS } from "@/features/verifications";
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -12,16 +12,16 @@ import { toast } from "sonner";
 import { apiErrorMessage } from "@/lib/api";
 import { FALLBACK_IMAGE, formatDate, formatPrice, TYPE_LABELS } from "@/lib/utils";
 import { PAGE_SIZE, useAdminList, useDebounced } from "@/lib/useAdminList";
-import AdminTable, { ActionButton, Pagination, Pill, SearchInput, type Colonne } from "@/components/backoffice/AdminTable";
+import AdminTable, { ActionButton, Pagination, SearchInput, type Colonne } from "@/components/backoffice/AdminTable";
 import ConfirmDialog, { type Confirmation } from "@/components/backoffice/ConfirmDialog";
 import RatingBadge from "@/components/ui/RatingBadge";
 import Select from "@/components/ui/Select";
 import type { AdminHebergement } from "@/types/api/admin";
 
-const VISIBILITE = [
+const ONLINE_FILTER = [
   { value: "", label: "Toutes" },
-  { value: "true", label: "Visibles" },
-  { value: "false", label: "Masquées" },
+  { value: "true", label: "En ligne" },
+  { value: "false", label: "Hors ligne" },
 ];
 const VERIFICATION = [
   { value: "", label: "Toutes" },
@@ -38,7 +38,7 @@ function Annonces() {
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const [q, setQ] = useState(searchParams.get("q") ?? "");
-  const [visible, setVisible] = useState(searchParams.get("visible") ?? "");
+  const [online, setOnline] = useState(searchParams.get("online") ?? "");
   const [statut, setStatut] = useState(searchParams.get("statut") ?? "");
   const [archivees, setArchivees] = useState(searchParams.get("archivees") ?? "");
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
@@ -46,7 +46,7 @@ function Annonces() {
   const { data: droits } = useDroitsAdmin();
   const canValidateWithoutVisit = !!droits?.permissions.includes("validate_without_visit");
 
-  const { data, isLoading, isFetching, isError, refetch, page, setPage } = useAdminList<AdminHebergement>("hebergements", { q: recherche, visible, statut, archivees });
+  const { data, isLoading, isFetching, isError, refetch, page, setPage } = useAdminList<AdminHebergement>("hebergements", { q: recherche, online, statut, archivees });
 
   const executer = async (requete: Promise<unknown>, succes: string) => {
     try {
@@ -77,20 +77,7 @@ function Annonces() {
     { titre: "Hôte", cellule: (h) => <div className="text-xs min-w-0"><p className="text-dark font-medium truncate">{h.host.nom}</p><p className="text-muted truncate">{h.host.email}</p></div> },
     { titre: "Prix / nuit", cellule: (h) => <span className="whitespace-nowrap tabular-nums">{formatPrice(h.price_per_night)}</span> },
     { titre: "Note", cellule: (h) => <RatingBadge rating={h.rating} count={h.review_count} variant="full" className="whitespace-nowrap" /> },
-    {
-      titre: "Statut",
-      cellule: (h) => (
-        h.archivee_le ? <Pill ton="rouge">Supprimée le {formatDate(h.archivee_le)}</Pill> : <div className="flex flex-col items-start gap-1">
-          <Pill ton={h.is_available ? "vert" : "gris"}>{h.is_available ? "Visible" : "Masquée"}</Pill>
-          {!h.est_verifie && <Pill ton={h.statut_verification === "refusee" ? "rouge" : "orange"}>{h.statut_verification === "refusee" ? "Refusée" : "À vérifier"}</Pill>}
-          {/* Not in the agents' visit queue, and why (ADR-064) */}
-          {h.visit_blocker && <Pill ton="gris">Bloquée : {VISIT_BLOCKER_LABELS[h.visit_blocker]}</Pill>}
-          {h.est_verifie && h.validated_without_visit_at && (
-            <span title={`Le ${formatDate(h.validated_without_visit_at)} : ${h.validated_without_visit_reason}`}><Pill ton="orange">Sans visite</Pill></span>
-          )}
-        </div>
-      ),
-    },
+    { titre: "Statut", cellule: (h) => <ListingStatus listing={h} /> },
     { titre: "Créée le", className: "hidden 2xl:table-cell", cellule: (h) => <span className="text-xs text-gray-600 whitespace-nowrap">{formatDate(h.created_at)}</span> },
   ];
 
@@ -117,7 +104,7 @@ function Annonces() {
       ) : canValidateWithoutVisit && (
         <ActionButton onClick={() => setConfirmation({
           titre: "Valider sans visite",
-          message: <>Normalement, un agent valide l&apos;annonce après sa visite. <strong>{h.name}</strong> sera publiée avec le badge « Vérifié par Kwa-Ba » et marquée « Sans visite » dans le back-office. Si une visite est prévue, elle est annulée et l&apos;agent comme l&apos;hôte sont prévenus.</>,
+          message: <>Normalement, un agent valide l&apos;annonce après sa visite. <strong>{h.name}</strong> recevra le badge « Vérifié par Kwa-Ba » et sera marquée « Sans visite » dans le back-office. Elle ne sera en ligne que si rien d&apos;autre ne la bloque : contrat hôte non signé, annonce masquée, compte désactivé. Si une visite est prévue, elle est annulée et l&apos;agent comme l&apos;hôte sont prévenus.</>,
           libelle: "Valider sans visite",
           motif: true,
           option: { label: "Conserver la visite prévue", help: "Elle devient un contrôle a posteriori : sur place, l'agent conclut « conforme » ou « non conforme », ce qui retire l'annonce du site." },
@@ -128,9 +115,9 @@ function Annonces() {
         titre: h.is_available ? "Masquer l'annonce" : "Republier l'annonce",
         message: h.is_available
           ? <><strong>{h.name}</strong> n&apos;apparaîtra plus dans les recherches. Les réservations existantes sont conservées.</>
-          : <><strong>{h.name}</strong> sera de nouveau visible par les voyageurs{h.est_verifie ? "" : ", dès qu'elle aura été vérifiée"}.</>,
+          : <><strong>{h.name}</strong> ne sera plus masquée. Les voyageurs la verront si rien d&apos;autre ne la bloque (voir son statut).</>,
         libelle: h.is_available ? "Masquer" : "Republier",
-        action: () => executer(modifierAnnonceAdmin(h.id, { is_available: !h.is_available }), h.is_available ? "Annonce masquée" : "Annonce republiée"),
+        action: () => executer(modifierAnnonceAdmin(h.id, { is_available: !h.is_available }), h.is_available ? "Annonce masquée" : "Masquage retiré"),
       })}>{h.is_available ? "Masquer" : "Republier"}</ActionButton>
       <ActionButton danger onClick={() => setConfirmation({
         titre: "Supprimer l'annonce",
@@ -150,7 +137,7 @@ function Annonces() {
 
       <div className="flex flex-col sm:flex-row gap-3">
         <SearchInput value={q} onChange={setQ} placeholder="Nom, ville, quartier ou email de l'hôte" />
-        <Select label="Visibilité" value={visible} onChange={setVisible} options={VISIBILITE} className="sm:w-44" icon={<span className="text-xs text-muted shrink-0">Visibilité</span>} />
+        <Select label="Sur le site" value={online} onChange={setOnline} options={ONLINE_FILTER} className="sm:w-48" icon={<span className="text-xs text-muted shrink-0">Sur le site</span>} />
         <Select label="Vérification" value={statut} onChange={setStatut} options={VERIFICATION} className="sm:w-48" icon={<span className="text-xs text-muted shrink-0">Vérification</span>} />
         <Select label="Annonces" value={archivees} onChange={setArchivees} options={ARCHIVAGE} className="sm:w-48" icon={<span className="text-xs text-muted shrink-0">Annonces</span>} />
       </div>

@@ -17,6 +17,7 @@ from apps.verifications import api as verifications
 from . import api as hebergements_api
 from .archivage import ArchivageImpossible, archiver, restaurer
 from .models import HebergementModel
+from .offline_reasons import offline_reasons
 
 
 def _hebergements_json(liste) -> list[dict]:
@@ -24,6 +25,7 @@ def _hebergements_json(liste) -> list[dict]:
     nb_reservations = reservations_api.nb_par_annonce(h.id for h in liste)
     # Why a pending listing is not in the agents' visit queue (ADR-064)
     blockers = verifications.visit_blockers({h.host_id for h in liste if h.statut_verification == 'en_attente'})
+    reasons = offline_reasons(liste)
     return [{
         'id': str(h.id), 'name': h.name, 'type': h.type, 'city': h.city, 'location': h.location,
         'price_per_night': h.price_per_night, 'image_url': h.image_url, 'is_available': h.is_available,
@@ -31,6 +33,8 @@ def _hebergements_json(liste) -> list[dict]:
         'rating': h.rating, 'review_count': h.review_count, 'nb_reservations': nb_reservations.get(h.id, 0),
         'host': {'id': str(h.host_id), 'nom': _nom(h.host) if h.host else '', 'email': h.host.email if h.host else ''},
         'created_at': h.created_at, 'archivee_le': h.archivee_le,
+        # Why it is not on the public site, empty when it is (ADR-094)
+        'offline_reasons': reasons[h.id],
         'validated_without_visit_at': h.validated_without_visit_at,
         'validated_without_visit_reason': h.validated_without_visit_reason,
         'visit_blocker': blockers.get(h.host_id) if h.statut_verification == 'en_attente' else None,
@@ -54,8 +58,9 @@ class HebergementListView(VueAdmin):
             qs = qs.filter(Q(name__icontains=q) | Q(city__icontains=q) | Q(location__icontains=q) | Q(host_id__in=users.ids_par_recherche(q)))
         if ville := params.get('ville', '').strip():
             qs = qs.filter(city__iexact=ville)
-        if (visible := _booleen(params.get('visible'))) is not None:
-            qs = qs.filter(is_available=visible)
+        if (online := _booleen(params.get('online'))) is not None:
+            published = Q(pk__in=HebergementModel.objects.publiees().values('pk'))
+            qs = qs.filter(published if online else ~published)
         if (verifie := _booleen(params.get('verifie'))) is not None:
             qs = qs.filter(statut_verification='verifiee') if verifie else qs.exclude(statut_verification='verifiee')
         if (statut := params.get('statut', '')) in dict(HebergementModel.STATUTS_VERIFICATION):
