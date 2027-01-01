@@ -67,6 +67,22 @@ class TestPaiementObligatoire:
         settings.PAIEMENT_HORS_LIGNE = True
         assert payment_methods.reservation_possible() is True
 
+    @pytest.mark.parametrize('langue, attendu', [('fr', 'disponible dans quelques jours'), ('en', 'available in a few days')])
+    def test_sans_prestataire_le_paiement_est_annonce_et_rien_n_est_reserve(
+            self, settings, client_for, make_user, make_hebergement, langue, attendu):
+        settings.PRELANCEMENT = settings.PAIEMENT_HORS_LIGNE = False
+        settings.SEMOA = {**settings.SEMOA, 'MODE': 'off'}
+        settings.FEDAPAY = {**FEDAPAY_ACTIF, 'SECRET_KEY': ''}
+        settings.PAYPAL = {'CLIENT_ID': '', 'CLIENT_SECRET': '', 'ENV': 'sandbox'}
+        debut = timezone.localdate() + timedelta(days=20)
+        reponse = client_for(make_user()).post('/api/v1/reservations/', {
+            'hebergement': str(make_hebergement().id), 'check_in': debut.isoformat(),
+            'check_out': (debut + timedelta(days=2)).isoformat(), 'guests_count': 1,
+        }, format='json', HTTP_ACCEPT_LANGUAGE=langue)
+        assert reponse.status_code == 503
+        assert attendu in reponse.json()['detail']
+        assert not ReservationModel.objects.exists()
+
 
 class TestRelances:
     def test_email_a_payer_avant_puis_rappel_a_mi_delai(self, en_attente):

@@ -1,4 +1,5 @@
 {
+  "online_soon": "Le paiement en ligne arrive bientôt : il sera disponible dans quelques jours. Votre réservation n'est pas enregistrée et rien n'a été débité.",
   "method_unavailable": "Ce moyen de paiement n'est pas disponible.",
   "paypal_unavailable": "PayPal est momentanément indisponible. Réessayez ou choisissez un autre moyen de paiement.",
   "provider_unavailable": "Le service de paiement est momentanément indisponible. Réessayez dans quelques instants.",
