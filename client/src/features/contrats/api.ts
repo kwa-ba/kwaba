@@ -1,6 +1,6 @@
 import api from "@/lib/api";
 import { telechargerPdf } from "@/lib/documents";
-import type { ContratPublic, Preinscription, SignatureContrat } from "./types";
+import type { ContratPublic, Preinscription, RelancesContrat, SignatureContrat } from "./types";
 
 const SIGNATURE = "/v1/contrats/signature";
 const HOTE = "/v1/contrats/hote";
@@ -49,6 +49,14 @@ export async function creerContrat<T>(type: string, partieId: string) {
 
 export async function agirSurContrat(id: string, action: "renvoyer" | "annuler", motif?: string) {
   await api.post(`${ADMIN}/${id}/${action}/`, motif ? { motif } : {});
+}
+
+export async function lireRelances() {
+  return (await api.get<RelancesContrat>(`${ADMIN}/relances/`)).data;
+}
+
+export async function relancerHotes() {
+  return (await api.post<{ envoyes: number }>(`${ADMIN}/relances/`)).data;
 }
 
 export function telechargerContratAdmin(c: { id: string; reference: string }) {

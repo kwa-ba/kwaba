@@ -1,0 +1,22 @@
+{% autoescape off %}{% if langue == 'en' %}Hello {{ prenom }},
+
+Kwa-Ba is open! {% if logements > 1 %}Your {{ logements }} listings are verified, but travellers cannot see them yet{% else %}Your listing is verified, but travellers cannot see it yet{% endif %}: your host agreement still has to be signed.
+
+Log in, read it and sign it from your phone or computer:
+{{ lien }}
+
+You sign only once, for all your listings. {% if logements > 1 %}They go{% else %}It goes{% endif %} online right after.
+Any question about the agreement? Simply reply to this email.
+
+The Kwa-Ba team{% else %}Bonjour {{ prenom }},
+
+Kwa-Ba est ouvert ! {% if logements > 1 %}Vos {{ logements }} logements sont vérifiés, mais les voyageurs ne les voient pas encore{% else %}Votre logement est vérifié, mais les voyageurs ne le voient pas encore{% endif %} : il manque la signature de votre contrat hôte.
+
+Connectez-vous, lisez-le et signez-le depuis votre téléphone ou votre ordinateur :
+{{ lien }}
+
+Vous ne signez qu'une fois, pour tous vos logements. {% if logements > 1 %}Ils seront{% else %}Il sera{% endif %} en ligne juste après.
+Une question sur le contrat ? Répondez simplement à cet email.
+
+L'équipe Kwa-Ba{% endif %}
+{% endautoescape %}

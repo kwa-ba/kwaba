@@ -224,6 +224,12 @@ def ids_hotes_avec_annonce_validee() -> set[uuid.UUID]:
     return set(HebergementModel.tous.filter(statut_verification='verifiee').values_list('host_id', flat=True).distinct())
 
 
+def annonces_verifiees_par_hote() -> dict[uuid.UUID, int]:
+    """Number of verified listings (not hidden by the host, not archived) of each host."""
+    return dict(HebergementModel.objects.filter(statut_verification='verifiee', is_available=True)
+                .order_by().values_list('host_id').annotate(n=Count('pk')))
+
+
 def ids_hotes_avec_brouillon() -> set[uuid.UUID]:
     return set(BrouillonAnnonceModel.objects.values_list('host_id', flat=True).distinct())
 

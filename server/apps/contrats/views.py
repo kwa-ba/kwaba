@@ -262,6 +262,31 @@ class PartiesAdminView(APIView):
         return Response([{'id': str(pk), 'nom': nom, 'email': email or '', 'contrat': statuts.get(pk)} for pk, nom, email in lignes])
 
 
+class RelancesAdminView(APIView):
+    """GET: hosts whose verified listings wait for their signed agreement. POST: reminder email to those not reminded
+    in the last 24 hours."""
+    permission_classes = [EstAdministrateur]
+
+    def get(self, request):
+        if not societe_immatriculee() or prelancement.actif():
+            return Response({'hotes': [], 'a_relancer': 0})  # nothing is held back by a signature yet
+        lignes = services.hotes_a_relancer()
+        return Response({
+            'hotes': [{'id': str(ligne['hote'].pk), 'nom': services._nom(ligne['hote']), 'email': ligne['hote'].email or '',
+                       'logements': ligne['logements'], 'relance_le': ligne['relance_le']} for ligne in lignes],
+            'a_relancer': sum(ligne['a_relancer'] for ligne in lignes),
+        })
+
+    def post(self, request):
+        if not societe_immatriculee() or prelancement.actif():
+            return Response({'detail': "Les hôtes pourront être relancés une fois la société immatriculée et le site ouvert."},
+                            status=status.HTTP_409_CONFLICT)
+        envoyes = services.relancer_hotes()
+        activity.record('backoffice_modification', request, actor=request.user, objet='contrats_hotes',
+                        champs=['relancer'], envoyes=envoyes)
+        return Response({'envoyes': envoyes})
+
+
 class ContratAdminActionView(APIView):
     """POST renvoyer | annuler {motif}."""
     permission_classes = [EstAdministrateur]

@@ -45,6 +45,10 @@ describe("contrats", () => {
     expect(api.get).toHaveBeenLastCalledWith("/v1/admin/contrats/parties/", { params: { type: "hote", q: "Kossi" } });
     await contrats.creerContrat("hote", "p1");
     expect(api.post).toHaveBeenLastCalledWith("/v1/admin/contrats/", { type: "hote", partie_id: "p1" });
+    await contrats.lireRelances();
+    expect(api.get).toHaveBeenLastCalledWith("/v1/admin/contrats/relances/");
+    await contrats.relancerHotes();
+    expect(api.post).toHaveBeenLastCalledWith("/v1/admin/contrats/relances/");
     await contrats.agirSurContrat("c1", "renvoyer");
     expect(api.post).toHaveBeenLastCalledWith("/v1/admin/contrats/c1/renvoyer/", {});
     await contrats.agirSurContrat("c1", "annuler", "Erreur");

@@ -37,3 +37,9 @@ export interface Preinscription {
   langue: "fr" | "en";
   texte: string;
 }
+
+/** Hosts whose verified listings wait for their signed agreement (back-office). */
+export interface RelancesContrat {
+  hotes: { id: string; nom: string; email: string; logements: number; relance_le: string | null }[];
+  a_relancer: number;
+}

@@ -7,8 +7,8 @@ from django.core import mail
 from django.core.management import CommandError, call_command
 from django.utils import timezone
 
-from apps.contrats import preinscription
-from apps.contrats.models import ContratModel, PreinscriptionModel
+from apps.contrats import account_deletion, preinscription
+from apps.contrats.models import ContratModel, PreinscriptionModel, RelanceContratModel
 from apps.documents.models import ParametresSocieteModel
 from apps.hebergements.models import HebergementModel
 
@@ -129,3 +129,61 @@ def test_favourites_follow_a_registration_made_while_the_api_runs(client_for, ma
     assert client.post('/api/v1/favoris/', {'hebergement': str(hebergement.id)}, format='json').status_code == 400
     _contrat_signe(hebergement.host)
     assert client.post('/api/v1/favoris/', {'hebergement': str(hebergement.id)}, format='json').status_code == 201
+
+
+RELANCES = '/api/v1/admin/contrats/relances/'
+
+
+def test_reminder_button_targets_unsigned_hosts_with_a_verified_listing(client_for, make_user, make_hebergement, immatriculee,
+                                                                        django_capture_on_commit_callbacks):
+    admin = client_for(make_user(role='admin'))
+    a_relancer = make_hebergement().host
+    make_hebergement(host=a_relancer)
+    _preinscrire(a_relancer, 'en')
+    _contrat_signe(make_hebergement().host)
+    make_hebergement(statut_verification='en_attente')
+    make_hebergement(is_available=False)
+
+    data = admin.get(RELANCES).data
+    assert [(h['email'], h['logements'], h['relance_le']) for h in data['hotes']] == [(a_relancer.email, 2, None)]
+    assert data['a_relancer'] == 1
+
+    mail.outbox.clear()
+    with django_capture_on_commit_callbacks(execute=True):
+        assert admin.post(RELANCES).data == {'envoyes': 1}
+    assert [m.to for m in mail.outbox] == [[a_relancer.email]]
+    assert '/en/hote/espace/contrat' in mail.outbox[0].body and 'Your 2 listings' in mail.outbox[0].body
+
+    # Second click: nobody is written to twice within a day
+    assert admin.post(RELANCES).data == {'envoyes': 0}
+    assert admin.get(RELANCES).data['a_relancer'] == 0
+    RelanceContratModel.objects.update(envoyee_le=timezone.now() - timedelta(hours=25))
+    assert admin.post(RELANCES).data == {'envoyes': 1}
+
+
+def test_a_failed_reminder_can_be_sent_again(client_for, make_user, make_hebergement, immatriculee, monkeypatch):
+    admin = client_for(make_user(role='admin'))
+    make_hebergement()
+
+    def panne(*args, **kwargs):
+        raise OSError('smtp')
+
+    monkeypatch.setattr('apps.contrats.services.send_mail', panne)
+    assert admin.post(RELANCES).data == {'envoyes': 0}
+    assert admin.get(RELANCES).data['a_relancer'] == 1
+
+
+def test_reminders_need_an_administrator_and_a_registered_company(client_for, make_user, make_hebergement, societe):
+    hote = make_hebergement().host
+    assert client_for(hote).post(RELANCES).status_code == 403
+    admin = client_for(make_user(role='admin'))
+    assert admin.get(RELANCES).data == {'hotes': [], 'a_relancer': 0}
+    assert admin.post(RELANCES).status_code == 409
+
+
+def test_deleting_an_account_erases_its_reminders_only(make_user):
+    hote, autre = make_user(role='hote'), make_user(role='hote')
+    for compte in (hote, autre):
+        RelanceContratModel.objects.create(hote_id=compte.pk, envoyee_le=timezone.now())
+    account_deletion.erase(hote.pk)
+    assert list(RelanceContratModel.objects.values_list('hote_id', flat=True)) == [autre.pk]

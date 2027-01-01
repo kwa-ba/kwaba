@@ -15,6 +15,7 @@ import Panneau, { Champ, Liste, Saisie, erreursApi } from "@/components/backoffi
 import Select from "@/components/ui/Select";
 import type { ContratAdmin, PartieContrat } from "@/types/api/admin";
 import type { TypeContrat } from "../types";
+import CarteRelances from "./CarteRelances";
 
 export const TYPES: { value: TypeContrat; label: string }[] = [
   { value: "hote", label: "Hôte particulier" }, { value: "hotel", label: "Hôtel" }, { value: "loueur", label: "Propriétaire de véhicule" },
@@ -137,6 +138,7 @@ export default function Contrats() {
 
   return (
     <div className="space-y-4">
+      <CarteRelances />
       <div className="flex flex-col lg:flex-row gap-3 lg:items-center">
         <SearchInput value={q} onChange={setQ} placeholder="Référence, partie ou email" />
         <Select label="Type" value={type} onChange={setType} options={FILTRE_TYPES} className="lg:w-52" />
