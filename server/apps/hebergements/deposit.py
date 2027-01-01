@@ -6,6 +6,12 @@ from rest_framework import serializers
 from apps.paiements import api as paiements
 from shared.language.api import t
 
+CLOSED_MESSAGES = {
+    paiements.DEPOSIT_ENHANCED_GUARANTEE: 'hebergements.deposit_guarantee_not_open',
+    paiements.DEPOSIT_ESCROW: 'hebergements.deposit_escrow_not_open',
+    paiements.DEPOSIT_DIRECT: 'hebergements.deposit_direct_not_open',
+}
+
 
 def valider(data: dict, instance, host_id) -> dict:
     """The deposit fields of `data`, checked and cleaned (the fields of the other options emptied). Raises
@@ -21,17 +27,14 @@ def valider(data: dict, instance, host_id) -> dict:
         raise serializers.ValidationError(
             {'deposit_option': t('hebergements.deposit_not_for_hotels')})
     regles = paiements.deposit_rules()
+    # A listing keeps an option closed since (it has no effect): editing the rest of the listing must still work
+    if not regles.is_open(option) and option != getattr(instance, 'deposit_option', None):
+        raise serializers.ValidationError({'deposit_option': t(CLOSED_MESSAGES[option])})
     if option == paiements.DEPOSIT_ENHANCED_GUARANTEE:
-        if not regles.guarantee_open and option != getattr(instance, 'deposit_option', None):
-            raise serializers.ValidationError(
-                {'deposit_option': t('hebergements.deposit_guarantee_not_open')})
         if not isinstance(fee, int) or fee <= 0:
             raise serializers.ValidationError(
                 {'guarantee_fee': t('hebergements.deposit_guarantee_amount')})
         return {**champs, 'guarantee_fee': fee}
-    if not regles.escrow_open and option != getattr(instance, 'deposit_option', None):
-        raise serializers.ValidationError(
-            {'deposit_option': t('hebergements.deposit_escrow_not_open')})
     try:
         rate = Decimal(str(rate))
     except (InvalidOperation, TypeError):

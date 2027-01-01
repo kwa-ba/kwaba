@@ -482,10 +482,12 @@ class DevisView(APIView):
         montants = paiements.devis_sejour(prix_par_nuit, hebergement.host_id, nuits, voyageur=request.user,
                                           nb_unites=nb_unites, type_annonce=hebergement.type, deposit_settings=caution,
                                           frais_menage_hote=hebergement.frais_menage)
-        couverture = paiements.stay_deposit(caution, montants.prix_nuits, hebergement.host_id).guarantee_cover
+        prevue = paiements.stay_deposit(caution, montants.prix_nuits, nuits, hebergement.host_id)
         return Response({'prix_nuits': montants.prix_nuits, 'frais_service': montants.frais_service,
                          'frais_menage': montants.frais_menage, 'deposit': montants.deposit,
-                         'guarantee_fee': montants.guarantee_fee, 'guarantee_cover': couverture,
+                         'guarantee_fee': montants.guarantee_fee, 'guarantee_cover': prevue.guarantee_cover,
+                         # Handed to the host on arrival: shown before the payment, never in the total (ADR-096)
+                         'direct_deposit': prevue.direct_deposit,
                          'total': montants.total, 'sejour_min': sejour_min, 'sejour_trop_court': trop_court,
                          'frais_inclus': hebergement.host_id in paiements.hotes_prix_tout_compris([hebergement.host_id])})
 

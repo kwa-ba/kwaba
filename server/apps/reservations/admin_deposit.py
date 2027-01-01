@@ -18,6 +18,7 @@ def deposit_json(r: ReservationModel) -> dict:
     inscrite = finance.caution(deposit.OBJECT_TYPE, r.pk) if r.deposit_amount else None
     return {
         'option': r.deposit_option, 'montant': r.deposit_amount, 'garantie': r.guarantee_fee,
+        'direct_deposit': r.direct_deposit_amount,
         'garantie_couverture': r.guarantee_cover, 'retenue': r.deposit_withheld, 'motif': r.deposit_withheld_reason,
         'cgv_article': (inscrite or {}).get('cgv_article') or '', 'restituee_le': r.deposit_returned_at,
         'date_limite': (inscrite or {}).get('date_limite'), 'document': (inscrite or {}).get('document_numero') or '',

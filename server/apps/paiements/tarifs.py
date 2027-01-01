@@ -228,16 +228,16 @@ def devis(prix_par_nuit, hote_id, nuits: int, voyageur=None, jour=None, nb_unite
     montants = calculer(prix_par_nuit * nb_unites, nuits, frais=taux_frais(voyageur, hote_id),
                         commission=taux_commission(hote_id, jour),
                         menage=frais_menage(type_annonce, frais_menage_hote) * nb_unites)
-    frozen = stay_deposit(deposit_settings, montants.prix_nuits, hote_id)
+    frozen = stay_deposit(deposit_settings, montants.prix_nuits, nuits, hote_id)
     return replace(montants, deposit=frozen.deposit, guarantee_fee=frozen.guarantee_fee)
 
 
-def stay_deposit(deposit_settings: dict | None, prix_nuits: int, hote_id) -> deposit.StayDeposit:
+def stay_deposit(deposit_settings: dict | None, prix_nuits: int, nuits: int, hote_id) -> deposit.StayDeposit:
     """Deposit of a stay with this listing's settings: none for a hotel (ADR-036)."""
     if not deposit_settings or (deposit_settings.get('deposit_option') or deposit.NONE) == deposit.NONE:
         return deposit.StayDeposit()
     c = conditions(hote_id)
-    return deposit.for_stay(deposit_settings, prix_nuits, hotel=bool(c and c.categorie == 'hotel'))
+    return deposit.for_stay(deposit_settings, prix_nuits, nuits, hotel=bool(c and c.categorie == 'hotel'))
 
 
 def _annonce(reservation) -> dict:

@@ -79,6 +79,7 @@ class ReservationSerializer(serializers.ModelSerializer):
             'prix_nuits': m.prix_nuits, 'frais_service': m.frais_service, 'taux_frais': m.taux_frais, 'total': m.total,
             'commission_hote': m.commission_hote, 'montant_hote': m.montant_hote, 'frais_menage': m.frais_menage,
             'deposit': m.deposit, 'guarantee_fee': m.guarantee_fee, 'guarantee_cover': obj.guarantee_cover,
+            'direct_deposit': obj.direct_deposit_amount,
         }
 
     def get_paiement(self, obj):
@@ -130,6 +131,10 @@ class ReservationCreateSerializer(serializers.ModelSerializer):
     # by the host in the meantime, different rate), the booking is refused so that they see the new total before paying
     total_attendu = serializers.IntegerField(required=False, write_only=True, min_value=0)
 
+    # Deposit to hand to the host, as shown in the summary (ADR-096). A client that does not send it has not shown it:
+    # the traveller then owes none
+    expected_direct_deposit = serializers.IntegerField(required=False, write_only=True, min_value=0)
+
     hebergement = serializers.UUIDField(source='hebergement_id')
     type_logement = serializers.UUIDField(source='type_logement_id', required=False, allow_null=True)
     # Units booked of the unit type (a hotel room type); the establishment's default type when none is chosen
@@ -139,7 +144,7 @@ class ReservationCreateSerializer(serializers.ModelSerializer):
         model = ReservationModel
         fields = [
             'hebergement', 'type_logement', 'nb_unites', 'check_in', 'check_out',
-            'guests_count', 'payment_method', 'message', 'total_attendu',
+            'guests_count', 'payment_method', 'message', 'total_attendu', 'expected_direct_deposit',
         ]
 
     def validate_message(self, valeur):
@@ -196,19 +201,34 @@ class ReservationCreateSerializer(serializers.ModelSerializer):
         if prix['trop_court']:
             raise serializers.ValidationError({'check_out': t('reservations.min_stay', count=prix['sejour_min'])})
 
-        total_attendu = data.pop('total_attendu', None)
-        if total_attendu is not None:
-            voyageur = request.user if request else None
-            total = paiements.devis_sejour(prix['prix_moyen'], hebergement['host_id'], (check_out - check_in).days,
-                                           voyageur=voyageur, nb_unites=nb_unites, type_annonce=hebergement['type'],
-                                           deposit_settings=hebergement['deposit'],
-                                           frais_menage_hote=hebergement['frais_menage']).total
-            if total != total_attendu:
-                raise serializers.ValidationError({'total_attendu': [
-                    t('reservations.price_changed', total=number(total))]})
+        self._check_shown_amounts(data, hebergement, prix['prix_moyen'])
         return data
 
+    def _check_shown_amounts(self, data, hebergement, night_price) -> None:
+        """Refuses a total or a deposit changed since the summary: the traveller sees the new amount before paying."""
+        expected_total = data.pop('total_attendu', None)
+        expected_deposit = data.get('expected_direct_deposit')
+        if expected_total is None and expected_deposit is None:
+            return
+        request = self.context.get('request')
+        nights = (data['check_out'] - data['check_in']).days
+        amounts = paiements.devis_sejour(night_price, hebergement['host_id'], nights,
+                                         voyageur=request.user if request else None, nb_unites=data['nb_unites'],
+                                         type_annonce=hebergement['type'], deposit_settings=hebergement['deposit'],
+                                         frais_menage_hote=hebergement['frais_menage'])
+        if expected_total is not None and amounts.total != expected_total:
+            raise serializers.ValidationError({'total_attendu': [
+                t('reservations.price_changed', total=number(amounts.total))]})
+        if expected_deposit is None:
+            return
+        deposit = paiements.stay_deposit(hebergement['deposit'], amounts.prix_nuits, nights,
+                                         hebergement['host_id']).direct_deposit
+        if deposit != expected_deposit:
+            raise serializers.ValidationError({'expected_direct_deposit': [
+                t('reservations.direct_deposit_changed', amount=number(deposit))]})
+
     def create(self, validated_data):
+        direct_deposit = validated_data.pop('expected_direct_deposit', 0)
         hebergement = hebergements.fiche(validated_data['hebergement_id'])
         type_logement = hebergements.fiche_type(validated_data['type_logement_id'])
         nights = (validated_data['check_out'] - validated_data['check_in']).days
@@ -217,7 +237,8 @@ class ReservationCreateSerializer(serializers.ModelSerializer):
                                           nb_unites=validated_data['nb_unites'], type_annonce=hebergement['type'],
                                           deposit_settings=hebergement['deposit'],
                                           frais_menage_hote=hebergement['frais_menage'])
-        caution = paiements.stay_deposit(hebergement['deposit'], montants.prix_nuits, hebergement['host_id'])
+        caution = paiements.stay_deposit(hebergement['deposit'], montants.prix_nuits, nights, hebergement['host_id'])
+        not_shown = caution.option == paiements.DEPOSIT_DIRECT and not direct_deposit
         if paiements.paiement_actif():
             # Dates held while paying; confirmed by the FedaPay webhook
             etat = {'status': 'pending', 'expire_le': timezone.now() + paiements.delai_paiement()}
@@ -230,10 +251,11 @@ class ReservationCreateSerializer(serializers.ModelSerializer):
             commission_hote=montants.commission_hote,
             frais_menage=montants.frais_menage,
             # Deposit of the listing as the traveller sees it before paying (ADR-036)
-            deposit_option=caution.option,
+            deposit_option=paiements.DEPOSIT_NONE if not_shown else caution.option,
             deposit_amount=montants.deposit,
             guarantee_fee=montants.guarantee_fee,
             guarantee_cover=caution.guarantee_cover,
+            direct_deposit_amount=direct_deposit,
             # Terms of the listing as the traveller accepts them now
             politique_annulation=hebergement['politique_annulation'] or '',
             arrivee_a_partir=hebergement['arrivee_a_partir'],

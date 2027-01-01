@@ -86,3 +86,8 @@ def test_headings_lists_the_articles_for_the_table_of_contents():
     blocks = markup.parse('## A {#a}\n\n### sub\n\n## B').blocks
 
     assert [h['anchor'] for h in markup.headings(blocks)] == ['a', None]
+
+
+def test_a_variable_is_found_by_its_whole_name():
+    assert markup.uses_variable('## 1. Object\n\n{{ direct_deposit_scale }}', 'direct_deposit_scale')
+    assert not markup.uses_variable('{{ direct_deposit_scale }}', 'deposit_scale')

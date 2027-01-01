@@ -940,7 +940,8 @@
     "numeroEnregistre": "Number saved: your refund is on its way.",
     "recommande": "Recommended for your next trip",
     "pointRepere": "Landmark: {repere}",
-    "ajouterCalendrier": "Add to my calendar"
+    "ajouterCalendrier": "Add to my calendar",
+    "cautionARemettre": "+ deposit of {montant} to hand to the host on arrival, against a receipt"
   },
   "avisDepot": {
     "notes": {
@@ -1718,6 +1719,7 @@
     "typesLogement": "Rooms and types",
     "candidatureRefusee": "Your application was not accepted",
     "dontMenage": "including {montant} for cleaning",
+    "cautionARecevoir": "+ deposit of {montant} to receive on arrival, against a receipt",
     "miseAJourVerification": "Listing updated. It goes back into verification and comes back online after an agent's visit.",
     "photosAjoutees": "Your new photos are online. A Kwa-Ba agent will check them.",
     "introuvable": "Listing not found, or your role does not allow you to change it."
@@ -2012,7 +2014,7 @@
     "argumentSansFrais": "No service fee on the car",
     "argumentChauffeur": "Driver: {prix} per 10-hour day",
     "sansCaution": "No deposit",
-    "cautionMontant": "Deposit: {montant}, paid online and refunded after return",
+    "cautionMontant": "Deposit: {montant}, refunded after return",
     "plusChauffeur": "+ {prix} per day for the driver",
     "chauffeurSeulTitre": "A driver for your car",
     "chauffeurSeulAide": "A Kwa-Ba partner driver drives your own vehicle. Your car must be in order (papers, roadworthiness test) and your insurance must cover driving by a third party.",
@@ -2685,7 +2687,8 @@
   },
   "deposit": {
     "titre": "Deposit",
-    "aide": "Kwa-Ba alone holds the deposit or the fee: you never receive money from the traveller outside the platform. The amount is shown to the traveller before payment.",
+    "aide": "You never receive money from the traveller outside the platform. The amount is shown to the traveller before payment.",
+    "aideDirect": "The traveller hands you the deposit on arrival, against a receipt, and you return it to them. Kwa-Ba does not collect it. The amount is shown to the traveller before payment.",
     "none": {
       "nom": "No deposit",
       "regle": "The standard Kwa-Ba Guarantee applies."
@@ -2698,8 +2701,12 @@
       "nom": "Escrowed deposit",
       "regle": "A percentage of the nights' price, held by Kwa-Ba and returned after departure."
     },
-    "sequestreFerme": "The escrowed deposit opens soon: meanwhile, choose the enhanced guarantee or no deposit.",
-    "garantieFermee": "The enhanced guarantee is not offered for now.",
+    "direct": {
+      "nom": "Deposit handed to the host",
+      "regle": "A percentage of the nights' price, handed to you on arrival and returned by you at departure."
+    },
+    "optionFermee": "This option is no longer offered: it does not apply to new bookings. Choose another one.",
+    "directAide": "Never more than the price of {nuits, plural, =0 {the stay} one {one night} other {# nights}}, nor more than {plafond}. Give the traveller a receipt and return the deposit at departure, within {heures} hours at the latest.",
     "forfait": "Guarantee fee (FCFA)",
     "forfaitAide": "Usually between 1,000 and 10,000 F CFA: a modest amount reassures travellers.",
     "couverture": "Kwa-Ba takes charge of damage up to {montant} as a commercial commitment.",
@@ -2713,6 +2720,9 @@
       "guaranteeHelp": "Non-refundable, unless the host or Kwa-Ba cancels. Kwa-Ba takes charge of minor damage up to {montant} as a commercial commitment.",
       "escrow": "Security deposit",
       "escrowHelp": "Held by Kwa-Ba and returned 72 h after you leave, except the amount of a reported damage, kept while it is decided; in full if the stay is cancelled.",
+      "direct": "Deposit to hand to the host",
+      "directHelp": "To hand over on arrival, against a receipt. It is not included in the total to pay online.",
+      "directReturn": "Your host returns it when you leave, within {heures} hours at the latest.",
       "none": "No deposit",
       "noneHelp": "No deposit and no fee: the Kwa-Ba Guarantee applies (terms of sale, article 12).",
       "bareme": "See the scale"
@@ -3689,7 +3699,7 @@
     },
     "conditions": {
       "titre": "Deposit and excess",
-      "texte": "For self-drive rentals. The deposit is held, then released when the car comes back."
+      "texte": "For rentals without a driver. The deposit is returned when the car comes back."
     },
     "prix": {
       "titre": "Your price per day",

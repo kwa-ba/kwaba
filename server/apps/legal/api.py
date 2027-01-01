@@ -1,8 +1,8 @@
 """Interface of the legal module (ADR-067), for the other modules."""
-from . import cited_articles, versions
+from . import cited_articles, markup, versions
 from .documents import TERMS_OF_SALE
 
-__all__ = ['TERMS_OF_SALE', 'declare_cited_article', 'version_in_force_id']
+__all__ = ['TERMS_OF_SALE', 'declare_cited_article', 'in_force_uses', 'version_in_force_id']
 
 
 def declare_cited_article(document: str, number: str, usage: str) -> None:
@@ -16,3 +16,9 @@ def version_in_force_id(document: str):
     publication."""
     version = versions.in_force(document)
     return version.id if version else None
+
+
+def in_force_uses(document: str, variable: str) -> bool:
+    """The version in force shows this variable: a rule published with it applies from its effective date (ADR-096)."""
+    version = versions.in_force(document)
+    return version is not None and markup.uses_variable(version.body_fr, variable)

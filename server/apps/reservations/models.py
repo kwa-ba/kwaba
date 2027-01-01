@@ -61,6 +61,9 @@ class ReservationModel(models.Model):
     deposit_amount = models.PositiveIntegerField(default=0, db_default=0)
     guarantee_fee = models.PositiveIntegerField(default=0, db_default=0)
     guarantee_cover = models.PositiveIntegerField(default=0, db_default=0)
+    # Deposit the traveller hands to the host on arrival (ADR-096): never paid to Kwa-Ba, so neither in total_price nor
+    # in deposit_amount
+    direct_deposit_amount = models.PositiveIntegerField(default=0, db_default=0)
     deposit_returned_at = models.DateTimeField(null=True, blank=True)
     # Part of the escrowed deposit withheld for a damage, on a motivated decision of the team (ADR-038): paid to the
     # host when the deposit is settled

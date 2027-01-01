@@ -8,7 +8,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, Clock, CreditCard, Loader2, Lock, Smartphone, Wallet, XCircle } from "lucide-react";
 import { apiErrorMessage } from "@/lib/api";
-import { allerPayer, enEuros, minutesRestantes, providerName, useConfigPaiement } from "@/features/paiements";
+import { allerPayer, DirectDepositNotice, enEuros, minutesRestantes, providerName, useConfigPaiement } from "@/features/paiements";
 import { cn, FALLBACK_IMAGE } from "@/lib/utils";
 import { MontantDebite } from "@/components/layout/Devise";
 import type { MoyenPaiement } from "@/types/api/paiement";
@@ -157,6 +157,7 @@ function PaiementContent() {
                   <div className="text-right"><p className="font-heading font-bold text-dark whitespace-nowrap">{formatPrice(total)}</p><MontantDebite montant={total} /></div>
                 </div>
               )}
+              <DirectDepositNotice amount={reservation?.montants.direct_deposit} className="mt-4" />
 
               <fieldset className="mt-6">
                 <legend className="text-xs font-bold text-dark uppercase tracking-wide mb-3">{t("payerAvec")}</legend>

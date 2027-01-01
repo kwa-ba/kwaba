@@ -940,7 +940,8 @@
     "numeroEnregistre": "Numéro enregistré : votre remboursement est en route.",
     "recommande": "Recommandé pour votre prochain voyage",
     "pointRepere": "Point de repère : {repere}",
-    "ajouterCalendrier": "Ajouter à mon calendrier"
+    "ajouterCalendrier": "Ajouter à mon calendrier",
+    "cautionARemettre": "+ caution de {montant} à remettre à l'hôte à l'arrivée, contre reçu"
   },
   "avisDepot": {
     "notes": {
@@ -1718,6 +1719,7 @@
     "typesLogement": "Chambres et types",
     "candidatureRefusee": "Votre candidature n'a pas été retenue",
     "dontMenage": "dont {montant} de ménage",
+    "cautionARecevoir": "+ caution de {montant} à recevoir à l'arrivée, contre reçu",
     "miseAJourVerification": "Annonce mise à jour. Elle repasse en vérification : elle revient en ligne après le passage d'un agent.",
     "photosAjoutees": "Vos nouvelles photos sont en ligne. Un agent Kwa-Ba les contrôlera.",
     "introuvable": "Annonce introuvable, ou votre rôle ne permet pas de la modifier."
@@ -2012,7 +2014,7 @@
     "argumentSansFrais": "Aucun frais de service sur la voiture",
     "argumentChauffeur": "Chauffeur : {prix} par jour de 10 heures",
     "sansCaution": "Sans caution",
-    "cautionMontant": "Caution : {montant}, payée en ligne et rendue après le retour",
+    "cautionMontant": "Caution : {montant}, rendue après le retour",
     "plusChauffeur": "+ {prix} par jour pour le chauffeur",
     "chauffeurSeulTitre": "Un chauffeur pour votre voiture",
     "chauffeurSeulAide": "Un chauffeur partenaire de Kwa-Ba conduit votre propre véhicule. Votre voiture doit être en règle (papiers, visite technique) et votre assurance doit couvrir la conduite par un tiers.",
@@ -2685,7 +2687,8 @@
   },
   "deposit": {
     "titre": "Caution",
-    "aide": "Kwa-Ba garde seule la caution ou le forfait : vous ne percevez jamais d'argent du voyageur en dehors de la plateforme. Le montant est affiché au voyageur avant le paiement.",
+    "aide": "Vous ne percevez jamais d'argent du voyageur en dehors de la plateforme. Le montant est affiché au voyageur avant le paiement.",
+    "aideDirect": "Le voyageur vous remet la caution à son arrivée, contre reçu, et vous la lui rendez. Kwa-Ba ne l'encaisse pas. Le montant est affiché au voyageur avant le paiement.",
     "none": {
       "nom": "Sans caution",
       "regle": "La Garantie Kwa-Ba standard s'applique."
@@ -2698,8 +2701,12 @@
       "nom": "Caution séquestrée",
       "regle": "Un pourcentage du prix des nuitées, gardé par Kwa-Ba et rendu après le départ."
     },
-    "sequestreFerme": "La caution séquestrée ouvrira bientôt : en attendant, choisissez la garantie renforcée ou aucune caution.",
-    "garantieFermee": "La garantie renforcée n'est pas proposée pour le moment.",
+    "direct": {
+      "nom": "Caution remise à l'hôte",
+      "regle": "Un pourcentage du prix des nuitées, remis en main propre à l'arrivée et rendu par vous au départ."
+    },
+    "optionFermee": "Cette option n'est plus proposée : elle ne s'applique pas aux nouvelles réservations. Choisissez-en une autre.",
+    "directAide": "Jamais plus que le prix {nuits, plural, =0 {du séjour} one {d’une nuit} other {de # nuits}}, ni plus de {plafond}. Donnez un reçu au voyageur et rendez-lui la caution au départ, au plus tard sous {heures} heures.",
     "forfait": "Forfait de la garantie (FCFA)",
     "forfaitAide": "Entre 1 000 et 10 000 F CFA en général : un montant modeste rassure les voyageurs.",
     "couverture": "Kwa-Ba prend en charge à titre commercial les dommages jusqu'à {montant}.",
@@ -2713,6 +2720,9 @@
       "guaranteeHelp": "Non remboursable, sauf annulation par l'hôte ou par Kwa-Ba. Kwa-Ba prend en charge à titre commercial les petits dommages jusqu'à {montant}.",
       "escrow": "Caution",
       "escrowHelp": "Gardée par Kwa-Ba et rendue 72 h après votre départ, sauf le montant d'un dommage signalé, gardé le temps de la décision ; en entier si le séjour est annulé.",
+      "direct": "Caution à remettre à l'hôte",
+      "directHelp": "À remettre à l'arrivée, contre reçu. Elle n'est pas comprise dans le total à payer en ligne.",
+      "directReturn": "Votre hôte vous la rend au départ, au plus tard sous {heures} heures.",
       "none": "Sans caution",
       "noneHelp": "Aucun dépôt ni forfait : la Garantie Kwa-Ba s'applique (CGV, article 12).",
       "bareme": "Voir le barème"
@@ -3689,7 +3699,7 @@
     },
     "conditions": {
       "titre": "Caution et franchise",
-      "texte": "Pour la location sans chauffeur. La caution est bloquée puis rendue au retour de la voiture."
+      "texte": "Pour la location sans chauffeur. La caution est rendue au retour de la voiture."
     },
     "prix": {
       "titre": "Votre prix par jour",

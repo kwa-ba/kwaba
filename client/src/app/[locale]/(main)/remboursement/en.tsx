@@ -67,7 +67,7 @@ export default function ContenuEn() {
             <>
               <MobilityTable />
               <p>In the event of late cancellation, the driver’s share is paid to them. If your flight is delayed, let the driver know; waiting beyond one hour may be charged as overtime (1,000 F CFA per hour).</p>
-              <p>The deposit for a car without driver, paid online, is always refunded in full if you cancel.</p>
+              <p>The deposit for a car without driver is never due if you cancel: if you paid it online, it is refunded in full.</p>
             </>
           ),
         },

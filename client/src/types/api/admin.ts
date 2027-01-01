@@ -1,6 +1,7 @@
 import type { StatutContrat, TypeContrat } from "@/features/contrats";
 import type { OfflineReason } from "@/features/hebergements";
 import type { VisitBlocker } from "@/features/verifications";
+import type { DepositOption } from "./models";
 
 // Contrat : documentation/modules/backoffice-api.md
 
@@ -152,10 +153,12 @@ export interface AdminReservationDetail extends AdminReservation {
 /** Deposit of a stay (ADR-036, ADR-038, ADR-048): escrowed deposit or enhanced guarantee, damage claim, decision
  * and settlement */
 export interface AdminStayDeposit {
-  option: "none" | "enhanced_guarantee" | "escrow";
+  option: DepositOption;
   montant: number;
   garantie: number;
   garantie_couverture: number;
+  /** Handed to the host on arrival (ADR-096): Kwa-Ba holds nothing */
+  direct_deposit?: number;
   retenue: number;
   motif: string;
   cgv_article: string;

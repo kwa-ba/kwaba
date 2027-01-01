@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { useConfigPaiement } from "@/features/paiements";
 import { Champ, Interrupteur, Saisie, Zone, erreursApi } from "@/components/backoffice/Panneau";
 
 // The commission is no longer entered here: it is the parameter `commission_vehicule` of Finance → Paramètres (T-H10)
@@ -60,6 +61,7 @@ export function TarifsMobilite() {
 /** Rental rules: as long as they are not saved, rental is not offered on the site. */
 export default function Regles() {
   const queryClient = useQueryClient();
+  const directDepositOpen = !!useConfigPaiement().data?.deposit.direct_open;
   const { data: regles, isLoading } = useQuery({
     queryKey: ["admin", "location", "regles"],
     queryFn: lireRegles,
@@ -120,6 +122,11 @@ export default function Regles() {
             ? "Le voyageur paie la caution avec la location et ne règle rien au propriétaire. Après le retour, le propriétaire signale les dommages à Kwa-Ba ; la retenue (Suivi des locations) lui est versée, le reste est remboursé au voyageur."
             : "Le voyageur règle la caution au propriétaire à la remise du véhicule : Kwa-Ba n'en a pas le contrôle."}
         </p>
+        {directDepositOpen && form.caution_en_ligne && (
+          <p role="status" className="text-xs bg-amber-50 text-amber-900 rounded-xl p-3">
+            Sans effet sur les nouvelles locations : les CGV en vigueur prévoient une caution remise directement au propriétaire.
+          </p>
+        )}
         {form.caution_en_ligne && (
           <Champ label="Signalement des dommages (heures après le retour)" aide="Ensuite, la caution moins la retenue est remboursée au voyageur et le propriétaire payé"
             erreur={erreurs.restitution_caution_heures}>

@@ -171,6 +171,9 @@ export default function ReservationsPage() {
                     <div>
                       <span className="text-xs text-gray-500">{res.paiement === "reussi" ? t("paye") : t("total")}</span>
                       <p className="font-heading font-bold text-lg text-dark">{formatPrice(res.total_price)}</p>
+                      {!!res.montants.direct_deposit && res.status !== "cancelled" && (
+                        <p className="text-xs text-gray-600">{t("cautionARemettre", { montant: formatPrice(res.montants.direct_deposit) })}</p>
+                      )}
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {res.status === "pending" && res.expire_le && (

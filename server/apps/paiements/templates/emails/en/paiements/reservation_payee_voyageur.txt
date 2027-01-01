@@ -9,7 +9,9 @@
 Find your booking and talk with your host:
 {{ url }}
 
-Cancellation. {{ politique }}
+{% if direct_deposit %}Security deposit: hand {{ direct_deposit }} to your host on arrival, against a receipt. It is not included in the amount paid. Your host returns it when you leave, within {{ return_hours }} hours at the latest.
+
+{% endif %}Cancellation. {{ politique }}
 Details: {{ url_remboursement }}
 
 Have a good stay,

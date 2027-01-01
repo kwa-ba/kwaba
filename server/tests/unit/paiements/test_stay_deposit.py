@@ -21,11 +21,11 @@ ESCROW = {'deposit_option': 'escrow', 'deposit_rate': Decimal(10), 'guarantee_fe
 
 
 def test_the_guarantee_freezes_its_fee_and_its_cover():
-    assert for_stay(GUARANTEE, 60_000, hotel=False, regles=RULES) == StayDeposit('enhanced_guarantee', 0, 5_000, 25_000)
+    assert for_stay(GUARANTEE, 60_000, 3, hotel=False, regles=RULES) == StayDeposit('enhanced_guarantee', 0, 5_000, 25_000)
 
 
 def test_the_escrowed_deposit_is_a_rate_of_the_nights():
-    assert for_stay(ESCROW, 60_000, hotel=False, regles=RULES) == StayDeposit('escrow', deposit=6_000)
+    assert for_stay(ESCROW, 60_000, 3, hotel=False, regles=RULES) == StayDeposit('escrow', deposit=6_000)
 
 
 @pytest.mark.parametrize('listing, nights_price, hotel, rules', [
@@ -36,9 +36,10 @@ def test_the_escrowed_deposit_is_a_rate_of_the_nights():
     (GUARANTEE, 60_000, False, GUARANTEE_CLOSED),
     (ESCROW, 30_000, False, RULES),
     ({**GUARANTEE, 'guarantee_fee': None}, 60_000, False, RULES),
-], ids=['no-settings', 'none', 'hotel', 'escrow-closed', 'guarantee-closed', 'below-minimum', 'guarantee-without-fee'])
+    ({**ESCROW, 'deposit_option': 'direct'}, 60_000, False, RULES),
+], ids=['no-settings', 'none', 'hotel', 'escrow-closed', 'guarantee-closed', 'below-minimum', 'guarantee-without-fee', 'direct-closed'])
 def test_no_deposit(listing, nights_price, hotel, rules):
-    assert for_stay(listing, nights_price, hotel=hotel, regles=rules) == StayDeposit()
+    assert for_stay(listing, nights_price, 3, hotel=hotel, regles=rules) == StayDeposit()
 
 
 def test_the_traveller_pays_both_and_kwaba_earns_the_guarantee_only():

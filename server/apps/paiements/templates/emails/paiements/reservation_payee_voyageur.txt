@@ -9,7 +9,9 @@
 Retrouvez votre réservation et échangez avec votre hôte :
 {{ url }}
 
-Annulation. {{ politique }}
+{% if direct_deposit %}Caution : remettez {{ direct_deposit }} à votre hôte à l'arrivée, contre reçu. Cette somme n'est pas comprise dans le montant payé. Votre hôte vous la rend au départ, au plus tard sous {{ return_hours }} heures.
+
+{% endif %}Annulation. {{ politique }}
 Détails : {{ url_remboursement }}
 
 Bon séjour,

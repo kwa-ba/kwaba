@@ -13,7 +13,7 @@ from apps.users import api as users
 from django.template.loader import render_to_string
 from django.utils import formats
 
-from . import tarifs
+from . import direct_deposit, tarifs
 from .models import PaiementModel, ProfilVersementModel, RemboursementModel, VersementModel
 from .operateurs import PAYS, nom_operateur
 from shared.language.api import in_language, number, t
@@ -81,6 +81,12 @@ def _reservation(reservation_id):
     return reservations.objet(reservation_id)
 
 
+def _direct_deposit(r) -> dict:
+    """Deposit the traveller hands to the host (ADR-096), for the two confirmation emails."""
+    return {'direct_deposit': _fcfa(r.direct_deposit_amount) if r.direct_deposit_amount else '',
+            'return_hours': direct_deposit.scale().return_hours}
+
+
 def nom_court(compte) -> str:
     """First name and initial of the surname ("Kofi M."), as the members of a group see each other."""
     if not compte:
@@ -94,7 +100,7 @@ def reservation_payee_voyageur(paiement: PaiementModel):
     with in_language(_langue(voyageur)):
         _envoyer('reservation_payee_voyageur', t('paiements.email_stay_confirmed', name=tarifs._annonce(r)['name']),
                  [voyageur.email], {
-                     **_sejour(r), 'prenom': voyageur.first_name, 'montant': _fcfa(paiement.montant),
+                     **_sejour(r), **_direct_deposit(r), 'prenom': voyageur.first_name, 'montant': _fcfa(paiement.montant),
                      'paye_par': nom_court(paiement.payeur) if paiement.payeur_id else '',
                      'url': f"{settings.FRONTEND_URL}/reservation/confirmation/{r.id}",
                      'url_remboursement': f"{settings.FRONTEND_URL}/remboursement",
@@ -124,7 +130,7 @@ def reservation_payee_hote(paiement: PaiementModel):
     montants = tarifs.montants_de(r)
     with in_language(_langue(hote)):
         _envoyer('reservation_payee_hote', t('paiements.email_new_booking_paid', name=annonce['name']), [hote.email], {
-            **_sejour(r), 'prenom': hote.first_name, 'voyageur': f"{voyageur.first_name} {voyageur.last_name}".strip(),
+            **_sejour(r), **_direct_deposit(r), 'prenom': hote.first_name, 'voyageur': f"{voyageur.first_name} {voyageur.last_name}".strip(),
             'message': r.message, 'montant_hote': _fcfa(montants.montant_hote),
             # What the host receives, with no fee of the traveller nor commission of Kwa-Ba
             'frais_menage': _fcfa(montants.frais_menage) if montants.frais_menage else '',

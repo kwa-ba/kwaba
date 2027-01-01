@@ -29,7 +29,8 @@ INLINE_VARIABLES = {
     'contact': "Lien « nous écrire » vers le formulaire de contact",
 }
 BLOCK_VARIABLES = {
-    'direct_deposit_scale': "Barème de la caution remise directement à l'hôte (tableau calculé d'après les réglages)",
+    'direct_deposit_scale': "Barème de la caution remise directement à l'hôte (tableau calculé d'après les réglages). "
+                            "L'option s'ouvre aux hôtes quand la version qui le contient entre en vigueur",
     'deposit_scale': "Ancien barème : caution détenue par Kwa-Ba (gardé pour les versions déjà publiées)",
 }
 
@@ -54,6 +55,11 @@ def parse(text: str) -> Parsed:
     if not parser.result.blocks and not parser.result.errors:
         parser.result.errors.append('Le texte est vide.')
     return parser.result
+
+
+def uses_variable(text: str, name: str) -> bool:
+    """The text shows this variable, block or inline."""
+    return name in _VARIABLE.findall(text)
 
 
 def headings(blocks: list[dict]) -> list[dict]:

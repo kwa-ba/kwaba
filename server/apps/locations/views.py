@@ -65,7 +65,7 @@ class CatalogueView(APIView):
             'regles': {
                 'delai_min_jours': params.delai_min_jours, 'duree_max_jours': params.duree_max_jours,
                 'annulation_gratuite_heures': params.annulation_gratuite_heures, 'conditions': params.conditions,
-                'caution_en_ligne': params.caution_en_ligne, 'restitution_caution_heures': params.restitution_caution_heures,
+                'caution_en_ligne': services.online_deposit(params), 'restitution_caution_heures': params.restitution_caution_heures,
                 'conducteur_age_min': services.conducteur_age_min(),
                 'conducteur_anciennete_permis': services.conducteur_anciennete_permis(),
                 'contestation_heures': services.contestation_heures(),
@@ -114,7 +114,7 @@ class DevisView(APIView):
                                       jours_hors_pays=_entier(q.get('jours_hors_pays')) or 0)
         except services.LocationErreur as exc:
             return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
-        caution_en_ligne = params.caution_en_ligne and devis.caution > 0
+        caution_en_ligne = services.online_deposit(params) and devis.caution > 0
         return Response({'jours': devis.jours, 'prix_jour': devis.prix_jour, 'prix_vehicule': devis.prix_jour * devis.jours,
                          'frais_lieux': devis.frais_lieux, 'prix_chauffeur': devis.prix_chauffeur, 'primes': devis.primes,
                          'prix': devis.prix, 'caution': devis.caution, 'caution_reduite': devis.caution_reduite,

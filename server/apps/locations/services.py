@@ -351,7 +351,7 @@ def creer(*, voyageur, categorie: CategorieVehiculeModel | None, formule: str, l
             debut=debut, fin=fin, passagers=passagers, jours=devis.jours, prix_jour=devis.prix_jour,
             frais_lieux=devis.frais_lieux, prix_chauffeur=devis.prix_chauffeur, primes=devis.primes, prix=devis.prix,
             commission=devis.commission, part_kwaba_chauffeur=devis.part_kwaba_chauffeur, caution=devis.caution,
-            caution_reduite=devis.caution_reduite, caution_en_ligne=params.caution_en_ligne and devis.caution > 0,
+            caution_reduite=devis.caution_reduite, caution_en_ligne=online_deposit(params) and devis.caution > 0,
             franchise=categorie.franchise if formule == 'sans_chauffeur' else None,
             jours_hors_lome=jours_hors_lome if devis.prix_chauffeur else 0,
             jours_hors_pays=jours_hors_pays if devis.prix_chauffeur else 0, chauffeur_demande_id=chauffeur_demande_id,
@@ -361,6 +361,12 @@ def creer(*, voyageur, categorie: CategorieVehiculeModel | None, formule: str, l
             terms_of_sale_version_id=legal.version_in_force_id(legal.TERMS_OF_SALE),
             **champs,
         )
+
+
+def online_deposit(params: ParametresLocationModel) -> bool:
+    """The deposit is paid online and held by Kwa-Ba: never once the terms of sale in force have it handed to the owner
+    (ADR-096), whatever the setting."""
+    return params.caution_en_ligne and not paiements.direct_deposit_open()
 
 
 # Rentals that hold their vehicle: waiting for a payment not expired yet, paid, assigned

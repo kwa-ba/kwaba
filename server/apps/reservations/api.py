@@ -119,6 +119,7 @@ def _objet(r: ReservationModel) -> SimpleNamespace:
         guests_count=r.guests_count, message=r.message, status=r.status, payment_method=r.payment_method,
         total_price=r.total_price, prix_nuits=r.prix_nuits, frais_service=r.frais_service,
         commission_hote=r.commission_hote, frais_menage=r.frais_menage, deposit_amount=r.deposit_amount,
+        direct_deposit_amount=r.direct_deposit_amount,
         guarantee_fee=r.guarantee_fee, created_at=r.created_at, expire_le=r.expire_le, annule_par=r.annule_par,
     )
 

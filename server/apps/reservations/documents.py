@@ -55,6 +55,12 @@ def bon(r) -> bytes:
     else:
         lignes.append(('Séjour', '1', fcfa(r.total_price), fcfa(r.total_price)))
     doc.montants(lignes, [('Total payé', fcfa(r.total_price))])
+    if r.direct_deposit_amount:
+        doc.bloc('Caution', [
+            ("À remettre à l'hôte", f"{fcfa(r.direct_deposit_amount)} à l'arrivée, contre reçu (non compris dans le total payé)"),
+            ('Restitution', "par l'hôte au départ, au plus tard sous "
+                            f"{paiements.direct_deposit_return_hours()} heures"),
+        ])
     doc.bloc('Annulation', [('Conditions', paiements.texte_politique(r))])
     doc.paragraphe("Présentez ce bon (sur votre téléphone ou imprimé) à votre arrivée.", 'petit')
     return doc.en_pdf()

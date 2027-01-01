@@ -142,7 +142,7 @@ export default function HebergementForm({ initial, brouillon, onSaved, onCancel 
     politique_annulation: form.politique_annulation,
     frais_menage: estEtablissement(form.type) ? 0 : form.frais_menage ?? 0,
     deposit_option: deposit.option,
-    deposit_rate: deposit.option === "escrow" && deposit.rate ? deposit.rate : null,
+    deposit_rate: (deposit.option === "escrow" || deposit.option === "direct") && deposit.rate ? deposit.rate : null,
     guarantee_fee: deposit.option === "enhanced_guarantee" && deposit.fee ? Number(deposit.fee) : null,
   });
 
@@ -349,7 +349,6 @@ export default function HebergementForm({ initial, brouillon, onSaved, onCancel 
         {!estEtablissement(form.type) && (
           <div>
             <span className={labelClass}>{td("titre")}</span>
-            <p className="text-xs text-gray-500 mb-2">{td("aide")}</p>
             <DepositSettings value={deposit} onChange={setDeposit} nightPrice={Number(form.price_per_night) || 0}
               inputClass={inputClass} error={<>{err("deposit_option")}{err("deposit_rate")}{err("guarantee_fee")}</>} />
           </div>
