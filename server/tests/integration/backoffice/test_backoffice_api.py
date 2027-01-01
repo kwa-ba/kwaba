@@ -131,7 +131,7 @@ class TestAnnonces:
 
         assert api_admin.get(ADMIN + 'hebergements/', {'q': 'hibis'}).data['count'] == 1
         assert api_admin.get(ADMIN + 'hebergements/', {'ville': 'lomé'}).data['count'] == 1
-        assert api_admin.get(ADMIN + 'hebergements/', {'visible': 'false'}).data['count'] == 1
+        assert api_admin.get(ADMIN + 'hebergements/', {'online': 'false'}).data['count'] == 1
         attente = api_admin.get(ADMIN + 'hebergements/', {'verifie': 'false'}).data
         assert attente['count'] == 1
         assert attente['results'][0]['est_verifie'] is False
