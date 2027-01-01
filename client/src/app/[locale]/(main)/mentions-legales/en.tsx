@@ -10,7 +10,7 @@ export default function ContenuEn() {
   return (
     <LegalPage
       titre="Legal notice"
-      miseAJour="30 October 2026"
+      miseAJour="1 January 2027"
       intro={
         <>
           <p>Information about the publisher of the Kwa-Ba website, its host and the content published on it.</p>
@@ -48,7 +48,7 @@ export default function ContenuEn() {
         {
           id: "paiement",
           titre: "Payment provider",
-          contenu: <p>FedaPay, a payment institution licensed by the BCEAO; if needed, another licensed provider (<Link href="/cgv#paiement">terms of sale, art. 7</Link>).</p>,
+          contenu: <p>Semoa Togo, a payment institution licensed by the BCEAO (no. EP.TG.003/2026); if needed, another licensed provider (<Link href="/cgv#paiement">terms of sale, art. 7</Link>).</p>,
         },
         {
           id: "propriete",

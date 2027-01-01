@@ -10,7 +10,7 @@ export default function ContenuFr() {
   return (
     <LegalPage
       titre="Mentions légales"
-      miseAJour="30 octobre 2026"
+      miseAJour="1er janvier 2027"
       intro={<p>Informations relatives à l&apos;éditeur du site Kwa-Ba, à son hébergeur et aux contenus publiés.</p>}
       sections={[
         {
@@ -43,7 +43,7 @@ export default function ContenuFr() {
         {
           id: "paiement",
           titre: "Prestataire de paiement",
-          contenu: <p>FedaPay, établissement de paiement agréé par la BCEAO ; en cas de besoin, un autre prestataire agréé (<Link href="/cgv#paiement">CGV, art. 7</Link>).</p>,
+          contenu: <p>Semoa Togo, établissement de paiement agréé par la BCEAO (n° EP.TG.003/2026) ; en cas de besoin, un autre prestataire agréé (<Link href="/cgv#paiement">CGV, art. 7</Link>).</p>,
         },
         {
           id: "propriete",

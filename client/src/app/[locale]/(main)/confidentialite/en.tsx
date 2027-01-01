@@ -10,7 +10,7 @@ export default function ContenuEn() {
   return (
     <LegalPage
       titre="Privacy policy"
-      miseAJour="3 November 2026"
+      miseAJour="1 January 2027"
       intro={
         <>
           <p>
@@ -46,7 +46,7 @@ export default function ContenuEn() {
                 <tr><td>Phone (optional)</td><td>Make it easier to get in touch about a booking</td><td>Consent (optional field)</td></tr>
                 <tr><td>Google ID and profile photo (only if you use “Continue with Google”)</td><td>Simplified sign-in</td><td>Performance of the contract</td></tr>
                 <tr><td>Bookings: dates, number of guests, amount, chosen payment method, message to the host</td><td>Manage your stay and pass it on to the host</td><td>Performance of the contract</td></tr>
-                <tr><td>Payments: amount, status, transaction ID at FedaPay or PayPal, Mobile Money operator and number charged</td><td>Collect payment for the stay, refund you on the same payment method, accounting</td><td>Performance of the contract; legal obligation (accounting)</td></tr>
+                <tr><td>Payments: amount, status, transaction ID at Semoa or PayPal, Mobile Money operator and number charged</td><td>Collect payment for the stay, refund you on the same payment method, accounting</td><td>Performance of the contract; legal obligation (accounting)</td></tr>
                 <tr><td>Airport transfers: airport, flight time and number, passengers, luggage, destination address, phone number, message to the driver</td><td>Arrange your airport pick-up</td><td>Performance of the contract</td></tr>
                 <tr><td>Partner drivers: identity, phone, vehicle, number plate, Mobile Money account</td><td>Assign rides and pay drivers</td><td>Performance of the contract</td></tr>
                 <tr><td>Car hire: vehicle, option, pick-up and return places and dates, delivery address, number of people, phone number, details of your needs; if you drive: driver&apos;s name, date of birth, date the licence was obtained (age and seniority checked), then licence number noted when the keys are handed over; photographed check-in report at pick-up and return</td><td>Arrange the rental with the partner rental company</td><td>Performance of the contract</td></tr>
@@ -73,7 +73,7 @@ export default function ContenuEn() {
           titre: "What we do not collect",
           contenu: (
             <ul>
-              <li>No card number or Mobile Money PIN: payment details are entered directly on FedaPay&apos;s or PayPal&apos;s secure pages.</li>
+              <li>No card number or Mobile Money PIN: payment details are entered directly on Semoa&apos;s or PayPal&apos;s secure pages.</li>
               <li>No audience measurement, advertising trackers or profiling.</li>
               <li>No sensitive data (health, opinions, religion, ethnic origin), except supporting evidence you choose to provide for a cancellation due to exceptional circumstances (<Link href="/cgv#annulation">terms of sale, art. 11.4</Link>), used only for that purpose.</li>
               <li>No travellers&apos; ID documents, unless Kwa-Ba asks for one for a rental without driver or in case of suspected fraud (<Link href="/cgv#compte">terms of sale, art. 4.3</Link>).</li>
@@ -95,7 +95,7 @@ export default function ContenuEn() {
               <li>Kwa-Ba <strong>administrators</strong>, for moderation and support (restricted and logged access).</li>
               <li>Website and data hosting: IONOS SE, Elgendorfer Straße 57, 56410 Montabaur (Germany).</li>
               <li>Email delivery (codes, notifications): <strong>Brevo</strong> (Sendinblue SAS, Paris, France), with data hosted in the European Union. Receives your email address and the content of the messages sent.</li>
-              <li><strong>FedaPay</strong> (Benin): Mobile Money and card payments, payouts to hosts and refunds. Receives your name, email, the amount and, for hosts, the payout number.</li>
+              <li><strong>Semoa</strong> (Togo): Mobile Money and card payments, and refunds. Receives your name, email, phone number, the amount and the payment reference.</li>
               <li>
                 <strong>Google</strong> (United States), for two uses, each only if you use it:
                 <ul>
@@ -116,8 +116,7 @@ export default function ContenuEn() {
           contenu: (
             <p>
               Some data are hosted or accessed outside Togo: by the website host, by Brevo (European Union) for sending emails, by
-              KWA-BA&apos;s partners based in France for customer service and management, by Google (United States) for the AI Concierge,
-              and by the payment provider FedaPay, based in Benin. These transfers comply with the conditions of law no. 2019-014 and,
+              KWA-BA&apos;s partners based in France for customer service and management, and by Google (United States) for the AI Concierge. These transfers comply with the conditions of law no. 2019-014 and,
               where required, are authorised by the IPDCP. They are covered by confidentiality and security commitments.
             </p>
           ),
