@@ -3,7 +3,7 @@ import LienContact from "@/components/legal/LienContact";
 import LegalPage, { AC } from "@/components/legal/LegalPage";
 import FormeSociete from "@/components/legal/FormeSociete";
 import { AdresseSociete, CapitalSociete } from "@/components/legal/IdentiteSociete";
-import MentionSociete from "@/components/legal/MentionSociete";
+import MentionSociete, { LigneMention } from "@/components/legal/MentionSociete";
 
 /** French version. */
 export default function ContenuFr() {
@@ -28,7 +28,7 @@ export default function ContenuFr() {
           contenu: (
             <ul>
               <li>Responsable : <strong>KWA-BA</strong>, <FormeSociete /> au capital de <CapitalSociete />, <AdresseSociete />, RCCM <MentionSociete cle="rccm" libelle="RCCM" />.</li>
-              <li>Déclaration auprès de l&apos;Instance de protection des données à caractère personnel (IPDCP) : n° <MentionSociete cle="ipdcp" libelle="numéro de déclaration" />.</li>
+              <LigneMention cle="ipdcp">Déclaration auprès de l&apos;Instance de protection des données à caractère personnel (IPDCP) : n° <MentionSociete cle="ipdcp" libelle="numéro de déclaration" />.</LigneMention>
               <li>Contact pour vos données : <LienContact sujet="Protection des données" />.</li>
               <li>Référent chargé des données au sein de KWA-BA : <AC>nom ou fonction</AC>.</li>
             </ul>
