@@ -116,7 +116,7 @@ Les propriétaires et les chauffeurs s'inscrivent eux-mêmes depuis leur compte 
 | fiche véhicule de l'espace | champs de la fiche C4, 8 photos par angle, pièces, vérification, prix en transfert, calendrier | `…/espace-proprietaire/vehicules/[<id>/[photos/[<photo_id>/] \| indisponibilites/[<id>/]]]`, `GET\|PUT /api/v1/transferts/espace-proprietaire/vehicules/<id>/prix/` |
 | pièces et soumission (les trois) | dépôt d'un fichier (supprimé après vérification), « Soumettre mon dossier » (Inscrit → Visite planifiée) | `GET\|POST /api/v1/mobilite/espace/dossier/<type>/<id>/`, `POST /api/v1/mobilite/espace/verification/<type>/<id>/soumettre/`, `GET /api/v1/mobilite/espace/` (profils du compte) |
 
-Ce qui est créé depuis l'espace naît « Inscrit » et hors ligne (`actif=False`). Une fois le véhicule vérifié, ce qui l'identifie (gamme, immatriculation, châssis, 1re mise en circulation) ne change que par l'équipe. Les prix en transfert suivent les règles du back-office (fourchette ± `transfert_marge_proprio`). Les deux espaces sont privés (`middleware.ts`, `CHEMINS_PRIVES`, noindex).
+Ce qui est créé depuis l'espace naît « Inscrit » et hors ligne (`actif=False`). Une fois le véhicule vérifié, ce qui l'identifie (gamme, immatriculation, châssis, 1re mise en circulation) ne change que par l'équipe. Les prix en transfert suivent les règles du back-office (fourchette ± `transfert_marge_proprio`). Les deux espaces sont privés (`proxy.ts`, `CHEMINS_PRIVES`, noindex).
 
 ## Recette « challenge » du 25 novembre : corrections (29 novembre)
 

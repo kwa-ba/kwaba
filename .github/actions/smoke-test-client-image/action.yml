@@ -38,7 +38,7 @@ runs:
           [ "$code" = "200" ] || failed=1
         done
         if docker logs smoke-client 2>&1 | grep -qi 'failed to proxy'; then
-          echo "::error::Une réécriture est partie en proxy externe (voir AUTH_URL et le middleware)"
+          echo "::error::Une réécriture est partie en proxy externe (voir AUTH_URL et client/src/proxy.ts)"
           failed=1
         fi
         if [ "$failed" = "1" ]; then docker logs smoke-client; exit 1; fi

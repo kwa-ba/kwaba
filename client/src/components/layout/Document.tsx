@@ -63,14 +63,14 @@ export async function metadataDuSite(locale: Langue): Promise<Metadata> {
  * texts of the client components included.
  *
  * Reading the headers makes every page rendered on request: a page generated at build time could not carry the nonce of
- * the response (middleware.ts), and the browser would block its scripts.
+ * the response (proxy.ts), and the browser would block its scripts.
  */
 export default async function Document({ locale, children }: { locale: Langue; children: React.ReactNode }) {
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   const t = await getTranslations({ locale, namespace: "commun" });
   const messages = await getMessages({ locale });
   return (
-    <html lang={locale} suppressHydrationWarning>
+    <html lang={locale} data-scroll-behavior="smooth" suppressHydrationWarning>
       <body className={`${montserrat.variable} ${inter.variable} font-body`}>
         <NextIntlClientProvider locale={locale} messages={messages}>
         <PublicConfigProvider value={lireConfigPublique()}>

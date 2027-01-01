@@ -6,8 +6,8 @@ publie la preuve que l'app est la sienne.
 
 ## Android : `client/public/.well-known/assetlinks.json`
 
-Servi tel quel par Next à `https://<domaine>/.well-known/assetlinks.json` (le middleware ignore les chemins avec un
-point, nginx l'envoie au client comme le reste du site). Une entrée par app :
+Servi tel quel par Next à `https://<domaine>/.well-known/assetlinks.json` (`client/src/proxy.ts` laisse passer ce
+dossier, nginx l'envoie au client comme le reste du site). Une entrée par app :
 
 | App | Paquet | Empreinte SHA-256 du certificat de signature |
 |---|---|---|

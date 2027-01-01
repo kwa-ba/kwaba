@@ -20,7 +20,7 @@ FROM deps AS build
 COPY . .
 # Nothing specific to an environment is baked in: the site address, the Google client and the contact address are read
 # when the container starts (env/client.env), so the same image goes to the preprod then to the production
-RUN npx next build --no-lint
+RUN npx next build
 
 FROM base AS production
 ENV NODE_ENV=production \

@@ -26,7 +26,7 @@ const nextConfig: NextConfig = {
       { source: "/:path*", headers: securityHeaders },
       // Reception of an event (ADR-073): the only pages that read QR codes. The last rule wins for the same header.
       { source: "/entree/:path*", headers: [{ key: "Permissions-Policy", value: permissions("camera=(self)") }] },
-      // Pages get their CSP from middleware.ts, with a nonce for each response. Never here for every path: the browser
+      // Pages get their CSP from proxy.ts, with a nonce for each response. Never here for every path: the browser
       // would enforce both policies, and this one blocks the scripts of the pages.
       { source: "/api/:path*", headers: [{ key: "Content-Security-Policy", value: politiqueCsp() }] },
       // Home page photos kept a week by the browser (Next.js serves public/ with max-age=0).

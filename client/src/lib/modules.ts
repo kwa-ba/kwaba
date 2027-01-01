@@ -20,7 +20,7 @@ export interface ReglagesSite {
 
 /**
  * Pages of each module: a hidden module disappears from the menus, the footer and the sitemap, and its
- * addresses redirect to the home page (middleware).
+ * addresses redirect to the home page (proxy.ts).
  */
 export const PAGES_MODULES: Record<string, Module> = {
   "/decouvrir": "experiences",

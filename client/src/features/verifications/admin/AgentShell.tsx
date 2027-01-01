@@ -48,7 +48,7 @@ export default function AgentShell({ children }: { children: React.ReactNode }) 
 
   if (status === "loading") return <div className="min-h-screen bg-light" />;
 
-  // The middleware already filters; second check on the page (the API remains the only judge: 403 otherwise)
+  // The proxy (proxy.ts) already filters; second check on the page (the API remains the only judge: 403 otherwise)
   if (!autorise) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center bg-light">

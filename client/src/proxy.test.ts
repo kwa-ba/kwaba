@@ -2,9 +2,9 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { describe, expect, it, vi } from "vitest";
-import { config } from "./middleware";
+import { config } from "./proxy";
 
-// Only the matcher is tested: what the middleware loads (session, languages) stays out
+// Only the matcher is tested: what the proxy loads (session, languages) stays out
 vi.mock("next-auth/jwt", () => ({ getToken: vi.fn() }));
 vi.mock("next-intl/middleware", () => ({ default: () => vi.fn() }));
 vi.mock("@/i18n/routing", () => ({ routing: { locales: ["fr", "en"], defaultLocale: "fr" } }));
@@ -22,7 +22,7 @@ function publicFiles(folder = ""): string[] {
   });
 }
 
-describe("middleware matcher", () => {
+describe("proxy matcher", () => {
   it.each([
     "/", "/en", "/experiences", "/backoffice", "/backoffice/a.b", "/agent/mission/x/a.b", "/contrat/a.b", "/fr/contrat/a.b",
     "/en/hebergements/a.b", "/payer/jeton.png", "/experiences/a.b", "/brand/a/b.html", "/robots.txt/a", "/apiculture",
