@@ -8,7 +8,9 @@
 Their message: “{{ message }}”
 {% endif %}
 You will receive {{ montant_hote }}{% if frais_menage %}, including {{ frais_menage }} of cleaning fee,{% endif %} on your Mobile Money on {{ date_versement }}.
-{% if not profil_complet %}
+{% if direct_deposit %}
+Security deposit: the guest hands you {{ direct_deposit }} on arrival, on top of the price paid online. Give them a receipt, and return it when they leave, within {{ return_hours }} hours at the latest.
+{% endif %}{% if not profil_complet %}
 Important: you have not yet said where to receive your money. Do it here:
 {{ url_revenus }}
 {% endif %}

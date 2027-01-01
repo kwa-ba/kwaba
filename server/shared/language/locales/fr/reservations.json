@@ -20,6 +20,7 @@
   "accommodation_unavailable": "Cet hébergement n'est plus disponible.",
   "own_listing": "Vous ne pouvez pas réserver votre propre hébergement.",
   "price_changed": "Le prix a changé : le total est maintenant de {total} FCFA. Vérifiez le récapitulatif avant de payer.",
+  "direct_deposit_changed": "La caution à remettre à l'hôte a changé : elle est maintenant de {amount} FCFA. Vérifiez le récapitulatif avant de réserver.",
   "third_party_too_late": "Cette réservation n'attend plus de paiement : il est trop tard pour la faire payer par quelqu'un d'autre.",
   "third_party_link_invalid": "Ce lien de paiement n'est plus valable : demandez-en un nouveau à la personne qui a réservé.",
   "third_party_own_booking": "C'est votre réservation : payez-la depuis Mes réservations.",

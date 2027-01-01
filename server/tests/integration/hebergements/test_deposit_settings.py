@@ -44,7 +44,7 @@ def test_the_escrowed_deposit_waits_for_fedapay(client_for, make_hebergement, ma
     annonce, client = make_hebergement(host=hote), client_for(hote)
 
     refus = _changer(client, annonce, deposit_option='escrow', deposit_rate='10')
-    assert refus.status_code == 400 and "pas encore ouverte" in str(refus.data)
+    assert refus.status_code == 400 and "pas proposée" in str(refus.data)
 
     _ouvrir_le_sequestre()
     assert _changer(client, annonce, deposit_option='escrow', deposit_rate='10').status_code == 200
@@ -86,7 +86,7 @@ def test_the_rules_are_given_to_the_site(api_client):
     regles = api_client.get('/api/v1/paiements/config/').json()['deposit']
     assert regles == {'rate_max': 40.0, 'rate_proposed': 10.0, 'rate_warning': 20.0, 'minimum': 5000, 'ceiling': 150000,
                       'rounding': 500, 'guarantee_multiple': 5, 'escrow_open': False,
-                      'guarantee_open': True,
+                      'guarantee_open': True, 'direct_open': False,
                       # Damage procedure (terms of sale 13.6), published with the scale (annex 3)
                       'restitution_hours': 72, 'host_claim_hours': 48, 'customer_reply_hours': 48, 'contest_days': 7}
 

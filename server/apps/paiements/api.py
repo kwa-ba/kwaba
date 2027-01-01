@@ -3,7 +3,7 @@ from decimal import Decimal
 
 from apps.users import api as users
 
-from . import damage_payouts, deposit, grand_livre, notifications, tarifs
+from . import damage_payouts, deposit, direct_deposit, grand_livre, notifications, tarifs
 from .documents import recu_paiement
 from .models import ConditionsHoteModel, PaiementModel, ProfilVersementModel, RemboursementModel
 from .operateurs import OPERATEUR_CHOICES, PAYS_CHOICES, operateurs_du_pays
@@ -31,6 +31,7 @@ from .views import CompteRemboursementSerializer
 
 __all__ = [
     'asked_from_app', 'return_address',
+    'DEPOSIT_DIRECT', 'direct_deposit_open', 'direct_deposit_return_hours',
     'DEPOSIT_ENHANCED_GUARANTEE', 'DEPOSIT_ESCROW', 'DEPOSIT_NONE', 'DEPOSIT_OPTIONS', 'a_profil_versement', 'deposit_rules', 'escrow_amount', 'guarantee_cover', 'stay_deposit', 'titulaire_versement', 'conditions_commission', 'modifier_conditions_hote', 'operateurs_du_pays', 'ProduitPaye', 'Relance', 'enregistrer_produit', 'autre_paiement_reussi', 'etats_paiement', 'etats_pour_serializer',
     'ids_paiements_echoues', 'numero_remboursement_requis', 'synchroniser_dernier_paiement',
     'synchroniser_paiements_en_attente', 'CompteRemboursementSerializer', 'annuler_paiement_reservation', 'planifier_versement_hote', 'FCFA_PAR_EURO', 'INDISPONIBLE', 'OPERATEUR_CHOICES', 'PAYS_CHOICES',
@@ -242,9 +243,10 @@ def devis_sejour(prix_par_nuit, hote_id, nuits: int, voyageur=None, nb_unites: i
                         deposit_settings=deposit_settings, frais_menage_hote=frais_menage_hote)
 
 
-def stay_deposit(deposit_settings: dict | None, nights_price: int, host_id) -> deposit.StayDeposit:
-    """What a booking freezes of its listing's deposit: option, escrowed deposit, guarantee fee and its cover."""
-    return tarifs.stay_deposit(deposit_settings, nights_price, host_id)
+def stay_deposit(deposit_settings: dict | None, nights_price: int, nights: int, host_id) -> deposit.StayDeposit:
+    """What a booking freezes of its listing's deposit: option, escrowed deposit, guarantee fee and its cover, or
+    the deposit handed to the host, which is not part of the total to pay."""
+    return tarifs.stay_deposit(deposit_settings, nights_price, nights, host_id)
 
 
 def frais_menage(type_annonce: str | None, montant_hote: int | None) -> int:
@@ -457,6 +459,17 @@ def titulaire_versement(hote_id) -> str:
 
 DEPOSIT_OPTIONS = deposit.OPTIONS
 DEPOSIT_NONE, DEPOSIT_ENHANCED_GUARANTEE, DEPOSIT_ESCROW = deposit.NONE, deposit.ENHANCED_GUARANTEE, deposit.ESCROW
+DEPOSIT_DIRECT = deposit.DIRECT
+
+
+def direct_deposit_open() -> bool:
+    """The terms of sale in force have the deposit handed to the provider: Kwa-Ba collects none (ADR-096)."""
+    return direct_deposit.is_open()
+
+
+def direct_deposit_return_hours() -> int:
+    """Time the host has after the departure to give a direct deposit back."""
+    return direct_deposit.scale().return_hours
 
 
 def deposit_rules() -> deposit.DepositRules:

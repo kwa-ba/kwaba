@@ -8,7 +8,9 @@
 Son message : « {{ message }} »
 {% endif %}
 Vous recevrez {{ montant_hote }}{% if frais_menage %}, dont {{ frais_menage }} de frais de ménage,{% endif %} sur votre Mobile Money le {{ date_versement }}.
-{% if not profil_complet %}
+{% if direct_deposit %}
+Caution : le voyageur vous remet {{ direct_deposit }} à son arrivée, en plus du prix payé en ligne. Donnez-lui un reçu, et rendez-lui cette somme au départ, au plus tard sous {{ return_hours }} heures.
+{% endif %}{% if not profil_complet %}
 Important : vous n'avez pas encore indiqué où recevoir votre argent. Faites-le ici :
 {{ url_revenus }}
 {% endif %}

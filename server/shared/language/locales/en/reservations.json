@@ -20,6 +20,7 @@
   "accommodation_unavailable": "This accommodation is no longer available.",
   "own_listing": "You cannot book your own accommodation.",
   "price_changed": "The price has changed: the total is now {total} FCFA. Check the summary before paying.",
+  "direct_deposit_changed": "The deposit to hand to the host has changed: it is now {amount} FCFA. Check the summary before booking.",
   "third_party_too_late": "This booking is no longer awaiting payment: it is too late to have someone else pay for it.",
   "third_party_link_invalid": "This payment link is no longer valid: ask the person who booked for a new one.",
   "third_party_own_booking": "This is your booking: pay it from My bookings.",
