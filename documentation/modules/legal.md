@@ -64,6 +64,10 @@ Deux tableaux sont calculés d'après Finance → Paramètres ([ADR-095](../ADR/
 `{{ direct_deposit_scale }}` (caution remise directement à l'hôte, pour les prochaines CGV) et `{{ deposit_scale }}`
 (ancien modèle, gardé pour les versions déjà publiées). L'aperçu de l'éditeur les affiche comme sur le site.
 
+**`{{ direct_deposit_scale }}` change aussi les règles du site** ([ADR-096](../ADR/ADR-096-option-caution-en-remise-directe.md)) :
+quand la version qui le contient entre en vigueur, l'option « caution remise à l'hôte » s'ouvre et les cautions payées à
+Kwa-Ba se ferment (`legal.api.in_force_uses`). Une correction mineure prend effet le jour même : ne l'y ajoutez pas.
+
 ## Articles cités par le code
 
 Un module qui cite un article le déclare dans son `AppConfig.ready` :
