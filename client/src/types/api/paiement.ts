@@ -23,6 +23,8 @@ export interface DevisSejour {
   /** Enhanced guarantee fee, and the damages it covers */
   guarantee_fee: number;
   guarantee_cover: number;
+  /** Deposit handed to the host on arrival (ADR-096): shown before the payment, never in the total */
+  direct_deposit?: number;
   total: number;
   /** Minimum stay for this arrival day, and whether the stay is shorter (prices by period, ADR-051) */
   sejour_min?: number;
@@ -93,6 +95,8 @@ export interface DepositRules {
   escrow_open: boolean;
   /** Option b open to the hosts (a switch to close it quickly if the CIMA lawyer asks). */
   guarantee_open: boolean;
+  /** The terms of sale in force have the deposit handed to the host (ADR-096): the two options above are closed. */
+  direct_open?: boolean;
 }
 
 export type StatutPaiement = "en_attente" | "reussi" | "echoue" | "annule";

@@ -346,6 +346,9 @@ function EspaceHoteContent() {
                   {r.montants.frais_menage > 0 && (
                     <span className="block text-xs font-normal text-gray-600 md:text-right">{t("dontMenage", { montant: formatPrice(r.montants.frais_menage) })}</span>
                   )}
+                  {!!r.montants.direct_deposit && r.status !== "cancelled" && (
+                    <span className="block text-xs font-normal text-gray-600 md:text-right">{t("cautionARecevoir", { montant: formatPrice(r.montants.direct_deposit) })}</span>
+                  )}
                 </span>
                 <span className={cn("text-xs font-bold px-2.5 py-1 rounded-full",
                   r.status === "cancelled" ? "bg-red-100 text-red-700" : r.status === "pending" ? "bg-amber-100 text-amber-800" : "bg-green-100 text-green-700")}>

@@ -5,7 +5,8 @@ import { useConfigPaiement } from "@/features/paiements";
 import { useFormat } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { DepositOption } from "@/types/api/models";
-import { escrowAmount, guaranteeCover } from "./deposit";
+import { directDepositAmount, escrowAmount, guaranteeCover } from "./deposit";
+import DepositRateField from "./DepositRateField";
 
 export interface DepositValue {
   option: DepositOption;
@@ -13,14 +14,12 @@ export interface DepositValue {
   fee: string;
 }
 
-const OPTIONS: DepositOption[] = ["none", "enhanced_guarantee", "escrow"];
-// Nights shown in the example of the escrowed deposit
-const EXAMPLE_NIGHTS = [2, 7];
+const OPTIONS: DepositOption[] = ["none", "enhanced_guarantee", "escrow", "direct"];
 
 /**
- * Deposit chosen by the host for a listing (ADR-036): none, the enhanced guarantee (a fee the traveller pays; Kwa-Ba
- * takes charge of damages up to 5 times it) or the escrowed deposit (a rate of the nights' price, held by Kwa-Ba). The API
- * checks every value; this screen shows the rules and an example.
+ * Deposit chosen by the host for a listing (ADR-036, ADR-096): none, the enhanced guarantee (a fee the traveller pays;
+ * Kwa-Ba takes charge of damages up to 5 times it), the escrowed deposit (held by Kwa-Ba) or the direct deposit (handed
+ * to the host). The terms of sale in force decide which ones are open. The API checks every value.
  */
 export default function DepositSettings({ value, onChange, nightPrice, inputClass, error }: {
   value: DepositValue; onChange: (value: DepositValue) => void; nightPrice: number; inputClass: string;
@@ -30,21 +29,24 @@ export default function DepositSettings({ value, onChange, nightPrice, inputClas
   const { formatFcfa } = useFormat();
   const { data: config } = useConfigPaiement();
   const rules = config?.deposit;
-  if (!rules) return null;
+  const scale = config?.direct_deposit;
+  if (!rules || !scale) return null;
 
-  const rate = Number(value.rate) || 0;
+  const setRate = (rate: string) => onChange({ ...value, rate });
   const fee = Number(value.fee) || 0;
+  const open: Record<DepositOption, boolean> = {
+    none: true, enhanced_guarantee: rules.guarantee_open, escrow: rules.escrow_open, direct: !!rules.direct_open,
+  };
   // A closed option stays shown to a listing that already has it, so that the host sees it and changes it
-  const isOpen = (o: DepositOption) =>
-    (o === "escrow" ? rules.escrow_open : o === "enhanced_guarantee" ? rules.guarantee_open : true) || value.option === o;
-  const disponibles = OPTIONS.filter(isOpen);
+  const disponibles = OPTIONS.filter((option) => open[option] || value.option === option);
 
   return (
     <div className="space-y-3">
+      <p className="text-xs text-gray-500">{t(rules.direct_open ? "aideDirect" : "aide")}</p>
       <div className="grid sm:grid-cols-3 gap-2" role="radiogroup" aria-label={t("titre")}>
         {disponibles.map((option) => (
           <button key={option} type="button" role="radio" aria-checked={value.option === option}
-            onClick={() => onChange({ ...value, option, rate: option === "escrow" && !value.rate ? String(rules.rate_proposed) : value.rate })}
+            onClick={() => onChange({ ...value, option, rate: (option === "escrow" || option === "direct") && !value.rate ? String(rules.rate_proposed) : value.rate })}
             className={cn("text-left p-3 rounded-xl border text-sm",
               value.option === option ? "border-primary bg-primary/5" : "border-gray-200 hover:border-gray-300")}>
             <span className="block font-bold text-dark">{t(`${option}.nom`)}</span>
@@ -52,8 +54,7 @@ export default function DepositSettings({ value, onChange, nightPrice, inputClas
           </button>
         ))}
       </div>
-      {!rules.escrow_open && <p className="text-xs text-gray-500">{t("sequestreFerme")}</p>}
-      {!rules.guarantee_open && <p className="text-xs text-gray-500">{t("garantieFermee")}</p>}
+      {!open[value.option] && <p role="status" className="text-xs text-amber-700">{t("optionFermee")}</p>}
 
       {value.option === "enhanced_guarantee" && (
         <div>
@@ -67,21 +68,17 @@ export default function DepositSettings({ value, onChange, nightPrice, inputClas
       )}
 
       {value.option === "escrow" && (
-        <div>
-          <label className="block text-xs font-bold text-dark mb-1" htmlFor="deposit-rate">{t("taux", { max: rules.rate_max })}</label>
-          <input id="deposit-rate" type="number" min={1} max={rules.rate_max} step="0.5" inputMode="decimal"
-            className={inputClass} value={value.rate} onChange={(e) => onChange({ ...value, rate: e.target.value })} />
-          {rate > rules.rate_warning && <p role="status" className="text-xs text-amber-700 mt-1.5">{t("alerte", { seuil: rules.rate_warning })}</p>}
-          {nightPrice > 0 && rate > 0 && (
-            <ul className="text-xs text-gray-600 mt-1.5 space-y-0.5">
-              {EXAMPLE_NIGHTS.map((nuits) => {
-                const montant = escrowAmount(nuits * nightPrice, rate, rules);
-                return <li key={nuits}>{montant ? t("exemple", { nuits, montant: formatFcfa(montant) }) : t("exempleSous", { nuits, minimum: formatFcfa(rules.minimum) })}</li>;
-              })}
-            </ul>
-          )}
-          <p className="text-xs text-gray-500 mt-1.5">{t("sequestreAide", { plafond: formatFcfa(rules.ceiling) })}</p>
-        </div>
+        <DepositRateField rate={value.rate} onChange={setRate} max={rules.rate_max} warning={rules.rate_warning}
+          minimum={rules.minimum} nightPrice={nightPrice} inputClass={inputClass}
+          amountFor={(nights, rate) => escrowAmount(nights * nightPrice, rate, rules)}
+          help={t("sequestreAide", { plafond: formatFcfa(rules.ceiling) })} />
+      )}
+
+      {value.option === "direct" && (
+        <DepositRateField rate={value.rate} onChange={setRate} max={scale.rate_max} warning={rules.rate_warning}
+          minimum={scale.minimum} nightPrice={nightPrice} inputClass={inputClass}
+          amountFor={(nights, rate) => directDepositAmount(nights, nightPrice, rate, scale)}
+          help={t("directAide", { nuits: scale.ceiling_nights, plafond: formatFcfa(scale.ceiling), heures: scale.return_hours })} />
       )}
       {error}
     </div>

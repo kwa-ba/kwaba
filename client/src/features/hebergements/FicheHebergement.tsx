@@ -30,7 +30,7 @@ import Stepper from "@/components/ui/Stepper";
 import Chargement from "@/components/ui/Chargement";
 import Visionneuse from "@/components/ui/Visionneuse";
 import { CONTOUR_FOCUS_PHOTO } from "@/components/ui/visionneuse-photos";
-import { StayDepositLines, useDevisSejour, useTaux } from "@/features/paiements";
+import { DirectDepositNotice, StayDepositLines, useDevisSejour, useTaux } from "@/features/paiements";
 import { prixVariable } from "./tarifs";
 import { contacterHote } from "@/features/messaging";
 import { useTranslations } from "next-intl";
@@ -475,12 +475,13 @@ function HebergementContent() {
                       <span className="text-dark">{formatPrice(devis.frais_menage)}</span>
                     </div>
                   )}
-                  {devis && <StayDepositLines showNone deposit={devis.deposit} guaranteeFee={devis.guarantee_fee}
+                  {devis && <StayDepositLines showNone={!devis.direct_deposit} deposit={devis.deposit} guaranteeFee={devis.guarantee_fee}
                     guaranteeCover={devis.guarantee_cover} />}
                   <div className="flex justify-between font-heading font-bold pt-3 border-t border-gray-100 text-lg">
                     <span className="text-dark">{t("total")}</span>
                     <span className="text-brand">{devis ? formatPrice(devis.total) : <Chargement />}</span>
                   </div>
+                  <DirectDepositNotice amount={devis?.direct_deposit} />
                   {devisEnErreur && <p role="alert" className="text-xs text-red-700">{t("prixIndisponible")}</p>}
                 </div>
               )}

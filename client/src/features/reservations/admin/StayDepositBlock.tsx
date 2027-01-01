@@ -4,13 +4,20 @@ import { formatDate, formatPrice } from "@/lib/utils";
 import type { AdminStayDeposit } from "@/types/api/admin";
 import { ClaimForm, DecisionForm } from "./StayDepositForms";
 
-/** Deposit of a stay in its back-office page (ADR-036, ADR-038, ADR-048): the enhanced guarantee, or the escrowed
- * deposit with the damage the host claims and the team's decision on it. */
+/** Deposit of a stay in its back-office page (ADR-036, ADR-038, ADR-048): the enhanced guarantee, the deposit
+ * handed to the host (ADR-096), or the escrowed deposit with the damage the host claims and the team's decision on it. */
 export default function StayDepositBlock({ reservationId, caution }: { reservationId: string; caution: AdminStayDeposit }) {
   if (caution.option === "enhanced_guarantee") {
     return (
       <p className="text-sm text-gray-700">
         Garantie Kwa-Ba renforcée : forfait de {formatPrice(caution.garantie)}, dommages pris en charge à titre commercial jusqu&apos;à {formatPrice(caution.garantie_couverture)}.
+      </p>
+    );
+  }
+  if (caution.direct_deposit) {
+    return (
+      <p className="text-sm text-gray-700">
+        Caution de {formatPrice(caution.direct_deposit)} remise directement à l&apos;hôte à l&apos;arrivée, contre reçu, et rendue par lui. Kwa-Ba ne la détient pas.
       </p>
     );
   }

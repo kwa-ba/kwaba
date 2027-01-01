@@ -2,7 +2,7 @@
 export type HebergementType = "chambre_privee" | "studio" | "appartement" | "maison_entiere" | "villa" | "chambre_hotel"
   | "residence" | "auberge";
 export type PolitiqueAnnulation = "souple" | "moderee" | "ferme";
-export type DepositOption = "none" | "enhanced_guarantee" | "escrow";
+export type DepositOption = "none" | "enhanced_guarantee" | "escrow" | "direct";
 export type EspaceLogement = "entier" | "chambre_privee";
 /** The one status shown to the host (HebergementModel.statut_annonce on the API). */
 export type StatutAnnonce = "en_verification" | "refusee" | "validee" | "publiee" | "masquee";
@@ -144,6 +144,8 @@ export interface Reservation {
     montant_hote: number;
     /** Cleaning fee, included in total and in montant_hote */
     frais_menage: number;
+    /** Deposit handed to the host on arrival (ADR-096), never included in total */
+    direct_deposit?: number;
   };
   /** Last online payment: null if the booking was made without online payment. */
   paiement: "en_attente" | "reussi" | "echoue" | "annule" | null;

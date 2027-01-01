@@ -67,7 +67,7 @@ export default function ContenuFr() {
             <>
               <TableauMobilite />
               <p>En cas d’annulation tardive, la part du chauffeur lui est versée. Si votre vol est retardé, prévenez le chauffeur ; l’attente au-delà d’une heure peut être facturée en heures supplémentaires (1 000 F CFA l’heure).</p>
-              <p>La caution d’une voiture sans chauffeur, payée en ligne, vous est toujours rendue en entier si vous annulez.</p>
+              <p>La caution d’une voiture sans chauffeur n’est jamais due si vous annulez : si vous l’avez payée en ligne, elle vous est rendue en entier.</p>
             </>
           ),
         },

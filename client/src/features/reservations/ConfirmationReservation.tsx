@@ -9,6 +9,7 @@ import { motion } from "framer-motion";
 import { CheckCircle, Calendar, MapPin, Users, ArrowRight, MessageCircle, Plane, Signpost } from "lucide-react";
 import { FALLBACK_IMAGE } from "@/lib/utils";
 import { Documents } from "@/features/documents";
+import { DirectDepositNotice } from "@/features/paiements";
 import { useTranslations } from "next-intl";
 import { useFormat } from "@/lib/format";
 
@@ -107,6 +108,8 @@ export default function ConfirmationPage() {
                   <p className="text-lg font-heading font-bold text-brand">{formatPrice(reservation.total_price)}</p>
                 </div>
               </div>
+
+              {reservation.status !== "cancelled" && <DirectDepositNotice amount={reservation.montants.direct_deposit} className="mt-4" />}
 
               {reservation.remboursement && (
                 <p className="mt-4 text-sm text-dark bg-green-50 rounded-xl px-4 py-3">

@@ -10,7 +10,7 @@ import { useSession } from "next-auth/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Check, Info, Smartphone, CreditCard, Wallet, MapPin, Lock } from "lucide-react";
 import { apiErrorMessage, estErreurApi } from "@/lib/api";
-import { allerPayer, enEuros, providerName, StayDepositLines, useConfigPaiement, useDevisSejour, useOperateursMobileMoney, useTaux } from "@/features/paiements";
+import { allerPayer, DirectDepositNotice, enEuros, providerName, StayDepositLines, useConfigPaiement, useDevisSejour, useOperateursMobileMoney, useTaux } from "@/features/paiements";
 import RatingBadge from "@/components/ui/RatingBadge";
 import Chargement from "@/components/ui/Chargement";
 import { MontantDebite } from "@/components/layout/Devise";
@@ -109,6 +109,8 @@ function ReservationContent() {
         message: message.trim(),
         // The server computes the total again and refuses if it changed since this summary was displayed
         total_attendu: devis.total,
+        // Same check for the deposit to hand to the host: what is not shown here is not due (ADR-096)
+        expected_direct_deposit: devis.direct_deposit ?? 0,
       });
       queryClient.invalidateQueries({ queryKey: clesReservations.toutes });
       if (reservation.status !== "pending") {
@@ -279,7 +281,7 @@ function ReservationContent() {
                         <span className="font-medium text-dark">{formatPrice(devis.frais_menage)}</span>
                       </div>
                     )}
-                    {devis && <StayDepositLines showNone deposit={devis.deposit} guaranteeFee={devis.guarantee_fee}
+                    {devis && <StayDepositLines showNone={!devis.direct_deposit} deposit={devis.deposit} guaranteeFee={devis.guarantee_fee}
                       guaranteeCover={devis.guarantee_cover} amountClassName="font-medium text-dark" />}
                   </div>
 
@@ -287,6 +289,7 @@ function ReservationContent() {
                     <span className="font-heading font-bold text-dark text-lg">{tFiche("total")}</span>
                     <span className="text-right"><span className="block font-heading font-bold text-brand text-2xl">{devis ? formatPrice(total) : <Chargement />}</span>{devis && <MontantDebite montant={total} />}</span>
                   </div>
+                  <DirectDepositNotice amount={devis?.direct_deposit} className="mb-5" />
                 </>
               )}
 
