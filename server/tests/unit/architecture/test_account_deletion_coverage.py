@@ -35,6 +35,7 @@ DECISIONS = {
     'contrats.ContratModel.hote_id': 'kept: signed contract, kept as proof',
     'contrats.ModeleContratModel.modifie_par_id': STAFF,
     'contrats.PreinscriptionModel.hote_id': 'kept: acceptance of the terms, kept as proof',
+    'contrats.RelanceContratModel.hote_id': ERASED,
     'documents.AvoirModel.emis_par_id': STAFF,
     'documents.FactureModel.emise_par_id': STAFF,
     'documents.JustificatifCautionModel.ajoute_par_id': STAFF,

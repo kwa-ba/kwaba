@@ -7,7 +7,7 @@ from django.core import mail
 from django.core.management import CommandError, call_command
 from django.utils import timezone
 
-from apps.contrats import preinscription
+from apps.contrats import account_deletion, preinscription
 from apps.contrats.models import ContratModel, PreinscriptionModel, RelanceContratModel
 from apps.documents.models import ParametresSocieteModel
 from apps.hebergements.models import HebergementModel
@@ -179,3 +179,11 @@ def test_reminders_need_an_administrator_and_a_registered_company(client_for, ma
     admin = client_for(make_user(role='admin'))
     assert admin.get(RELANCES).data == {'hotes': [], 'a_relancer': 0}
     assert admin.post(RELANCES).status_code == 409
+
+
+def test_deleting_an_account_erases_its_reminders_only(make_user):
+    hote, autre = make_user(role='hote'), make_user(role='hote')
+    for compte in (hote, autre):
+        RelanceContratModel.objects.create(hote_id=compte.pk, envoyee_le=timezone.now())
+    account_deletion.erase(hote.pk)
+    assert list(RelanceContratModel.objects.values_list('hote_id', flat=True)) == [autre.pk]
