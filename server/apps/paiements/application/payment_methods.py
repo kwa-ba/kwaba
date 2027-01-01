@@ -4,13 +4,15 @@ from datetime import timedelta
 from django.conf import settings
 
 from apps.paiements.application import providers
+from shared.language.api import t_lazy
 
 
 class PaiementErreur(Exception):
     """Error whose message can be shown as is to the user."""
 
 
-INDISPONIBLE = "Le paiement en ligne est momentanément indisponible : la réservation n'est pas possible pour l'instant. Réessayez un peu plus tard."
+# No provider configured yet: shown at the moment of paying, nothing is booked
+INDISPONIBLE = t_lazy('paiements.online_soon')
 
 
 def delai_paiement() -> timedelta:

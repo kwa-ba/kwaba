@@ -2,7 +2,7 @@ import { Link } from "@/i18n/navigation";
 import LienContact from "@/components/legal/LienContact";
 import FormeSociete from "@/components/legal/FormeSociete";
 import { AdresseSociete, CapitalSociete } from "@/components/legal/IdentiteSociete";
-import MentionSociete from "@/components/legal/MentionSociete";
+import MentionSociete, { LigneMention } from "@/components/legal/MentionSociete";
 import LegalPage, { AC, VersionFrancaiseFaitFoi } from "@/components/legal/LegalPage";
 
 /** English version (the French version prevails). */
@@ -26,8 +26,8 @@ export default function ContenuEn() {
               <li>Company name: <strong>KWA-BA</strong>, <FormeSociete /> with a share capital of <CapitalSociete /></li>
               <li>Registered office: <AdresseSociete /></li>
               <li>Registration: Lomé RCCM no. <MentionSociete cle="rccm" libelle="RCCM" />; tax number (NIF) <MentionSociete cle="nif" libelle="NIF" /></li>
-              <li>E-commerce: registered as an e-commerce provider under no. <MentionSociete cle="commerce_electronique" libelle="number" /> (decree no. 2018-062/PR)</li>
-              <li>Personal data: declaration to the personal data protection authority (IPDCP) no. <MentionSociete cle="ipdcp" libelle="number" /></li>
+              <LigneMention cle="commerce_electronique">E-commerce: registered as an e-commerce provider under no. <MentionSociete cle="commerce_electronique" libelle="number" /> (decree no. 2018-062/PR)</LigneMention>
+              <LigneMention cle="ipdcp">Personal data: declaration to the personal data protection authority (IPDCP) no. <MentionSociete cle="ipdcp" libelle="number" /></LigneMention>
               <li>Contact: <LienContact />; postal address: <AdresseSociete /></li>
               <li>President: Mr MENDE Fadel — General Manager: Mr KPOGLO Dzidoula Godwin Trésor — Publication director: Mr MENDE Fadel.</li>
             </ul>

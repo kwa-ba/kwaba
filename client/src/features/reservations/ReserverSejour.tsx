@@ -9,7 +9,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Check, Info, Smartphone, CreditCard, Wallet, MapPin, Lock } from "lucide-react";
-import { apiErrorMessage } from "@/lib/api";
+import { apiErrorMessage, estErreurApi } from "@/lib/api";
 import { allerPayer, enEuros, providerName, StayDepositLines, useConfigPaiement, useDevisSejour, useOperateursMobileMoney, useTaux } from "@/features/paiements";
 import RatingBadge from "@/components/ui/RatingBadge";
 import Chargement from "@/components/ui/Chargement";
@@ -48,6 +48,8 @@ function ReservationContent() {
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  // Online payment not open yet (503 of the API): an announcement, not a mistake of the traveller
+  const [paymentSoon, setPaymentSoon] = useState(false);
   const [accepte, setAccepte] = useState(false);
 
   const { data: config } = useConfigPaiement();
@@ -121,6 +123,7 @@ function ReservationContent() {
       }
     } catch (err) {
       setError(apiErrorMessage(err, t("reservationNonEnregistree")));
+      setPaymentSoon(estErreurApi(err) && err.response?.status === 503 && !enLigne);
       // Price changed in the meantime: the summary is updated with the new total
       queryClient.invalidateQueries({ queryKey: ["hebergement", params.id] });
       setSubmitting(false);
@@ -288,7 +291,7 @@ function ReservationContent() {
               )}
 
               {devisEnErreur && !datesInvalid && <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-100 rounded-xl p-3 mb-4">{tFiche("prixIndisponible")}</p>}
-              {error && <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-100 rounded-xl p-3 mb-4">{error}</p>}
+              {error && <p role="alert" className={cn("text-sm border rounded-xl p-3 mb-4", paymentSoon ? "text-amber-900 bg-amber-50 border-amber-100" : "text-red-700 bg-red-50 border-red-100")}>{error}</p>}
 
               {enLigne && (
                 <p className="flex items-center justify-between gap-2 text-sm text-gray-600 mb-3">

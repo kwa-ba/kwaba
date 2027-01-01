@@ -711,7 +711,7 @@
       "paypalDetail": "PayPal account or card, charged in euros"
     },
     "redirectionInfo": "You will be redirected to {prestataire}'s secure page to pay. Kwa-Ba never sees or stores your bank details. The dates are held for you for {minutes} minutes. The host is paid after you arrive.",
-    "paiementInactif": "Online payment is not enabled yet: nothing is charged at this step. Your chosen method is passed on to the host.",
+    "paiementInactif": "Online payment is coming soon: it will be available in a few days. Nothing is charged for now.",
     "detailsPrix": "Price details",
     "payerAvec": "Pay with:",
     "changer": "Change",

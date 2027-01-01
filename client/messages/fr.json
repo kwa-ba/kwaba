@@ -711,7 +711,7 @@
       "paypalDetail": "Compte PayPal ou carte, débité en euros"
     },
     "redirectionInfo": "Vous allez être redirigé vers la page sécurisée de {prestataire} pour payer. Kwa-Ba ne voit ni ne stocke vos coordonnées bancaires. Les dates sont bloquées pour vous pendant {minutes} minutes. L'hôte est payé après votre arrivée.",
-    "paiementInactif": "Le paiement en ligne n'est pas encore activé : aucun montant n'est prélevé à cette étape. Le mode choisi est transmis à l'hôte.",
+    "paiementInactif": "Le paiement en ligne arrive bientôt : il sera disponible dans quelques jours. Rien n'est débité pour l'instant.",
     "detailsPrix": "Détails du prix",
     "payerAvec": "Payer avec :",
     "changer": "Changer",

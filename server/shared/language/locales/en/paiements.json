@@ -1,4 +1,5 @@
 {
+  "online_soon": "Online payment is coming soon: it will be available in a few days. Your booking has not been saved and nothing has been charged.",
   "method_unavailable": "This payment method is not available.",
   "paypal_unavailable": "PayPal is temporarily unavailable. Try again or choose another payment method.",
   "provider_unavailable": "The payment service is temporarily unavailable. Try again in a few moments.",
