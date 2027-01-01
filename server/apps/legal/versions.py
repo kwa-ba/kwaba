@@ -96,6 +96,8 @@ def publish(document: str, by_id, *, minor: bool, effective_on: date | None, tod
         not_before = announced.effective_on if announced else today
         errors = problems(version)
         if not minor:
+            for field, messages in _retired_variables(version).items():
+                errors[field] = errors.get(field, []) + messages
             errors.update(_announcement_problems(version, effective_on, max(earliest_effective_date(today), not_before)))
         if errors:
             raise LegalError(errors)
@@ -107,6 +109,19 @@ def publish(document: str, by_id, *, minor: bool, effective_on: date | None, tod
         if not minor:
             notices.queue(version)
     return version
+
+
+def _retired_variables(version: Version) -> dict[str, list[str]]:
+    """Variables of a former rule left in a text, by language, with the one to write instead."""
+    found: dict[str, list[str]] = {}
+    for language in LANGUAGES:
+        body = getattr(version, f'body_{language}')
+        messages = [f'« {{{{ {old} }}}} » affiche un ancien barème : remplacez-le par « {{{{ {new} }}}} », seul sur sa '
+                    'ligne.'
+                    for old, new in markup.RETIRED_VARIABLES.items() if markup.uses_variable(body, old)]
+        if messages:
+            found[f'body_{language}'] = messages
+    return found
 
 
 def _announcement_problems(version: Version, effective_on: date | None, earliest: date) -> dict[str, list[str]]:

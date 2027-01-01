@@ -92,6 +92,22 @@ def test_an_article_cited_by_the_code_cannot_disappear(make_user):
         "L'article 14.3 est cité par le code (retenue sur la caution d'une location) : gardez-le."]}
 
 
+OLD_SCALE, NEW_SCALE = '\n\n{{ deposit_scale }}', '\n\n{{ direct_deposit_scale }}'
+
+
+def test_an_important_change_cannot_keep_the_former_deposit_scale(publish_version):
+    with pytest.raises(versions.LegalError) as refusal:
+        publish_version(fr=TEXT_FR + OLD_SCALE, en=TEXT_EN + NEW_SCALE, minor=False)
+
+    assert list(refusal.value.errors) == ['body_fr']
+    assert '{{ direct_deposit_scale }}' in refusal.value.errors['body_fr'][0]
+    assert publish_version(fr=TEXT_FR + NEW_SCALE, en=TEXT_EN + NEW_SCALE, minor=False).number == 2
+
+
+def test_the_version_in_force_can_still_be_corrected_with_the_former_scale(publish_version):
+    assert publish_version(fr=TEXT_FR + OLD_SCALE, en=TEXT_EN + OLD_SCALE, minor=True).number == 2
+
+
 def test_a_new_draft_starts_from_the_last_published_text(publish_version, make_user):
     publish_version(minor=True)
 
