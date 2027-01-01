@@ -2,7 +2,7 @@
 Publier un barème de caution en remise directe pour les prochaines CGV, sans toucher à celui des CGV en vigueur
 
 # Status:
-Accepté (1er janvier 2027). Le plafond, les délais et les articles sur la caution restent à valider par la direction financière et le juriste avant la publication.
+Accepté (1er janvier 2027). Le plafond et les délais sont validés par la direction financière ; le juriste doit encore relire les articles sur la caution avant la publication.
 
 # Contexte :
 Les prochaines CGV changent le modèle de la caution des logements : le client la remet directement à l'hôte, qui la restitue. Kwa-Ba ne la détient plus, et la Garantie Kwa-Ba renforcée (article 13.7) disparaît.
