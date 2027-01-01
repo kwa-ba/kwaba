@@ -10,7 +10,7 @@ export default function ContenuFr() {
   return (
     <LegalPage
       titre="Politique de confidentialité"
-      miseAJour="3 novembre 2026"
+      miseAJour="1er janvier 2027"
       intro={
         <>
           <p>
@@ -45,7 +45,7 @@ export default function ContenuFr() {
                 <tr><td>Téléphone (facultatif)</td><td>Faciliter le contact lié à une réservation</td><td>Consentement (champ facultatif)</td></tr>
                 <tr><td>Identifiant et photo de profil Google (uniquement si vous utilisez « Continuer avec Google »)</td><td>Connexion simplifiée</td><td>Exécution du contrat</td></tr>
                 <tr><td>Réservations : dates, nombre de voyageurs, montant, mode de paiement choisi, message à l&apos;hôte</td><td>Gérer votre séjour et le transmettre à l&apos;hôte</td><td>Exécution du contrat</td></tr>
-                <tr><td>Paiements : montant, statut, identifiant de la transaction chez FedaPay ou PayPal, opérateur et numéro Mobile Money débité</td><td>Encaisser le séjour, vous rembourser sur le même moyen de paiement, comptabilité</td><td>Exécution du contrat ; obligation légale (comptabilité)</td></tr>
+                <tr><td>Paiements : montant, statut, identifiant de la transaction chez Semoa ou PayPal, opérateur et numéro Mobile Money débité</td><td>Encaisser le séjour, vous rembourser sur le même moyen de paiement, comptabilité</td><td>Exécution du contrat ; obligation légale (comptabilité)</td></tr>
                 <tr><td>Transferts aéroport : aéroport, heure et numéro de vol, passagers, bagages, adresse de destination, numéro de téléphone, message au chauffeur</td><td>Organiser la prise en charge à l&apos;aéroport</td><td>Exécution du contrat</td></tr>
                 <tr><td>Chauffeurs partenaires : identité, téléphone, véhicule, immatriculation, compte Mobile Money</td><td>Attribuer les courses et payer les chauffeurs</td><td>Exécution du contrat</td></tr>
                 <tr><td>Location de voiture : véhicule, formule, lieux et dates de remise et de retour, adresse de livraison, nombre de personnes, numéro de téléphone, précisions sur votre besoin ; si vous conduisez : nom et date de naissance du conducteur, date d’obtention du permis (âge et ancienneté vérifiés), puis numéro du permis noté à la remise des clés ; état des lieux photographié au départ et au retour</td><td>Organiser la location avec le loueur partenaire</td><td>Exécution du contrat</td></tr>
@@ -72,7 +72,7 @@ export default function ContenuFr() {
           titre: "Ce que nous ne collectons pas",
           contenu: (
             <ul>
-              <li>Aucun numéro de carte bancaire ni code Mobile Money : le paiement est saisi directement sur les pages sécurisées de FedaPay ou de PayPal.</li>
+              <li>Aucun numéro de carte bancaire ni code Mobile Money : le paiement est saisi directement sur les pages sécurisées de Semoa ou de PayPal.</li>
               <li>Aucune mesure d&apos;audience, aucun traceur publicitaire, aucun profilage.</li>
               <li>Aucune donnée sensible (santé, opinions, religion, origine ethnique), sauf un justificatif que vous choisissez de fournir pour une annulation pour circonstances exceptionnelles (<Link href="/cgv#annulation">CGV, art. 11.4</Link>), utilisé uniquement à cette fin.</li>
               <li>Aucune pièce d&apos;identité des voyageurs, sauf si Kwa-Ba la demande pour une location sans chauffeur ou en cas de soupçon de fraude (<Link href="/cgv#compte">CGV, art. 4.3</Link>).</li>
@@ -94,7 +94,7 @@ export default function ContenuFr() {
               <li>Les <strong>administrateurs</strong> de Kwa-Ba, pour la modération et l&apos;assistance (accès restreint et tracé).</li>
               <li>Hébergement du site et des données : IONOS SE, Elgendorfer Straße 57, 56410 Montabaur (Allemagne).</li>
               <li>Envoi des emails (codes, notifications) : <strong>Brevo</strong> (Sendinblue SAS, Paris, France), données hébergées dans l&apos;Union européenne. Reçoit votre adresse email et le contenu des messages envoyés.</li>
-              <li><strong>FedaPay</strong> (Bénin) : encaissement Mobile Money et carte, versements aux hôtes et remboursements. Reçoit votre nom, votre email, le montant et, pour les hôtes, le numéro de versement.</li>
+              <li><strong>Semoa</strong> (Togo) : encaissement Mobile Money et carte, et remboursements. Reçoit votre nom, votre email, votre numéro de téléphone, le montant et la référence du paiement.</li>
               <li>
                 <strong>Google</strong> (États-Unis), pour trois usages, chacun seulement si vous y recourez ou l&apos;acceptez :
                 <ul>
@@ -116,8 +116,8 @@ export default function ContenuFr() {
           contenu: (
             <p>
               Certaines données sont hébergées ou consultées hors du Togo : par l&apos;hébergeur du site, par Brevo (Union européenne) pour
-              l&apos;envoi des emails, par les associés de KWA-BA établis en France pour le service client et la gestion, par Google (États-Unis)
-              pour le Concierge IA et, avec votre accord, la mesure d&apos;audience, et par le prestataire de paiement FedaPay, établi au Bénin. Ces transferts se font dans le respect des
+              l&apos;envoi des emails, par les associés de KWA-BA établis en France pour le service client et la gestion, et par Google (États-Unis)
+              pour le Concierge IA et, avec votre accord, la mesure d&apos;audience. Ces transferts se font dans le respect des
               conditions prévues par la loi n° 2019-014 et, le cas échéant, avec l&apos;autorisation de l&apos;IPDCP. Ils sont encadrés par des
               engagements de confidentialité et de sécurité.
             </p>
