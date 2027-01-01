@@ -1,5 +1,6 @@
 import { Link } from "@/i18n/navigation";
 import LienContact from "@/components/legal/LienContact";
+import OfficialPhone from "@/components/legal/OfficialPhone";
 import FormeSociete from "@/components/legal/FormeSociete";
 import { AdresseSociete, CapitalSociete } from "@/components/legal/IdentiteSociete";
 import MentionSociete, { LigneMention } from "@/components/legal/MentionSociete";
@@ -28,7 +29,7 @@ export default function ContenuEn() {
               <li>Registration: Lomé RCCM no. <MentionSociete cle="rccm" libelle="RCCM" />; tax number (NIF) <MentionSociete cle="nif" libelle="NIF" /></li>
               <LigneMention cle="commerce_electronique">E-commerce: registered as an e-commerce provider under no. <MentionSociete cle="commerce_electronique" libelle="number" /> (decree no. 2018-062/PR)</LigneMention>
               <LigneMention cle="ipdcp">Personal data: declaration to the personal data protection authority (IPDCP) no. <MentionSociete cle="ipdcp" libelle="number" /></LigneMention>
-              <li>Contact: <LienContact />; postal address: <AdresseSociete /></li>
+              <li>Contact: <LienContact /><OfficialPhone prefix="; phone / WhatsApp: " />; postal address: <AdresseSociete /></li>
               <li>President: Mr MENDE Fadel — General Manager: Mr KPOGLO Dzidoula Godwin Trésor — Publication director: Mr MENDE Fadel.</li>
             </ul>
           ),

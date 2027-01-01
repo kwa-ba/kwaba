@@ -8,7 +8,7 @@ export default function ContenuEn() {
   return (
     <LegalPage
       titre="Cancellation and refund policy"
-      miseAJour="22 October 2026"
+      miseAJour="1 January 2027"
       intro={
         <>
           <p>
@@ -101,9 +101,8 @@ export default function ContenuEn() {
           titre: "Refund times and methods",
           contenu: (
             <ul>
-              <li>Refunds are made to the payment method used (Mobile Money, bank card or PayPal) within <strong>7 working days</strong>, plus any processing time of your operator or bank.</li>
+              <li>Refunds are made to the payment method used (Mobile Money or bank card) within <strong>7 working days</strong>, plus any processing time of your operator or bank.</li>
               <li>If this is not possible, they are made to a Mobile Money account in your name, with your agreement.</li>
-              <li>A PayPal payment is refunded in euros, in proportion to the amount refunded.</li>
               <li>Any question about a refund: <LienContact sujet="Refund" />.</li>
             </ul>
           ),
