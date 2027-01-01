@@ -20,6 +20,7 @@ from io import BytesIO
 from django.conf import settings
 from django.core.files.base import ContentFile
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.template.loader import render_to_string
 from django.utils import timezone
 from PIL import Image, UnidentifiedImageError
@@ -33,12 +34,13 @@ from apps.transferts import api as transferts
 from shared.notifications.api import send_mail
 from apps.users import api as users
 
-from .models import ContratModel, ModeleContratModel, PreinscriptionModel, hacher_jeton
+from .models import ContratModel, ModeleContratModel, PreinscriptionModel, RelanceContratModel, hacher_jeton
 from shared.language.api import t
 
 logger = logging.getLogger('apps.contrats')
 
 VALIDITE_LIEN = timedelta(days=30)
+DELAI_RELANCE = timedelta(hours=24)  # between two reminders to the same host
 TAILLE_MAX_SIGNATURE = 400_000  # bytes, drawn image encoded in base64 included
 
 DESIGNATIONS = {'hote': "l'Hôte", 'hotel': "l'Établissement", 'loueur': 'le Propriétaire', 'chauffeur': 'le Chauffeur',
@@ -384,6 +386,53 @@ def inviter_hotes_a_signer() -> int:
             envoyes += send_mail(sujet, corps, settings.DEFAULT_FROM_EMAIL, [hote.email])
         except Exception:
             logger.exception("Invitation à signer le contrat non envoyée (user_id=%s)", hote.pk)
+    return envoyes
+
+
+def hotes_a_relancer() -> list[dict]:
+    """Active hosts whose verified listings are offline only because their agreement is not signed."""
+    annonces = hebergements.annonces_verifiees_par_hote()
+    signes = set(ContratModel.objects.filter(statut='signe', hote_id__in=list(annonces)).values_list('hote_id', flat=True))
+    hotes = users.comptes_actifs(['hote', 'voyageur'], ids=set(annonces) - signes)
+    relances = dict(RelanceContratModel.objects.filter(hote_id__in=[h.pk for h in hotes]).values_list('hote_id', 'envoyee_le'))
+    limite = timezone.now() - DELAI_RELANCE
+    lignes = []
+    for hote in hotes:
+        relance_le = relances.get(hote.pk)
+        lignes.append({'hote': hote, 'logements': annonces[hote.pk], 'relance_le': relance_le,
+                       'a_relancer': bool(hote.email) and (relance_le is None or relance_le <= limite)})
+    return lignes
+
+
+def relancer_hotes() -> int:
+    """Reminder email to each host of hotes_a_relancer not reminded in the last 24 hours. Returns the number sent."""
+    lignes = [ligne for ligne in hotes_a_relancer() if ligne['a_relancer']]
+    langues = dict(PreinscriptionModel.objects.filter(hote_id__in=[ligne['hote'].pk for ligne in lignes])
+                   .order_by('accepte_le').values_list('hote_id', 'langue'))
+    site = settings.FRONTEND_URL.rstrip('/')
+    envoyes = 0
+    for ligne in lignes:
+        hote, langue, maintenant = ligne['hote'], langues.get(ligne['hote'].pk, 'fr'), timezone.now()
+        RelanceContratModel.objects.get_or_create(hote_id=hote.pk)
+        # Reserved before the sending: of two simultaneous requests, only one updates the row
+        reservee = (RelanceContratModel.objects.filter(hote_id=hote.pk)
+                    .filter(Q(envoyee_le__isnull=True) | Q(envoyee_le__lte=maintenant - DELAI_RELANCE))
+                    .update(envoyee_le=maintenant))
+        if not reservee:
+            continue
+        sujet = ('One signature left to put your listing online' if langue == 'en'
+                 else 'Il manque votre signature pour publier votre logement')
+        corps = render_to_string('emails/contrats/relance.txt', {
+            'langue': langue, 'prenom': hote.first_name, 'logements': ligne['logements'],
+            'lien': f"{site}{'/en' if langue == 'en' else ''}/hote/espace/contrat",
+        })
+        try:
+            send_mail(sujet, corps, settings.DEFAULT_FROM_EMAIL, [hote.email])
+        except Exception:
+            logger.exception("Relance du contrat non envoyée (user_id=%s)", hote.pk)
+            RelanceContratModel.objects.filter(hote_id=hote.pk).update(envoyee_le=ligne['relance_le'])
+            continue
+        envoyes += 1
     return envoyes
 
 

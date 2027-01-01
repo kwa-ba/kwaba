@@ -123,3 +123,15 @@ class PreinscriptionModel(models.Model):
         verbose_name = 'Pré-inscription hôte'
         verbose_name_plural = 'Pré-inscriptions hôtes'
         constraints = [models.UniqueConstraint(fields=['hote_id', 'version'], name='une_preinscription_par_version')]
+
+
+class RelanceContratModel(models.Model):
+    """Last reminder to sign the agreement sent to a host from the back-office: one row per host, so that two clicks
+    (or two administrators) never write twice to the same person within a day."""
+    hote_id = models.UUIDField(unique=True)
+    envoyee_le = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'contrats_relance'
+        verbose_name = 'Relance de contrat'
+        verbose_name_plural = 'Relances de contrat'
