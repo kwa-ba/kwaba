@@ -7,9 +7,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from shared.activity import api as activity
+from apps.finance import api as finance
 from apps.users import api as users
 
-from . import deposit, host_payout_profile, payout_changes, tarifs
+from . import deposit, direct_deposit, host_payout_profile, payout_changes, tarifs
 from apps.paiements.infrastructure.providers.paypal import http_client as paypal
 from .application import payment_methods, providers
 from .models import ProfilVersementModel, VersementModel
@@ -41,6 +42,9 @@ class ConfigView(APIView):
             'commission_transfert': float(taux.commission_transfert),
             # Deposit of the short stays chosen by the host (ADR-036)
             'deposit': deposit.rules_json(),
+            # Deposit handed directly to the host, and the driver's extra hour: read by the terms of sale (ADR-095)
+            'direct_deposit': direct_deposit.scale_json(),
+            'driver_extra_hour': int(finance.parametre('chauffeur_heure_sup')),
             # Cleaning fee by listing type, paid back to the host in full: the suggested amount, and the range within
             # which the host sets the fee of their listing ({0, 0}: a hotel, never any)
             'frais_menage': tarifs.grille_menage(),

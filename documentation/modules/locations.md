@@ -58,7 +58,7 @@ Réglages dans Finance → Paramètres (offre `VOITURE_SANS`, visibles dans Mobi
 `caution_vehicule_plafond` (100 000 F), `caution_fidele_nb_locations` / `caution_fidele_reduction` (3 locations, 50 %),
 `conducteur_age_min` / `conducteur_anciennete_permis` (23 ans, 2 ans), `retard_tolerance_minutes` /
 `retard_pct_heure` / `retard_seuil_journee_heures` (30 min, 10 % par heure entamée, journée entière au-delà de 3 h),
-`carburant_forfait_service` (2 000 F), `contestation_retenue_heures` (72 h), `etat_des_lieux_photos_min` (5),
+`carburant_forfait_service` (2 000 F), `contestation_retenue_heures` (168 h, soit 7 jours), `etat_des_lieux_photos_min` (5),
 `vehicule_photos_min_publication` (4). La caution est rendue 48 h après le retour (`restitution_caution_heures`).
 
 - **Proposé sans chauffeur** seulement avec la franchise saisie (0 accepté) et l'engagement « Mon assurance couvre un
@@ -67,7 +67,7 @@ Réglages dans Finance → Paramètres (offre `VOITURE_SANS`, visibles dans Mobi
   original du permis vérifiés à la remise des clés, sur l'état des lieux de départ.
 - **État des lieux sans chauffeur** : 5 photos (avant, arrière, deux côtés, tableau de bord) et un gros plan de chaque
   défaut. Au retour, la retenue est calculée (retard, carburant manquant × prix à la pompe d'un huitième + forfait,
-  dommages selon le barème C5 ou un devis) et proposée ; le voyageur peut la contester 72 h depuis sa page
+  dommages selon le barème C5 ou un devis) et proposée ; le voyageur peut la contester 7 jours depuis sa page
   (`POST /api/v1/locations/<id>/contester-retenue/`). La caution attend la décision de l'agent (« Retenue sur la
   caution », pré-remplie), puis la fin du délai de contestation ; une contestation attend l'arbitrage.
 - **Fiche véhicule en 3 niveaux** : s'inscrire (gamme, marque et modèle, places, une photo), être mis en ligne

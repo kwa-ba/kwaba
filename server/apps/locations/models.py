@@ -336,7 +336,7 @@ class LocationModel(models.Model):
     caution_retenue = models.PositiveIntegerField(default=0, db_default=0, help_text='Gardée sur la caution et versée au propriétaire')
     caution_motif = models.CharField(max_length=255, blank=True, default='', db_default='', help_text='Motif de la retenue')
     caution_restituee_le = models.DateTimeField(null=True, blank=True, help_text='Remboursement de la caution prévu')
-    # Withholdings computed from the return check-in report (F-10): proposed, contestable by the traveller within 72 h,
+    # Withholdings computed from the return check-in report (F-10): proposed, contestable by the traveller within 7 days,
     # decided by Kwa-Ba (the amount withheld above); the deposit waits for the decision
     retenue_proposee = models.PositiveIntegerField(default=0, db_default=0)
     retenue_detail = models.JSONField(default=dict, blank=True)

@@ -99,7 +99,7 @@ def test_the_withholdings_of_r30():
 
 def test_check_in_report_without_a_driver(admin, proprietaire, lieu, make_user, client_for):
     """Decision 14: 5 photos (one per angle), the licence seen at the handover; the return computes the proposed
-    withholding, the traveller may contest it within 72 h, the deposit waits for Kwa-Ba's decision."""
+    withholding, the traveller may contest it within 7 days, the deposit waits for Kwa-Ba's decision."""
     v = CategorieVehiculeModel.objects.create(nom='Yaris', gamme='citadine', places=5, proprietaire=proprietaire,
                                               prix_jour=20000, franchise=0, assurance_autre_conducteur=True)
     voyageur = make_user()
@@ -144,11 +144,11 @@ def test_check_in_report_without_a_driver(admin, proprietaire, lieu, make_user, 
                        format='json').status_code == 400
 
 
-def test_contestation_is_closed_after_72_hours(proprietaire, lieu, make_user):
+def test_contestation_is_closed_after_7_days(proprietaire, lieu, make_user):
     v = CategorieVehiculeModel.objects.create(nom='Yaris', gamme='citadine', places=5, proprietaire=proprietaire)
     loc = _location(v, lieu, make_user, retenue_proposee=4000,
-                    retenue_proposee_le=timezone.now() - timedelta(hours=73))
-    with pytest.raises(services.LocationErreur, match='72 heures'):
+                    retenue_proposee_le=timezone.now() - timedelta(days=7, hours=1))
+    with pytest.raises(services.LocationErreur, match='délai de contestation'):
         services.contester_retenue(loc, 'Je conteste ce retard.')
 
 

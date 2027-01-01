@@ -60,6 +60,7 @@ PART_KWABA_JOUR = 1000
 PART_KWABA_JOUR_REDUITE = 500  # Excellence driver or "My driver": the driver gets 6,500
 PRIME_HORS_LOME = 1500
 PRIME_HORS_PAYS = 2000
+HEURE_SUPPLEMENTAIRE = 1000
 # Owner's commission (the rate of the referential only: T-H10, no mobility value entered twice)
 COMMISSION_VEHICULE = Decimal('15')
 COMMISSION_FONDATEUR = Decimal('10')
@@ -115,6 +116,10 @@ def prime_hors_pays() -> int:
     return _parametre('chauffeur_prime_hors_pays', PRIME_HORS_PAYS)
 
 
+def heure_supplementaire() -> int:
+    return _parametre('chauffeur_heure_sup', HEURE_SUPPLEMENTAIRE)
+
+
 # Self-drive (R11, F-10): Finance → Paramètres
 def locations_client_fidele() -> int:
     return _parametre('caution_fidele_nb_locations', LOCATIONS_CLIENT_FIDELE)
@@ -133,7 +138,7 @@ def conducteur_anciennete_permis() -> int:
 
 
 def contestation_heures() -> int:
-    return _parametre('contestation_retenue_heures', 72)
+    return _parametre('contestation_retenue_heures', 168)
 
 
 def photos_etat_des_lieux_min() -> int:
@@ -659,14 +664,14 @@ def contestable_jusqu_au(location: LocationModel):
 
 
 def contester_retenue(location: LocationModel, motif: str) -> LocationModel:
-    """The traveller contests the proposed withholding within 72 h (settings); Kwa-Ba arbitrates, the deposit waits."""
+    """The traveller contests the proposed withholding within the period of the settings (7 days); Kwa-Ba arbitrates, the deposit waits."""
     limite = contestable_jusqu_au(location)
     if limite is None:
         raise LocationErreur(t('locations.nothing_to_contest'))
     if location.retenue_contestee_le:
         raise LocationErreur(t('locations.already_contested'))
     if timezone.now() > limite:
-        raise LocationErreur(t('locations.contest_too_late', hours=contestation_heures()))
+        raise LocationErreur(t('locations.contest_too_late'))
     motif = ' '.join((motif or '').split())
     if len(motif) < 10:
         raise LocationErreur(t('locations.contest_reason'))
