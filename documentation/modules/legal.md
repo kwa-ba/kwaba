@@ -68,6 +68,10 @@ Deux tableaux sont calculés d'après Finance → Paramètres ([ADR-095](../ADR/
 quand la version qui le contient entre en vigueur, l'option « caution remise à l'hôte » s'ouvre et les cautions payées à
 Kwa-Ba se ferment (`legal.api.in_force_uses`). Une correction mineure prend effet le jour même : ne l'y ajoutez pas.
 
+Une **modification importante** qui contient encore `{{ deposit_scale }}`, en français ou en anglais, est refusée à la
+publication, avec le code à écrire à la place (`markup.RETIRED_VARIABLES`). Une correction mineure peut le garder : les
+CGV en vigueur l'utilisent.
+
 ## Articles cités par le code
 
 Un module qui cite un article le déclare dans son `AppConfig.ready` :

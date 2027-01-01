@@ -33,6 +33,9 @@ BLOCK_VARIABLES = {
                             "L'option s'ouvre aux hôtes quand la version qui le contient entre en vigueur",
     'deposit_scale': "Ancien barème : caution détenue par Kwa-Ba (gardé pour les versions déjà publiées)",
 }
+# Variables of a former rule, with the one that replaces it: kept for the versions published with them and their minor
+# corrections, refused in an important change (versions.publish)
+RETIRED_VARIABLES = {'deposit_scale': 'direct_deposit_scale'}
 
 _ANCHOR = re.compile(r'\s*\{#([a-z0-9][a-z0-9-]*)\}\s*$')
 _VARIABLE = re.compile(r'\{\{\s*([a-z_.]+)\s*\}\}')
