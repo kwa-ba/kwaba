@@ -44,7 +44,7 @@ class TestPaiementObligatoire:
             'check_out': (debut + timedelta(days=2)).isoformat(), 'guests_count': 1,
         }, format='json')
         assert reponse.status_code == 503
-        assert 'momentanément indisponible' in reponse.data['detail']
+        assert 'disponible dans quelques jours' in reponse.data['detail']
         assert not ReservationModel.objects.exists()
 
     def test_avec_fedapay_la_reservation_attend_le_paiement(self, settings, client_for, make_user, make_hebergement):
