@@ -15,6 +15,9 @@ export type Block =
 /** Value of each variable on the page that shows the text: a rate, a company number, a table. */
 export type LegalVariables = Record<string, React.ReactNode>;
 
+/** Back-office preview: the real tables of the text, given by the page (a feature does not import another one). */
+export type PreviewTables = (language: "fr" | "en") => LegalVariables;
+
 export type LegalDocumentCode = "terms_of_sale";
 
 export interface PublicLegalDocument {

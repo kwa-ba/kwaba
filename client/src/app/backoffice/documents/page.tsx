@@ -9,13 +9,21 @@ import Avoirs from "@/features/documents/admin/Avoirs";
 import Factures from "@/features/documents/admin/Factures";
 import Societe from "@/features/documents/admin/Societe";
 import LegalDocuments from "@/features/legal/admin/LegalDocuments";
+import { BaremeCaution, DirectDepositScale } from "@/features/paiements";
+
+/** The tables computed from the settings, shown in the preview as on the site (ADR-095). */
+const depositTables = (language: "fr" | "en") => ({
+  direct_deposit_scale: <DirectDepositScale language={language} />,
+  deposit_scale: <BaremeCaution langue={language} />,
+});
+const TermsOfSale = () => <LegalDocuments previewTables={depositTables} />;
 
 const ONGLETS = [
   { id: "factures", label: "Factures", Composant: Factures },
   { id: "avoirs", label: "Avoirs", Composant: Avoirs },
   { id: "contrats", label: "Contrats", Composant: Contrats },
   { id: "modeles", label: "Modèles de contrat", Composant: ModelesContrats },
-  { id: "documents-legaux", label: "CGV", Composant: LegalDocuments },
+  { id: "documents-legaux", label: "CGV", Composant: TermsOfSale },
   { id: "societe", label: "Informations société", Composant: Societe },
 ];
 

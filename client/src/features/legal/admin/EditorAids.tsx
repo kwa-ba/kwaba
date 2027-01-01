@@ -38,12 +38,13 @@ export function VariableButtons({ screen, onInsert }: { screen: LegalDocumentScr
   );
 }
 
-/** In the preview, each variable shows its meaning instead of its value. */
-export function previewVariables(variables: LegalDocumentScreen["variables"]): LegalVariables {
+/** In the preview, each variable shows its meaning instead of its value, except the tables given. */
+export function previewVariables(variables: LegalDocumentScreen["variables"], tables: LegalVariables = {}): LegalVariables {
   const chip = (label: string) => <span className="bg-gray-100 text-gray-600 px-1 rounded-sm">[{label}]</span>;
   const block = (label: string) => <span className="block rounded-xl border border-dashed border-gray-300 p-3 text-center text-gray-500">{label}</span>;
   return {
     ...Object.fromEntries(Object.entries(variables.inline).map(([name, label]) => [name, chip(label)])),
     ...Object.fromEntries(Object.entries(variables.block).map(([name, label]) => [name, block(label)])),
+    ...tables,
   };
 }

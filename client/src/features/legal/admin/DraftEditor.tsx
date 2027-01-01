@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { discardDraft, saveDraft } from "../api";
 import { usePreview, useReplaceScreen } from "../hooks";
 import LegalBlocks from "../LegalBlocks";
-import type { DraftTexts, FullVersion, LegalDocumentScreen } from "../types";
+import type { DraftTexts, FullVersion, LegalDocumentScreen, PreviewTables } from "../types";
 import { moment } from "./dates";
 import { CitedArticles, VariableButtons, previewVariables } from "./EditorAids";
 import FormatHelp from "./FormatHelp";
@@ -20,9 +20,10 @@ const LANGUAGES: { code: Language; label: string; help: string }[] = [
 ];
 
 /** The draft: text in both languages with its live preview, the summary of the changes, then publication. */
-export default function DraftEditor({ screen, draft, onPublish }: {
+export default function DraftEditor({ screen, draft, previewTables, onPublish }: {
   screen: LegalDocumentScreen;
   draft: FullVersion;
+  previewTables?: PreviewTables;
   onPublish: () => void;
 }) {
   const replaceScreen = useReplaceScreen(screen.document);
@@ -36,7 +37,7 @@ export default function DraftEditor({ screen, draft, onPublish }: {
   const area = useRef<HTMLTextAreaElement>(null);
   const body = texts[`body_${language}`];
   const preview = usePreview(screen.document, body);
-  const variables = useMemo(() => previewVariables(screen.variables), [screen.variables]);
+  const variables = useMemo(() => previewVariables(screen.variables, previewTables?.(language)), [screen.variables, previewTables, language]);
   const unsaved = (Object.keys(texts) as (keyof DraftTexts)[]).some((name) => texts[name] !== draft[name]);
 
   const change = (name: keyof DraftTexts, value: string) => setTexts((t) => ({ ...t, [name]: value }));

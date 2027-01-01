@@ -53,6 +53,23 @@ export interface ConfigPaiement {
   pays: PaysPaiement[];
   /** Deposit of the short stays chosen by the host (ADR-036), read in the finance referential. */
   deposit: DepositRules;
+  /** Deposit handed directly to the host (ADR-095), shown in the terms of sale. */
+  direct_deposit: DirectDepositRules;
+  driver_extra_hour: number;
+}
+
+export interface DirectDepositRules {
+  rate_proposed: number;
+  rate_max: number;
+  minimum: number;
+  rounding: number;
+  /** Cap in nights; 0: none. */
+  ceiling_nights: number;
+  ceiling: number;
+  return_hours: number;
+  host_claim_hours: number;
+  customer_reply_hours: number;
+  contest_days: number;
 }
 
 export interface DepositRules {
