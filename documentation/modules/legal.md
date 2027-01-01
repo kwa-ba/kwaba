@@ -50,15 +50,19 @@ Une ligne = une instruction. Pas de HTML : le site affiche le texte en élément
 ### Un sous-titre
 - un élément de liste
 | case | case |              ligne de tableau ; une ligne |---|---| sous la première en fait l'en-tête
-{{ deposit_scale }}         variable bloc, seule sur sa ligne
+{{ direct_deposit_scale }}  variable bloc, seule sur sa ligne
 autre ligne                 paragraphe ; les lignes qui se suivent sont réunies, une ligne vide le termine
 ```
 
 Dans une ligne : `**gras**`, `[texte](/cgu)` ou `[texte](#annexe-1)` (pages du site et ancres seulement), et les
-variables `{{ fees.traveller }}`, `{{ fees.reduced }}`, `{{ company.legal_form }}`, `{{ company.capital }}`,
+variables `{{ fees.traveller }}`, `{{ fees.reduced }}`, `{{ driver.extra_hour }}`, `{{ company.legal_form }}`, `{{ company.capital }}`,
 `{{ company.address }}`, `{{ company.rccm }}`, `{{ company.nif }}`, `{{ company.ipdcp }}`,
 `{{ company.e_commerce_number }}`, `{{ contact }}` (liste dans `markup.py`). Le site les remplace par les valeurs du
 moment : taux de Tarifs, identité de la société.
+
+Deux tableaux sont calculés d'après Finance → Paramètres ([ADR-095](../ADR/ADR-095-caution-en-remise-directe-dans-les-cgv.md)) :
+`{{ direct_deposit_scale }}` (caution remise directement à l'hôte, pour les prochaines CGV) et `{{ deposit_scale }}`
+(ancien modèle, gardé pour les versions déjà publiées). L'aperçu de l'éditeur les affiche comme sur le site.
 
 ## Articles cités par le code
 

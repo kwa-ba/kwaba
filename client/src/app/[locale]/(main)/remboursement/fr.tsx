@@ -8,7 +8,7 @@ export default function ContenuFr() {
   return (
     <LegalPage
       titre="Politique d'annulation et de remboursement"
-      miseAJour="22 octobre 2026"
+      miseAJour="1er janvier 2027"
       intro={
         <>
           <p>
@@ -101,9 +101,8 @@ export default function ContenuFr() {
           titre: "Délais et moyens de remboursement",
           contenu: (
             <ul>
-              <li>Le remboursement est fait sur le moyen de paiement utilisé (Mobile Money, carte bancaire ou PayPal), dans un délai de <strong>7 jours ouvrés</strong>, auquel peut s’ajouter le délai de votre opérateur ou de votre banque.</li>
+              <li>Le remboursement est fait sur le moyen de paiement utilisé (Mobile Money ou carte bancaire), dans un délai de <strong>7 jours ouvrés</strong>, auquel peut s’ajouter le délai de votre opérateur ou de votre banque.</li>
               <li>Si ce n’est pas possible, il est fait sur un compte Mobile Money à votre nom, avec votre accord.</li>
-              <li>Un paiement PayPal est remboursé en euros, au prorata du montant remboursé.</li>
               <li>Une question sur un remboursement : <LienContact sujet="Remboursement" />.</li>
             </ul>
           ),

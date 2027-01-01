@@ -5,13 +5,13 @@ import Panneau from "@/components/backoffice/Panneau";
 import { cn } from "@/lib/utils";
 import { useLegalVersion, usePreview } from "../hooks";
 import LegalBlocks from "../LegalBlocks";
-import type { LegalDocumentCode, LegalDocumentScreen, VersionSummary } from "../types";
+import type { LegalDocumentCode, LegalDocumentScreen, PreviewTables, VersionSummary } from "../types";
 import { day, moment } from "./dates";
 import { previewVariables } from "./EditorAids";
 import { NoticeBar } from "./VersionStatus";
 
 /** Every published version, newest first: kept for ever, as proof of what each customer accepted. */
-export default function VersionHistory({ screen }: { screen: LegalDocumentScreen }) {
+export default function VersionHistory({ screen, previewTables }: { screen: LegalDocumentScreen; previewTables?: PreviewTables }) {
   const [reading, setReading] = useState<number | null>(null);
   if (!screen.history.length) return null;
   return (
@@ -46,7 +46,7 @@ export default function VersionHistory({ screen }: { screen: LegalDocumentScreen
           </tbody>
         </table>
       </div>
-      {reading !== null && <ReadVersion document={screen.document} number={reading} screen={screen} onClose={() => setReading(null)} />}
+      {reading !== null && <ReadVersion previewTables={previewTables} document={screen.document} number={reading} screen={screen} onClose={() => setReading(null)} />}
     </section>
   );
 }
@@ -58,11 +58,13 @@ function Status({ version, screen }: { version: VersionSummary; screen: LegalDoc
 }
 
 /** A published version, read only: its summary and its text as the site shows it. */
-function ReadVersion({ document, number, screen, onClose }: { document: LegalDocumentCode; number: number; screen: LegalDocumentScreen; onClose: () => void }) {
+function ReadVersion({ document, number, screen, previewTables, onClose }: {
+  document: LegalDocumentCode; number: number; screen: LegalDocumentScreen; previewTables?: PreviewTables; onClose: () => void;
+}) {
   const [language, setLanguage] = useState<"fr" | "en">("fr");
   const { data: version } = useLegalVersion(document, number);
   const preview = usePreview(document, version ? version[`body_${language}`] : "");
-  const variables = previewVariables(screen.variables);
+  const variables = previewVariables(screen.variables, previewTables?.(language));
   return (
     <Panneau ouvert titre={`Version ${number}`} onFermer={onClose}>
       <div className="flex gap-2">

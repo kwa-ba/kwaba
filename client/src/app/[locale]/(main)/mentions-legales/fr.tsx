@@ -1,5 +1,6 @@
 import { Link } from "@/i18n/navigation";
 import LienContact from "@/components/legal/LienContact";
+import OfficialPhone from "@/components/legal/OfficialPhone";
 import FormeSociete from "@/components/legal/FormeSociete";
 import { AdresseSociete, CapitalSociete } from "@/components/legal/IdentiteSociete";
 import MentionSociete, { LigneMention } from "@/components/legal/MentionSociete";
@@ -23,7 +24,7 @@ export default function ContenuFr() {
               <li>Immatriculation : RCCM de Lomé n° <MentionSociete cle="rccm" libelle="RCCM" /> ; NIF <MentionSociete cle="nif" libelle="NIF" /></li>
               <LigneMention cle="commerce_electronique">Commerce électronique : enregistrée comme prestataire de commerce électronique sous le n° <MentionSociete cle="commerce_electronique" libelle="numéro" /> (décret n° 2018-062/PR)</LigneMention>
               <LigneMention cle="ipdcp">Données personnelles : déclaration auprès de l&apos;Instance de protection des données à caractère personnel (IPDCP) n° <MentionSociete cle="ipdcp" libelle="numéro" /></LigneMention>
-              <li>Contact : <LienContact /> ; adresse postale : <AdresseSociete /></li>
+              <li>Contact : <LienContact /><OfficialPhone prefix=" ; téléphone / WhatsApp : " /> ; adresse postale : <AdresseSociete /></li>
               <li>Président : M. MENDE Fadel — Directeur général : M. KPOGLO Dzidoula Godwin Trésor — Directeur de la publication : M. MENDE Fadel.</li>
             </ul>
           ),

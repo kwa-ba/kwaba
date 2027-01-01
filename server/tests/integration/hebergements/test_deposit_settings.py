@@ -89,3 +89,18 @@ def test_the_rules_are_given_to_the_site(api_client):
                       'guarantee_open': True,
                       # Damage procedure (terms of sale 13.6), published with the scale (annex 3)
                       'restitution_hours': 72, 'host_claim_hours': 48, 'customer_reply_hours': 48, 'contest_days': 7}
+
+
+def test_the_direct_deposit_scale_is_given_apart_from_the_deposit_held_by_kwaba(api_client):
+    """ADR-095: the next terms of sale read their own values, the terms in force keep theirs."""
+    config = api_client.get('/api/v1/paiements/config/').json()
+    assert config['direct_deposit'] == {
+        'rate_proposed': 10.0, 'rate_max': 40.0, 'minimum': 5000, 'rounding': 500, 'ceiling_nights': 1, 'ceiling': 50000,
+        'return_hours': 48, 'host_claim_hours': 48, 'customer_reply_hours': 72, 'contest_days': 7}
+    assert config['driver_extra_hour'] == 1000
+
+    ParametreModel.objects.filter(cle='direct_deposit_ceiling_fcfa').update(valeur=150000)
+    ParametreModel.objects.filter(cle='chauffeur_heure_sup').update(valeur=1500)
+    changed = api_client.get('/api/v1/paiements/config/').json()
+    assert changed['direct_deposit']['ceiling'] == 150000 and changed['driver_extra_hour'] == 1500
+    assert changed['deposit'] == config['deposit']

@@ -46,7 +46,7 @@ export default function ContenuEn() {
                 <tr><td>Phone (optional)</td><td>Make it easier to get in touch about a booking</td><td>Consent (optional field)</td></tr>
                 <tr><td>Google ID and profile photo (only if you use “Continue with Google”)</td><td>Simplified sign-in</td><td>Performance of the contract</td></tr>
                 <tr><td>Bookings: dates, number of guests, amount, chosen payment method, message to the host</td><td>Manage your stay and pass it on to the host</td><td>Performance of the contract</td></tr>
-                <tr><td>Payments: amount, status, transaction ID at Semoa or PayPal, Mobile Money operator and number charged</td><td>Collect payment for the stay, refund you on the same payment method, accounting</td><td>Performance of the contract; legal obligation (accounting)</td></tr>
+                <tr><td>Payments: amount, status, transaction ID at Semoa, Mobile Money operator and number charged</td><td>Collect payment for the stay, refund you on the same payment method, accounting</td><td>Performance of the contract; legal obligation (accounting)</td></tr>
                 <tr><td>Airport transfers: airport, flight time and number, passengers, luggage, destination address, phone number, message to the driver</td><td>Arrange your airport pick-up</td><td>Performance of the contract</td></tr>
                 <tr><td>Partner drivers: identity, phone, vehicle, number plate, Mobile Money account</td><td>Assign rides and pay drivers</td><td>Performance of the contract</td></tr>
                 <tr><td>Car hire: vehicle, option, pick-up and return places and dates, delivery address, number of people, phone number, details of your needs; if you drive: driver&apos;s name, date of birth, date the licence was obtained (age and seniority checked), then licence number noted when the keys are handed over; photographed check-in report at pick-up and return</td><td>Arrange the rental with the partner rental company</td><td>Performance of the contract</td></tr>
@@ -73,7 +73,7 @@ export default function ContenuEn() {
           titre: "What we do not collect",
           contenu: (
             <ul>
-              <li>No card number or Mobile Money PIN: payment details are entered directly on Semoa&apos;s or PayPal&apos;s secure pages.</li>
+              <li>No card number or Mobile Money PIN: payment details are entered directly on Semoa&apos;s secure pages.</li>
               <li>No audience measurement, advertising trackers or profiling.</li>
               <li>No sensitive data (health, opinions, religion, ethnic origin), except supporting evidence you choose to provide for a cancellation due to exceptional circumstances (<Link href="/cgv#annulation">terms of sale, art. 11.4</Link>), used only for that purpose.</li>
               <li>No travellers&apos; ID documents, unless Kwa-Ba asks for one for a rental without driver or in case of suspected fraud (<Link href="/cgv#compte">terms of sale, art. 4.3</Link>).</li>
@@ -104,7 +104,6 @@ export default function ContenuEn() {
                 </ul>
                 Google may process data outside the European Union, under the EU–US Data Privacy Framework.
               </li>
-              <li><strong>PayPal</strong> (Europe): only if you choose this payment method. Receives the amount and the booking reference.</li>
               <li>Base map: <strong>OpenFreeMap</strong> (Hyperknot Software Kft., Hungary), which may go through the Cloudflare network. Receives your IP address when a map is shown, and sets no cookies.</li>
               <li>Unsplash: some illustration photos are loaded from its servers, which then receive your IP address.</li>
             </ul>

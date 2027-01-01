@@ -45,7 +45,7 @@ export default function ContenuFr() {
                 <tr><td>Téléphone (facultatif)</td><td>Faciliter le contact lié à une réservation</td><td>Consentement (champ facultatif)</td></tr>
                 <tr><td>Identifiant et photo de profil Google (uniquement si vous utilisez « Continuer avec Google »)</td><td>Connexion simplifiée</td><td>Exécution du contrat</td></tr>
                 <tr><td>Réservations : dates, nombre de voyageurs, montant, mode de paiement choisi, message à l&apos;hôte</td><td>Gérer votre séjour et le transmettre à l&apos;hôte</td><td>Exécution du contrat</td></tr>
-                <tr><td>Paiements : montant, statut, identifiant de la transaction chez Semoa ou PayPal, opérateur et numéro Mobile Money débité</td><td>Encaisser le séjour, vous rembourser sur le même moyen de paiement, comptabilité</td><td>Exécution du contrat ; obligation légale (comptabilité)</td></tr>
+                <tr><td>Paiements : montant, statut, identifiant de la transaction chez Semoa, opérateur et numéro Mobile Money débité</td><td>Encaisser le séjour, vous rembourser sur le même moyen de paiement, comptabilité</td><td>Exécution du contrat ; obligation légale (comptabilité)</td></tr>
                 <tr><td>Transferts aéroport : aéroport, heure et numéro de vol, passagers, bagages, adresse de destination, numéro de téléphone, message au chauffeur</td><td>Organiser la prise en charge à l&apos;aéroport</td><td>Exécution du contrat</td></tr>
                 <tr><td>Chauffeurs partenaires : identité, téléphone, véhicule, immatriculation, compte Mobile Money</td><td>Attribuer les courses et payer les chauffeurs</td><td>Exécution du contrat</td></tr>
                 <tr><td>Location de voiture : véhicule, formule, lieux et dates de remise et de retour, adresse de livraison, nombre de personnes, numéro de téléphone, précisions sur votre besoin ; si vous conduisez : nom et date de naissance du conducteur, date d’obtention du permis (âge et ancienneté vérifiés), puis numéro du permis noté à la remise des clés ; état des lieux photographié au départ et au retour</td><td>Organiser la location avec le loueur partenaire</td><td>Exécution du contrat</td></tr>
@@ -72,7 +72,7 @@ export default function ContenuFr() {
           titre: "Ce que nous ne collectons pas",
           contenu: (
             <ul>
-              <li>Aucun numéro de carte bancaire ni code Mobile Money : le paiement est saisi directement sur les pages sécurisées de Semoa ou de PayPal.</li>
+              <li>Aucun numéro de carte bancaire ni code Mobile Money : le paiement est saisi directement sur les pages sécurisées de Semoa.</li>
               <li>Aucune mesure d&apos;audience, aucun traceur publicitaire, aucun profilage.</li>
               <li>Aucune donnée sensible (santé, opinions, religion, origine ethnique), sauf un justificatif que vous choisissez de fournir pour une annulation pour circonstances exceptionnelles (<Link href="/cgv#annulation">CGV, art. 11.4</Link>), utilisé uniquement à cette fin.</li>
               <li>Aucune pièce d&apos;identité des voyageurs, sauf si Kwa-Ba la demande pour une location sans chauffeur ou en cas de soupçon de fraude (<Link href="/cgv#compte">CGV, art. 4.3</Link>).</li>
@@ -104,7 +104,6 @@ export default function ContenuFr() {
                 </ul>
                 Google peut traiter des données hors de l&apos;Union européenne, dans le cadre du Data Privacy Framework UE–États-Unis.
               </li>
-              <li><strong>PayPal</strong> (Europe) : uniquement si vous choisissez ce moyen de paiement. Reçoit le montant et la référence de la réservation.</li>
               <li>Fond de carte : <strong>OpenFreeMap</strong> (Hyperknot Software Kft., Hongrie), qui peut passer par le réseau Cloudflare. Reçoit votre adresse IP lorsqu&apos;une carte s&apos;affiche, sans déposer de cookie.</li>
               <li>Unsplash : certaines photos d&apos;illustration sont chargées depuis ses serveurs, qui reçoivent alors votre adresse IP.</li>
             </ul>

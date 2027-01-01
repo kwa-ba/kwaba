@@ -43,7 +43,7 @@ def _categorie_json(request, c: CategorieVehiculeModel | None) -> dict | None:
 
 def _tarifs_chauffeur() -> dict:
     return {'prix_jour': services.chauffeur_jour(), 'prime_hors_lome': services.prime_hors_lome(),
-            'prime_hors_pays': services.prime_hors_pays(), 'heure_sup': 1000}
+            'prime_hors_pays': services.prime_hors_pays(), 'heure_sup': services.heure_supplementaire()}
 
 
 def _lieu_json(lieu: LieuRemiseModel) -> dict:
@@ -210,7 +210,7 @@ class LocationSerializer(serializers.ModelSerializer):
         params = ParametresLocationModel.courants()
         return {'restituee': obj.caution_restituee_le is not None, 'retenue': obj.caution_retenue,
                 'motif': obj.caution_motif, 'restitution_heures': params.restitution_caution_heures if params else 48,
-                # F-10: the withholding proposed from the return report, contestable within 72 h
+                # F-10: the withholding proposed from the return report, contestable within 7 days
                 'retenue_proposee': obj.retenue_proposee, 'retenue_detail': obj.retenue_detail or None,
                 'contestable_jusqu_au': services.contestable_jusqu_au(obj),
                 'contestee': obj.retenue_contestee_le is not None, 'decidee': obj.retenue_decidee_le is not None}
@@ -333,7 +333,7 @@ class LocationView(APIView):
 
 
 class ContesterRetenueView(APIView):
-    """POST {motif}: the traveller contests the withholding proposed on their deposit (72 h, F-10); Kwa-Ba arbitrates."""
+    """POST {motif}: the traveller contests the withholding proposed on their deposit (7 days, F-10); Kwa-Ba arbitrates."""
     permission_classes = [IsAuthenticated]
 
     def post(self, request, pk):

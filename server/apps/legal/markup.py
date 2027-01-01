@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 INLINE_VARIABLES = {
     'fees.traveller': "Frais de service du voyageur (taux réglé dans Tarifs)",
     'fees.reduced': "Frais de service réduits (taux réglé dans Tarifs)",
+    'driver.extra_hour': "Heure supplémentaire du chauffeur (montant réglé dans Finance → Paramètres)",
     'company.legal_form': "Forme de la société (SAS…)",
     'company.capital': "Capital social",
     'company.address': "Adresse du siège",
@@ -28,7 +29,8 @@ INLINE_VARIABLES = {
     'contact': "Lien « nous écrire » vers le formulaire de contact",
 }
 BLOCK_VARIABLES = {
-    'deposit_scale': "Barème de caution (tableau calculé d'après les réglages)",
+    'direct_deposit_scale': "Barème de la caution remise directement à l'hôte (tableau calculé d'après les réglages)",
+    'deposit_scale': "Ancien barème : caution détenue par Kwa-Ba (gardé pour les versions déjà publiées)",
 }
 
 _ANCHOR = re.compile(r'\s*\{#([a-z0-9][a-z0-9-]*)\}\s*$')

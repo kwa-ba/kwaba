@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { erreursApi } from "@/components/backoffice/Panneau";
 import { startDraft } from "../api";
 import { useLegalScreen, useReplaceScreen } from "../hooks";
-import type { LegalDocumentCode } from "../types";
+import type { LegalDocumentCode, PreviewTables } from "../types";
 import DraftEditor from "./DraftEditor";
 import HowItWorks from "./HowItWorks";
 import Note from "./Note";
@@ -16,7 +16,7 @@ import VersionStatus from "./VersionStatus";
 const DOCUMENT: LegalDocumentCode = "terms_of_sale";
 
 /** Back-office tab of the legal documents (ADR-067): the terms of sale, the terms of use and privacy policy later. */
-export default function LegalDocuments() {
+export default function LegalDocuments({ previewTables }: { previewTables?: PreviewTables }) {
   const { data: screen, isLoading, isError } = useLegalScreen(DOCUMENT);
   const replaceScreen = useReplaceScreen(DOCUMENT);
   const [publishing, setPublishing] = useState(false);
@@ -52,7 +52,7 @@ export default function LegalDocuments() {
       )}
 
       {screen.can_edit && (screen.draft ? (
-        <DraftEditor key={screen.draft.id} screen={screen} draft={screen.draft} onPublish={() => setPublishing(true)} />
+        <DraftEditor key={screen.draft.id} screen={screen} draft={screen.draft} previewTables={previewTables} onPublish={() => setPublishing(true)} />
       ) : (
         <section className="rounded-2xl border border-dashed border-gray-300 bg-surface p-5 space-y-2 text-sm text-gray-700">
           <p className="font-semibold text-dark">Préparer une nouvelle version</p>
@@ -67,7 +67,7 @@ export default function LegalDocuments() {
       ))}
 
       {publishing && screen.draft && <PublishPanel screen={screen} open onClose={() => setPublishing(false)} />}
-      <VersionHistory screen={screen} />
+      <VersionHistory screen={screen} previewTables={previewTables} />
     </div>
   );
 }
