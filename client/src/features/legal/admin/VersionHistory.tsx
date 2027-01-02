@@ -17,7 +17,7 @@ export default function VersionHistory({ screen, previewTables }: { screen: Lega
   return (
     <section className="space-y-2">
       <h2 className="font-heading font-bold text-dark text-lg">Historique des versions</h2>
-      {screen.notice_article && <p className="text-xs text-gray-500">Chaque réservation garde le numéro de la version acceptée : en cas de litige, c&apos;est ce texte qui fait foi.</p>}
+      {screen.acceptance_note && <p className="text-xs text-gray-500">{screen.acceptance_note}</p>}
       <div className="overflow-x-auto rounded-2xl border border-gray-100 bg-surface">
         <table className="w-full text-sm">
           <thead className="bg-gray-50 text-xs text-gray-500 text-left">

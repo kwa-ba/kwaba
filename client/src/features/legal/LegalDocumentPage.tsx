@@ -7,12 +7,14 @@ import { withoutItemsAbout } from "./hiddenItems";
 import type { Block, LegalVariables, PublicLegalDocument } from "./types";
 
 /** A legal document published from the back-office (ADR-067), in the layout of the other legal pages. */
-export default function LegalDocumentPage({ title, document, variables, emptyVariables = [] }: {
+export default function LegalDocumentPage({ title, document, variables, emptyVariables = [], upcomingNote }: {
   title: string;
   document: PublicLegalDocument;
   variables: LegalVariables;
   /** Variables without value yet: the list items about them are hidden. */
   emptyVariables?: string[];
+  /** What an announced version means for the customer, under the summary of its changes. */
+  upcomingNote?: string;
 }) {
   const t = useTranslations("legal");
   const { formatDate } = useFormat();
@@ -31,7 +33,7 @@ export default function LegalDocumentPage({ title, document, variables, emptyVar
               <div className="space-y-1">
                 <p className="font-semibold text-dark">{t("nouvelleVersion", { date: formatDate(upcoming.effective_on) })}</p>
                 <p>{t("ceQuiChange")} {upcoming.change_summary}</p>
-                <p className="text-gray-600">{t("versionAcceptee")}</p>
+                {upcomingNote && <p className="text-gray-600">{upcomingNote}</p>}
               </div>
             </div>
           )}

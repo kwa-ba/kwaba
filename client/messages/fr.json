@@ -1026,6 +1026,7 @@
     "nouvelleVersion": "Une nouvelle version s'appliquera à partir du {date}.",
     "ceQuiChange": "Ce qui change :",
     "versionAcceptee": "Vos réservations déjà faites restent régies par la version que vous avez acceptée en réservant.",
+    "refusDesCgu": "Si vous refusez cette version, vous pouvez fermer votre compte sans frais avant cette date.",
     "indisponible": "Ce document ne peut pas être affiché pour le moment. Réessayez dans quelques minutes ou écrivez-nous :"
   },
   "aide": {

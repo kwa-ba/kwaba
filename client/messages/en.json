@@ -1026,6 +1026,7 @@
     "nouvelleVersion": "A new version applies from {date}.",
     "ceQuiChange": "What changes:",
     "versionAcceptee": "The bookings you have already made remain governed by the version you accepted when booking.",
+    "refusDesCgu": "If you refuse this version, you may close your account free of charge before that date.",
     "indisponible": "This document cannot be shown right now. Please try again in a few minutes or write to us:"
   },
   "aide": {

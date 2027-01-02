@@ -62,7 +62,7 @@ export default function PublishPanel({ screen, open, onClose }: { screen: LegalD
               <li>La version reçoit le numéro suivant et ne peut plus être modifiée.</li>
               <li>Jusqu&apos;au {day(effectiveOn)}, le site affiche la version actuelle, avec l&apos;annonce de la nouvelle et le résumé des changements.</li>
               <li>{screen.notice_recipients} compte(s) client recevront un email dans leur langue, envoyés par lots de 200 toutes les 5 minutes.</li>
-              <li>Les réservations faites avant le {day(effectiveOn)} restent régies par la version qu&apos;elles ont acceptée.</li>
+              {screen.acceptance_note && <li>{screen.acceptance_note}</li>}
             </ul>
           </Note>
         </>
