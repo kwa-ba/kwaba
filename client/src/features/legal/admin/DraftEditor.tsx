@@ -15,7 +15,7 @@ import Note from "./Note";
 
 type Language = "fr" | "en";
 const LANGUAGES: { code: Language; label: string; help: string }[] = [
-  { code: "fr", label: "Français", help: "La version française fait foi (CGV art. 1.4)." },
+  { code: "fr", label: "Français", help: "La version française fait foi." },
   { code: "en", label: "Anglais", help: "Traduction affichée aux clients anglophones. Gardez les mêmes numéros d'articles." },
 ];
 
@@ -138,14 +138,14 @@ export default function DraftEditor({ screen, draft, previewTables, onPublish }:
         </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      {screen.notice_article && <div className="grid gap-4 md:grid-cols-2">
         <Champ label="Ce qui change (français)" aide="Quelques lignes, envoyées par email à chaque client et affichées sur le site jusqu'à l'entrée en vigueur. Inutile pour une correction mineure.">
           <Zone rows={4} value={texts.change_summary_fr} onChange={(e) => change("change_summary_fr", e.target.value)} />
         </Champ>
         <Champ label="Ce qui change (anglais)" aide="Le même résumé, pour les clients qui ont choisi l'anglais.">
           <Zone rows={4} value={texts.change_summary_en} onChange={(e) => change("change_summary_en", e.target.value)} />
         </Champ>
-      </div>
+      </div>}
     </section>
   );
 }

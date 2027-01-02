@@ -3,17 +3,20 @@ import { Info } from "lucide-react";
 import LegalPage, { VersionFrancaiseFaitFoi, type SectionLegale } from "@/components/legal/LegalPage";
 import { useFormat } from "@/lib/format";
 import LegalBlocks, { headingId, plainText } from "./LegalBlocks";
+import { withoutItemsAbout } from "./hiddenItems";
 import type { Block, LegalVariables, PublicLegalDocument } from "./types";
 
 /** A legal document published from the back-office (ADR-067), in the layout of the other legal pages. */
-export default function LegalDocumentPage({ title, document, variables }: {
+export default function LegalDocumentPage({ title, document, variables, emptyVariables = [] }: {
   title: string;
   document: PublicLegalDocument;
   variables: LegalVariables;
+  /** Variables without value yet: the list items about them are hidden. */
+  emptyVariables?: string[];
 }) {
   const t = useTranslations("legal");
   const { formatDate } = useFormat();
-  const { intro, sections } = splitIntoArticles(document.blocks);
+  const { intro, sections } = splitIntoArticles(withoutItemsAbout(document.blocks, emptyVariables));
   const upcoming = document.upcoming;
   return (
     <LegalPage

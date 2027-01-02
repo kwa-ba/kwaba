@@ -12,11 +12,12 @@ import Note from "./Note";
 
 type Kind = "important" | "minor";
 
-/** Publication of the draft: the admin says whether the change is important (notice and email) or minor. */
+/** Publication of the draft: the admin says whether the change is important (notice and email) or minor. A document
+ * without notice article (the legal notice) has no such choice: it applies at once. */
 export default function PublishPanel({ screen, open, onClose }: { screen: LegalDocumentScreen; open: boolean; onClose: () => void }) {
   const replaceScreen = useReplaceScreen(screen.document);
   const earliest = laterOf(screen.earliest_effective_date, screen.upcoming?.effective_on);
-  const [kind, setKind] = useState<Kind>("important");
+  const [kind, setKind] = useState<Kind>(screen.notice_article ? "important" : "minor");
   const [effectiveOn, setEffectiveOn] = useState(earliest);
   const [confirmed, setConfirmed] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -29,7 +30,7 @@ export default function PublishPanel({ screen, open, onClose }: { screen: LegalD
     setErrors({});
     try {
       replaceScreen(await publishDraft(screen.document, { minor: kind === "minor", effective_on: kind === "minor" ? null : effectiveOn }));
-      toast.success(kind === "minor" ? "Correction publiée" : "Version publiée : les emails partent par lots");
+      toast.success(kind === "minor" ? "Version publiée" : "Version publiée : les emails partent par lots");
       onClose();
     } catch (err) {
       setErrors(erreursApi(err));
@@ -42,18 +43,18 @@ export default function PublishPanel({ screen, open, onClose }: { screen: LegalD
 
   return (
     <Panneau ouvert={open} titre={`Publier : ${screen.title}`} onFermer={onClose} onValider={publish} envoi={sending} libelle="Publier la version">
-      <fieldset className="space-y-2">
+      {screen.notice_article && <fieldset className="space-y-2">
         <legend className="text-xs font-bold text-dark uppercase tracking-wide mb-1.5">Type de changement</legend>
         <Choice checked={kind === "important"} onSelect={() => setKind("important")} title="Modification importante"
           text={`Un changement qui touche les droits ou obligations des clients (prix, frais, annulation, caution, responsabilité…). Préavis d'au moins ${screen.notice_days} jours et email à chaque client.`} />
         <Choice checked={kind === "minor"} onSelect={() => setKind("minor")} title="Correction mineure"
           text="Une faute de frappe, une tournure, une mise en page : rien qui change les droits des clients. Prend effet tout de suite, sans email. Elle reste marquée « mineure » dans l'historique." />
-      </fieldset>
+      </fieldset>}
 
       {kind === "important" ? (
         <>
           <Champ label="Date d'entrée en vigueur" erreur={errors.effective_on}
-            aide={`Au plus tôt le ${day(earliest)} : ${screen.notice_days} jours après aujourd'hui (CGV art. 23.1)${screen.upcoming ? ", et pas avant la version déjà annoncée" : ""}.`}>
+            aide={`Au plus tôt le ${day(earliest)} : ${screen.notice_days} jours après aujourd'hui (${screen.notice_article})${screen.upcoming ? ", et pas avant la version déjà annoncée" : ""}.`}>
             <Saisie type="date" min={earliest} value={effectiveOn} onChange={(e) => setEffectiveOn(e.target.value)} required />
           </Champ>
           <Note title="Ce qui va se passer">
@@ -68,8 +69,8 @@ export default function PublishPanel({ screen, open, onClose }: { screen: LegalD
       ) : (
         <Note tone="warning" title="Ce qui va se passer">
           <ul className="list-disc pl-4 space-y-0.5">
-            <li>{minorDate ? `La correction prendra effet le ${day(minorDate)}, avec la version déjà annoncée.` : "La correction s'applique dès maintenant sur le site."}</li>
-            <li>Aucun email n&apos;est envoyé. Si le changement touche les droits des clients, choisissez « Modification importante » : les CGV (art. 23.1) imposent alors le préavis de 30 jours.</li>
+            <li>{minorDate ? `Le texte prendra effet le ${day(minorDate)}, avec la version déjà annoncée.` : "Le texte s'applique dès maintenant sur le site (quelques minutes au plus)."}</li>
+            <li>Aucun email n&apos;est envoyé.{screen.notice_article && ` Si le changement touche les droits des clients, choisissez « Modification importante » : le préavis de ${screen.notice_days} jours est alors obligatoire (${screen.notice_article}).`}</li>
           </ul>
         </Note>
       )}

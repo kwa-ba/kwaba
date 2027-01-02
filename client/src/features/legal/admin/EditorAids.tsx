@@ -21,7 +21,7 @@ export function VariableButtons({ screen, onInsert }: { screen: LegalDocumentScr
     <div className="space-y-2">
       <p className="text-xs text-gray-500">
         <strong>Variables</strong> : cliquez pour insérer à l&apos;endroit du curseur. Le site affiche la valeur du moment
-        (taux réglés dans Tarifs, numéros de la société) : inutile de modifier les CGV quand un taux change.
+        (taux réglés dans Tarifs, numéros de la société) : inutile de modifier le texte quand une valeur change.
       </p>
       {groups.map(([label, names, block]) => (
         <div key={label} className="flex flex-wrap items-center gap-1.5">
