@@ -6,7 +6,7 @@ from django.db.models import Max
 from django.utils import timezone
 
 from . import cited_articles, markup, notices
-from .documents import NOTICE_DAYS
+from .documents import NOTICE_DAYS, notice_article
 from .models import DRAFT, PUBLISHED, LegalDocumentVersionModel as Version
 
 LANGUAGES = ('fr', 'en')
@@ -85,8 +85,9 @@ def earliest_effective_date(today: date | None = None) -> date:
 def publish(document: str, by_id, *, minor: bool, effective_on: date | None, today: date | None = None) -> Version:
     """Publishes the draft. An important change takes effect NOTICE_DAYS after today at the earliest and is announced
     by email to the accounts; a minor correction takes effect today, without email. Neither takes effect before a
-    version already announced."""
+    version already announced. A document without notice article (the legal notice) only has minor versions."""
     today = today or timezone.localdate()
+    minor = minor or notice_article(document) is None
     with transaction.atomic():
         version = Version.objects.select_for_update().filter(document=document, status=DRAFT).first()
         if version is None:
@@ -127,8 +128,8 @@ def _retired_variables(version: Version) -> dict[str, list[str]]:
 def _announcement_problems(version: Version, effective_on: date | None, earliest: date) -> dict[str, list[str]]:
     errors: dict[str, list[str]] = {}
     if effective_on is None or effective_on < earliest:
-        errors['effective_on'] = [f'Au plus tôt le {earliest:%d/%m/%Y} : {NOTICE_DAYS} jours de préavis (CGV art. 23.1), '
-                                  'et jamais avant une version déjà annoncée.']
+        errors['effective_on'] = [f'Au plus tôt le {earliest:%d/%m/%Y} : {NOTICE_DAYS} jours de préavis '
+                                  f'({notice_article(version.document)}), et jamais avant une version déjà annoncée.']
     for language in LANGUAGES:
         if not getattr(version, f'change_summary_{language}'):
             errors[f'change_summary_{language}'] = ['Résumez les changements : ce texte part dans l\'email.']

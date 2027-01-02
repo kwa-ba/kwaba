@@ -5,7 +5,7 @@ from django.db.models import Q
 
 from .documents import DOCUMENTS
 
-DOCUMENT_CHOICES = [(code, french) for code, (french, _, _) in DOCUMENTS.items()]
+DOCUMENT_CHOICES = [(code, document.title_fr) for code, document in DOCUMENTS.items()]
 DRAFT, PUBLISHED = 'draft', 'published'
 
 

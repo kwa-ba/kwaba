@@ -87,6 +87,15 @@ def test_a_past_version_is_read_with_its_texts(legal_admin, publish_version):
     assert legal_admin.get(f'{SCREEN}versions/9/').status_code == 404
 
 
+def test_each_document_gives_the_article_that_imposes_its_notice(legal_admin):
+    listed = legal_admin.get('/api/v1/admin/legal/').data['documents']
+    articles = {d['document']: legal_admin.get(f"/api/v1/admin/legal/{d['document']}/").data['notice_article']
+                for d in listed}
+
+    assert articles['terms_of_sale'] == 'CGV art. 23.1'
+    assert articles['legal_notice'] is None
+
+
 def test_an_unknown_document_is_not_found(legal_admin):
     assert legal_admin.get('/api/v1/admin/legal/unknown/').status_code == 404
     assert legal_admin.post('/api/v1/admin/legal/unknown/draft/').status_code == 404

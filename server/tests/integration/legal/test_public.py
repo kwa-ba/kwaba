@@ -11,6 +11,15 @@ def test_the_terms_written_in_the_code_are_shown_first(api_client):
     assert response.data['headings'][0]['anchor'] == 'objet'
 
 
+def test_the_legal_notice_written_in_the_code_is_version_1(api_client):
+    for language in ('fr', 'en'):
+        response = api_client.get('/api/v1/legal/legal_notice/', {'language': language})
+
+        assert (response.data['number'], str(response.data['effective_on'])) == (1, '2027-01-01')
+        assert [h['anchor'] for h in response.data['headings']] == [
+            'editeur', 'hebergeur', 'paiement', 'propriete', 'credits', 'signalement']
+
+
 def test_an_unknown_document_is_not_found(api_client):
     assert api_client.get('/api/v1/legal/unknown/').status_code == 404
 

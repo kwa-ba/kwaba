@@ -24,13 +24,16 @@ INLINE_VARIABLES = {
     'company.address': "Adresse du siège",
     'company.rccm': "Numéro RCCM",
     'company.nif': "Numéro NIF",
-    'company.ipdcp': "Numéro de déclaration IPDCP",
-    'company.e_commerce_number': "Numéro d'enregistrement du commerce électronique",
+    'company.ipdcp': "Numéro de déclaration IPDCP (élément de liste masqué tant que le numéro est vide)",
+    'company.e_commerce_number': "Numéro d'enregistrement du commerce électronique (élément de liste masqué tant que le "
+                                 "numéro est vide)",
+    'company.phone': "Téléphone et WhatsApp officiels (élément de liste masqué tant que le numéro est vide)",
     'contact': "Lien « nous écrire » vers le formulaire de contact",
 }
 BLOCK_VARIABLES = {
     'direct_deposit_scale': "Barème de la caution remise directement à l'hôte (tableau calculé d'après les réglages). "
                             "L'option s'ouvre aux hôtes quand la version qui le contient entre en vigueur",
+    'site_credits': "Crédits des photos, polices et icônes du site (liste tenue à jour avec le code)",
     'deposit_scale': "Ancien barème : caution détenue par Kwa-Ba (gardé pour les versions déjà publiées)",
 }
 # Variables of a former rule, with the one that replaces it: kept for the versions published with them and their minor
