@@ -12,7 +12,8 @@ import { legalVariables } from "./variables";
  * customer (keys of "legal"). */
 const PAGES = {
   terms_of_sale: { path: "/cgv", titleKey: "titres.cgv", upcomingKey: "versionAcceptee" },
-  terms_of_use: { path: "/cgu", titleKey: "titres.cgu", upcomingKey: "refusDesCgu" },
+  terms_of_use: { path: "/cgu", titleKey: "titres.cgu", upcomingKey: "refusVersion" },
+  privacy_policy: { path: "/confidentialite", titleKey: "titres.confidentialite", upcomingKey: "refusVersion" },
   legal_notice: { path: "/mentions-legales", titleKey: "titres.mentions", upcomingKey: null },
 } as const satisfies Record<LegalDocumentCode, { path: string; titleKey: string; upcomingKey: string | null }>;
 

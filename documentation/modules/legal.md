@@ -1,10 +1,10 @@
 # Module documents légaux (`legal`)
 
-Les CGV, les CGU et les mentions légales se modifient depuis le back-office, par versions figées, sans développeur ni
-déploiement ([ADR-067](../ADR/ADR-067-documents-legaux-modifiables-au-back-office.md),
+Les CGV, les CGU, la politique de confidentialité et les mentions légales se modifient depuis le back-office, par
+versions figées, sans développeur ni déploiement
+([ADR-067](../ADR/ADR-067-documents-legaux-modifiables-au-back-office.md),
 [ADR-097](../ADR/ADR-097-mentions-legales-cgu-et-confidentialite-au-back-office.md)). Code : `server/apps/legal/`. La
-politique de confidentialité suit ; la politique de cookies et la page « Annulation et remboursement »
-restent dans le code.
+politique de cookies et la page « Annulation et remboursement » restent dans le code.
 
 ## Documents et règles
 
@@ -14,6 +14,7 @@ Chaque document déclare ses règles dans `legal/documents.py`.
 |---|---|---|
 | CGV (`terms_of_sale`) | `/cgv` | 30 jours (CGV art. 23.1) |
 | CGU (`terms_of_use`) | `/cgu` | 30 jours (CGU art. 14.2) ; l'email rappelle qu'on peut fermer son compte sans frais |
+| Politique de confidentialité (`privacy_policy`) | `/confidentialite` | 30 jours (art. 10 de la politique) |
 | Mentions légales (`legal_notice`) | `/mentions-legales` | aucun : ce n'est pas un contrat, chaque version s'applique tout de suite |
 
 ## Écrans
@@ -37,7 +38,8 @@ prochaine version. Les barèmes d'annulation de l'annexe 1 restent aussi affich�
 remboursement » (`remboursement/tableaux-fr.tsx`) : un changement se publie aux deux endroits.
 
 Les mentions légales du 1er janvier 2027 sont reprises de la même façon (migration `0005_legal_notice_version_1`,
-fonction commune `initial_versions.publish_initial_version`), comme les CGU du 23 octobre 2026 (`0007_terms_of_use_version_1`).
+fonction commune `initial_versions.publish_initial_version`), comme les CGU du 23 octobre 2026 (`0007_terms_of_use_version_1`)
+et la politique de confidentialité du 1er janvier 2027 (`0009_privacy_policy_version_1`).
 
 ## Cycle d'une version
 
