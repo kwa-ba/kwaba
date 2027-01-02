@@ -50,6 +50,9 @@ class UserModel(AbstractUser):
     # Language of the emails sent to the person (ADR-046): the one of their last sign-in, or chosen in their profile
     language    = models.CharField(max_length=8, default='fr', db_default='fr')
     is_verified = models.BooleanField(default=False)
+    # Version of the terms of use accepted at sign-up (legal.api, ADR-097). Empty: account created before, or by
+    # Google or Apple, whose sign-up shows no box to tick
+    terms_of_use_version_id = models.UUIDField(null=True, blank=True)
     # Traveller preparing their first listing: they become a host only once an agent has validated one
     CANDIDATURE_CHOICES = [('', 'Aucune'), ('ouverte', 'En cours'), ('refusee', 'Refusée')]
     candidature_hote = models.CharField(max_length=10, choices=CANDIDATURE_CHOICES, blank=True, default='', db_default='')

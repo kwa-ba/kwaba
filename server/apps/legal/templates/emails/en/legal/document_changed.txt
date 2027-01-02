@@ -1,6 +1,6 @@
 {% autoescape off %}Hello {{ first_name }},
 
-Our {{ document }} are changing. The new version applies from {{ effective_on }}.
+{{ document }}: a new version applies from {{ effective_on }}.
 
 What changes:
 {{ summary }}
@@ -8,8 +8,7 @@ What changes:
 Read the new version:
 {{ link }}
 
-The bookings you have already made remain governed by the version you accepted when booking. The new version applies
-to the bookings made from {{ effective_on }}.
+{{ consequence }}
 
 Any question? Simply reply to this email.
 

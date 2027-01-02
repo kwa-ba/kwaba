@@ -1,5 +1,6 @@
 import pytest
 
+from apps.legal import api as legal
 from apps.users.infrastructure.persistence.models import UserModel, VerificationCode
 
 REGISTER = '/api/v1/auth/register/'
@@ -45,6 +46,13 @@ def test_register_verify_then_login(api_client, register, password, code_envoye)
     response = api_client.post(LOGIN, {'email': 'AMA.KOSSI@example.tg', 'password': password}, format='json')
     assert response.status_code == 200
     assert response.data['user']['email'] == 'ama.kossi@example.tg'
+
+
+def test_the_account_keeps_the_terms_of_use_accepted_at_sign_up(register):
+    register()
+
+    account = UserModel.objects.get(email='ama.kossi@example.tg')
+    assert account.terms_of_use_version_id == legal.version_in_force_id(legal.TERMS_OF_USE) is not None
 
 
 def test_email_already_taken_regardless_of_case(register, make_user):

@@ -24,6 +24,7 @@ class DjangoUserRepository(UserRepository):
             avatar_url=model.avatar.url if model.avatar else None,
             google_id=model.google_id,
             apple_id=model.apple_id,
+            terms_of_use_version_id=model.terms_of_use_version_id,
             role=UserRole(model.role),
             is_verified=model.is_verified,
             is_active=model.is_active,
@@ -64,6 +65,7 @@ class DjangoUserRepository(UserRepository):
             role=user.role.value,
             is_verified=user.is_verified,
             is_active=user.is_active,
+            terms_of_use_version_id=user.terms_of_use_version_id,
         )
         model.password = str(user.password_hash)
         model.save()

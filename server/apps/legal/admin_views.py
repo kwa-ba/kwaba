@@ -10,7 +10,7 @@ from shared.backoffice_kit.views import VueAdmin, introuvable
 from shared.securite.permissions import has_special_permission
 
 from . import cited_articles, markup, notices, serialize, versions
-from .documents import DOCUMENTS, NOTICE_DAYS, notice_article, page_path, title
+from .documents import DOCUMENTS, NOTICE_DAYS, acceptance_note, notice_article, page_path, title
 from .models import PUBLISHED, LegalDocumentVersionModel as Version
 
 PERMISSION = 'legal_documents'
@@ -27,7 +27,7 @@ def _screen(request, document: str) -> dict:
         'document': document, 'title': title(document), 'page_path': page_path(document),
         'can_edit': has_special_permission(request.user, PERMISSION),
         'notice_article': notice_article(document), 'notice_days': NOTICE_DAYS,
-        'earliest_effective_date': versions.earliest_effective_date(),
+        'acceptance_note': acceptance_note(document), 'earliest_effective_date': versions.earliest_effective_date(),
         'notice_recipients': notices.recipient_count(),
         'variables': {'inline': markup.INLINE_VARIABLES, 'block': markup.BLOCK_VARIABLES},
         'cited_articles': cited_articles.cited(document),

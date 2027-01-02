@@ -1,0 +1,2 @@
+{% autoescape off %}The bookings you have already made remain governed by the version you accepted when booking. The new version applies
+to the bookings made from {{ effective_on }}.{% endautoescape %}

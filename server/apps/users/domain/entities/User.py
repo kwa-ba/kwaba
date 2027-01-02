@@ -27,6 +27,8 @@ class User:
     google_id: Optional[str] = None
     apple_id: Optional[str] = None
     avatar_url: Optional[str] = None
+    # Version of the terms of use accepted at sign-up (ADR-097). None: account created before, or by Google or Apple
+    terms_of_use_version_id: Optional[uuid.UUID] = None
     created_at: datetime.datetime = field(
         default_factory=lambda: datetime.datetime.now(datetime.timezone.utc)
     )

@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 
 TERMS_OF_SALE = 'terms_of_sale'
+TERMS_OF_USE = 'terms_of_use'
 LEGAL_NOTICE = 'legal_notice'
 
 
@@ -13,10 +14,17 @@ class LegalDocument:
     # Article that imposes announcing an important change NOTICE_DAYS ahead, by email. None: the document is not a
     # contract, every version applies as soon as it is published
     notice_article: str | None = None
+    # Where the accepted version is kept, explained to the admin. Empty: nobody accepts the document
+    acceptance_note: str = ''
 
 
 DOCUMENTS = {
-    TERMS_OF_SALE: LegalDocument('Conditions générales de vente', 'Terms of sale', '/cgv', 'CGV art. 23.1'),
+    TERMS_OF_SALE: LegalDocument('Conditions générales de vente', 'Terms of sale', '/cgv', 'CGV art. 23.1',
+                                 'Chaque réservation garde la version acceptée en réservant : en cas de litige, c\'est '
+                                 'ce texte qui fait foi.'),
+    TERMS_OF_USE: LegalDocument('Conditions générales d\'utilisation', 'Terms of use', '/cgu', 'CGU art. 14.2',
+                                'Chaque compte créé par email garde la version acceptée à l\'inscription. Un client qui '
+                                'refuse une nouvelle version peut fermer son compte sans frais.'),
     LEGAL_NOTICE: LegalDocument('Mentions légales', 'Legal notice', '/mentions-legales'),
 }
 
@@ -31,6 +39,10 @@ def title(document: str, language: str = 'fr') -> str:
 
 def page_path(document: str) -> str:
     return DOCUMENTS[document].page_path
+
+
+def acceptance_note(document: str) -> str:
+    return DOCUMENTS[document].acceptance_note
 
 
 def notice_article(document: str) -> str | None:

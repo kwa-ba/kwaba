@@ -8,15 +8,17 @@ import { emptyVariables } from "./emptyVariables";
 import { tauxCgv } from "./rates";
 import { legalVariables } from "./variables";
 
-/** Public page of each document edited in the back-office, and the key of its title in "legal.titres". */
+/** For each document edited in the back-office: its public page, its title and what an announced version means for the
+ * customer (keys of "legal"). */
 const PAGES = {
-  terms_of_sale: { path: "/cgv", titleKey: "cgv" },
-  legal_notice: { path: "/mentions-legales", titleKey: "mentions" },
-} as const satisfies Record<LegalDocumentCode, { path: string; titleKey: string }>;
+  terms_of_sale: { path: "/cgv", titleKey: "titres.cgv", upcomingKey: "versionAcceptee" },
+  terms_of_use: { path: "/cgu", titleKey: "titres.cgu", upcomingKey: "refusDesCgu" },
+  legal_notice: { path: "/mentions-legales", titleKey: "titres.mentions", upcomingKey: null },
+} as const satisfies Record<LegalDocumentCode, { path: string; titleKey: string; upcomingKey: string | null }>;
 
 export async function legalPageMetadata(code: LegalDocumentCode, params: Promise<{ locale: string }>): Promise<Metadata> {
   const locale = langueDe((await params).locale);
-  const t = await getTranslations({ locale, namespace: "legal.titres" });
+  const t = await getTranslations({ locale, namespace: "legal" });
   return metadataPage({ locale, chemin: PAGES[code].path, titre: t(PAGES[code].titleKey) });
 }
 
@@ -26,12 +28,13 @@ export default async function PublishedLegalPage({ code }: { code: LegalDocument
   const locale = langueDe(await getLocale());
   const [rates, document, settings, t] = await Promise.all([
     tauxCgv(locale), readPublicDocument(code, locale), lireApi<ReglagesSite>("/v1/site/", 300),
-    getTranslations({ locale, namespace: "legal.titres" }),
+    getTranslations({ locale, namespace: "legal" }),
   ]);
-  const title = t(PAGES[code].titleKey);
+  const { titleKey, upcomingKey } = PAGES[code];
+  const title = t(titleKey);
   if (!document) return <LegalDocumentUnavailable title={title} />;
   return (
     <LegalDocumentPage title={title} document={document} variables={legalVariables(locale, rates, title)}
-      emptyVariables={emptyVariables(settings)} />
+      emptyVariables={emptyVariables(settings)} upcomingNote={upcomingKey ? t(upcomingKey) : undefined} />
   );
 }

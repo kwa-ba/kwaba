@@ -18,7 +18,7 @@ export type LegalVariables = Record<string, React.ReactNode>;
 /** Back-office preview: the real tables of the text, given by the page (a feature does not import another one). */
 export type PreviewTables = (language: "fr" | "en") => LegalVariables;
 
-export type LegalDocumentCode = "terms_of_sale" | "legal_notice";
+export type LegalDocumentCode = "terms_of_sale" | "terms_of_use" | "legal_notice";
 
 export interface ListedLegalDocument {
   document: LegalDocumentCode;
@@ -69,6 +69,8 @@ export interface LegalDocumentScreen {
   can_edit: boolean;
   /** Article that imposes the notice and the email; null: every version applies at once, without email. */
   notice_article: string | null;
+  /** Where the version accepted by the customers is kept; empty: nobody accepts the document. */
+  acceptance_note: string;
   notice_days: number;
   /** Accounts an important change would reach by email (travellers and hosts). */
   notice_recipients: number;
