@@ -1,0 +1,2 @@
+{% autoescape off %}Si vous refusez cette nouvelle version, vous pouvez fermer votre compte sans frais avant le {{ effective_on }}, depuis
+votre profil ou en répondant à cet email.{% endautoescape %}

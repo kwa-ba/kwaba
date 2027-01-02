@@ -18,7 +18,7 @@ export type LegalVariables = Record<string, React.ReactNode>;
 /** Back-office preview: the real tables of the text, given by the page (a feature does not import another one). */
 export type PreviewTables = (language: "fr" | "en") => LegalVariables;
 
-export type LegalDocumentCode = "terms_of_sale" | "terms_of_use" | "legal_notice";
+export type LegalDocumentCode = "terms_of_sale" | "terms_of_use" | "privacy_policy" | "legal_notice";
 
 export interface ListedLegalDocument {
   document: LegalDocumentCode;
