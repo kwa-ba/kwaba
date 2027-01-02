@@ -13,6 +13,7 @@ class RegisterDTO:
     password_hash: PasswordHash
     role: UserRole
     phone: Optional[PhoneNumber]
+    terms_of_use_version_id: Optional[uuid.UUID] = None
 
 
 @dataclass

@@ -1,9 +1,9 @@
 # Module documents légaux (`legal`)
 
-Les CGV et les mentions légales se modifient depuis le back-office, par versions figées, sans développeur ni
+Les CGV, les CGU et les mentions légales se modifient depuis le back-office, par versions figées, sans développeur ni
 déploiement ([ADR-067](../ADR/ADR-067-documents-legaux-modifiables-au-back-office.md),
-[ADR-097](../ADR/ADR-097-mentions-legales-cgu-et-confidentialite-au-back-office.md)). Code : `server/apps/legal/`. Les
-CGU et la politique de confidentialité suivent ; la politique de cookies et la page « Annulation et remboursement »
+[ADR-097](../ADR/ADR-097-mentions-legales-cgu-et-confidentialite-au-back-office.md)). Code : `server/apps/legal/`. La
+politique de confidentialité suit ; la politique de cookies et la page « Annulation et remboursement »
 restent dans le code.
 
 ## Documents et règles
@@ -13,6 +13,7 @@ Chaque document déclare ses règles dans `legal/documents.py`.
 | Document | Page | Préavis et email d'une modification importante |
 |---|---|---|
 | CGV (`terms_of_sale`) | `/cgv` | 30 jours (CGV art. 23.1) |
+| CGU (`terms_of_use`) | `/cgu` | 30 jours (CGU art. 14.2) ; l'email rappelle qu'on peut fermer son compte sans frais |
 | Mentions légales (`legal_notice`) | `/mentions-legales` | aucun : ce n'est pas un contrat, chaque version s'applique tout de suite |
 
 ## Écrans
@@ -36,7 +37,7 @@ prochaine version. Les barèmes d'annulation de l'annexe 1 restent aussi affich�
 remboursement » (`remboursement/tableaux-fr.tsx`) : un changement se publie aux deux endroits.
 
 Les mentions légales du 1er janvier 2027 sont reprises de la même façon (migration `0005_legal_notice_version_1`,
-fonction commune `initial_versions.publish_initial_version`).
+fonction commune `initial_versions.publish_initial_version`), comme les CGU du 23 octobre 2026 (`0007_terms_of_use_version_1`).
 
 ## Cycle d'une version
 
@@ -106,7 +107,14 @@ client coche les CGV, lue par `legal.api.version_in_force_id(TERMS_OF_SALE)` à 
 réservations faites avant ADR-067 ont ce champ vide. Le client relit cette version sur
 `GET /api/v1/legal/terms_of_sale/versions/<n>/`.
 
+**CGU** : un compte créé par email garde `terms_of_use_version_id` (`users`), la version en vigueur à l'inscription, où
+la case « J'accepte les CGU » est obligatoire. Le champ reste vide pour les comptes créés avant ADR-097 et pour ceux
+créés avec Google ou Apple : ce parcours n'affiche aucune case à cocher, donc rien ne prouve l'acceptation.
+
 ## Emails de changement
+
+Ce que le changement implique pour le client est un modèle par document
+(`templates/emails/legal/consequences/<document>.txt`, et sa version anglaise).
 
 À la publication d'une modification importante, `notices.queue` crée une ligne `legal_notice` par compte actif
 voyageur ou hôte (les comptes de l'équipe n'en reçoivent pas). L'agenda worker en envoie 200 par passe

@@ -70,11 +70,12 @@ def _send(version: LegalDocumentVersionModel, account) -> bool:
         effective_on = formats.date_format(version.effective_on, 'j F Y')
         prefix = '/en' if language == 'en' else ''
         body = render_to_string('emails/legal/document_changed.txt', {
-            'first_name': account.first_name, 'document': _lower_first(document), 'effective_on': effective_on,
+            'first_name': account.first_name, 'document': document, 'effective_on': effective_on,
             'summary': getattr(version, f'change_summary_{language}'),
+            'consequence': _consequence(version.document, effective_on),
             'link': f"{settings.FRONTEND_URL.rstrip('/')}{prefix}{documents.page_path(version.document)}",
         })
-        subject = t('legal.email_subject', document=_lower_first(document), date=effective_on)
+        subject = t('legal.email_subject', document=document, date=effective_on)
     try:
         return send_mail(subject, body, settings.DEFAULT_FROM_EMAIL, [account.email]) > 0
     except Exception:
@@ -82,5 +83,6 @@ def _send(version: LegalDocumentVersionModel, account) -> bool:
         return False
 
 
-def _lower_first(text: str) -> str:
-    return text[:1].lower() + text[1:]
+def _consequence(document: str, effective_on: str) -> str:
+    """What the change means for the customer: each document has its own template."""
+    return render_to_string(f'emails/legal/consequences/{document}.txt', {'effective_on': effective_on}).strip()

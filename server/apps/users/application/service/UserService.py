@@ -51,6 +51,7 @@ class UserService:
             password_hash=dto.password_hash,
             role=dto.role,
             phone=PhoneNumber.of(dto.phone) if isinstance(dto.phone, str) else dto.phone,
+            terms_of_use_version_id=dto.terms_of_use_version_id,
         )
 
         saved_user = self._repository.save(user)

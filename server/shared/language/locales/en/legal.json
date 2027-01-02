@@ -1,3 +1,3 @@
 {
-  "email_subject": "Our {document} change on {date}"
+  "email_subject": "{document}: new version on {date}"
 }

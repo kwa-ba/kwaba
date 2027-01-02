@@ -93,6 +93,7 @@ def test_each_document_gives_the_article_that_imposes_its_notice(legal_admin):
                 for d in listed}
 
     assert articles['terms_of_sale'] == 'CGV art. 23.1'
+    assert articles['terms_of_use'] == 'CGU art. 14.2'
     assert articles['legal_notice'] is None
 
 

@@ -1,0 +1,2 @@
+{% autoescape off %}Vos réservations déjà faites restent régies par la version que vous avez acceptée en réservant. La nouvelle version
+s'appliquera aux réservations faites à partir du {{ effective_on }}.{% endautoescape %}

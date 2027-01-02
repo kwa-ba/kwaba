@@ -14,6 +14,7 @@ from rest_framework_simplejwt.views import TokenRefreshView
 from shared.securite import captcha
 from shared.activity import api as activity
 from shared.securite.limites import Tentatives, incrementer, ip_client, limite_ip
+from apps.legal import api as legal
 from apps.users.api import revoquer_jetons
 from apps.users.application.dto.dto import GoogleAuthDTO, RegisterDTO, UserRole
 from apps.users.application.service.UserService import UserService
@@ -163,6 +164,8 @@ class RegisterView(APIView):
             password_hash=make_password(data['password']),
             role=UserRole.VOYAGEUR,  # every account starts as a traveller: see CandidatureHoteView for hosts
             phone=data.get('phone'),
+            # The sign-up form requires ticking "I accept the terms of use"
+            terms_of_use_version_id=legal.version_in_force_id(legal.TERMS_OF_USE),
         )
 
         try:
