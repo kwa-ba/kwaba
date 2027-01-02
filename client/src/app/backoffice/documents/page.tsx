@@ -16,14 +16,14 @@ const depositTables = (language: "fr" | "en") => ({
   direct_deposit_scale: <DirectDepositScale language={language} />,
   deposit_scale: <BaremeCaution langue={language} />,
 });
-const TermsOfSale = () => <LegalDocuments previewTables={depositTables} />;
+const LegalTexts = () => <LegalDocuments previewTables={depositTables} />;
 
 const ONGLETS = [
   { id: "factures", label: "Factures", Composant: Factures },
   { id: "avoirs", label: "Avoirs", Composant: Avoirs },
   { id: "contrats", label: "Contrats", Composant: Contrats },
   { id: "modeles", label: "Modèles de contrat", Composant: ModelesContrats },
-  { id: "documents-legaux", label: "CGV", Composant: TermsOfSale },
+  { id: "documents-legaux", label: "Documents légaux", Composant: LegalTexts },
   { id: "societe", label: "Informations société", Composant: Societe },
 ];
 
@@ -36,7 +36,7 @@ function Documents() {
     <div className="space-y-5">
       <div>
         <h1 className="font-heading font-bold text-2xl sm:text-3xl text-dark">Documents</h1>
-        <p className="text-muted text-sm mt-1">Factures, avoirs, contrats signés électroniquement, conditions générales de vente et informations légales imprimées sur tous les documents.</p>
+        <p className="text-muted text-sm mt-1">Factures, avoirs, contrats signés électroniquement, documents légaux du site et informations légales imprimées sur tous les documents.</p>
       </div>
       <div role="tablist" className="flex gap-5 overflow-x-auto scrollbar-hide border-b border-gray-200">
         {ONGLETS.map((o) => (

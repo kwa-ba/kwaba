@@ -1,7 +1,11 @@
 import api from "@/lib/api";
-import type { DraftTexts, FullVersion, LegalDocumentCode, LegalDocumentScreen, Preview } from "./types";
+import type { DraftTexts, FullVersion, LegalDocumentCode, LegalDocumentScreen, ListedLegalDocument, Preview } from "./types";
 
 const ADMIN = "/v1/admin/legal";
+
+export async function readDocuments() {
+  return (await api.get<{ documents: ListedLegalDocument[] }>(`${ADMIN}/`)).data.documents;
+}
 
 export async function readScreen(document: LegalDocumentCode) {
   return (await api.get<LegalDocumentScreen>(`${ADMIN}/${document}/`)).data;

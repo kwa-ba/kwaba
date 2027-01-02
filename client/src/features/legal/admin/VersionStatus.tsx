@@ -8,7 +8,7 @@ export default function VersionStatus({ screen }: { screen: LegalDocumentScreen 
   return (
     <div className="grid gap-3 md:grid-cols-3">
       <Card icon={<ShieldCheck size={18} aria-hidden />} title="En vigueur"
-        help="Le texte que les clients acceptent aujourd'hui en réservant, affiché sur le site.">
+        help="Le texte affiché aujourd'hui sur le site.">
         {inForce ? (
           <>
             <p className="font-heading font-bold text-dark text-lg">Version {inForce.number}</p>

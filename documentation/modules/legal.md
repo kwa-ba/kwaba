@@ -1,18 +1,30 @@
 # Module documents légaux (`legal`)
 
-Les CGV se modifient depuis le back-office, par versions figées, sans développeur ni déploiement (ADR-067).
-Code : `server/apps/legal/`. Les CGU et la politique de confidentialité suivront (lot 2) ; les mentions légales
+Les CGV et les mentions légales se modifient depuis le back-office, par versions figées, sans développeur ni
+déploiement ([ADR-067](../ADR/ADR-067-documents-legaux-modifiables-au-back-office.md),
+[ADR-097](../ADR/ADR-097-mentions-legales-cgu-et-confidentialite-au-back-office.md)). Code : `server/apps/legal/`. Les
+CGU et la politique de confidentialité suivent ; la politique de cookies et la page « Annulation et remboursement »
 restent dans le code.
+
+## Documents et règles
+
+Chaque document déclare ses règles dans `legal/documents.py`.
+
+| Document | Page | Préavis et email d'une modification importante |
+|---|---|---|
+| CGV (`terms_of_sale`) | `/cgv` | 30 jours (CGV art. 23.1) |
+| Mentions légales (`legal_notice`) | `/mentions-legales` | aucun : ce n'est pas un contrat, chaque version s'applique tout de suite |
 
 ## Écrans
 
-- **Back-office** : Documents → onglet « CGV » (`client/src/features/legal/admin/`). Il explique chaque étape : état des
+- **Back-office** : Documents → onglet « Documents légaux » (`client/src/features/legal/admin/`), puis choix du
+  document. Il explique chaque étape : état des
   versions (en vigueur, annoncée, brouillon), éditeur français / anglais avec aperçu en direct et erreurs ligne par
   ligne, variables à insérer, articles à garder, publication (type de changement, date, nombre de comptes prévenus),
   historique avec l'avancement des emails.
-- **Site** : `/cgv` affiche la version en vigueur (`features/legal/LegalDocumentPage.tsx`), avec l'annonce de la
+- **Site** : la page du document affiche la version en vigueur (`features/legal/LegalDocumentPage.tsx`), avec l'annonce de la
   version suivante. Si l'API ne répond pas, la page le dit et donne le contact, jamais un texte périmé. Les valeurs des
-  variables sont données par la page (`app/[locale]/(main)/cgv/variables.tsx`).
+  variables sont données par la page (`app/[locale]/(main)/_legal/`, commun à tous les documents).
 
 ## Version 1 : la reprise des CGV écrites dans le code
 
@@ -22,6 +34,9 @@ en React, comme version 1 : en vigueur depuis le 30 novembre 2026, sans email. S
 Les mentions « à compléter » de l'ancien texte (régime de TVA…) y sont écrites en clair, à remplacer dans une
 prochaine version. Les barèmes d'annulation de l'annexe 1 restent aussi affichés par la page « Annulation et
 remboursement » (`remboursement/tableaux-fr.tsx`) : un changement se publie aux deux endroits.
+
+Les mentions légales du 1er janvier 2027 sont reprises de la même façon (migration `0005_legal_notice_version_1`,
+fonction commune `initial_versions.publish_initial_version`).
 
 ## Cycle d'une version
 
@@ -57,8 +72,14 @@ autre ligne                 paragraphe ; les lignes qui se suivent sont réunies
 Dans une ligne : `**gras**`, `[texte](/cgu)` ou `[texte](#annexe-1)` (pages du site et ancres seulement), et les
 variables `{{ fees.traveller }}`, `{{ fees.reduced }}`, `{{ driver.extra_hour }}`, `{{ company.legal_form }}`, `{{ company.capital }}`,
 `{{ company.address }}`, `{{ company.rccm }}`, `{{ company.nif }}`, `{{ company.ipdcp }}`,
-`{{ company.e_commerce_number }}`, `{{ contact }}` (liste dans `markup.py`). Le site les remplace par les valeurs du
+`{{ company.e_commerce_number }}`, `{{ company.phone }}`, `{{ contact }}` (liste dans `markup.py`). Le site les remplace par les valeurs du
 moment : taux de Tarifs, identité de la société.
+
+Un élément de liste (`- …`) qui utilise `company.ipdcp`, `company.e_commerce_number` ou `company.phone` est masqué tant
+que la valeur est vide. Ailleurs, un numéro vide s'affiche « à compléter » (le téléphone n'affiche rien).
+
+`{{ site_credits }}` affiche les crédits des photos, polices et icônes, tenus à jour avec le code
+(`components/legal/SiteCredits.tsx`).
 
 Deux tableaux sont calculés d'après Finance → Paramètres ([ADR-095](../ADR/ADR-095-caution-en-remise-directe-dans-les-cgv.md)) :
 `{{ direct_deposit_scale }}` (caution remise directement à l'hôte, pour les prochaines CGV) et `{{ deposit_scale }}`

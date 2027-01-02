@@ -10,7 +10,7 @@ from shared.backoffice_kit.views import VueAdmin, introuvable
 from shared.securite.permissions import has_special_permission
 
 from . import cited_articles, markup, notices, serialize, versions
-from .documents import DOCUMENTS, NOTICE_DAYS, page_path, title
+from .documents import DOCUMENTS, NOTICE_DAYS, notice_article, page_path, title
 from .models import PUBLISHED, LegalDocumentVersionModel as Version
 
 PERMISSION = 'legal_documents'
@@ -26,7 +26,8 @@ def _screen(request, document: str) -> dict:
     return {
         'document': document, 'title': title(document), 'page_path': page_path(document),
         'can_edit': has_special_permission(request.user, PERMISSION),
-        'notice_days': NOTICE_DAYS, 'earliest_effective_date': versions.earliest_effective_date(),
+        'notice_article': notice_article(document), 'notice_days': NOTICE_DAYS,
+        'earliest_effective_date': versions.earliest_effective_date(),
         'notice_recipients': notices.recipient_count(),
         'variables': {'inline': markup.INLINE_VARIABLES, 'block': markup.BLOCK_VARIABLES},
         'cited_articles': cited_articles.cited(document),
@@ -112,7 +113,7 @@ class PublishAdminView(VueAdmin):
         except versions.LegalError as refusal:
             return Response(refusal.errors, status=status.HTTP_400_BAD_REQUEST)
         activity.record('legal_document_published', request, actor=request.user, document=document,
-                        version=version.number, mineure=minor, effet=str(version.effective_on))
+                        version=version.number, mineure=version.minor, effet=str(version.effective_on))
         return Response(_screen(request, document), status=status.HTTP_201_CREATED)
 
 

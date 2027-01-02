@@ -9,6 +9,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from apps.legal import api, markup, versions
+from apps.legal.documents import DOCUMENTS
 from apps.legal.models import LegalDocumentVersionModel, LegalNoticeModel
 
 from .conftest import SUMMARY, TEXT_EN, TEXT_FR
@@ -146,3 +147,21 @@ def test_summaries_are_kept_with_the_version(publish_version):
 
     assert (version.change_summary_fr, version.change_summary_en) == (
         SUMMARY['change_summary_fr'], SUMMARY['change_summary_en'])
+
+
+def test_the_legal_notice_applies_at_once_without_email(make_user):
+    """Not a contract (ADR-097): even published as important, it has neither notice nor email."""
+    by = make_user(role='admin').pk
+    make_user()
+    versions.save_draft('legal_notice', by, body_fr='Hébergeur : IONOS', body_en='Host: IONOS')
+
+    version = versions.publish('legal_notice', by, minor=False, effective_on=None)
+
+    assert (version.number, version.minor, version.effective_on) == (2, True, timezone.localdate())
+    assert versions.in_force('legal_notice') == version
+    assert LegalNoticeModel.objects.count() == 0
+
+
+@pytest.mark.parametrize('document', DOCUMENTS)
+def test_the_texts_taken_over_from_the_code_are_valid(document):
+    assert versions.problems(versions.in_force(document)) == {}

@@ -17,7 +17,7 @@ export default function VersionHistory({ screen, previewTables }: { screen: Lega
   return (
     <section className="space-y-2">
       <h2 className="font-heading font-bold text-dark text-lg">Historique des versions</h2>
-      <p className="text-xs text-gray-500">Chaque réservation garde le numéro de la version acceptée : en cas de litige, c&apos;est ce texte qui fait foi.</p>
+      {screen.notice_article && <p className="text-xs text-gray-500">Chaque réservation garde le numéro de la version acceptée : en cas de litige, c&apos;est ce texte qui fait foi.</p>}
       <div className="overflow-x-auto rounded-2xl border border-gray-100 bg-surface">
         <table className="w-full text-sm">
           <thead className="bg-gray-50 text-xs text-gray-500 text-left">
@@ -34,10 +34,10 @@ export default function VersionHistory({ screen, previewTables }: { screen: Lega
             {screen.history.map((version) => (
               <tr key={version.id} className="border-t border-gray-100 align-top">
                 <td className="p-3 font-semibold text-dark">{version.number}<Status version={version} screen={screen} /></td>
-                <td className="p-3">{version.minor ? "Correction mineure" : "Modification importante"}</td>
+                <td className="p-3">{!screen.notice_article ? "Mise à jour" : version.minor ? "Correction mineure" : "Modification importante"}</td>
                 <td className="p-3">{day(version.effective_on)}</td>
                 <td className="p-3 text-xs text-gray-600">{moment(version.published_at)}<br />{version.published_by}</td>
-                <td className="p-3 min-w-40">{version.notices ? <NoticeBar progress={version.notices} /> : <span className="text-xs text-gray-500">Aucun (mineure)</span>}</td>
+                <td className="p-3 min-w-40">{version.notices ? <NoticeBar progress={version.notices} /> : <span className="text-xs text-gray-500">Aucun</span>}</td>
                 <td className="p-3 text-right">
                   <button type="button" onClick={() => setReading(version.number)} className="text-brand text-xs font-semibold hover:underline">Lire</button>
                 </td>

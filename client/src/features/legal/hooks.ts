@@ -1,9 +1,13 @@
 import { useEffect, useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { previewText, readScreen, readVersion } from "./api";
+import { previewText, readDocuments, readScreen, readVersion } from "./api";
 import type { LegalDocumentCode, LegalDocumentScreen } from "./types";
 
 const screenKey = (document: LegalDocumentCode) => ["admin", "legal", document] as const;
+
+export function useLegalDocuments() {
+  return useQuery({ queryKey: ["admin", "legal"], queryFn: readDocuments });
+}
 
 export function useLegalScreen(document: LegalDocumentCode) {
   return useQuery({ queryKey: screenKey(document), queryFn: () => readScreen(document) });
